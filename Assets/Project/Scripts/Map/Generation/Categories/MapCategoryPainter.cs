@@ -11,7 +11,8 @@ namespace CGD.Map
     //   2. pinned — locked rooms carried into the regeneration keep their category
     //   3. the rest — from the Start outwards, each room picks a category by weight: its
     //      zone's categories first, then how well each suits the rooms already beside it
-    //      (direct doors count extra), the section, and a nudge toward variety
+    //      (direct doors count extra, and never clash while another category fits), the
+    //      section, and a nudge toward variety
     internal class MapCategoryPainter
     {
         private const int   OriginCandidates = 3;
@@ -179,7 +180,7 @@ namespace CGD.Map
             Graph.GetNeighbors(node.Id, _neighbors);
 
             var weights = new float[_enabled.Count];
-            float total = 0f;
+            float total = 0f, touching = 0f;
             for (int i = 0; i < _enabled.Count; i++)
             {
                 RoomCategory category = _enabled[i];
@@ -189,6 +190,14 @@ namespace CGD.Map
 
                 weights[i] = weight;
                 total += weight;
+                if (!ClashesThroughDirectDoor(node, category)) touching += weight;
+            }
+            // Rooms a direct door joins touch, so a clash there is left out while anything else fits.
+            if (touching > 0f && touching < total)
+            {
+                for (int i = 0; i < weights.Length; i++)
+                    if (ClashesThroughDirectDoor(node, _enabled[i])) weights[i] = 0f;
+                total = touching;
             }
             if (total <= 0f) return _random.Pick(_enabled);
 
@@ -215,6 +224,19 @@ namespace CGD.Map
                 fit *= Mathf.Pow(_settings.Affinity(category, other.Category), strength);
             }
             return fit;
+        }
+
+        // Whether `category` would clash (MapCategorySettings.ClashBelow) with a categorised room
+        // a direct door joins to `node`.
+        private bool ClashesThroughDirectDoor(MapNode node, RoomCategory category)
+        {
+            foreach (int id in _neighbors)
+            {
+                if (!Graph.TryGetNode(id, out MapNode other) || other.Category == RoomCategory.None) continue;
+                MapConnection link = Graph.GetConnection(node.Id, id);
+                if (link != null && link.Direct && _settings.Affinity(category, other.Category) < _settings.ClashBelow) return true;
+            }
+            return false;
         }
 
         private void Count(RoomCategory category) => _counts[category] = CountOf(category) + 1;
