@@ -32,8 +32,6 @@ namespace CGD.Level
         private const int MinLaneTiles = 2;
         // Flights along one ledge keep at least this many tiles apart.
         private const int StairSpacingMin = 3;
-        // More tiers than this would pass every level a room can store.
-        private const int MostTiers = RoomElevation.Highest - RoomElevation.Lowest;
 
         [Tooltip("The profile of lanes from one wall to the other. Neighbouring lanes may differ by one level at most")]
         [SerializeField] private TerraceLane[] _lanes = { new(1, 1f), new(0, 2f), new(1, 1f) };
@@ -67,10 +65,15 @@ namespace CGD.Level
             };
 
             bool[] directions = _direction == TerraceDirection.Either ? new[] { stackedAlongY, !stackedAlongY } : new[] { stackedAlongY };
-            int fewest = Mathf.Clamp(_tiers.Min, 1, MostTiers);
-            for (int tiers = Mathf.Clamp(_tiers.Max, fewest, MostTiers); tiers >= fewest; tiers--)
+            int most = MostTiers(structure);
+            int fewest = Mathf.Clamp(_tiers.Min, 1, most);
+            for (int tiers = Mathf.Clamp(_tiers.Max, fewest, most); tiers >= fewest; tiers--)
                 if (TryLay(structure, Scaled(tiers), directions, bounds)) return;
         }
+
+        // A tier climbs a level at least, so more tiers than the room has levels can't fit.
+        private static int MostTiers(RoomStructure structure) =>
+            (int)System.Math.Min((long)structure.HighestLevel - structure.LowestLevel, int.MaxValue);
 
         // The lanes laid one way or the other, the profile shifted to put the doorways on level 0.
         // Every doorway in a lane on level 0 is preferred; landings are the fallback.

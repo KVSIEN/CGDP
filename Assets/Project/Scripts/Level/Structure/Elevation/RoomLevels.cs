@@ -18,7 +18,7 @@ namespace CGD.Level
         // the floor's level (0 = the doorways' level), the flight on it (0 = none, else 1 + its
         // Up's index in GridNeighbours.Four, plus 4 for a slope) and the elevated area it belongs
         // to (0 = none, else 1 + its index).
-        private readonly sbyte[] _level;
+        private readonly int[] _level;
         private readonly sbyte[] _stairUp;
         private readonly short[] _areaOf;
 
@@ -26,7 +26,7 @@ namespace CGD.Level
         {
             _grid       = grid;
             _wallHeight = wallHeight;
-            _level      = new sbyte[grid.Count];
+            _level      = new int[grid.Count];
             _stairUp    = new sbyte[grid.Count];
             _areaOf     = new short[grid.Count];
         }
@@ -52,13 +52,13 @@ namespace CGD.Level
 
         public void Allow(int lowest, int highest)
         {
-            LowestLevel  = Mathf.Clamp(lowest, RoomElevation.Lowest, 0);
-            HighestLevel = Mathf.Clamp(highest, 0, RoomElevation.Highest);
+            LowestLevel  = Mathf.Min(lowest, 0);
+            HighestLevel = Mathf.Max(highest, 0);
         }
 
         public bool AllowsFloor(int level) => level >= LowestLevel && level <= HighestLevel && HasHeadroom(level);
 
-        public bool AllowsDeck(int level) => level >= RoomElevation.Lowest && level <= RoomElevation.Highest && HasHeadroom(level);
+        public bool AllowsDeck(int level) => HasHeadroom(level);
 
         public int TiersAllowed(int direction, int wanted)
         {
@@ -150,7 +150,7 @@ namespace CGD.Level
             for (int i = 0; i < areas.Count; i++)
             {
                 _elevations.Add(areas[i]);
-                Set(areas[i], (short)(first + i + 1), (sbyte)areas[i].Level);
+                Set(areas[i], (short)(first + i + 1), areas[i].Level);
             }
         }
 
@@ -163,7 +163,7 @@ namespace CGD.Level
 
         public void AddOverpass(Overpass overpass) => _overpasses.Add(overpass);
 
-        private void Set(ElevatedArea area, short index, sbyte level)
+        private void Set(ElevatedArea area, short index, int level)
         {
             foreach (Vector2Int tile in area.Tiles)
             {

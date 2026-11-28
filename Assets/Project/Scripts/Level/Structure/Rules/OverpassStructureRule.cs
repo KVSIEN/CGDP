@@ -46,13 +46,15 @@ namespace CGD.Level
 
         // Every straight run across lower floor: from a tile a level below the deck, over tiles at
         // least OverpassClearance below it, to another tile a level below the deck. Each once
-        // (eastward or northward), for every deck level the room's floor can climb to (a level over
-        // its highest), highest first; TryAddOverpass holds each to the ceiling.
+        // (eastward or northward), for every deck level the room's floor reaches (a level over its
+        // highest tile), highest first; TryAddOverpass holds each to the ceiling. The levels come
+        // from the floor as built, not the range it was allowed, which may be as wide as any.
         private List<(Vector2Int, Vector2Int, int)> Spans(RoomStructure structure)
         {
             var spans = new List<(Vector2Int, Vector2Int, int)>();
-            int lowestDeck = structure.LowestLevel + RoomElevation.OverpassClearance;
-            for (int level = structure.HighestLevel + 1; level >= lowestDeck; level--)
+            (int lowestFloor, int highestFloor) = FloorLevels(structure);
+            int lowestDeck = lowestFloor + RoomElevation.OverpassClearance;
+            for (int level = highestFloor + 1; level >= lowestDeck; level--)
                 foreach (Vector2Int start in structure.Footprint.Tiles)
                 {
                     if (structure.LevelOf(start) != level - 1) continue;
@@ -60,6 +62,18 @@ namespace CGD.Level
                         if (TryCross(structure, start, along, level, out Vector2Int end)) spans.Add((start, end, level));
                 }
             return spans;
+        }
+
+        private static (int Lowest, int Highest) FloorLevels(RoomStructure structure)
+        {
+            int lowest = 0, highest = 0;
+            foreach (Vector2Int tile in structure.Footprint.Tiles)
+            {
+                int level = structure.LevelOf(tile);
+                lowest  = Mathf.Min(lowest, level);
+                highest = Mathf.Max(highest, level);
+            }
+            return (lowest, highest);
         }
 
         private bool TryCross(RoomStructure structure, Vector2Int start, Vector2Int along, int level, out Vector2Int end)

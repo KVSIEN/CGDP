@@ -44,12 +44,10 @@ namespace CGD.Editor
         private static void DrawLevels(RoomLabRecipe recipe)
         {
             LevelBuildSettings settings = recipe.BuildSettings;
-            int lowest = settings != null ? settings.LowestLevel : RoomElevation.Lowest;
-            int highest = settings != null ? settings.HighestLevel : RoomElevation.Highest;
-            recipe.Room.LowestLevel = EditorGUILayout.IntSlider(new GUIContent("Lowest level", "How far the floor may sink below the doorways' level (0): pits, craters, lower terraces"),
-                                                           Mathf.Clamp(recipe.Room.LowestLevel, lowest, 0), lowest, 0);
-            recipe.Room.HighestLevel = EditorGUILayout.IntSlider(new GUIContent("Highest level", "How far the floor may rise above the doorways' level (0): platforms, mezzanines, mounds"),
-                                                            Mathf.Clamp(recipe.Room.HighestLevel, 0, highest), 0, highest);
+            recipe.Room.LowestLevel = FloorLevelFields.Lowest(new GUIContent("Lowest level", "How far the floor may sink below the doorways' level (0): pits, craters, lower terraces"),
+                                                              recipe.Room.LowestLevel, settings);
+            recipe.Room.HighestLevel = FloorLevelFields.Highest(new GUIContent("Highest level", "How far the floor may rise above the doorways' level (0): platforms, mezzanines, mounds"),
+                                                                recipe.Room.HighestLevel, settings);
         }
 
         private void DrawRecipe(RoomLabRecipe recipe)

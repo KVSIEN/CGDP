@@ -16,7 +16,7 @@ namespace CGD.Tests
         private static RoomStructure Hall()
         {
             RoomStructure room = Room(10, 8, Door);
-            room.AllowLevels(RoomElevation.Lowest, RoomElevation.Highest);
+            room.AllowLevels(RoomElevation.AnyLowest, RoomElevation.AnyHighest);
             return room;
         }
 

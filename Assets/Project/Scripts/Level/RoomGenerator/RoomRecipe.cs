@@ -25,8 +25,8 @@ namespace CGD.Level
         public int Tier = 1;
         public float Intensity = 0.5f;
         // The floor levels the room may be raised or sunk to, within the build settings' own.
-        public int LowestLevel = RoomElevation.Lowest;
-        public int HighestLevel = RoomElevation.Highest;
+        public int LowestLevel = RoomElevation.AnyLowest;
+        public int HighestLevel = RoomElevation.AnyHighest;
         public bool DoorNorth = true;
         public bool DoorEast = true;
         public bool DoorSouth = true;

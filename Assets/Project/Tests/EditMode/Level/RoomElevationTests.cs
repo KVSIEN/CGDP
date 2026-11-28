@@ -19,7 +19,7 @@ namespace CGD.Tests
         private static RoomStructure Hall(bool levels = true)
         {
             RoomStructure room = Room(10, 8, Door);
-            if (levels) room.AllowLevels(RoomElevation.Lowest, RoomElevation.Highest);
+            if (levels) room.AllowLevels(RoomElevation.AnyLowest, RoomElevation.AnyHighest);
             return room;
         }
 
@@ -124,7 +124,7 @@ namespace CGD.Tests
         public void AreasAddedTogetherStandOrFallTogether()
         {
             RoomStructure room = Room(12, 10, new Vector2Int(11, 5));
-            room.AllowLevels(RoomElevation.Lowest, RoomElevation.Highest);
+            room.AllowLevels(RoomElevation.AnyLowest, RoomElevation.AnyHighest);
             var west = new ElevatedArea(ElevationKind.Terrace, 1, Block(0, 0, 2, 4), new[] { new StairFlight(new Vector2Int(2, 1), Vector2Int.left) }, LedgeGuards.None);
             var stranded = new ElevatedArea(ElevationKind.Terrace, 1, Block(0, 7, 2, 3), System.Array.Empty<StairFlight>(), LedgeGuards.None);
 
@@ -140,7 +140,7 @@ namespace CGD.Tests
         public void NoTileIsTwoLevelsFromItsNeighbour()
         {
             RoomStructure room = Room(12, 10, new Vector2Int(11, 5));
-            room.AllowLevels(RoomElevation.Lowest, RoomElevation.Highest);
+            room.AllowLevels(RoomElevation.AnyLowest, RoomElevation.AnyHighest);
             var pit = new ElevatedArea(ElevationKind.SunkenFloor, -1, Block(3, 1, 2, 3), new[] { new StairFlight(new Vector2Int(3, 1), Vector2Int.down) }, LedgeGuards.None);
             Assert.That(room.TryAddElevation(pit), Is.True);
 
@@ -195,7 +195,7 @@ namespace CGD.Tests
             Assert.That(copy.LevelOf(new Vector2Int(0, 0)), Is.EqualTo(1));
             Assert.That(copy.TryGetStairs(new Vector2Int(2, 1), out _), Is.True);
             Assert.That(copy.Elevations.Count, Is.EqualTo(1));
-            Assert.That(copy.HighestLevel, Is.EqualTo(RoomElevation.Highest));
+            Assert.That(copy.HighestLevel, Is.EqualTo(RoomElevation.AnyHighest));
             Assert.That(copy.CanStep(new Vector2Int(2, 2), new Vector2Int(1, 2)), Is.False);
         }
 
@@ -241,7 +241,7 @@ namespace CGD.Tests
             for (int seed = 1; seed <= Seeds; seed++)
                 foreach (RoomStructure room in Rooms())
                 {
-                    room.AllowLevels(RoomElevation.Lowest, RoomElevation.Highest);
+                    room.AllowLevels(RoomElevation.AnyLowest, RoomElevation.AnyHighest);
                     rule.Apply(room, new RandomStream(new Seed((ulong)seed)));
                     built += room.Elevations.Count;
                     string at = $"seed {seed}, {room.Footprint.Bounds.size}";
@@ -288,7 +288,7 @@ namespace CGD.Tests
             for (int seed = 1; seed <= Seeds; seed++)
                 foreach (RoomStructure room in Rooms())
                 {
-                    room.AllowLevels(RoomElevation.Lowest, RoomElevation.Highest);
+                    room.AllowLevels(RoomElevation.AnyLowest, RoomElevation.AnyHighest);
                     var pillars = new List<Vector2Int>();
                     foreach (Vector2Int tile in new[] { new Vector2Int(1, 1), new Vector2Int(1, 6), new Vector2Int(6, 1), new Vector2Int(6, 6) })
                         if (room.TryClaim(new[] { tile }, RoomTileTags.Structure)) pillars.Add(tile);
@@ -321,7 +321,7 @@ namespace CGD.Tests
             for (int seed = 1; seed <= Seeds; seed++)
             {
                 RoomStructure room = Room(6, 6, new Vector2Int(5, 3));
-                room.AllowLevels(RoomElevation.Lowest, RoomElevation.Highest);
+                room.AllowLevels(RoomElevation.AnyLowest, RoomElevation.AnyHighest);
                 rule.Apply(room, new RandomStream(new Seed((ulong)seed)));
                 built += room.Elevations.Count;
             }
@@ -344,7 +344,7 @@ namespace CGD.Tests
             RoomStructure flat = Room(12, 10, new Vector2Int(11, 5));
             Assert.That(budget.Needs(flat), Is.False, "a room that takes no levels is left alone");
 
-            flat.AllowLevels(RoomElevation.Lowest, RoomElevation.Highest);
+            flat.AllowLevels(RoomElevation.AnyLowest, RoomElevation.AnyHighest);
             Assert.That(budget.Needs(flat), Is.True);
             RoomStructure raised = budget.Apply(flat, new RandomStream(new Seed(3UL)));
             Assert.That(raised.HasElevation, Is.True);
@@ -360,7 +360,7 @@ namespace CGD.Tests
             // Raised walks, with doorways onto both a walk and the middle: no shift puts both on level 0.
             var doors = new[] { new Vector2Int(15, 6), new Vector2Int(7, 0) };
             RoomStructure room = Room(16, 12, doors);
-            room.AllowLevels(RoomElevation.Lowest, RoomElevation.Highest);
+            room.AllowLevels(RoomElevation.AnyLowest, RoomElevation.AnyHighest);
 
             rule.Apply(room, new RandomStream(new Seed(1UL)));
 
@@ -374,7 +374,7 @@ namespace CGD.Tests
         {
             ElevationStructureRule rule = Rule(ElevationKind.SunkenFloor);
             RoomStructure room = Room(12, 10, new Vector2Int(11, 5));
-            room.AllowLevels(0, RoomElevation.Highest);   // raised floor only
+            room.AllowLevels(0, RoomElevation.AnyHighest);   // raised floor only
             var used = new RandomStream(new Seed(5UL));
             var fresh = new RandomStream(new Seed(5UL));
 
@@ -391,7 +391,7 @@ namespace CGD.Tests
             for (int seed = 1; seed <= 20; seed++)
             {
                 RoomStructure room = Room(12, 10, new Vector2Int(11, 5));
-                room.AllowLevels(RoomElevation.Lowest, RoomElevation.Highest);
+                room.AllowLevels(RoomElevation.AnyLowest, RoomElevation.AnyHighest);
                 rule.Apply(room, new RandomStream(new Seed((ulong)seed)));
 
                 RoomPropPlanner planner = Planner(room, seed);
@@ -417,7 +417,7 @@ namespace CGD.Tests
         public void SlopesSideBySideAreWalkedAcrossButNotEnteredFromTheSide()
         {
             RoomStructure room = Room(12, 10, new Vector2Int(11, 5));
-            room.AllowLevels(RoomElevation.Lowest, RoomElevation.Highest);
+            room.AllowLevels(RoomElevation.AnyLowest, RoomElevation.AnyHighest);
             var bank = new ElevatedArea(ElevationKind.Mound, 1, Block(2, 2, 2, 1),
                 new[] { new StairFlight(new Vector2Int(2, 1), Vector2Int.up, slope: true), new StairFlight(new Vector2Int(3, 1), Vector2Int.up, slope: true) }, LedgeGuards.None);
 
@@ -431,7 +431,7 @@ namespace CGD.Tests
         public void ACornerPieceIsSolidAndGivenBackWhenItsAreaIsRefused()
         {
             RoomStructure room = Room(12, 10, new Vector2Int(11, 5));
-            room.AllowLevels(RoomElevation.Lowest, RoomElevation.Highest);
+            room.AllowLevels(RoomElevation.AnyLowest, RoomElevation.AnyHighest);
             var corner = new GroundCorner(new Vector2Int(1, 1), new Vector2Int(1, 1));
             var stranded = new ElevatedArea(ElevationKind.Mound, 1, Block(2, 2, 1, 1), System.Array.Empty<StairFlight>(), LedgeGuards.None, new[] { corner });
 
@@ -460,7 +460,7 @@ namespace CGD.Tests
             for (int seed = 1; seed <= Seeds; seed++)
                 foreach (RoomStructure room in RoomyRooms())
                 {
-                    room.AllowLevels(RoomElevation.Lowest, RoomElevation.Highest);
+                    room.AllowLevels(RoomElevation.AnyLowest, RoomElevation.AnyHighest);
                     rule.Apply(room, new RandomStream(new Seed((ulong)seed)));
                     built += room.Elevations.Count;
                     string at = $"seed {seed}, {room.Footprint.Bounds.size}";
@@ -492,7 +492,7 @@ namespace CGD.Tests
             for (int seed = 1; seed <= Seeds; seed++)
                 foreach (RoomStructure room in RoomyRooms())
                 {
-                    room.AllowLevels(RoomElevation.Lowest, RoomElevation.Highest);
+                    room.AllowLevels(RoomElevation.AnyLowest, RoomElevation.AnyHighest);
                     rule.Apply(room, new RandomStream(new Seed((ulong)seed)));
                     Assert.That(room.StaysConnected(System.Array.Empty<Vector2Int>()), Is.True, $"seed {seed}");
 

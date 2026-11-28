@@ -18,7 +18,7 @@ namespace CGD.Tests
         private static RoomStructure Walks(int highest = 2)
         {
             RoomStructure room = Room(10, 8, new Vector2Int(9, 4));
-            room.AllowLevels(RoomElevation.Lowest, highest);
+            room.AllowLevels(RoomElevation.AnyLowest, highest);
             var south = new ElevatedArea(ElevationKind.Terrace, 1, Block(0, 0, 10, 2), new[] { new StairFlight(new Vector2Int(3, 2), Vector2Int.down) }, LedgeGuards.All(LedgeGuard.Railing));
             var north = new ElevatedArea(ElevationKind.Terrace, 1, Block(0, 6, 8, 2), new[] { new StairFlight(new Vector2Int(3, 5), Vector2Int.up) }, LedgeGuards.All(LedgeGuard.Railing));
             Assert.That(room.TryAddElevations(new[] { south, north }), Is.True, "the walks fit");
@@ -166,7 +166,7 @@ namespace CGD.Tests
         public void TheRuleLeavesAFlatRoomAloneWithoutDrawing()
         {
             RoomStructure room = Room(10, 8, new Vector2Int(9, 4));
-            room.AllowLevels(RoomElevation.Lowest, RoomElevation.Highest);
+            room.AllowLevels(RoomElevation.AnyLowest, RoomElevation.AnyHighest);
             var rule = ScriptableObject.CreateInstance<OverpassStructureRule>();
             try
             {

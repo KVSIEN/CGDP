@@ -211,13 +211,11 @@ namespace CGD.Editor
 
         private void DrawElevation(LevelBuildSettings settings)
         {
-            int lowest = settings != null ? settings.LowestLevel : RoomElevation.Lowest;
-            int highest = settings != null ? settings.HighestLevel : RoomElevation.Highest;
-            _lowest.intValue = EditorGUILayout.IntSlider(new GUIContent("Lowest level", "How far the floor may sink below the doorways' level (0): sunken floors, craters, lower terraces"),
-                                                         Mathf.Clamp(_lowest.intValue, lowest, 0), lowest, 0);
-            _highest.intValue = EditorGUILayout.IntSlider(new GUIContent("Highest level", "How far the floor may rise above the doorways' level (0): platforms and mounds at 1, second tiers at 2. Footbridges stand over the floor whatever this says"),
-                                                          Mathf.Clamp(_highest.intValue, 0, highest), 0, highest);
-            if (_lowest.intValue == 0 && _highest.intValue == 0)
+            _lowest.intValue = FloorLevelFields.Lowest(new GUIContent("Lowest level", "How far the floor may sink below the doorways' level (0): sunken floors and craters at -1, stepped pits and deeper tiers below. Bounded by the build settings' Lowest Level"),
+                                                       _lowest.intValue, settings);
+            _highest.intValue = FloorLevelFields.Highest(new GUIContent("Highest level", "How far the floor may rise above the doorways' level (0): platforms and mounds at 1, second tiers at 2, taller tiers above where the ceiling allows. Bounded by the build settings' Highest Level. Footbridges stand over the floor whatever this says"),
+                                                         _highest.intValue, settings);
+            if (FloorLevelFields.IsFlat(_lowest.intValue, _highest.intValue, settings))
                 EditorGUILayout.LabelField(" ", "Flat: the whole floor at the doorways' level", EditorStyles.miniLabel);
             else
                 EditorGUILayout.LabelField(" ", "Used by places whose layouts raise or sink floor", EditorStyles.miniLabel);

@@ -9,12 +9,16 @@ namespace CGD.Level
     //
     // Which levels a room may use is set by the build (LevelBuildSettings › Lowest and Highest
     // Level, narrowed per room by RoomStructure.AllowLevels); a level stands only where the
-    // room's ceiling leaves Headroom over it (RoomStructure.AllowsFloor). Lowest and Highest are
-    // only the bounds the code can store and the Inspector offers, not a design limit.
+    // room's ceiling leaves Headroom over it (RoomStructure.AllowsFloor). There is no other bound:
+    // any range works, a level below 0 down to however deep the build goes, a level above 0 up to
+    // however high the room's ceiling leaves room for.
     public static class RoomElevation
     {
-        public const int Lowest = -8;
-        public const int Highest = 8;
+        // As deep and as high as the build allows: a room choice or recipe that narrows nothing,
+        // held to the build's own range when the room is laid out (LevelLayoutBuilder).
+        public const int AnyLowest  = int.MinValue;
+        public const int AnyHighest = int.MaxValue;
+
         public const float StepHeight = 1f;
 
         // Clear height anyone needs over a floor or a deck, up to the room's ceiling.

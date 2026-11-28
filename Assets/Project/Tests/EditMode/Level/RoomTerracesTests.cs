@@ -40,7 +40,7 @@ namespace CGD.Tests
         private static RoomStructure Hall(params Vector2Int[] doors)
         {
             RoomStructure room = Room(16, 10, doors);
-            room.AllowLevels(RoomElevation.Lowest, RoomElevation.Highest);
+            room.AllowLevels(RoomElevation.AnyLowest, RoomElevation.AnyHighest);
             return room;
         }
 
@@ -87,7 +87,7 @@ namespace CGD.Tests
         public void ARoomTooNarrowForItsLanesIsLeftFlat()
         {
             RoomStructure room = Room(16, 5, new Vector2Int(15, 2));
-            room.AllowLevels(RoomElevation.Lowest, RoomElevation.Highest);
+            room.AllowLevels(RoomElevation.AnyLowest, RoomElevation.AnyHighest);
             Apply(Rule(true, true, (1, 1f), (0, 1f), (1, 1f), (0, 1f)), room);
 
             Assert.That(room.HasElevation, Is.False, "four lanes of two tiles need eight");

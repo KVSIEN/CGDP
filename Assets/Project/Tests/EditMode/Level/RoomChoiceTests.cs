@@ -106,14 +106,25 @@ namespace CGD.Tests
         }
 
         [Test]
-        public void TheFloorLevelsAreKeptWithinWhatRoomsCanHave()
+        public void TheFloorLevelsKeepAnyDepthAndHeight()
         {
-            var choice = new RoomChoice { LowestLevel = -50, HighestLevel = 1 };
+            var choice = new RoomChoice { LowestLevel = -50, HighestLevel = 30 };
 
             RoomRecipe recipe = choice.ToRecipe(new Seed(1UL), null, Content);
 
-            Assert.AreEqual(RoomElevation.Lowest, recipe.LowestLevel);
-            Assert.AreEqual(1, recipe.HighestLevel);
+            Assert.AreEqual(-50, recipe.LowestLevel);
+            Assert.AreEqual(30, recipe.HighestLevel);
+        }
+
+        [Test]
+        public void TheFloorLevelsAlwaysTakeInTheDoorwaysLevel()
+        {
+            var choice = new RoomChoice { LowestLevel = 2, HighestLevel = -3 };
+
+            RoomRecipe recipe = choice.ToRecipe(new Seed(1UL), null, Content);
+
+            Assert.AreEqual(0, recipe.LowestLevel);
+            Assert.AreEqual(0, recipe.HighestLevel);
         }
 
         [Test]

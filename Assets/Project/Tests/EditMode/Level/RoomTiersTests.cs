@@ -45,7 +45,7 @@ namespace CGD.Tests
         }
 
         [Test]
-        public void AllowedLevelsAreNoLongerCappedAtOneDown()
+        public void AllowedLevelsAreNotCappedAtOneDown()
         {
             RoomStructure room = Room(10, 8, new Vector2Int(9, 4));
             room.AllowLevels(-4, 0);
@@ -137,6 +137,34 @@ namespace CGD.Tests
             int highest = 0;
             foreach (Vector2Int tile in room.Footprint.Tiles) highest = Mathf.Max(highest, room.LevelOf(tile));
             Assert.That(highest, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void ARangeAsWideAsWantedIsKept()
+        {
+            RoomStructure room = Room(10, 8, new Vector2Int(9, 4));
+            room.AllowLevels(-40, 25);
+
+            Assert.That(room.LowestLevel, Is.EqualTo(-40));
+            Assert.That(room.HighestLevel, Is.EqualTo(25));
+            Assert.That(room.AllowsFloor(-40), Is.True);
+        }
+
+        [Test]
+        public void ATallRoomTakesTiersPastEightLevels()
+        {
+            // 64 by 56 under a 20 m ceiling: raised walks at twelve tiers step from level 0 in the
+            // middle up to 12 at both walls, two rows a step (headroom stands up to level 18).
+            var footprint = RoomFootprint.Rectangle(new RectInt(0, 0, 64, 56));
+            RoomStructure room = new RoomStructurePlanner().Prepare(footprint, 20f, new[] { new Vector2Int(63, 28), new Vector2Int(0, 27) });
+            room.AssignZones();
+            room.AllowLevels(-12, 12);
+            Terraces(tiers: (12, 12), (1, 1f), (0, 4f), (1, 1f)).Apply(room, new RandomStream(new Seed(1UL)));
+
+            Assert.That(room.LevelOf(new Vector2Int(30, 0)), Is.EqualTo(12), "the south walk, twelve tiers up");
+            Assert.That(room.LevelOf(new Vector2Int(30, 55)), Is.EqualTo(12), "the north walk");
+            Assert.That(room.LevelOf(new Vector2Int(30, 28)), Is.Zero, "the middle, level with the doorways");
+            AssertSound(room, "twelve tiers");
         }
 
         // Every tile reachable both ways, every doorway on level 0, no neighbours two levels apart.

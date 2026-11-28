@@ -35,8 +35,9 @@ namespace CGD.Level
         public float Influence = 1f;
         public float Intensity = 0.5f;
         // The floor levels the room's rules may raise or sink it to; 0 is the doorways' floor.
-        public int LowestLevel = RoomElevation.Lowest;
-        public int HighestLevel = RoomElevation.Highest;
+        // Any narrows nothing: the build's own range (LevelBuildSettings) decides.
+        public int LowestLevel = RoomElevation.AnyLowest;
+        public int HighestLevel = RoomElevation.AnyHighest;
         public bool DoorNorth = true, DoorEast = true, DoorSouth = true, DoorWest;
         public RoomOvergrowth Overgrowth = RoomOvergrowth.Faction;
         // Grown when Overgrowth is Profile.
@@ -93,8 +94,8 @@ namespace CGD.Level
                 Tier         = Tier > 0 ? Mathf.Clamp(Tier, 1, 3) : rolledTier,
                 Influence    = Influence,
                 Intensity    = Intensity,
-                LowestLevel  = Mathf.Clamp(LowestLevel, RoomElevation.Lowest, 0),
-                HighestLevel = Mathf.Clamp(HighestLevel, 0, RoomElevation.Highest),
+                LowestLevel  = Mathf.Clamp(LowestLevel, settings != null ? settings.LowestLevel : RoomElevation.AnyLowest, 0),
+                HighestLevel = Mathf.Clamp(HighestLevel, 0, settings != null ? settings.HighestLevel : RoomElevation.AnyHighest),
                 DoorNorth    = DoorNorth,
                 DoorEast     = DoorEast,
                 DoorSouth    = DoorSouth,
@@ -121,8 +122,8 @@ namespace CGD.Level
             Place = Layout = string.Empty;
             Faction = SecondFaction = Section = Any;
             Tier = 0;
-            LowestLevel = RoomElevation.Lowest;
-            HighestLevel = RoomElevation.Highest;
+            LowestLevel = RoomElevation.AnyLowest;
+            HighestLevel = RoomElevation.AnyHighest;
             Overgrowth = RoomOvergrowth.Faction;
         }
 

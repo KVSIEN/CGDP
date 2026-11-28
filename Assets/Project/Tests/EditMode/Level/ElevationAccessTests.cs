@@ -30,7 +30,7 @@ namespace CGD.Tests
         private static RoomStructure HallWithPlatform(LedgeGuards guards)
         {
             RoomStructure room = Room(10, 8, new Vector2Int(9, 4));
-            room.AllowLevels(RoomElevation.Lowest, RoomElevation.Highest);
+            room.AllowLevels(RoomElevation.AnyLowest, RoomElevation.AnyHighest);
             var platform = new ElevatedArea(ElevationKind.Platform, 1, Block(0, 0, 2, 4),
                                             new[] { new StairFlight(new Vector2Int(2, 1), Vector2Int.left) }, guards);
             Assert.That(room.TryAddElevation(platform), Is.True);
@@ -184,7 +184,7 @@ namespace CGD.Tests
             for (int seed = 1; seed <= Seeds; seed++)
                 foreach (RoomStructure room in Rooms())
                 {
-                    room.AllowLevels(RoomElevation.Lowest, RoomElevation.Highest);
+                    room.AllowLevels(RoomElevation.AnyLowest, RoomElevation.AnyHighest);
                     rule.Apply(room, new RandomStream(new Seed((ulong)seed)));
                     string at = $"seed {seed}, {room.Footprint.Bounds.size}";
                     Assert.That(room.StaysConnected(System.Array.Empty<Vector2Int>()), Is.True, $"{at}: every tile reachable both ways");
@@ -217,7 +217,7 @@ namespace CGD.Tests
             for (int seed = 1; seed <= Seeds; seed++)
                 foreach (RoomStructure room in Rooms())
                 {
-                    room.AllowLevels(RoomElevation.Lowest, RoomElevation.Highest);
+                    room.AllowLevels(RoomElevation.AnyLowest, RoomElevation.AnyHighest);
                     rule.Apply(room, new RandomStream(new Seed((ulong)seed)));
                     foreach (ElevatedArea area in room.Elevations)
                     {

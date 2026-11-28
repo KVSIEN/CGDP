@@ -44,10 +44,10 @@ namespace CGD.Level
         [SerializeField, Range(0, CorridorCorners.MaxSteps)] private int _diagonalCorridorSteps;
 
         [Header("Elevation")]
-        [Tooltip("The lowest floor level a room may be sunk to by its Elevation and Terraces structure rules: -1 lets sunken floors and courts in, lower lets tiered ones go deeper; 0 keeps every room's floor at or above the doorways' level. The walls reach down this far")]
-        [SerializeField, Range(RoomElevation.Lowest, 0)] private int _lowestLevel;
-        [Tooltip("The highest floor level a room may be raised to by its Elevation and Terraces structure rules: 1 lets platforms and raised walks in, 2 second tiers, higher taller tiers; 0 keeps every room's floor at or below the doorways' level. A level also needs 2 m of headroom under the room's ceiling. Decks (overpasses) aren't held to this, only to the ceiling. Both 0 = every room flat, whatever its rules")]
-        [SerializeField, Range(0, RoomElevation.Highest)] private int _highestLevel;
+        [Tooltip("The lowest floor level a room may be sunk to by its Elevation and Terraces structure rules: -1 lets sunken floors and courts in, lower lets tiered ones go deeper, as deep as wanted; 0 keeps every room's floor at or above the doorways' level. The walls reach down this far")]
+        [SerializeField] private int _lowestLevel;
+        [Tooltip("The highest floor level a room may be raised to by its Elevation and Terraces structure rules: 1 lets platforms and raised walks in, 2 second tiers, higher taller tiers, as high as wanted; 0 keeps every room's floor at or below the doorways' level. A level also needs 2 m of headroom under the room's ceiling. Decks (overpasses) aren't held to this, only to the ceiling. Both 0 = every room flat, whatever its rules")]
+        [SerializeField] private int _highestLevel;
         [Tooltip("How much of a room's floor should stand off the doorways' level, and what raises or sinks it where the room's own structure rules leave it short, so most rooms have a second level")]
         [SerializeField] private ElevationBudget _elevationBudget = new();
         [Tooltip("A flight of stairs between two floor levels: made for a 3 m tile and a 1 m climb, its origin on the lower floor in the middle of the tile, climbing toward +Z. Empty = a plain ramp")]
@@ -217,8 +217,8 @@ namespace CGD.Level
         public int   PriorityTries  => _priorityTries;
         public int   RefineSteps    => _refineSteps;
         public IsovistUse IsovistFor => _isovistFor;
-        public int LowestLevel  => _lowestLevel;
-        public int HighestLevel => _highestLevel;
+        public int LowestLevel  => Mathf.Min(_lowestLevel, 0);
+        public int HighestLevel => Mathf.Max(_highestLevel, 0);
         public ElevationBudget ElevationBudget => _elevationBudget;
         public GameObject StairsPrefab  => _stairsPrefab;
         public GameObject RailingPrefab => _railingPrefab;
@@ -290,5 +290,12 @@ namespace CGD.Level
         public IReadOnlyList<RoomShape> DefaultShapes => _shapes;
 
         public IReadOnlyList<RoomFunction> Functions => _functions;
+
+        // Level 0 is the doorways' floor, so the range always takes it in, however wide it is.
+        private void OnValidate()
+        {
+            _lowestLevel  = Mathf.Min(_lowestLevel, 0);
+            _highestLevel = Mathf.Max(_highestLevel, 0);
+        }
     }
 }

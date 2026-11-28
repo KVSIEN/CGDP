@@ -88,7 +88,7 @@ namespace CGD.Tests
             foreach (PropFloor floor in new[] { PropFloor.Any, PropFloor.Raised })
             {
                 RoomStructure room = Room(10, 8, new Vector2Int(9, 4));
-                room.AllowLevels(RoomElevation.Lowest, RoomElevation.Highest);
+                room.AllowLevels(RoomElevation.AnyLowest, RoomElevation.AnyHighest);
                 var tiles = new List<Vector2Int>();
                 for (int y = 0; y < 8; y++)
                     for (int x = 0; x < 2; x++)
@@ -165,7 +165,7 @@ namespace CGD.Tests
                 var door = new Vector2Int(6, 0);
                 RoomStructure room = Room(13, 11, door);
                 room.SetArrival(door);
-                room.AllowLevels(RoomElevation.Lowest, RoomElevation.Highest);
+                room.AllowLevels(RoomElevation.AnyLowest, RoomElevation.AnyHighest);
                 rule.Apply(room, new RandomStream(new Seed((ulong)seed)));
                 Assert.That(room.StaysConnected(System.Array.Empty<Vector2Int>()), Is.True, $"seed {seed}");
                 if (room.Elevations.Count == 0) continue;
@@ -217,7 +217,7 @@ namespace CGD.Tests
             for (int seed = 1; seed <= Seeds; seed++)
             {
                 RoomStructure room = Room(14, 12, new Vector2Int(13, 6), new Vector2Int(7, 0));
-                room.AllowLevels(RoomElevation.Lowest, RoomElevation.Highest);
+                room.AllowLevels(RoomElevation.AnyLowest, RoomElevation.AnyHighest);
                 rule.Apply(room, new RandomStream(new Seed((ulong)seed)));
                 Assert.That(room.StaysConnected(System.Array.Empty<Vector2Int>()), Is.True, $"seed {seed}");
                 if (room.Elevations.Count == 0) continue;
