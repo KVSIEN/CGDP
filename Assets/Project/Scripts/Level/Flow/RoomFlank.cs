@@ -39,7 +39,8 @@ namespace CGD.Level
         // Keeps a room's way round through its furnishing: the main lane and the shortest way
         // round it are tagged FlankLane, which solid props keep off. Both, as props only make
         // other ways longer, so the main lane stays the one Has closes off and the way round stays
-        // beside it. A room without a way round is left as it is.
+        // beside it. The way round is tagged WayRound too, so what stands beside it can be found
+        // (BesideWayRound). A room without a way round is left as it is.
         public static void Reserve(RoomStructure structure)
         {
             if (!Applies(structure)) return;
@@ -54,7 +55,20 @@ namespace CGD.Level
             if (lane.Count == 0 || !round.Reaches(farEnd)) return;
 
             foreach (Vector2Int tile in main) structure.Tag(tile, RoomTileTags.FlankLane);
-            foreach (Vector2Int tile in round.PathTo(farEnd, structure)) structure.Tag(tile, RoomTileTags.FlankLane);
+            foreach (Vector2Int tile in round.PathTo(farEnd, structure)) structure.Tag(tile, RoomTileTags.FlankLane | RoomTileTags.WayRound);
+        }
+
+        // Whether a way-round tile lies within `reach` tiles (either way) of `tile`: a piece of
+        // furniture there stands along the flank, not on the main lane's side of the room.
+        public static bool BesideWayRound(RoomStructure structure, Vector2Int tile, int reach = 2)
+        {
+            for (int dx = -reach; dx <= reach; dx++)
+                for (int dy = -reach; dy <= reach; dy++)
+                {
+                    var near = new Vector2Int(tile.x + dx, tile.y + dy);
+                    if (structure.Contains(near) && structure.Has(near, RoomTileTags.WayRound)) return true;
+                }
+            return false;
         }
 
         // 1 for a fight room that has no flank, as a level off its priorities (RoomTraitFit).

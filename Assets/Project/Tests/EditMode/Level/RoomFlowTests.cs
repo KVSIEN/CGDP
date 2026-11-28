@@ -111,6 +111,33 @@ namespace CGD.Tests
         }
 
         [Test]
+        public void TheWayRoundIsTaggedApartFromTheMainLane()
+        {
+            RoomStructure room = Hall(1, 7);
+            RoomFlank.Reserve(room);
+
+            int round = 0, mainOnly = 0;
+            Vector2Int laneTile = default;
+            foreach (Vector2Int tile in room.Footprint.Tiles)
+            {
+                if (room.Has(tile, RoomTileTags.WayRound))
+                {
+                    round++;
+                    Assert.That(room.Has(tile, RoomTileTags.FlankLane), Is.True, "the way round is kept clear too");
+                    Assert.That(RoomFlank.BesideWayRound(room, tile, 0), Is.True);
+                }
+                else if (room.Has(tile, RoomTileTags.FlankLane))
+                {
+                    mainOnly++;
+                    laneTile = tile;
+                }
+            }
+            Assert.That(round, Is.GreaterThan(0));
+            Assert.That(mainOnly, Is.GreaterThan(0), "the main lane isn't the way round");
+            Assert.That(RoomFlank.BesideWayRound(room, laneTile, 0), Is.False);
+        }
+
+        [Test]
         public void ARoomWithNoFlankGetsNoneReserved()
         {
             RoomStructure room = Hall(4);

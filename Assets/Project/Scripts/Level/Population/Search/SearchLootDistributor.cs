@@ -8,12 +8,14 @@ namespace CGD.Level
 {
     // Once a level's props are placed: leans each piece of searchable furniture toward what its
     // room's place keeps (RoomFunction.SearchLean), then hands the level's search finds out
-    // across all of them (SearchFinds), weighted by the piece and by its room's place on the map
-    // (SearchLootSettings), and tells every piece whether it holds one (LootContainer.PlanSearch).
+    // across all of them (SearchFinds), weighted by the piece, by its room's place on the map and,
+    // in a fight room, by whether it stands along the way round (SearchLootSettings), and tells
+    // every piece whether it holds one (LootContainer.PlanSearch). `level`: the transform the
+    // rooms' tiles are laid out under.
     public static class SearchLootDistributor
     {
         public static void Distribute(LevelLayout layout, MapGraph graph, IReadOnlyDictionary<int, List<GameObject>> roomObjects,
-                                      SearchLootSettings settings, Seed seed)
+                                      SearchLootSettings settings, Seed seed, Transform level)
         {
             var analysis = new MapGraphAnalysis(graph);
             var containers = new List<LootContainer>();
@@ -35,13 +37,22 @@ namespace CGD.Level
                         if (container.FindWeight <= 0f) continue;
                         if (lean != null && lean.Length > 0) container.Dropper.LeanTo(lean);
                         containers.Add(container);
-                        spots.Add(new SearchSpot(container.FindWeight * roomWeight, container.FindsAdded));
+                        float flank = room.Structure != null && RoomFlank.BesideWayRound(room.Structure, TileOf(container.transform.position, level, layout.TileSize))
+                            ? settings.WayRoundWeight : 1f;
+                        spots.Add(new SearchSpot(container.FindWeight * roomWeight * flank, container.FindsAdded));
                     }
                 }
             }
 
             bool[] holds = SearchFinds.Choose(spots, seed.Stream());
             for (int i = 0; i < containers.Count; i++) containers[i].PlanSearch(holds[i]);
+        }
+
+        // The floor tile under a world position (props stand at tile units times the tile size).
+        private static Vector2Int TileOf(Vector3 world, Transform level, float tileSize)
+        {
+            Vector3 local = level.InverseTransformPoint(world);
+            return new Vector2Int(Mathf.FloorToInt(local.x / tileSize), Mathf.FloorToInt(local.z / tileSize));
         }
     }
 }
