@@ -42,6 +42,8 @@ namespace CGD.Level
             MapDirection direction = layout.Direction;
             var neighbours = new List<int>();
             var placedTiles = new Dictionary<int, int>();
+            var decks = new HashSet<int>();
+            foreach (MapNode node in graph.Nodes) decks.Add(node.Deck);
 
             foreach (MapNode node in MapDirector.PlacementOrder(graph, direction))
             {
@@ -68,6 +70,8 @@ namespace CGD.Level
                 RoomBeat beat = direction.BeatOf(node.Id);
 
                 float height = function != null && function.WallHeight > 0f ? function.WallHeight : _settings.WallHeight;
+                // Under a deck its ceiling keeps below the floor above.
+                if (decks.Contains(node.Deck + 1)) height = Mathf.Min(height, MostHeightUnderADeck);
                 FactionDefinition faction = content != null && node.HasFaction ? content.GetFaction(node.Faction) : null;
                 FactionDefinition breach  = content != null && node.HasBreachFaction ? content.GetFaction(node.BreachFaction) : null;
                 ShipSide side = function != null ? function.SideIn(section) : section != null ? section.Side : ShipSide.None;
@@ -131,6 +135,10 @@ namespace CGD.Level
             }
             return matching;
         }
+
+        // The tallest a room may be on a deck with another above it: its ceiling slab and the
+        // upper deck's floor slab both fit between its wall top and the upper floor.
+        private float MostHeightUnderADeck => _settings.DeckHeight - _settings.FloorThickness * 2f;
 
         // --- Cells ---------------------------------------------------------------------
 

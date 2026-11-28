@@ -26,7 +26,7 @@ namespace CGD.Level
             Material sky = null;
             foreach (LevelRoom room in layout.Rooms.Values)
             {
-                if (room.Function == null || !room.Function.OpenCeiling) continue;
+                if (!layout.IsOpenToTheSky(room)) continue;
                 sky ??= MakeSkyMaterial();
                 BuildDome(layout, room, sky, parent);
             }

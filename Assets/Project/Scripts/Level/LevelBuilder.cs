@@ -109,7 +109,7 @@ namespace CGD.Level
 
             Layout = _source.LayoutBuilder(_settings).Build(Graph, _source.NodeSpacing, Seed, _source.Content);
             if (Layout.HasSeveralDecks)
-                Debug.LogWarning($"{name}: this map's rooms stand on several decks. They are laid out deck by deck, but only the Start deck's floor, walls and stairwell corridors are built so far (TASKS.md › Stacked decks).", this);
+                Debug.LogWarning($"{name}: this map's rooms stand on several decks. Each deck is built, but the minimap, culling, room lookups and the director still read the Start deck only (TASKS.md › Stacked decks).", this);
             var populator = new RoomPopulator(_settings, Layout, transform, LevelSeeds.Contents(Seed));
             List<PlannedObjective> objectives = PlanObjectives(populator);
 
@@ -121,8 +121,11 @@ namespace CGD.Level
 
             var geometry = new LevelGeometryBuilder(_settings, _assets);
             LockBossRoom(geometry, objectives);
-            geometry.Build(Layout, transform);
-            new DoorwaySignBuilder(_settings, _assets).Build(Layout, transform);
+            ForEachDeck(transform, (deck, parent) =>
+            {
+                geometry.Build(deck, parent);
+                new DoorwaySignBuilder(_settings, _assets).Build(deck, parent);
+            });
 
             populator.PlaceProps();
             populator.PlaceKeys(Graph, geometry.Gates);
@@ -152,7 +155,47 @@ namespace CGD.Level
             AddRoomTravel(populator);
             AddRoomCulling(populator);
             // Last, so neither the NavMesh nor the cover map ever sees it.
-            if (_roomOverview) AddOverviewCommand(new RoomOverviewBuilder(_settings, _assets).Build(Layout, transform));
+            if (_roomOverview) AddOverviewCommand(BuildOverview());
+        }
+
+        // Every deck's room outlines and labels, under one object the dev console can hide.
+        private GameObject BuildOverview()
+        {
+            var builder = new RoomOverviewBuilder(_settings, _assets);
+            if (!Layout.HasSeveralDecks) return builder.Build(Layout, transform);
+
+            var overview = new GameObject("RoomOverview");
+            overview.transform.SetParent(transform, false);
+            ForEachDeck(overview.transform, (deck, parent) => builder.Build(deck, parent));
+            return overview;
+        }
+
+        // Builds what each deck stands on with its own view of the layout (LevelLayout.ViewOf),
+        // under a parent at that deck's height (`parent` itself for the Start deck); a level of
+        // one deck, with the whole layout under `parent`, as it always was.
+        private void ForEachDeck(Transform parent, Action<LevelLayout, Transform> build)
+        {
+            if (!Layout.HasSeveralDecks)
+            {
+                build(Layout, parent);
+                return;
+            }
+            foreach (int deck in Layout.Decks)
+                build(Layout.ViewOf(deck), DeckParent(parent, deck));
+        }
+
+        private readonly Dictionary<(Transform, int), Transform> _deckParents = new();
+
+        private Transform DeckParent(Transform parent, int deck)
+        {
+            if (deck == LevelLayout.StartDeck) return parent;
+            if (_deckParents.TryGetValue((parent, deck), out Transform existing)) return existing;
+
+            var child = new GameObject($"Deck {deck}").transform;
+            child.SetParent(parent, false);
+            child.localPosition = Vector3.up * Layout.DeckBase(deck);
+            _deckParents[(parent, deck)] = child;
+            return child;
         }
 
         // The dev console's /overview, wherever the player carries one: hides or shows the room labels and outlines.

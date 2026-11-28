@@ -118,5 +118,77 @@ namespace CGD.Tests
                 Assert.AreEqual(2, doorways, $"{at}: a doorway in each room");
             }
         }
+
+        [Test]
+        public void ADecksViewSeesItsOwnRoomsAndCountsHeightFromItsFloor()
+        {
+            (MapGraph graph, MapNode a, MapNode b) = TwoDecks();
+            LevelLayout layout = new LevelLayoutBuilder(Settings).Build(graph, Spacing, new Seed(1UL));
+            LevelLayout upper = layout.ViewOf(1);
+
+            Assert.IsTrue(upper.Rooms.ContainsKey(b.Id));
+            Assert.IsFalse(upper.Rooms.ContainsKey(a.Id), "deck 0's rooms aren't in deck 1's view");
+            Assert.AreEqual(0f, upper.DeckBase(1), "heights count from the view's own floor");
+            Assert.AreEqual(-layout.DeckHeight, upper.DeckBase(0));
+            Vector2Int inB = default;
+            foreach (Vector2Int tile in upper.Rooms[b.Id].Footprint.Tiles) { inB = tile; break; }
+            Assert.AreSame(upper.Rooms[b.Id], upper.RoomAt(inB), "the deckless lookup reads the view's deck");
+            Assert.AreEqual(layout.Stairwells.Count, upper.Stairwells.Count);
+            foreach (LevelDoorway doorway in upper.Doorways) Assert.AreEqual(1, doorway.Room.Deck);
+        }
+
+        [Test]
+        public void ARoomUnderADeckKeepsBelowItsFloor()
+        {
+            (MapGraph graph, MapNode a, MapNode b) = TwoDecks();
+            LevelBuildSettings settings = Settings;
+            LevelLayout layout = new LevelLayoutBuilder(settings).PlaceRooms(graph, Spacing, new Seed(1UL));
+
+            float most = settings.DeckHeight - settings.FloorThickness * 2f;
+            Assert.LessOrEqual(layout.Rooms[a.Id].WallHeight, most, "deck 0 has a deck over it");
+            float own = layout.Rooms[b.Id].Function != null && layout.Rooms[b.Id].Function.WallHeight > 0f
+                ? layout.Rooms[b.Id].Function.WallHeight : settings.WallHeight;
+            Assert.AreEqual(own, layout.Rooms[b.Id].WallHeight, "the top deck keeps its rooms' own height");
+        }
+
+        [Test]
+        public void TheDeckAtAStairwellsFootBuildsItsFlightsAndLeavesItOpen()
+        {
+            (MapGraph graph, _, _) = TwoDecks();
+            LevelBuildSettings settings = Settings;
+            LevelLayout layout = new LevelLayoutBuilder(settings).Build(graph, Spacing, new Seed(1UL));
+            Assert.AreEqual(1, layout.Stairwells.Count, string.Join("; ", layout.Warnings));
+
+            var assets = new GeneratedAssets();
+            var lower = new GameObject("Lower");
+            var upper = new GameObject("Upper");
+            try
+            {
+                var geometry = new LevelGeometryBuilder(settings, assets);
+                geometry.Build(layout.ViewOf(0), lower.transform);
+                geometry.Build(layout.ViewOf(1), upper.transform);
+
+                LevelStairwell stairwell = layout.Stairwells[0];
+                if (settings.StairsPrefab != null)
+                    Assert.GreaterOrEqual(CountNamed(lower.transform, settings.StairsPrefab.name), stairwell.Shaft.width * stairwell.Shaft.height,
+                                          "a flight on every shaft tile, built with the lower deck");
+                else
+                    Assert.IsNotNull(lower.transform.Find("Stairs"), "the lower deck builds the shaft's flights");
+            }
+            finally
+            {
+                Object.DestroyImmediate(lower);
+                Object.DestroyImmediate(upper);
+                assets.DestroyAll();
+            }
+        }
+
+        private static int CountNamed(Transform root, string prefabName)
+        {
+            int count = 0;
+            foreach (Transform child in root.GetComponentsInChildren<Transform>(true))
+                if (child.parent == root && child.name.StartsWith(prefabName)) count++;
+            return count;
+        }
     }
 }

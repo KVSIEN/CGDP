@@ -9,7 +9,9 @@ using CGD.Interaction;
 namespace CGD.Level
 {
     // Builds floors, walls, room structure (pillars, inner walls), the overgrowth on overgrown
-    // rooms' floors and doors for a LevelLayout under a parent transform. Walls come from
+    // rooms' floors, stairwells and doors for a LevelLayout under a parent transform: a level of
+    // several decks is built a deck at a time, from each deck's view of the layout (ViewOf) under
+    // a parent at that deck's height. Walls come from
     // LevelWallBuilder (dressed with the settings' wall kit when there is one: the boxes then
     // only collide); doorways are simply where a corridor tile meets a room tile.
     public class LevelGeometryBuilder
@@ -52,6 +54,7 @@ namespace CGD.Level
             var ground         = new BoxMeshBuilder();
             var decks          = new BoxMeshBuilder();
             var elevation      = new ElevationGeometryBuilder(_settings, layout);
+            var stairwells     = new StairwellGeometryBuilder(_settings, layout);
 
             Dictionary<Vector2Int, LevelRoom> outerRing = AddFloors(layout, roomFloors, factionFloors, corridorFloors);
             LevelWallPlan wallPlan = LevelWallPlan.Create(layout, _settings);
@@ -63,6 +66,9 @@ namespace CGD.Level
                 elevation.Build(room, stairs, ground, railings, lowCover, decks, parent);
                 if (room.Landmark != null) PlaceLandmark(layout, room, parent);
             }
+            // Each stairwell with the deck at its foot.
+            foreach (LevelStairwell stairwell in layout.Stairwells)
+                if (stairwell.LowerDeck == layout.PlanDeck) stairwells.Build(stairwell, stairs, structure, parent);
 
             CreatePart("RoomFloors",     roomFloors,     _settings.FloorMaterial,         parent);
             foreach (var (faction, floors) in factionFloors)
@@ -107,6 +113,8 @@ namespace CGD.Level
             var extra = new Dictionary<Vector2Int, LevelRoom>();
             foreach (Vector2Int t in layout.WalkableTiles)
             {
+                // A stairwell's shaft is open from the lower deck to the upper deck's ceiling; its flights are its floor.
+                if (layout.StairwellAt(t) != null) continue;
                 LevelRoom room = layout.RoomAt(t);
                 AddFloorTile(layout, layout.IsCorridor(t) ? corridorFloors : FloorsOf(room), t, layout.IsCorridor(t) ? null : room?.Structure);
 
@@ -144,8 +152,10 @@ namespace CGD.Level
             var rows = new Dictionary<(int y, float height), List<int>>();
             void Add(Vector2Int t, LevelRoom room)
             {
+                // The deck at a stairwell's foot leaves it open to the deck above.
+                if (layout.StairwellAt(t) is { } stairwell && stairwell.LowerDeck == layout.PlanDeck) return;
                 bool roofed = room != null && room.Structure != null && room.Structure.IsRoofed(t);
-                if (!roofed && (!_settings.BuildCeilings || (room != null && room.Function != null && room.Function.OpenCeiling))) return;
+                if (!roofed && (!_settings.BuildCeilings || (room != null && layout.IsOpenToTheSky(room)))) return;
                 var key = (t.y, room != null ? room.WallHeight : _settings.WallHeight);
                 if (!rows.TryGetValue(key, out List<int> xs)) rows[key] = xs = new List<int>();
                 xs.Add(t.x);

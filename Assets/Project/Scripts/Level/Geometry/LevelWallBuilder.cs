@@ -17,13 +17,26 @@ namespace CGD.Level
             _settings = settings;
             _layout   = layout;
             _walls    = walls;
+            Footing   = -RoomElevation.HeightOf(layout.HasSeveralDecks ? LowestFloor(layout) : settings.LowestLevel);
         }
 
         private float Tile      => _layout.TileSize;
         private float Thickness => _settings.WallThickness;
         // How far below the doorways' floor the walls reach: down to the lowest floor a room may
-        // be sunk to, so a sunken floor that meets the wall shows no gap under it.
-        private float Footing => -RoomElevation.HeightOf(_settings.LowestLevel);
+        // be sunk to, so a sunken floor that meets the wall shows no gap under it. On a level of
+        // several decks, only as deep as this deck's own floor goes, so its walls stay out of the
+        // rooms of the deck below.
+        private float Footing { get; }
+
+        private static int LowestFloor(LevelLayout layout)
+        {
+            int lowest = 0;
+            foreach (LevelRoom room in layout.Rooms.Values)
+                if (room.Structure != null && room.Structure.HasElevation)
+                    foreach (Vector2Int tile in room.Footprint.Tiles)
+                        lowest = Mathf.Min(lowest, room.Structure.LevelOf(tile));
+            return lowest;
+        }
 
         public void Build(LevelWallPlan plan)
         {
