@@ -243,9 +243,11 @@ namespace CGD.Level
             if (InBounds(tile)) _propHeight[IndexOf(tile)] = Mathf.Max(0f, height);
         }
 
-        // Whether every free tile can still be walked to from the doorways if `claimed` were
-        // taken too (a room with no doorway starts from its first free tile). Walking goes side
-        // to side, and round a corner through a diagonal wall's open half (CanPassHalf).
+        // Whether every free tile can still be walked to from every doorway if `claimed` were
+        // taken too (a room with no doorway starts from its first free tile). The walk starts at
+        // one doorway only, so the others count among the free tiles it has to reach: starting
+        // from all of them at once would pass a room cut into pieces that each keep a doorway.
+        // Walking goes side to side, and round a corner through a diagonal wall's open half (CanPassHalf).
         public bool StaysConnected(IReadOnlyList<Vector2Int> claimed)
         {
             foreach (Vector2Int entrance in _entrances)
@@ -275,8 +277,7 @@ namespace CGD.Level
                 open.Push(tile);
             }
 
-            if (_entrances.Count == 0) Visit(FirstFree(reached));
-            foreach (Vector2Int entrance in _entrances) Visit(entrance);
+            Visit(_entrances.Count > 0 ? _entrances[0] : FirstFree(reached));
 
             bool partitioned = _blockedCount > 0;
             bool elevated = HasElevation;

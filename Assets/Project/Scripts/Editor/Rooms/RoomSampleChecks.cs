@@ -82,9 +82,11 @@ namespace CGD.Editor
                 issues.Add(new RoomIssue(RoomIssue.Severity.Info, $"Hand-built landmark '{sample.Room.Landmark.name}': it keeps its own interior, so nothing is furnished."));
         }
 
-        // Every floor tile nothing stands on should be reachable from the doorways — what the
-        // planners promise (RoomStructure.StaysConnected): walls and inner walls block, pillars
-        // and furniture take their tiles, kept-clear and decorated floor is still floor.
+        // Every floor tile nothing stands on, the other doorways included, should be reachable from
+        // the first doorway — what the planners promise (RoomStructure.StaysConnected): walls and
+        // inner walls block, pillars and furniture take their tiles, kept-clear and decorated floor
+        // is still floor. Walking from every doorway at once would miss a room cut into pieces
+        // that each keep a doorway of their own.
         private static void CheckReachable(RoomSample sample, List<RoomIssue> issues)
         {
             RoomStructure structure = sample.Room.Structure;
@@ -92,7 +94,7 @@ namespace CGD.Editor
             foreach (Vector2Int entrance in structure.Entrances)
                 if (IsWalkable(structure, entrance)) doorways.Add(entrance);
             if (doorways.Count == 0) return;   // no doorway: nothing to walk from
-            var reached = new FloorSteps(structure, doorways, Solid);
+            var reached = new FloorSteps(structure, doorways[0], Solid);
 
             int cutOff = 0;
             Vector2Int min = new(int.MaxValue, int.MaxValue), max = new(int.MinValue, int.MinValue);
@@ -104,7 +106,7 @@ namespace CGD.Editor
                 max = Vector2Int.Max(max, tile);
             }
             if (cutOff > 0)
-                issues.Add(new RoomIssue(RoomIssue.Severity.Error, $"{cutOff} floor tile(s) can't be walked to from any doorway.",
+                issues.Add(new RoomIssue(RoomIssue.Severity.Error, $"{cutOff} floor tile(s) can't be walked to from every doorway.",
                                          new RectInt(min, max - min + Vector2Int.one)));
         }
 
