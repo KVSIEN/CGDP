@@ -10,7 +10,8 @@ namespace CGD.Map
     // beside, so the map grows as a web. When it's full, the Boss goes beside the room
     // farthest from Start (counting every link) that is at least Min Boss Depth away, with
     // the Exit behind it, so the Boss keeps a single entrance and the route to it emerges
-    // rather than being laid down first. The passes after this read the main path and
+    // rather than being laid down first; when no room is that far, a chain of rooms leads on
+    // from the farthest until the Boss is. The passes after this read the main path and
     // branches from the finished graph, so they work unchanged.
     internal class MapOrganicLayoutBuilder
     {
@@ -131,11 +132,44 @@ namespace CGD.Map
                 _context.Warnings.Add("No room had space beside it for the Boss and Exit.");
                 return;
             }
+            // A web grown with many cross links can leave no room deep enough: the way in is
+            // drawn out by a chain of rooms off the farthest one, each linked to the last only,
+            // while there is space for the chain to go on and still end in a Boss and Exit.
+            while (anchorDepth + 1 < Layout.MinBossDepth && TryFindChain(bossCell, out Vector2Int nextBoss, out Vector2Int nextExit))
+            {
+                anchor = _context.AddRoom(_context.Content.FillType, bossCell, anchor);
+                _rooms.Add(anchor);
+                anchorDepth++;
+                bossCell = nextBoss;
+                exitCell = nextExit;
+            }
             if (anchorDepth + 1 < Layout.MinBossDepth)
                 _context.Warnings.Add($"The Boss is only {anchorDepth + 1} rooms from Start (Min Boss Depth {Layout.MinBossDepth}) — lower Intersection Chance or add rooms.");
 
             int bossId = _context.AddRoom(MapNodeType.Boss, bossCell, anchor);
             _context.AddRoom(MapNodeType.Exit, exitCell, bossId);
+        }
+
+        // From a free cell the chain is about to take: a free cell beside it for the Boss, other
+        // than `from`, with a free cell beyond that for the Exit.
+        private bool TryFindChain(Vector2Int from, out Vector2Int boss, out Vector2Int exit)
+        {
+            Grid.CollectOpenNeighbors(from, _openCells);
+            var options = new List<Vector2Int>(_openCells);
+            _random.Shuffle(options);
+
+            foreach (Vector2Int cell in options)
+            {
+                Grid.CollectOpenNeighbors(cell, _openCells);
+                _openCells.Remove(from);
+                if (_openCells.Count == 0) continue;
+
+                boss = cell;
+                exit = _random.Pick(_openCells);
+                return true;
+            }
+            boss = exit = default;
+            return false;
         }
 
         // A free cell beside `id` with another free cell beyond it.
