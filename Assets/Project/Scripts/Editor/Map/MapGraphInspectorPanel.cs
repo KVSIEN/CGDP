@@ -99,6 +99,12 @@ namespace CGD.Editor
             DrawSection(node, session);
 
             EditorGUI.BeginChangeCheck();
+            int deck = EditorGUILayout.IntField(
+                new GUIContent("Deck", "The ship deck the room stands on: 0 the Start room's, 1 above, -1 below. Keep linked rooms a deck apart at most; a link between decks is a stairwell"),
+                node.Deck);
+            if (EditorGUI.EndChangeCheck()) session.SetDeck(node, deck);
+
+            EditorGUI.BeginChangeCheck();
             Vector2 position = EditorGUILayout.Vector2Field("Position", node.Position);
             if (EditorGUI.EndChangeCheck()) session.SetPosition(node, position);
 

@@ -89,6 +89,10 @@ namespace CGD.Map
 
         public bool AreConnected(int a, int b) => GetConnection(a, b) != null;
 
+        // Whether the connection joins rooms on different decks: a stairwell between them.
+        public bool ChangesDeck(MapConnection connection) =>
+            TryGetNode(connection.A, out MapNode a) && TryGetNode(connection.B, out MapNode b) && a.Deck != b.Deck;
+
         public void GetNeighbors(int id, List<int> results)
         {
             results.Clear();

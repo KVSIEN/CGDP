@@ -34,6 +34,7 @@ namespace CGD.Map
         [SerializeField] private MapBranchSettings _branches = new();
         [SerializeField] private MapLoopSettings   _loops    = new();
         [SerializeField] private MapGateSettings   _gates    = new();
+        [SerializeField] private MapDeckSettings   _decks    = new();
         [Tooltip("Chance a link between rooms in neighbouring grid cells, gates and one-way links included, is a direct door: the rooms touch and share a doorway instead of a hallway. At 1 (the presets) hallways are left to rooms further apart, and pairs whose shapes can't touch get the shortest one that joins them")]
         [SerializeField, Range(0f, 1f)] private float _directDoorChance;
 
@@ -48,6 +49,7 @@ namespace CGD.Map
         public MapBranchSettings Branches => _branches;
         public MapLoopSettings   Loops    => _loops;
         public MapGateSettings   Gates    => _gates;
+        public MapDeckSettings   Decks    => _decks;
         public float DirectDoorChance     => _directDoorChance;
 
         // Rooms between Start and the Boss for a rolled path length, lengthened when

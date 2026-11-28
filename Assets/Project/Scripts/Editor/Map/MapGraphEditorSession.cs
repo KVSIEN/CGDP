@@ -306,6 +306,7 @@ namespace CGD.Editor
         public void SetOneWay(MapConnection connection, bool oneWay) => Edits.SetOneWay(connection, oneWay);
         public void SetDirect(MapConnection connection, bool direct) => Edits.SetDirect(connection, direct);
         public void SetSection(MapNode node, int section) => Edits.SetSection(node, section);
+        public void SetDeck(MapNode node, int deck) => Edits.SetDeck(node, deck);
         public void SetCategory(MapNode node, RoomCategory category) => Edits.SetCategory(node, category);
         public void SetPlace(MapNode node, IRoomPlace place) => Edits.SetPlace(node, place);
         public void SetLayout(MapNode node, ScriptableObject layout) => Edits.SetLayout(node, layout);

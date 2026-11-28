@@ -23,9 +23,10 @@ namespace CGD.Map
         public const string IntensityLayer = "intensity";
         public const string FactionsLayer  = "factions";
         public const string TiersLayer     = "tiers";
+        public const string DecksLayer     = "decks";
 
         public static readonly IReadOnlyList<string> Layers =
-            new[] { ModifiersLayer, LayoutLayer, TypesLayer, CategoriesLayer, IntensityLayer, TiersLayer, FactionsLayer };
+            new[] { ModifiersLayer, LayoutLayer, TypesLayer, CategoriesLayer, IntensityLayer, TiersLayer, FactionsLayer, DecksLayer };
 
         private readonly MapGenerationSettings _settings;
 
@@ -68,6 +69,8 @@ namespace CGD.Map
             MapFactionMix factionMix = PickFactionMix(_settings, seed, variants, tuning);
             new MapFactionPainter(context, factionMix).Paint();
             PaintSections(context);
+            if (!new MapDeckPlanner(context.Layout.Decks, context.StreamFor(DecksLayer)).Plan(context.Graph, context.MainPath))
+                context.Warnings.Add("Decks: a loop joins main-path rooms two decks apart, so the map was kept on one deck");
 
             return new MapGenerationResult(context.Graph, context.Layout, types.PinnedNodeIds, context.Warnings, tuning.Modifiers, factionMix);
         }

@@ -31,6 +31,8 @@ namespace CGD.Map
         [SerializeField] private ScriptableObject _place;
         [Tooltip("Optional: which of the pinned place's layouts (a Room Layout) the level builds. Empty = picked by weight")]
         [SerializeField] private ScriptableObject _layout;
+        [Tooltip("The ship deck the room stands on: 0 is the Start room's, 1 the one above, -1 the one below. Rooms joined by a connection are a deck apart at most; a connection between decks is a stairwell")]
+        [SerializeField] private int _deck;
 
         // For serialization: keeps the field defaults (no faction, no section) for data
         // saved before a field existed.
@@ -81,6 +83,12 @@ namespace CGD.Map
         // The other faction in a Breach room; NoFaction elsewhere.
         public int  BreachFaction    { get => _breachFaction; set => _breachFaction = value < 0 ? NoFaction : value; }
         public bool HasBreachFaction => _breachFaction != NoFaction;
+
+        public int Deck
+        {
+            get => _deck;
+            set => _deck = value;
+        }
 
         public int  Section    { get => _section; set => _section = value < 0 ? NoSection : value; }
         public bool HasSection => _section != NoSection;
@@ -136,6 +144,7 @@ namespace CGD.Map
             && _intensity == other._intensity && _tier == other._tier
             && _faction == other._faction && _factionInfluence == other._factionInfluence
             && _breachFaction == other._breachFaction && _section == other._section
-            && _category == other._category && _place == other._place && _layout == other._layout;
+            && _category == other._category && _place == other._place && _layout == other._layout
+            && _deck == other._deck;
     }
 }

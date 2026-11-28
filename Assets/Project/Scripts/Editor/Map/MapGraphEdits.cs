@@ -179,6 +179,13 @@ namespace CGD.Editor
             Changed();
         }
 
+        public void SetDeck(MapNode node, int deck)
+        {
+            Record("Change Map Node Deck");
+            node.Deck = deck;
+            Changed();
+        }
+
         public void SetCategory(MapNode node, RoomCategory category)
         {
             Record("Change Map Node Category");
