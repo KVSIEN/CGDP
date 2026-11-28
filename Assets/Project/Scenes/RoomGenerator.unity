@@ -1077,8 +1077,8 @@ MonoBehaviour:
     Tier: 0
     Influence: 1
     Intensity: 0.5
-    LowestLevel: -1
-    HighestLevel: 1
+    LowestLevel: -2147483648
+    HighestLevel: 2147483647
     DoorNorth: 0
     DoorEast: 0
     DoorSouth: 0

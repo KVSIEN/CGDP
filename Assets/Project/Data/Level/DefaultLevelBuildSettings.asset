@@ -23,8 +23,8 @@ MonoBehaviour:
   _corridorFloorMaterial: {fileID: 2100000, guid: dfc08c90188302847afb04f628582097, type: 2}
   _wallMaterial: {fileID: 2100000, guid: 2ab8149ec4775284bada96c1b85b4a09, type: 2}
   _lowCoverMaterial: {fileID: 2100000, guid: 9fe0a856a63e8634ebc7077bc570ea68, type: 2}
-  _lowestLevel: -1
-  _highestLevel: 1
+  _lowestLevel: -3
+  _highestLevel: 3
   _elevationBudget:
     _options:
     - Rule: {fileID: 11400000, guid: 75952d7c5a7e2bc5369bdabf68990b42, type: 2}
