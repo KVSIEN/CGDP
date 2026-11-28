@@ -2099,7 +2099,8 @@ was added.
 | **Patrols that pass cover** | Patrol paths brush past hiding spots so a stealth takedown is always on offer | Measured: 91% of patrol stops already stand beside cover or concealment | Unchanged (no change needed) |
 | **High ground** | Ledges and platforms to look over a space from | Done: elevation (§18), decks, perches | Unchanged |
 | **Distractions** | Bottles and bricks to throw so a guard turns away | No throwable lure in the game yet | Next (below) |
-| **Crawlspaces, windows** | Gaps to squeeze or crawl through, windows to watch through | No prone or squeeze movement; no see-through openings in inner walls | Next (below) |
+| **Windows** | Watch the next space from cover before going in: stand to look, duck under the sill to hide | No see-through openings: inner walls and the walls between rooms were solid | Windows in full-height inner walls and between rooms one tile apart (below) |
+| **Crawlspaces** | Low gaps the player gets through crouched and the enemies can't follow: an escape and a flank | None | One crawlspace in rooms where it saves a long walk round (below) |
 
 ### The sneak route (`RoomStealthRoute`)
 
@@ -2162,10 +2163,50 @@ furnishing time (2 min 33 s -> 3 min 8 s), since every pick reads the route agai
 
 - **Distraction throwables** (bottles, bricks): a pickup placed beside cover on the sneak route, and
   an enemy reaction to the noise where it lands (the hearing and investigate behaviour exist).
-- **Windows in inner walls**: a partition edge that blocks movement but not sight, so a player can
-  watch a room from cover before entering, and foreshadowing across rooms (§15 › Next).
 - **Hiding spots along patrols**: score patrol stops by the hidden tiles within a takedown's reach
   instead of reading them only (91% already pass cover).
 - **Room Lab Stealth layer**: paint hidden tiles and the sneak route with its worst stretch, and
   list a fight room whose gap is over the bar as an Info issue, as the flank is.
-- **Crawlspaces**: low gaps under props or through walls need a prone or squeeze movement first.
+- **Crawlspaces under props**: a vehicle or a fallen shelf to crawl under, as a prop with a 1.3 m
+  clearance, placed across the sneak route.
+- **Room Lab gaps**: draw windows and crawlspaces in the plan view, and the windows between rooms
+  in the Map blueprint (both now just leave a gap in the wall).
+
+### Windows and crawlspaces (`WallGap`, `WallGaps`, `WallGapPlanner`, `RoomWindowPlanner`)
+
+An inner wall edge can carry an opening that still stops anyone walking through it upright. The
+heights are set against the player's body (2 m standing, 1 m crouched, a 1.2 m jump, a mantle
+of at most 1.5 m) and the enemies' NavMesh agent (1.6 m tall):
+
+| | Opening | Walk | Sight (planner and physics alike) |
+|---|---|---|---|
+| **Window** | 1.55 m sill to 2.35 m head | Too high to jump or mantle onto, and 0.8 m tall, less than a crouched body, so nobody fits through, even from a crate | A standing eye (1.6 m) sees through; a crouching one (0.85 m) is under the sill |
+| **Crawlspace** | Floor to 1.3 m | The player crawls through crouched (and can't stand up inside); enemies' agents don't fit, so the NavMesh doesn't join the two sides and they walk round | A crouching eye sees through; a standing one doesn't |
+
+- **Rules.** The edge stays walled (`RoomStructure.TryCutGap`): reachability, zones, flow and
+  routes are planned exactly as before. `SightBlocking` lets a line through where its height falls
+  in the opening; `RoomCover` still counts a window wall as cover (the sill is above a crouching
+  body) but not a crawlspace. The sneak route may crawl through a crawlspace. Only walls with
+  room for the opening and a 0.4 m lintel, between two tiles on the same level, are cut.
+- **Where** (`WallGapPlanner`, last in `RoomStructurePlanner.Plan`, from its own stream): each
+  straight run of full-height inner wall three edges or longer gets a window at 60% (1–2 edges
+  wide, never at the run's ends) where the walk round from one side to the other is longest, so a
+  look saves the longest walk. A room gets a crawlspace at 40%, through the wall where crawling
+  saves the longest walk round, if that is at least 8 steps. Both sides of every opening are kept
+  free of props (`RoomTileTags.Access`).
+- **Between rooms** (`RoomWindowPlanner`, at the end of `LevelLayoutBuilder.Build`): wherever two
+  rooms stand one solid tile apart (the rooms a direct door joins, and neighbours that close), each
+  pair may get one window (50%) through that tile, with solid ground either side (never beside the
+  doorway), between two free floor tiles at the doorways' level, through straight walls on both
+  sides and under ceilings with room for the lintel. The two rooms' walls are cut out there
+  (`LevelWallPlan.CutOut`, tile-edge runs and outline segments alike) and `LevelWallBuilder` fills
+  the tile but for the slot and its two side walls. `RoomPortals` treats it as a portal both ways,
+  so the room beyond is drawn. Enemies on the other side see through it by their own raycasts.
+- **Settings:** `LevelBuildSettings` › *Wall Gaps*; all chances at 0 cut nothing.
+
+Measured headless, the first two levels of each of the six map styles (260 rooms): 145 rooms have
+a full-height inner wall; 70 of them got windows (325 window edges, most in cabin rows, wards,
+clinic bays, barracks and labs), 59 rooms a crawlspace, and 57 windows between rooms (4.8 a level).
+No wall segment was left across a window, no prop stood in front of one or on a gap's floor, and
+every room still furnished. Fight rooms' sneak routes read as before (routes with no open tile
+26% -> 27%). Level layout and furnishing take about 7% longer (56 -> 60 s for the 12 levels).

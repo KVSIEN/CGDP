@@ -266,9 +266,15 @@ namespace CGD.Level
                 float h = edge.Height > 0f ? Mathf.Min(edge.Height, height) : height;
                 (float low, float high) = FloorsEither(layout, edge);
                 float top = edge.Height > 0f ? Mathf.Min(high + h, height) : height;
-                Vector3 centre = (layout.TileToLocal(edge.Tile) + layout.TileToLocal(edge.Other)) * 0.5f + Vector3.up * ((low + top) * 0.5f);
-                Vector3 size = edge.Side.x != 0 ? new Vector3(thickness, top - low, tile + thickness) : new Vector3(tile + thickness, top - low, thickness);
-                (CoverHeights.IsLow(h) ? lowCover : boxes).AddBox(centre, size);
+                BoxMeshBuilder pieces = CoverHeights.IsLow(h) ? lowCover : boxes;
+                if (edge.Gap == WallGap.None)
+                {
+                    AddWallPiece(pieces, layout, edge, low, top, tile, thickness);
+                    continue;
+                }
+                // A window or crawlspace: the wall below the opening and the lintel above it.
+                AddWallPiece(pieces, layout, edge, low, high + WallGaps.BottomOf(edge.Gap), tile, thickness);
+                AddWallPiece(pieces, layout, edge, high + WallGaps.TopOf(edge.Gap), top, tile, thickness);
             }
 
             // A diagonal wall stands corner to corner across its tile, a little longer than the
@@ -296,6 +302,15 @@ namespace CGD.Level
                 Vector3 size = opening.Side.x != 0 ? new Vector3(thickness, lintel, tile + thickness) : new Vector3(tile + thickness, lintel, thickness);
                 boxes.AddBox(centre, size);
             }
+        }
+
+        // A stretch of inner wall from `bottom` to `top` (metres), centred on its edge; nothing when it has no height.
+        private static void AddWallPiece(BoxMeshBuilder pieces, LevelLayout layout, PartitionEdge edge, float bottom, float top, float tile, float thickness)
+        {
+            if (top - bottom <= 0.01f) return;
+            Vector3 centre = (layout.TileToLocal(edge.Tile) + layout.TileToLocal(edge.Other)) * 0.5f + Vector3.up * ((bottom + top) * 0.5f);
+            Vector3 size = edge.Side.x != 0 ? new Vector3(thickness, top - bottom, tile + thickness) : new Vector3(tile + thickness, top - bottom, thickness);
+            pieces.AddBox(centre, size);
         }
 
         // An interactable door in an inner doorway, on the floor, +Z along the wall's normal.

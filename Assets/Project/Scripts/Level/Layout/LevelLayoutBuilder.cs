@@ -51,6 +51,7 @@ namespace CGD.Level
             PlanStructures(seed.Derive("structure"), graph, layout);
             TagOutlineCorners(layout);
             BeatReview.ReviewStructures(graph, layout, _settings);
+            layout.Windows.AddRange(RoomWindowPlanner.Plan(layout, _settings.WallGaps.RoomWindowChance, seed.Derive("room windows").Stream()));
             return layout;
         }
 
@@ -77,7 +78,7 @@ namespace CGD.Level
         // Seeds are per room, so the order moves no draw.
         private void PlanStructures(Seed seed, MapGraph graph, LevelLayout layout)
         {
-            var planner = new RoomStructurePlanner();
+            var planner = new RoomStructurePlanner(_settings.WallGaps);
             var rooms = new List<LevelRoom>(layout.Rooms.Values);
             rooms.Sort((a, b) => MapDirector.IsSetPiece(a.Beat).CompareTo(MapDirector.IsSetPiece(b.Beat)));
             int retries = _settings.Director != null ? _settings.Director.CoverRetries : 0;

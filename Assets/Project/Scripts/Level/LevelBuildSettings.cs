@@ -154,6 +154,8 @@ namespace CGD.Level
         [SerializeField] private RoomDressing _gapDressing;
         [Tooltip("Placed last in every fight room, with Bridge selection: concealment (shadows; grass for a faction that swaps it in) and low cover on the longest open stretches of the room's sneak route, so a player can creep from the way in to the far end from hiding spot to hiding spot (RoomStealthRoute). A faction design may swap it like any dressing. Empty = none")]
         [SerializeField] private RoomDressing _stealthDressing;
+        [Tooltip("Windows and crawlspaces cut through rooms' full-height inner walls: a window is seen through standing and hidden under crouched, a crawlspace crawled through crouched by the player while enemies walk round")]
+        [SerializeField] private WallGapSettings _wallGaps = new();
         [Tooltip("How much structure (walls, buildings, pillars, half walls, weighted) a room should have for its size, and what is added when it has less, so a hall is never a field of bare floor")]
         [SerializeField] private StructureBudget _structureBudget = new();
         [Tooltip("Gives every room a part in the level's pacing (a peak, the relief after it, a calm room, the approach to the boss) and builds it for that part: its size, cover, enemies and supplies. Empty = every room is built alike")]
@@ -225,6 +227,7 @@ namespace CGD.Level
         public RoomDressing GapDressing => _gapDressing;
         public RoomDressing StealthDressing => _stealthDressing;
         public StructureBudget StructureBudget => _structureBudget;
+        public WallGapSettings WallGaps => _wallGaps;
         public MapDirectorSettings Director => _director;
         public SearchLootSettings SearchLoot => _searchLoot;
         public TerritoryDepth TerritoryDepth => _territoryDepth;

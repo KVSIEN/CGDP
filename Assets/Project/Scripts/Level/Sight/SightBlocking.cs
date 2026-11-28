@@ -12,7 +12,8 @@ namespace CGD.Level
     //   - props as tall as their colliders (PropHeights; a prop of unknown height as tall as the
     //     room), so a standing eye sees over counters, crates and low walls and a crouching one
     //     hides behind them;
-    //   - inner walls as tall as they are built (one of no height reaches the ceiling);
+    //   - inner walls as tall as they are built (one of no height reaches the ceiling), but for
+    //     a window or crawlspace cut through one (WallGaps): a line at its height passes;
     //   - the floor itself: the face of a raised platform, the rim of a sunken floor, and the
     //     solid corner pieces round a mound or a crater and on a platform's cut corners, as high
     //     as the ground they climb to (and a cut corner's half wall on top);
@@ -49,6 +50,8 @@ namespace CGD.Level
         private readonly Dictionary<Vector2Int, float> _cornerTops = new();
         // The slab over each tile an overpass crosses: its underside and its top.
         private readonly Dictionary<Vector2Int, (float bottom, float top)> _decks = new();
+        // The windows and crawlspaces cut through inner walls, by edge.
+        private readonly Dictionary<(Vector2Int, Vector2Int), WallGap> _gaps = new();
         // The diagonal walls by tile.
         private readonly Dictionary<Vector2Int, DiagonalWall> _diagonals = new();
 
@@ -63,6 +66,7 @@ namespace CGD.Level
                 var key = Ordered(edge.Tile, edge.Other);
                 float height = edge.Height > 0f ? edge.Height : float.PositiveInfinity;
                 _edges[key] = _edges.TryGetValue(key, out float before) ? Mathf.Max(before, height) : height;
+                if (edge.Gap != WallGap.None) _gaps[key] = edge.Gap;
             }
             // A cut corner's half wall stands across it, so the corner reaches its top.
             foreach (ElevatedArea area in structure.Elevations)
@@ -95,7 +99,7 @@ namespace CGD.Level
         // or a half wall on a ledge that does from the floor below it.
         public bool BlocksEdge(Vector2Int a, Vector2Int b)
         {
-            if (_structure.IsPartitioned(a, b) && WallHeight(a, b) >= _eye) return true;
+            if (_structure.IsPartitioned(a, b) && WallHeight(a, b) >= _eye && !SeenThroughGap(a, b, Mathf.Max(FloorAt(a), FloorAt(b)) + _eye)) return true;
             float rise = Mathf.Abs(FloorAt(a) - FloorAt(b));
             if (_structure.GuardOn(a, b) == LedgeGuard.HalfWall) rise += RoomElevation.GuardHeight;
             return rise >= _eye;
@@ -153,7 +157,7 @@ namespace CGD.Level
                     bool acrossX = order < 0;
                     next = acrossX ? new Vector2Int(tile.x + stepX, tile.y) : new Vector2Int(tile.x, tile.y + stepY);
                     if (acrossX) doneX++; else doneY++;
-                    if (EdgeTop(tile, next) >= height) return false;
+                    if (EdgeStops(tile, next, height)) return false;
                 }
                 if (tile != from)
                 {
@@ -215,6 +219,17 @@ namespace CGD.Level
             return float.NegativeInfinity;
         }
 
+        // Whether a line `height` metres above the doorways' level is stopped between two
+        // neighbouring tiles: by an inner wall or half wall reaching it, unless it passes through
+        // a window or crawlspace cut in that wall.
+        private bool EdgeStops(Vector2Int a, Vector2Int b, float height) =>
+            EdgeTop(a, b) >= height && !SeenThroughGap(a, b, height);
+
+        // Whether a line at `height` (above the doorways' level) goes through the opening cut in
+        // the inner wall between two tiles.
+        private bool SeenThroughGap(Vector2Int a, Vector2Int b, float height) =>
+            _gaps.TryGetValue(Ordered(a, b), out WallGap gap) && WallGaps.Passes(gap, height - Mathf.Max(FloorAt(a), FloorAt(b)));
+
         // An inner wall's own height; one the planners never recorded reaches the ceiling.
         private float WallHeight(Vector2Int a, Vector2Int b) =>
             _edges.TryGetValue(Ordered(a, b), out float height) ? height : float.PositiveInfinity;
@@ -223,7 +238,7 @@ namespace CGD.Level
             OpenVia(from, new Vector2Int(to.x, from.y), to, height) || OpenVia(from, new Vector2Int(from.x, to.y), to, height);
 
         private bool OpenVia(Vector2Int from, Vector2Int via, Vector2Int to, float height) =>
-            TopOf(via) < height && !DeckIn(via, height, height) && EdgeTop(from, via) < height && EdgeTop(via, to) < height;
+            TopOf(via) < height && !DeckIn(via, height, height) && !EdgeStops(from, via, height) && !EdgeStops(via, to, height);
 
         private float Level(Vector2Int tile) => RoomElevation.HeightOf(_structure.LevelOf(tile));
 

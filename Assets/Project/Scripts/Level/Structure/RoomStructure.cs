@@ -549,6 +549,41 @@ namespace CGD.Level
             return false;
         }
 
+        // Cuts a window or a crawlspace through the inner wall between two neighbouring tiles. Only
+        // through a wall tall enough to keep a lintel over it, between two floor tiles on the same
+        // level, and not where it already has one. The edge stays walled: nobody walks through it
+        // upright, so the room's reachability, zones and routes don't change.
+        public bool TryCutGap(Vector2Int a, Vector2Int b, WallGap gap)
+        {
+            if (gap == WallGap.None || !Contains(a) || !Contains(b) || !IsPartitioned(a, b) || LevelOf(a) != LevelOf(b)) return false;
+
+            int found = 0;
+            for (int i = 0; i < _partitions.Count; i++)
+            {
+                PartitionEdge edge = _partitions[i];
+                if (!SameEdge(edge, a, b)) continue;
+                if (edge.Gap != WallGap.None || !WallGaps.Fits(gap, edge.Height, WallHeight)) return false;
+                found++;
+            }
+            if (found == 0) return false;
+
+            for (int i = 0; i < _partitions.Count; i++)
+                if (SameEdge(_partitions[i], a, b)) _partitions[i] = _partitions[i].WithGap(gap);
+            return true;
+        }
+
+        // The opening cut through the inner wall between two tiles (None for no wall, or a solid one).
+        public WallGap GapOn(Vector2Int a, Vector2Int b)
+        {
+            if (!IsPartitioned(a, b)) return WallGap.None;
+            foreach (PartitionEdge edge in _partitions)
+                if (edge.Gap != WallGap.None && SameEdge(edge, a, b)) return edge.Gap;
+            return WallGap.None;
+        }
+
+        private static bool SameEdge(PartitionEdge edge, Vector2Int a, Vector2Int b) =>
+            (edge.Tile == a && edge.Other == b) || (edge.Tile == b && edge.Other == a);
+
         // `separatesZones`: the doorway joins two places that stay separate zones (a classroom and
         // its hall), unlike a gap in a divider, which keeps the room's two halves one space.
         public void AddOpening(PartitionEdge opening, bool separatesZones = false)

@@ -4,7 +4,8 @@ namespace CGD.Level
 {
     // All the level's walls as boxes, one per LevelWallPlan segment (tile-edge runs, room
     // outlines, chamfered corridor bends), standing just outside the floor. Doorways into
-    // rooms taller than the corridor get a lintel to close the gap above.
+    // rooms taller than the corridor get a lintel to close the gap above. A window between rooms
+    // fills its solid tile but for the slot at eye height (WallGaps) and its two sides.
     public class LevelWallBuilder
     {
         private readonly LevelBuildSettings _settings;
@@ -29,6 +30,34 @@ namespace CGD.Level
             foreach (LevelWallPlan.Segment segment in plan.Segments)
                 AddSegment(segment);
             AddLintels();
+            foreach (RoomWindow window in _layout.Windows) AddWindow(window);
+        }
+
+        // The slot's tile is solid from the footing to the sill and from the head up to the taller
+        // room's ceiling; between the two, a wall down each side closes the slot off from the
+        // solid ground beside it. Its faces stand on the rooms' wall lines, where their walls would.
+        private void AddWindow(RoomWindow window)
+        {
+            float floor = Mathf.Max(_layout.FloorHeight(window.TileA), _layout.FloorHeight(window.TileB));
+            float sill = floor + WallGaps.WindowSill, head = floor + WallGaps.WindowHead;
+            float top = Mathf.Max(window.A.WallHeight, window.B.WallHeight);
+            Vector3 centre = _layout.TileToLocal(window.Slot);
+
+            AddBlock(centre, -Footing, sill, new Vector2(Tile, Tile));
+            AddBlock(centre, head, top, new Vector2(Tile, Tile));
+
+            // The two sides, inside the tile along its edges, across from one room to the other.
+            var side = new Vector3(window.Across.y, 0f, window.Across.x);
+            Vector2 sideSize = window.Across.x != 0 ? new Vector2(Tile, Thickness) : new Vector2(Thickness, Tile);
+            foreach (int sign in new[] { -1, 1 })
+                AddBlock(centre + side * (sign * (Tile - Thickness) * 0.5f), sill, head, sideSize);
+        }
+
+        // A box over `size` (x, z) of floor round `centre`, from `bottom` to `top` metres.
+        private void AddBlock(Vector3 centre, float bottom, float top, Vector2 size)
+        {
+            if (top - bottom <= 0.01f) return;
+            _walls.AddBox(new Vector3(centre.x, (bottom + top) * 0.5f, centre.z), new Vector3(size.x, top - bottom, size.y));
         }
 
         // The floor is on the segment's left; the wall sits just outside the line.

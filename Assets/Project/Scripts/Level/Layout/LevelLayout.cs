@@ -21,6 +21,8 @@ namespace CGD.Level
 
         public Dictionary<int, LevelRoom> Rooms     { get; } = new();
         public List<LevelDoorway>          Doorways  { get; } = new();
+        // Windows between rooms that stand one solid tile apart (RoomWindowPlanner).
+        public List<RoomWindow>            Windows   { get; } = new();
         public List<string>                Warnings  { get; } = new();
         // The map director's plan for the map (MapDirector), set before any room is placed.
         public MapDirection Direction { get; private set; } = MapDirection.None;

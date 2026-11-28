@@ -21,6 +21,8 @@ namespace CGD.Level
     //     corridor's two diagonals run on to the opening's two ends.
     //   - A corridor tile is open to a room's tile only through a doorway: a slanted doorway's
     //     first corridor tile also touches the room's next step, which stays walled.
+    //   - A window between rooms (LevelLayout.Windows) is cut out of the two rooms' walls where
+    //     it runs: LevelWallBuilder fills its slot instead.
     // Cuts are the triangles a chamfer removes (between the diagonal and the old corner); Fills
     // the triangles a diagonal wall adds to the floor, in the notches of the tile staircase.
     public class LevelWallPlan
@@ -73,6 +75,11 @@ namespace CGD.Level
                     plan.Segments.Add(new Segment(from, to, room.WallHeight, squareEnds: false, room));
                 plan.Cuts.AddRange(room.Outline.Cuts);
             }
+            foreach (RoomWindow window in layout.Windows)
+            {
+                plan.CutOut(WindowEdge(window.TileA, window.Slot));
+                plan.CutOut(WindowEdge(window.TileB, window.Slot));
+            }
             var straight = new HashSet<Vector2Int>();
             if (settings.DiagonalCorridorSteps > 0 || doorEnds.Count > 0)
                 foreach (List<Vector2Int> line in DiagonalLines(bends))
@@ -83,6 +90,54 @@ namespace CGD.Level
             foreach (var (tile, (a, b)) in bends)
                 if (!straight.Contains(tile)) plan.AddBendChamfer(tile, a, b, settings.WallHeight);
             return plan;
+        }
+
+        // The edge between a floor tile and the solid tile beside it, as a line in tile units.
+        public static (Vector2 from, Vector2 to) WindowEdge(Vector2Int floor, Vector2Int solid)
+        {
+            Vector2 middle = ((Vector2)floor + solid) * 0.5f + Vector2.one * 0.5f;
+            Vector2Int across = solid - floor;
+            var half = new Vector2(across.y, across.x) * 0.5f;
+            return (middle - half, middle + half);
+        }
+
+        // Whether a wall segment runs along the whole of `edge` (a straight wall on that line).
+        public static bool Covers(Vector2 from, Vector2 to, (Vector2 from, Vector2 to) edge) =>
+            TryAlong(from, to, edge, out float a, out float b) && Mathf.Min(a, b) >= -Epsilon && Mathf.Max(a, b) <= (to - from).magnitude + Epsilon;
+
+        private const float Epsilon = 0.001f;
+
+        // Takes `edge` out of every wall segment lying along it, so a window opens there; the
+        // pieces either side keep their room, height and ends.
+        private void CutOut((Vector2 from, Vector2 to) edge)
+        {
+            for (int i = Segments.Count - 1; i >= 0; i--)
+            {
+                Segment segment = Segments[i];
+                if (!TryAlong(segment.From, segment.To, edge, out float a, out float b)) continue;
+                float length = (segment.To - segment.From).magnitude, start = Mathf.Min(a, b), end = Mathf.Max(a, b);
+                if (end <= Epsilon || start >= length - Epsilon) continue;
+
+                Vector2 dir = (segment.To - segment.From) / length;
+                Segments.RemoveAt(i);
+                if (start > Epsilon) Segments.Add(new Segment(segment.From, segment.From + dir * start, segment.Height, segment.SquareEnds, segment.Room));
+                if (end < length - Epsilon) Segments.Add(new Segment(segment.From + dir * end, segment.To, segment.Height, segment.SquareEnds, segment.Room));
+            }
+        }
+
+        // Whether `edge` lies on the segment's line, and where its two ends fall along it (in tiles from `from`).
+        private static bool TryAlong(Vector2 from, Vector2 to, (Vector2 from, Vector2 to) edge, out float a, out float b)
+        {
+            a = b = 0f;
+            Vector2 along = to - from;
+            float length = along.magnitude;
+            if (length < Epsilon) return false;
+            Vector2 dir = along / length;
+            Vector2 p = edge.from - from, q = edge.to - from;
+            if (Mathf.Abs(p.x * dir.y - p.y * dir.x) > Epsilon || Mathf.Abs(q.x * dir.y - q.y * dir.x) > Epsilon) return false;
+            a = Vector2.Dot(p, dir);
+            b = Vector2.Dot(q, dir);
+            return true;
         }
 
         // Corridor tiles with exactly two open sides at right angles, keyed to those sides'

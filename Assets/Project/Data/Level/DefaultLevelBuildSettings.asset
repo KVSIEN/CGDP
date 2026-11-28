@@ -384,6 +384,16 @@ MonoBehaviour:
   _footholdDressing: {fileID: 11400000, guid: 7cc62ef6e91c48feb4437609514fe721, type: 2}
   _gapDressing: {fileID: 11400000, guid: 5b0c1d2e3f4a4b6c8d7e9f0a1b2c3d4e, type: 2}
   _stealthDressing: {fileID: 11400000, guid: 9a9fd4a62ade408c872e7038bf1c4ebb, type: 2}
+  _wallGaps:
+    _windowChance: 0.6
+    _windowWidth:
+      Min: 1
+      Max: 2
+      Bias: 0
+    _minWindowRun: 3
+    _crawlspaceChance: 0.4
+    _minCrawlShortcut: 8
+    _roomWindowChance: 0.5
   _structureBudget:
     _options:
     - Rule: {fileID: 11400000, guid: d0489fed4403c233c90bf9490149d473, type: 2}

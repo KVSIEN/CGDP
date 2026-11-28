@@ -17,7 +17,8 @@ namespace CGD.Level
     //
     // Of every way from the arrival to the far end (RoomFlank's: the farthest doorway in the goal,
     // else the farthest goal tile), the route is one whose longest run of exposed tiles is the
-    // shortest, and of those the shortest way; its Gap is that run. Where every way crosses more
+    // shortest, and of those the shortest way; its Gap is that run. The player may crawl through
+    // a crawlspace on the way (enemies can't follow). Where every way crosses more
     // than MaxSearchGap open tiles in a row, it is simply the shortest way.
     public sealed class RoomStealthRoute
     {
@@ -136,12 +137,12 @@ namespace CGD.Level
             return null;
         }
 
-        // The four steps a walker takes, then round a corner through a diagonal wall's open half,
-        // as FloorSteps walks.
+        // The four steps a walker takes, and a crouching player's through a crawlspace, then round
+        // a corner through a diagonal wall's open half, as FloorSteps walks.
         private static IEnumerable<Vector2Int> Neighbours(RoomStructure structure, Vector2Int tile)
         {
             foreach (Vector2Int side in GridNeighbours.Four)
-                if (structure.CanStep(tile, tile + side)) yield return tile + side;
+                if (structure.CanStep(tile, tile + side) || structure.GapOn(tile, tile + side) == WallGap.Crawlspace) yield return tile + side;
             if (structure.Diagonals.Count == 0) yield break;
             foreach (Vector2Int corner in GridNeighbours.Eight)
                 if (GridNeighbours.IsDiagonal(corner) && structure.CanPassHalf(tile, tile + corner)) yield return tile + corner;

@@ -7,8 +7,8 @@ namespace CGD.Level
 {
     // A generated level as rooms and the doorways between them, for working out which rooms
     // the camera could see into (cells and portals). From the camera's room, a room is in view
-    // when a doorway leading to it is in view, and so on through that room's doorways, a few
-    // rooms deep. Conservative: it never narrows the view through a doorway, so it can count a
+    // when a doorway (or a window between rooms) leading to it is in view, and so on through
+    // that room's doorways, a few rooms deep. Conservative: it never narrows the view through a doorway, so it can count a
     // room that is in fact hidden, but never misses one seen through a chain of open doorways.
     public sealed class RoomPortals
     {
@@ -45,6 +45,20 @@ namespace CGD.Level
                 portals.Add(new Portal(to, toWorld != null ? toWorld(box) : box));
                 foreach (Vector2Int tile in layout.CorridorOf(doorway.Connection)) _corridorTiles[tile] = doorway.Connection;
             }
+            // A window between rooms is a portal both ways, as tall as its slot.
+            foreach (RoomWindow window in layout.Windows)
+            {
+                Bounds box = Box(window);
+                if (toWorld != null) box = toWorld(box);
+                AddPortal(window.A.Node.Id, window.B.Node.Id, box);
+                AddPortal(window.B.Node.Id, window.A.Node.Id, box);
+            }
+        }
+
+        private void AddPortal(int from, int to, Bounds box)
+        {
+            if (!_portals.TryGetValue(from, out List<Portal> portals)) _portals[from] = portals = new List<Portal>();
+            portals.Add(new Portal(to, box));
         }
 
         // The rooms the camera could see into from `local` (the camera's position in the level's
@@ -83,6 +97,15 @@ namespace CGD.Level
             {
                 if (visible.Add(id)) _open.Enqueue((id, 0));
             }
+        }
+
+        // A window's slot, from sill to head, through its whole tile.
+        private Bounds Box(RoomWindow window)
+        {
+            float tile = _layout.TileSize;
+            float floor = Mathf.Max(_layout.FloorHeight(window.TileA), _layout.FloorHeight(window.TileB));
+            Vector3 middle = _layout.TileToLocal(window.Slot) + Vector3.up * (floor + (WallGaps.WindowSill + WallGaps.WindowHead) * 0.5f);
+            return new Bounds(middle, new Vector3(tile, WallGaps.WindowHead - WallGaps.WindowSill, tile));
         }
 
         // The opening between a doorway's room tile and the tile outside it, floor to the

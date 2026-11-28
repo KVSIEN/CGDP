@@ -11,10 +11,16 @@ namespace CGD.Level
     // layout brings some; the faction's where neither has any) and then the faction's
     // additions, tops up a room that is still mostly flat (ElevationBudget), then works out the
     // zones their inner walls make. A Breach room left in one piece gets the breach faction's divider.
-    // Last, the room's flow from the doorway a player arrives by (RoomFlowPlanner).
+    // Then the room's flow from the doorway a player arrives by (RoomFlowPlanner), and last the
+    // windows and crawlspaces cut through its full-height inner walls (WallGapPlanner).
     // A landmark room brings its own interior: its furniture tiles are marked instead.
     public class RoomStructurePlanner
     {
+        private readonly WallGapSettings _wallGaps;
+
+        // `wallGaps`: how many windows and crawlspaces to cut (null = none).
+        public RoomStructurePlanner(WallGapSettings wallGaps = null) => _wallGaps = wallGaps;
+
         // `factionRules`: the building style of the room's faction, applied only where the room's
         // function brings no structure of its own, so a restaurant keeps its kitchen wall.
         // `factionAdditions`: applied to every room the faction holds, after either.
@@ -75,6 +81,7 @@ namespace CGD.Level
             }
 
             if (arrival.HasValue) RoomFlowPlanner.Mark(structure, arrival.Value);
+            if (room.Landmark == null) WallGapPlanner.Apply(structure, _wallGaps, random);
             return structure;
         }
 
