@@ -206,19 +206,24 @@ namespace CGD.Map
             }
         }
 
-        // A room a Before Boss guarantee asked for is exempt from its rule's depth and
-        // placement: the content asked for it there.
+        // A room a Before Boss or Behind Every Gate guarantee asked for is exempt from its rule's
+        // depth and placement: the content asked for it there. A gated area's reward goes in any
+        // of its rooms when none suits the rule (a gate close to Start), so it is exempt from the
+        // rule's spacing too.
         private static void CheckNodes(MapGraph graph, MapGraphAnalysis analysis, MapContentSettings content, List<string> issues)
         {
             var neighbors = new List<int>();
             int bossApproach = BossApproachId(graph, analysis);
+            HashSet<int> gatedRewards = GatedRewardIds(graph, analysis, content);
 
             foreach (MapNode node in graph.Nodes)
             {
                 MapNodeTypeRule rule = content.GetRule(node.Type);
                 if (rule == null || node.Type.IsStructural()) continue;
 
-                bool exempt = node.Id == bossApproach && IsGuaranteedBeforeBoss(content, node.Type);
+                // A gated reward that found no room its rule allows may also stand close to another.
+                bool gated  = gatedRewards.Contains(node.Id);
+                bool exempt = gated || (node.Id == bossApproach && IsGuaranteedBeforeBoss(content, node.Type));
                 bool onMainPath = analysis.IsOnMainPath(node.Id);
                 if (!exempt && !rule.AllowsPlacement(onMainPath))
                     issues.Add($"#{node.Id} {node.Type} is {(onMainPath ? "on" : "off")} the main path (rule: {rule.Placement}).");
@@ -229,6 +234,7 @@ namespace CGD.Map
                 if (graph.Degree(node.Id) < rule.MinConnections)
                     issues.Add($"#{node.Id} {node.Type} has {graph.Degree(node.Id)} connection(s); its rule needs {rule.MinConnections}.");
 
+                if (gated) continue;
                 if (!rule.AllowAdjacentSameType && HasNeighborOfType(graph, node, neighbors))
                     issues.Add($"#{node.Id} {node.Type} is next to another {node.Type}.");
 
@@ -320,28 +326,50 @@ namespace CGD.Map
 
         private static void CheckGatedRewards(MapGraph graph, MapGraphAnalysis analysis, MapGuarantee guarantee, List<string> issues)
         {
-            if (analysis.StartId == MapGraphAnalysis.Unreachable) return;
+            foreach (var (gate, area) in GatedAreas(graph, analysis))
+            {
+                bool rewarded = false;
+                foreach (int id in area)
+                    rewarded |= graph.TryGetNode(id, out MapNode node) && node.Type == guarantee.Type;
+                if (!rewarded)
+                    issues.Add($"Nothing behind {gate.Type} #{gate.A}–#{gate.B} is a {guarantee.Type}.");
+            }
+        }
 
-            MapNodeType type = guarantee.Type;
+        // The rooms each optional gate closes off: whatever only that gate leads to. A progression
+        // lock closes off the way to the Exit, not a side area to reward, and a gate with another
+        // way around it closes nothing off.
+        private static List<(MapConnection gate, List<int> area)> GatedAreas(MapGraph graph, MapGraphAnalysis analysis)
+        {
+            var areas = new List<(MapConnection, List<int>)>();
+            if (analysis.StartId == MapGraphAnalysis.Unreachable) return areas;
+
             foreach (MapConnection gate in graph.Connections)
             {
-                // A progression lock closes off the way to the Exit, not a side area to reward.
                 if (!gate.IsGate || analysis.IsRequired(gate)) continue;
 
-                // The area is whatever only this gate leads to. A gate with another way
-                // around it closes nothing off, so there's no area to reward.
                 Dictionary<int, int> around = MapGraphSearch.Distances(graph, analysis.StartId, c => c != gate);
-                bool closesOffArea = false, rewarded = false;
+                var area = new List<int>();
                 foreach (MapNode node in graph.Nodes)
-                {
-                    if (around.ContainsKey(node.Id) || !analysis.IsReachable(node.Id)) continue;
-                    closesOffArea = true;
-                    rewarded |= node.Type == type;
-                }
-
-                if (closesOffArea && !rewarded)
-                    issues.Add($"Nothing behind {gate.Type} #{gate.A}–#{gate.B} is a {type}.");
+                    if (!around.ContainsKey(node.Id) && analysis.IsReachable(node.Id)) area.Add(node.Id);
+                if (area.Count > 0) areas.Add((gate, area));
             }
+            return areas;
+        }
+
+        // The rooms of a Behind Every Gate guarantee's type inside the areas it rewards.
+        private static HashSet<int> GatedRewardIds(MapGraph graph, MapGraphAnalysis analysis, MapContentSettings content)
+        {
+            var ids = new HashSet<int>();
+            var types = new HashSet<MapNodeType>();
+            foreach (MapGuarantee guarantee in content.Guarantees)
+                if (guarantee != null && guarantee.IsValid && guarantee.Spot == MapGuaranteeSpot.BehindEveryGate) types.Add(guarantee.Type);
+            if (types.Count == 0) return ids;
+
+            foreach (var (_, area) in GatedAreas(graph, analysis))
+                foreach (int id in area)
+                    if (graph.TryGetNode(id, out MapNode node) && types.Contains(node.Type)) ids.Add(id);
+            return ids;
         }
 
         private static void CheckBossApproach(MapGraph graph, MapGraphAnalysis analysis, MapGuarantee guarantee, List<string> issues)
