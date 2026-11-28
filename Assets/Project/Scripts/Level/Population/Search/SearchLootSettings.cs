@@ -15,6 +15,8 @@ namespace CGD.Level
         [SerializeField, Min(0f)] private float _offPathWeight = 2f;
         [Tooltip("How much likelier a find is in furniture behind a gate (a locked door, a keycard) than on the main path")]
         [SerializeField, Min(0f)] private float _behindGateWeight = 3f;
+        [Tooltip("Loot luck added to searchable furniture behind a gate, on top of its room tier's: what it holds runs to rarer tiers. Added once the finds are handed out, so it never changes how many there are")]
+        [SerializeField, Min(0f)] private float _behindGateLuck = 0.5f;
         [Tooltip("How much likelier a find is in fight-room furniture standing along the room's way round its main lane than elsewhere in the room")]
         [SerializeField, Min(0f)] private float _wayRoundWeight = 2f;
 
@@ -28,6 +30,7 @@ namespace CGD.Level
         }
 
         public float WayRoundWeight => _wayRoundWeight;
+        public float BehindGateLuck => _behindGateLuck;
 
         // A room's weight: 1 on the main path, else the off-path or behind-gate weight, the larger.
         public float RoomWeight(bool onMainPath, bool behindGate)

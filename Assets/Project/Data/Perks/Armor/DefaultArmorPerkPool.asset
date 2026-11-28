@@ -57,5 +57,9 @@ MonoBehaviour:
     Weight: 1
   - Perk: {fileID: 11400000, guid: abf354de0adc40f3a35bd6a8319df821, type: 2}
     Weight: 1
+  - Perk: {fileID: 11400000, guid: 29026a41147f45adaf4e209d66c0c257, type: 2}
+    Weight: 1
+  - Perk: {fileID: 11400000, guid: d6c60955733f4b48aa8c80077e82861b, type: 2}
+    Weight: 1
   _perksPerTier: 0000000001000000010000000200000002000000
   _extraPerkChance: 0.25

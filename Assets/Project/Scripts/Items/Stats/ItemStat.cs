@@ -43,5 +43,10 @@ namespace CGD.Items
         Multishot         = 26,
         // Armour plating capacity (flat), the layer between shield and health that only repair restores.
         Plating           = 28,
+
+        // Searching furniture (LootContainer), as multipliers on its own (base 1): how long the
+        // hold takes, and how far its noise carries.
+        SearchTime        = 29,
+        SearchNoise       = 30,
     }
 }
