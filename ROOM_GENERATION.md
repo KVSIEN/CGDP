@@ -2149,6 +2149,11 @@ Scoring the tries alone (no stealth dressing yet) already took the rooms over th
 furnish. TECH stays the most open, as its Concealment priority asks (few patches): its rooms are
 crossed behind its cover, with one open tile on the way in 62% of them.
 
+Then inner walls were made to count as cover (`RoomCover.Shelters`): before, a divider or a
+free-standing cover wall beside a tile sheltered nobody in the sneak route, the covered-lane
+reading and the trait measure, though the post map counted it. With it: routes with no open tile
+22% -> 26%, hidden floor 82% -> 87%, patrol stops beside cover 93% -> 96%.
+
 Also tried and left out: the room types' combat cover placing its loose crates (BIO: rocks) by
 Bridge too. Routes with no open tile went 22% -> 23%, TECH's 7% -> 9%, for another 22% of
 furnishing time (2 min 33 s -> 3 min 8 s), since every pick reads the route again.

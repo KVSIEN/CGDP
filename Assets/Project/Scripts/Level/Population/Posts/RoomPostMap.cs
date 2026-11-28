@@ -112,15 +112,12 @@ namespace CGD.Level
             return _openTiles;
         }
 
-        // An inner wall right next to the tile, or what RoomCover counts: a pillar, a prop, or a
-        // ledge rising above it (the room's own walls don't count).
+        // What RoomCover counts beside the tile: an inner wall, a pillar, a prop, or a ledge
+        // rising above it (the room's own walls don't count).
         private bool HasCoverBeside(Vector2Int tile)
         {
             foreach (Vector2Int side in GridNeighbours.Four)
-            {
-                Vector2Int next = tile + side;
-                if (_structure.IsPartitioned(tile, next) || RoomCover.Shelters(_structure, tile, next)) return true;
-            }
+                if (RoomCover.Shelters(_structure, tile, tile + side)) return true;
             return false;
         }
 

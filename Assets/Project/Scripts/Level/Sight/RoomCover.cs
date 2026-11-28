@@ -4,8 +4,9 @@ using UnityEngine;
 namespace CGD.Level
 {
     // What counts as cover beside a floor tile, for every reading of a room that asks (the trait
-    // measure's covered lanes, the post map's firing positions): something solid to duck behind
-    // on the neighbouring tile, ground rising a level above the tile with no stairs between
+    // measure's covered lanes, the post map's firing positions, the sneak route): an inner wall
+    // between the two tiles (a divider, a free-standing cover wall), something solid to duck
+    // behind on the neighbouring tile, ground rising a level above the tile with no stairs between
     // (the face of a platform, the rim of a sunken floor) for whoever stands below it, or a half
     // wall along a ledge, for whoever stands either side of it.
     public static class RoomCover
@@ -16,7 +17,7 @@ namespace CGD.Level
         public static bool Shelters(RoomStructure structure, Vector2Int tile, Vector2Int beside)
         {
             if (!structure.Contains(beside)) return false;
-            if (structure.Has(beside, Solid)) return true;
+            if (structure.IsPartitioned(tile, beside) || structure.Has(beside, Solid)) return true;
             if (structure.GuardOn(tile, beside) == LedgeGuard.HalfWall) return true;
             return structure.LevelOf(beside) > structure.LevelOf(tile) && structure.IsLedge(tile, beside);
         }
