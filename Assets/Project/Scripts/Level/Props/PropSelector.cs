@@ -6,8 +6,8 @@ namespace CGD.Level
 {
     // Picks which candidate spot a placement tries next, by its PropSelection: anywhere,
     // spread out, in patches, in a row, across the longest open sightline, in view of the
-    // way in, or packed outward from the middle. Candidates that
-    // have stopped being placeable are dropped from the pool on the way.
+    // way in, packed outward from the middle, or on the sneak route's longest open stretch.
+    // Candidates that have stopped being placeable are dropped from the pool on the way.
     internal sealed class PropSelector
     {
         // Spread looks at this many candidates per pick and takes the one farthest from the rest.
@@ -19,6 +19,10 @@ namespace CGD.Level
         private const float LineAcrossWeight = 6f;
         // Cover only goes where it breaks an open stretch at least this many tiles long.
         private const int CoverMinRun = 4;
+
+        // A solid Bridge piece standing on the route itself, rather than beside it, counts as this
+        // much farther (squared tiles) from the stretch's middle: the route is walked round it.
+        private const float BridgeOnRouteCost = 9f;
 
         // Showcase picks among the spots seen from the arrival at least this share as far in as the farthest.
         private const float ShowcaseDepthShare = 0.75f;
@@ -32,6 +36,8 @@ namespace CGD.Level
         private readonly RandomStream _random;
         private readonly RectInt _bounds;
         private readonly RoomStructure _structure;
+        // Everything placed so far: Bridge reads the concealment among it.
+        private readonly IReadOnlyList<PlannedProp> _planned;
         // The middle of everything placed, for Spread.
         private readonly List<Vector2> _centres = new();
         // Made on the first Showcase: few placements use it.
@@ -39,8 +45,9 @@ namespace CGD.Level
 
         // `coverVisibility`: what a crouching eye sees in every direction, for Cover (IsovistUse.Cover).
         public PropSelector(PropPlacementRules rules, SightlineMap sight, SightlineMap coverSight, RandomStream random,
-                            RoomStructure structure, RoomVisibility coverVisibility = null)
+                            RoomStructure structure, IReadOnlyList<PlannedProp> planned, RoomVisibility coverVisibility = null)
         {
+            _planned   = planned;
             _rules     = rules;
             _sight     = sight;
             _coverSight = coverSight;
@@ -62,6 +69,7 @@ namespace CGD.Level
             PropSelection.Line   => SelectLine(placement, pool, own),
             PropSelection.Showcase => SelectShowcase(placement, pool, own),
             PropSelection.Centred => SelectCentred(placement, pool, own),
+            PropSelection.Bridge => SelectBridge(placement, pool, own),
             _                    => SelectRandom(placement, pool, own),
         };
 
@@ -221,6 +229,67 @@ namespace CGD.Level
                 nearest = Mathf.Min(nearest, along + LineAcrossWeight * across);
             }
             return nearest;
+        }
+
+        // The candidate that hides the middle of the longest open stretch on the room's sneak route
+        // (RoomStealthRoute): a decoration (a patch of grass, a shadow) lying on it, anything solid
+        // standing beside it, off the route itself where it can. Each pick reads the route again,
+        // so a count chains hiding spots down the route instead of piling them on one gap. A room
+        // with no route, or none left open, gets cover across its longest lane (a decoration: spread out).
+        private int SelectBridge(RoomPropPlacement placement, List<PropCandidate> pool, List<RectInt> own)
+        {
+            RoomStealthRoute route = RoomStealthRoute.Find(_structure, RoomTraitMeasure.ConcealedFloor(_structure, _planned));
+            if (route == null || route.Gap == 0 || route.WorstStretch.Count == 0) return BridgeFallback(placement, pool, own);
+
+            DropUnplaceable(placement, pool, own);
+            IReadOnlyList<Vector2Int> stretch = route.WorstStretch;
+            Vector2 middle = (Vector2)stretch[stretch.Count / 2] + Vector2.one * 0.5f;
+            var onRoute = new HashSet<Vector2Int>(route.Path);
+
+            int best = -1;
+            float bestCost = float.MaxValue;
+            for (int i = 0; i < pool.Count; i++)
+            {
+                if (!_rules.Eligible(pool[i], placement)) continue;
+
+                RectInt rect = pool[i].Rect;
+                if (!Bridges(rect, stretch, placement.Decor)) continue;
+
+                float cost = (rect.center - middle).sqrMagnitude;
+                if (!placement.Decor && Overlaps(rect, onRoute)) cost += BridgeOnRouteCost;
+                if (cost >= bestCost) continue;
+                best = i;
+                bestCost = cost;
+            }
+            return best >= 0 ? best : BridgeFallback(placement, pool, own);
+        }
+
+        private int BridgeFallback(RoomPropPlacement placement, List<PropCandidate> pool, List<RectInt> own) =>
+            placement.Decor ? SelectSpread(placement, pool, own) : SelectCover(placement, pool, own);
+
+        // Whether a prop on `rect` hides a tile of the stretch: lying on it (a decoration) or
+        // standing beside it, a step away along a row or column (anything solid).
+        private static bool Bridges(RectInt rect, IReadOnlyList<Vector2Int> stretch, bool decor)
+        {
+            foreach (Vector2Int tile in stretch)
+            {
+                if (decor)
+                {
+                    if (rect.Contains(tile)) return true;
+                    continue;
+                }
+                int dx = tile.x < rect.xMin ? rect.xMin - tile.x : tile.x >= rect.xMax ? tile.x - rect.xMax + 1 : 0;
+                int dy = tile.y < rect.yMin ? rect.yMin - tile.y : tile.y >= rect.yMax ? tile.y - rect.yMax + 1 : 0;
+                if (dx + dy == 1) return true;
+            }
+            return false;
+        }
+
+        private static bool Overlaps(RectInt rect, HashSet<Vector2Int> tiles)
+        {
+            foreach (Vector2Int tile in rect.allPositionsWithin)
+                if (tiles.Contains(tile)) return true;
+            return false;
         }
 
         // The candidate on the longest open line of sight for someone crouched, so each piece cuts

@@ -27,7 +27,7 @@ namespace CGD.Level
             GameObject prefab = random.Pick(placement.Prefabs);
             if (prefab == null || !prefab.TryGetComponent(out PropSizeVariants sizes)) return prefab;
 
-            float minHeight = placement.Selection == PropSelection.Cover ? PropHeights.Of(prefab) : 0f;
+            float minHeight = placement.Selection is PropSelection.Cover or PropSelection.Bridge ? PropHeights.Of(prefab) : 0f;
             return sizes.Pick(random, roomHeight, minHeight,
                               placement.HasMembers ? variant => MembersFit(placement, variant, size) : null);
         }

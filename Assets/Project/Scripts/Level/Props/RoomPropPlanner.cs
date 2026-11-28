@@ -105,7 +105,7 @@ namespace CGD.Level
             if ((isovist & IsovistUse.Cover) != 0) _coverVisibility = new RoomVisibility(structure, _coverSight.Blocking);
             _routes   = new RouteMap(structure);
             _rules    = new PropPlacementRules(structure, anchor, _coverSight, _routes, _keyed, _areas);
-            _selector = new PropSelector(_rules, _sight, _coverSight, random, structure, _coverVisibility);
+            _selector = new PropSelector(_rules, _sight, _coverSight, random, structure, _planned, _coverVisibility);
         }
 
         public IReadOnlyList<PlannedProp> Planned => _planned;

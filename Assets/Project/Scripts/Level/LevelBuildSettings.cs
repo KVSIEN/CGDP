@@ -152,6 +152,8 @@ namespace CGD.Level
         [SerializeField] private RoomDressing _footholdDressing;
         [Tooltip("Placed last in every furnished room, each piece with MinEmpty set so it only goes into patches of floor the rest of the furnishing left bare: shelves and lockers on empty wall, crates and lamps in empty corners and middles. Keeps a room from being dense in one corner and blank in the next. Empty = none")]
         [SerializeField] private RoomDressing _gapDressing;
+        [Tooltip("Placed last in every fight room, with Bridge selection: concealment (shadows; grass for a faction that swaps it in) and low cover on the longest open stretches of the room's sneak route, so a player can creep from the way in to the far end from hiding spot to hiding spot (RoomStealthRoute). A faction design may swap it like any dressing. Empty = none")]
+        [SerializeField] private RoomDressing _stealthDressing;
         [Tooltip("How much structure (walls, buildings, pillars, half walls, weighted) a room should have for its size, and what is added when it has less, so a hall is never a field of bare floor")]
         [SerializeField] private StructureBudget _structureBudget = new();
         [Tooltip("Gives every room a part in the level's pacing (a peak, the relief after it, a calm room, the approach to the boss) and builds it for that part: its size, cover, enemies and supplies. Empty = every room is built alike")]
@@ -221,6 +223,7 @@ namespace CGD.Level
         public bool UsesIsovist(IsovistUse use) => (_isovistFor & use) != 0;
         public RoomDressing FootholdDressing => _footholdDressing;
         public RoomDressing GapDressing => _gapDressing;
+        public RoomDressing StealthDressing => _stealthDressing;
         public StructureBudget StructureBudget => _structureBudget;
         public MapDirectorSettings Director => _director;
         public SearchLootSettings SearchLoot => _searchLoot;

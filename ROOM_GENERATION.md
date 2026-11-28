@@ -2079,3 +2079,88 @@ places of their own (fewer halls stand beside them now, none bigger); the direct
 the built rooms (it could look again at a peak whose structure stayed open, or a relief that came
 out bigger than its peak); and it doesn't move rooms or change connections the way Left 4 Dead 2
 opens routes.
+
+## 21. Stealth and cover (after The Last of Us)
+
+The Last of Us (Naughty Dog, 2013) and Part II (2020) build nearly every encounter space so it
+can be played two ways: crept through unseen, or fought through. The same props serve both. This
+section audits how those games lay out a space, what the generator already did of it, and what
+was added.
+
+### The audit
+
+| Concept in The Last of Us | What it means for a room | Here before | Now |
+|---|---|---|---|
+| **Cover chains** | Cover every few metres from the way in to the way out: a player crouch-walks behind counters, cars and half walls and is never more than a short dash from the next piece | Cover went where it broke the longest firing lanes (`PropSelection.Cover`); nothing checked that the pieces chained | The **sneak route** is measured and its open stretches bridged (below) |
+| **Two cover heights** | Waist-high cover to sneak behind and shoot over, full-height walls and shelves that break line of sight so a spotted player can slip away and be lost | Done: `CoverHeights` (low 0.9–1.2 m, high 2.2 m+), cover walls low or full height, Room Lab colours | Unchanged |
+| **Concealment zones** | Tall grass (Part II: prone in it), dark corners: a hiding place in the open, between pieces of cover, that enemies walk past | `ConcealmentZone` (bush, crouch-only grass, smoke) worked in play, but only BIO rooms and the Stealth room type got patches: TECH fight rooms had none, VOID two shadow pockets a room | Every fight room gets concealment on its sneak route, in its holder's kind (shadow; grass in BIO), scaled by the holder's Concealment priority |
+| **Loops round the fight** | Arenas with several ways round so neither side is pinned; flanking both ways | Done: the flank (§15) is kept clear and scored in the tries | Unchanged |
+| **A foothold to read the room** | The player enters behind cover with a view over the space before committing | Done: the threshold's foothold cover and the Showcase landmark (§15) | Unchanged |
+| **Patrols that pass cover** | Patrol paths brush past hiding spots so a stealth takedown is always on offer | Measured: 91% of patrol stops already stand beside cover or concealment | Unchanged (no change needed) |
+| **High ground** | Ledges and platforms to look over a space from | Done: elevation (§18), decks, perches | Unchanged |
+| **Distractions** | Bottles and bricks to throw so a guard turns away | No throwable lure in the game yet | Next (below) |
+| **Crawlspaces, windows** | Gaps to squeeze or crawl through, windows to watch through | No prone or squeeze movement; no see-through openings in inner walls | Next (below) |
+
+### The sneak route (`RoomStealthRoute`)
+
+- **Hidden tiles.** A floor tile is hidden when something beside it shelters a crouching body
+  (`RoomCover.Shelters`: a prop, pillar, inner wall, half wall along a ledge, a platform's face) or
+  a concealment prop lies on it. The room's own walls don't count (hugging them in plain view hides
+  nobody). The threshold counts as hidden: it is the player's foothold and no enemy starts or
+  patrols there.
+- **The route.** From the arrival to the far end (the flank's: the farthest doorway in the goal,
+  else the farthest goal tile), the way whose longest run of exposed tiles is the shortest, and of
+  those the shortest way. A breadth-first walk over (tile, exposed run so far) for each allowed run
+  0..8; beyond that the shortest way. Its **Gap** is that run. It applies where a flank does:
+  rooms with a way in and 48 floor tiles or more.
+- **The bar.** `MaxGap` is 2 tiles (6 m at 3 m a tile): a dash. A fight room's furnishing try
+  with a longer gap counts one level off its faction's priorities, as a lost flank does
+  (`RoomFurnisher.Cost`), so the refiner and the tries steer toward rooms that can be crossed.
+- **Bridge** (`PropSelection.Bridge`): each pick reads the route again and takes the candidate
+  nearest the middle of its longest open stretch: a decoration lying on it, a solid piece standing
+  beside it (off the route where it can). With nothing left open it places as Cover (a decoration
+  as Spread). Bridge pieces keep their listed size or larger, like Cover's, and may be moved by
+  the refiner.
+- **Stealth dressing** (`LevelBuildSettings` › *Stealth Dressing*, `StealthRoomDressing`): planned
+  last in every fight room the route applies to, after the gap fill, so it bridges what everything
+  else left open: shadow pockets and a low wall; BIO swaps in crouch-height grass and rubble, VOID
+  more shadow and overturned-desk cover. Concealment counts follow the holder's Concealment priority
+  (`FactionStyle.ConcealmentScale`), so a faction that wants little of it gets little.
+
+### Measured
+
+Headless, from the real assets (prefabs stand-ins), the first six levels of each of the six map
+styles: 460 fight rooms, 424 with a sneak route. *Open* is the route's longest run of exposed tiles.
+
+| | Before | After |
+|---|---|---|
+| Route with no open tile | 8% | 22% |
+| Longest open stretch 1 tile / 2 tiles | 55% / 32% | 51% / 25% |
+| Longer than the bar (over 2 tiles) | 5% | 1% |
+| Mean longest open stretch | 1.38 tiles | 1.07 tiles |
+| Floor past the threshold that is hidden | 80% | 82% |
+| Floor in concealment: all / BIO / VOID / TECH | 15 / 38 / 4 / 0% | 19 / 44 / 11 / 2% |
+| Patrol stops beside cover or concealment | 91% | 93% |
+| Fight rooms without a flank | 23% | 22% |
+| Time to furnish the 36 levels | 2 min 4 s | 2 min 33 s |
+
+Scoring the tries alone (no stealth dressing yet) already took the rooms over the bar from 5% to
+2%. What is still over is mostly the Reactor Core, a hand-built landmark that generation doesn't
+furnish. TECH stays the most open, as its Concealment priority asks (few patches): its rooms are
+crossed behind its cover, with one open tile on the way in 62% of them.
+
+Also tried and left out: the room types' combat cover placing its loose crates (BIO: rocks) by
+Bridge too. Routes with no open tile went 22% -> 23%, TECH's 7% -> 9%, for another 22% of
+furnishing time (2 min 33 s -> 3 min 8 s), since every pick reads the route again.
+
+### Next
+
+- **Distraction throwables** (bottles, bricks): a pickup placed beside cover on the sneak route, and
+  an enemy reaction to the noise where it lands (the hearing and investigate behaviour exist).
+- **Windows in inner walls**: a partition edge that blocks movement but not sight, so a player can
+  watch a room from cover before entering, and foreshadowing across rooms (§15 › Next).
+- **Hiding spots along patrols**: score patrol stops by the hidden tiles within a takedown's reach
+  instead of reading them only (91% already pass cover).
+- **Room Lab Stealth layer**: paint hidden tiles and the sneak route with its worst stretch, and
+  list a fight room whose gap is over the bar as an Info issue, as the flank is.
+- **Crawlspaces**: low gaps under props or through walls need a prone or squeeze movement first.

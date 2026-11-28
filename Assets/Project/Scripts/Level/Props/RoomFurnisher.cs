@@ -11,13 +11,15 @@ namespace CGD.Level
     // its side's dressing (a crew room's staff door), a fight room's foothold just inside the way
     // in, the room type's cover and clutter (and its
     // extra dressing), then the faction's own pieces — in a Breach room split into zones, each
-    // side by its own faction. The side's design scales the faction's
+    // side by its own faction — the gaps' fill, and last a fight room's stealth dressing on the
+    // open stretches its sneak route still has (RoomStealthRoute). The side's design scales the faction's
     // fill share and prop counts. A pavilion standing in the room (an annex: a restroom hut, a
     // kiosk) is furnished by its own place alone; everything else goes on the floor round it.
     // A hand-built landmark keeps its own interior. A fight room a faction design holds is
     // furnished the way that design's priorities ask (RoomTraitFit): from several seeds, each
-    // refined by moving its loose cover about (RoomPlanRefiner), keeping the closest fit. In
-    // every fight room the way round its structure left (RoomFlank.Reserve) is kept clear of props.
+    // refined by moving its loose cover about (RoomPlanRefiner), keeping the closest fit; a lost
+    // flank or a sneak route with a long open stretch counts against a try. In every fight room
+    // the way round its structure left (RoomFlank.Reserve) is kept clear of props.
     //
     // Pure planning — nothing is spawned — so the level (RoomPopulator) and the editor's room
     // previews get exactly the same props from the same seed. Planning claims the room's floor
@@ -109,9 +111,11 @@ namespace CGD.Level
         }
 
         // How far a furnished room is from its faction's priorities (0 = fits). Furniture can
-        // close a flank the structure left open, so a lost flank counts as one level off.
+        // close a flank the structure left open, so a lost flank counts as one level off, and so
+        // does a sneak route with an open stretch too long to dash across.
         private static float Cost(RoomPropPlanner planner, RoomStructure furnished, FactionDesign design) =>
-            RoomTraitFit.Gap(planner.Traits, design.Priorities) + RoomFlank.Miss(furnished);
+            RoomTraitFit.Gap(planner.Traits, design.Priorities) + RoomFlank.Miss(furnished)
+            + RoomStealthRoute.Miss(furnished, RoomTraitMeasure.ConcealedFloor(furnished, planner.Planned));
 
         // `style`: the holder's design at the room's strength. `swaps`: whether the room type's
         // cover comes in the holder's own pieces.
@@ -139,6 +143,7 @@ namespace CGD.Level
                 AddFoothold(planner, room, structure, rule, style, swaps, floor);
                 AddRoomTypeDressing(planner, room, structure, rule, style, swaps, floor);
                 if (_settings.GapDressing != null) planner.Add(_settings.GapDressing.Props, zones: floor);
+                AddStealth(planner, room, structure, rule, style, swaps, floor);
             }
             return planner;
         }
@@ -175,6 +180,20 @@ namespace CGD.Level
                 return;
             }
             planner.Add(Dressed(swaps ? style.Design : null, foothold).Props, zones: Within(split?.Zones(breachSide: false), floor));
+        }
+
+        // A fight room's last pieces bridge the open stretches its sneak route has left, in the
+        // pieces of whoever holds the floor they go on: in a Breach room split into zones, each
+        // side its own faction's, as the room type's cover is.
+        private void AddStealth(RoomPropPlanner planner, LevelRoom room, RoomStructure structure, RoomContentRule rule,
+                                FactionStyle style, bool swaps, ICollection<int> floor)
+        {
+            RoomDressing stealth = _settings.StealthDressing;
+            if (stealth == null || !RoomStealthRoute.Applies(structure) || !RoomTraitFit.IsFightRoom(rule)) return;
+
+            BreachSplit split = room.BreachFaction != null ? BreachSplit.Of(structure, room.BreachEntrances) : null;
+            planner.Add(Dressed(swaps ? style.Design : null, stealth).Props, zones: Within(split?.Zones(breachSide: false), floor));
+            if (split != null) planner.Add(Dressed(_settings.DesignFor(room.BreachFaction), stealth).Props, zones: Within(split.Zones(breachSide: true), floor));
         }
 
         // The room type's cover and clutter, then the factions' own props. A Breach room split

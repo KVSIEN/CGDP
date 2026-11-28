@@ -56,7 +56,7 @@ namespace CGD.Level
 
             RectInt lane = LongestLane(structure, sight, out int length);
             float share = walkable > 0 ? 1f / walkable : 0f;
-            return new RoomTraitReading(ConcealedTiles(structure, props) * share, narrow * share, length, lane, HasCoverBeside(structure, lane));
+            return new RoomTraitReading(ConcealedFloor(structure, props).Count * share, narrow * share, length, lane, HasCoverBeside(structure, lane));
         }
 
         private static RoomTraitReading MeasureIsovist(RoomStructure structure, IReadOnlyList<PlannedProp> props, RoomVisibility visibility)
@@ -70,7 +70,7 @@ namespace CGD.Level
             float enclosed = RoomSightReading.Of(structure, visibility).Enclosed;
             // A lane of n tiles runs n - 1 tiles from middle to middle, so a straight one reads as long as before.
             int tiles = Mathf.RoundToInt(length) + 1;
-            return new RoomTraitReading(ConcealedTiles(structure, props) / (float)open, enclosed, tiles, SpanOf(from, to), HasCoverAlong(structure, from, to));
+            return new RoomTraitReading(ConcealedFloor(structure, props).Count / (float)open, enclosed, tiles, SpanOf(from, to), HasCoverAlong(structure, from, to));
         }
 
         // The longest line of sight in the room, and of equally long ones, one with cover beside it.
@@ -125,7 +125,7 @@ namespace CGD.Level
         }
 
         // Walkable tiles some concealment prop lies on (patches are decorations: they take no floor).
-        private static int ConcealedTiles(RoomStructure structure, IReadOnlyList<PlannedProp> props)
+        internal static HashSet<Vector2Int> ConcealedFloor(RoomStructure structure, IReadOnlyList<PlannedProp> props)
         {
             var tiles = new HashSet<Vector2Int>();
             foreach (PlannedProp prop in props)
@@ -135,7 +135,7 @@ namespace CGD.Level
                 foreach (Vector2Int tile in prop.Tiles.allPositionsWithin)
                     if (structure.Contains(tile) && !structure.Has(tile, Solid)) tiles.Add(tile);
             }
-            return tiles.Count;
+            return tiles;
         }
 
         // Whether a prop hides whoever stands in it. Asked many times for the same few prefabs

@@ -31,7 +31,7 @@ namespace CGD.Level
         public bool CanRelocate =>
             !Required && !Symmetric && !GrowsWithRoom && !HasMembers && !StandsNear && !Area && !StandsWithin && !HalfTile && string.IsNullOrEmpty(Key)
             && Clearance == 0 && !MarksRoute && Pile.Max <= 1 && Prefabs != null && Prefabs.Length > 0
-            && Selection is PropSelection.Random or PropSelection.Spread or PropSelection.Cover;
+            && Selection is PropSelection.Random or PropSelection.Spread or PropSelection.Cover or PropSelection.Bridge;
         public IntRange Count = new(2, 4);
         [Tooltip("Scale Count with the room's floor area (1× at 64 tiles, 0.4× to 4×), so a closet and a hall are equally furnished")]
         public bool ScaleByRoomSize;

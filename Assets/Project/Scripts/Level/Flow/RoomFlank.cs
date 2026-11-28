@@ -76,7 +76,7 @@ namespace CGD.Level
 
         // The farthest other doorway in the goal that can be reached; without one, the farthest
         // goal tile. A doorway part-way in (in the contest) is no far end: its lane would wall it in.
-        private static bool TryFarEnd(RoomStructure structure, FloorSteps steps, Vector2Int arrival, out Vector2Int farEnd)
+        internal static bool TryFarEnd(RoomStructure structure, FloorSteps steps, Vector2Int arrival, out Vector2Int farEnd)
         {
             farEnd = arrival;
             int best = 0;

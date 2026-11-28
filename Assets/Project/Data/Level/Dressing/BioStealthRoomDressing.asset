@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 96da96f28f6c4467b72010a6a74e7aa1, type: 3}
+  m_Name: BioStealthRoomDressing
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Level.RoomDressing
+  _props:
+  - Prefabs:
+    - {fileID: 8100000000000031001, guid: c3d5e7f9a1b24c68d0e2f4a6b8c1d3e5, type: 3}
+    Count:
+      Min: 3
+      Max: 5
+      Bias: 0
+    ScaleByRoomSize: 1
+    Footprint: {x: 1, y: 1}
+    On: 0
+    Avoid: 3176
+    Zone: 0
+    Facing: 1
+    Clearance: 0
+    Spacing: 0
+    Selection: 8
+    Pile:
+      Min: 1
+      Max: 1
+      Bias: 0
+    Jitter: 0
+    Required: 0
+    Decor: 1
+  - Prefabs:
+    - {fileID: 8100000000000013001, guid: 069c8e93058347aba4b46287ce55bfc5, type: 3}
+    Count:
+      Min: 1
+      Max: 2
+      Bias: 0
+    ScaleByRoomSize: 1
+    Footprint: {x: 1, y: 1}
+    On: 0
+    Avoid: 124
+    Zone: 0
+    Facing: 4
+    Clearance: 0
+    Spacing: 1
+    Selection: 8
+    Pile:
+      Min: 1
+      Max: 1
+      Bias: 0
+    Jitter: 0
+    Required: 0
+    Decor: 0
