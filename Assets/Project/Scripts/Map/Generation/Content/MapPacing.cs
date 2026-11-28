@@ -97,15 +97,16 @@ namespace CGD.Map
             return fights.Count >= 2 ? fights : new List<int>();
         }
 
-        // The peak along `path` with the highest intensity (the first of equals) when it stands in
-        // the first EarlyShare of the way, so every later peak is weaker; else -1.
+        // The strongest peak along `path` when it stands in the first EarlyShare of the way, so
+        // every later peak is weaker; else -1. Equal peaks are ranked as IsPeak ranks them (the
+        // deeper first), so a later peak raised to tie one at full intensity is the strongest.
         public static int EarlyStrongestPeak(MapGraph graph, MapGraphAnalysis analysis, IReadOnlyList<int> path, float peakIntensity)
         {
             var neighbours = new List<int>();
             MapNode strongest = null;
             foreach (int id in path)
                 if (graph.TryGetNode(id, out MapNode node) && IsPeak(graph, analysis, node, peakIntensity, neighbours)
-                    && (strongest == null || node.Intensity > strongest.Intensity))
+                    && (strongest == null || Outranks(analysis, node, strongest)))
                     strongest = node;
             return strongest != null && analysis.Progress(strongest.Id) < EarlyShare ? strongest.Id : -1;
         }
@@ -144,11 +145,13 @@ namespace CGD.Map
             List<int> path = PacedPath(graph, analysis);
             float peak = pacing.PeakIntensity;
 
+            var paced = new HashSet<int>(path);
+
             for (int guard = path.Count; guard > 0; guard--)
             {
                 List<List<int>> runs = PeaklessRuns(graph, analysis, path, peak, pacing.MaxFightsWithoutPeak);
                 List<int> stretch = runs.Count > 0 ? runs[0] : PeaklessFights(graph, analysis, path, peak);
-                if (stretch.Count == 0 || !TryRaise(graph, analysis, stretch, peak, keep)) break;
+                if (stretch.Count == 0 || !TryRaise(graph, analysis, stretch, peak, keep, paced)) break;
             }
 
             int early = EarlyStrongestPeak(graph, analysis, path, peak);
@@ -156,19 +159,22 @@ namespace CGD.Map
             var later = new List<int>();
             foreach (int id in path)
                 if (analysis.Progress(id) >= EarlyShare) later.Add(id);
-            TryRaise(graph, analysis, later, System.Math.Min(1f, top.Intensity + Margin), keep, peak);
+            TryRaise(graph, analysis, later, System.Math.Min(1f, top.Intensity + Margin), keep, paced, peak);
         }
 
         // The strongest of `candidates` that can be lifted into a peak, lifted to at least `lift`
-        // (a peak at `peak`, the map's peak intensity; `lift` defaults to it).
-        private static bool TryRaise(MapGraph graph, MapGraphAnalysis analysis, List<int> candidates, float lift, ICollection<int> keep, float peak = -1f)
+        // (a peak at `peak`, the map's peak intensity; `lift` defaults to it). A fight beside a peak
+        // of the `paced` path is left as it is, so lifting it never takes another stretch's peak
+        // away; one beside a branch's peak may be lifted over it, as branches are never paced.
+        private static bool TryRaise(MapGraph graph, MapGraphAnalysis analysis, List<int> candidates, float lift, ICollection<int> keep,
+                                     ICollection<int> paced, float peak = -1f)
         {
             if (peak < 0f) peak = lift;
             var neighbours = new List<int>();
             var order = new List<MapNode>();
             foreach (int id in candidates)
                 if (graph.TryGetNode(id, out MapNode node) && node.Type.IsFight() && (keep == null || !keep.Contains(id))
-                    && (IsPeak(graph, analysis, node, peak, neighbours) || !BesidePeak(graph, analysis, id, peak, neighbours)))
+                    && (IsPeak(graph, analysis, node, peak, neighbours) || !BesidePeak(graph, analysis, id, peak, neighbours, paced)))
                     order.Add(node);
             order.Sort((a, b) => Outranks(analysis, a, b) ? -1 : Outranks(analysis, b, a) ? 1 : 0);
 
@@ -182,12 +188,12 @@ namespace CGD.Map
             return false;
         }
 
-        private static bool BesidePeak(MapGraph graph, MapGraphAnalysis analysis, int id, float peak, List<int> neighbours)
+        private static bool BesidePeak(MapGraph graph, MapGraphAnalysis analysis, int id, float peak, List<int> neighbours, ICollection<int> paced)
         {
             var around = new List<int>();
             graph.GetNeighbors(id, around);
             foreach (int other in around)
-                if (graph.TryGetNode(other, out MapNode node) && IsPeak(graph, analysis, node, peak, neighbours)) return true;
+                if (paced.Contains(other) && graph.TryGetNode(other, out MapNode node) && IsPeak(graph, analysis, node, peak, neighbours)) return true;
             return false;
         }
 
