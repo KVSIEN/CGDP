@@ -126,15 +126,35 @@ namespace CGD.Level
         }
 
         // Floor tiles inside the spawn margin (or as far from the walls as a narrow room allows),
-        // off pillars, props, doorways and the centre spot.
+        // off pillars, props, doorways and the centre spot. A small room whose doorway fronts and
+        // centre spot cover all its free floor (a cabin with two doorways) stands its enemies on
+        // the centre spot, then in front of a doorway, rather than holding none; never in one.
         public static List<Vector2Int> SpawnableTiles(LevelRoom room, int margin)
         {
             var tiles = new List<Vector2Int>();
-            for (int m = margin; m >= 0 && tiles.Count == 0; m--)
-                foreach (Vector2Int tile in room.Footprint.Tiles)
-                    if (room.Footprint.IsInterior(tile, m) && (room.Structure == null || !room.Structure.Has(tile, NeverSpawnOn)))
-                        tiles.Add(tile);
+            foreach (RoomTileTags avoid in SpawnFallbacks)
+                for (int m = margin; m >= 0 && tiles.Count == 0; m--)
+                    foreach (Vector2Int tile in room.Footprint.Tiles)
+                        if (room.Footprint.IsInterior(tile, m) && Spawnable(room.Structure, tile, avoid))
+                            tiles.Add(tile);
             return tiles;
+        }
+
+        // What a spawn keeps off, from the strictest; each is tried only when the one before leaves no floor.
+        private static readonly RoomTileTags[] SpawnFallbacks =
+        {
+            NeverSpawnOn,
+            RoomTileTags.Structure | RoomTileTags.Prop | RoomTileTags.NearDoor,
+            RoomTileTags.Structure | RoomTileTags.Prop,
+        };
+
+        private static bool Spawnable(RoomStructure structure, Vector2Int tile, RoomTileTags avoid)
+        {
+            if (structure == null) return true;
+            if (structure.Has(tile, avoid)) return false;
+            foreach (Vector2Int entrance in structure.Entrances)
+                if (entrance == tile) return false;
+            return true;
         }
 
         // The tiles beyond the room's threshold (RoomFlowPlanner); all of them when none are.
