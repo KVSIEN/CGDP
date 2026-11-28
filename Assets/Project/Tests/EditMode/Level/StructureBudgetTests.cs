@@ -102,7 +102,7 @@ namespace CGD.Tests
         }
 
         [Test]
-        public void AColumnAWallPassesCloseToIsTakenAway()
+        public void AColumnAWallPassesCloseToStepsAwayFromIt()
         {
             RoomStructure room = Room(12, 12, new Vector2Int(0, 6));
             Assert.IsTrue(room.TryAddPillar(new Vector2(5.5f, 4.5f), 0.8f, null));
@@ -114,9 +114,29 @@ namespace CGD.Tests
                 new PartitionEdge(new Vector2Int(7, 4), new Vector2Int(7, 5), 0f, dividesZones: false),
             }));
 
-            Assert.AreEqual(1, room.RemovePillarsBesideWalls());
+            Assert.AreEqual(0, room.MovePillarsOffWalls());
+            Assert.AreEqual(2, room.Pillars.Count);
+            Assert.AreEqual(new Vector2(5.5f, 3.5f), room.Pillars[0].Position, "one step, away from the wall");
+            Assert.AreEqual(new Vector2(8.5f, 9.5f), room.Pillars[1].Position);
+            Assert.IsTrue(room.IsOpen(new Vector2Int(5, 4)), "the column's old tile is floor again");
+            Assert.IsFalse(room.IsOpen(new Vector2Int(5, 3)), "its new tile is taken");
+        }
+
+        [Test]
+        public void AColumnAWallCrowdsWithNowhereToStepIsTakenAway()
+        {
+            RoomStructure room = Room(12, 12, new Vector2Int(0, 6));
+            Assert.IsTrue(room.TryAddPillar(new Vector2(5.5f, 4.5f), 0.8f, null));
+            Assert.IsTrue(room.TryAddPillar(new Vector2(5.5f, 3.5f), 0.8f, null));
+            // A long wall just above the first column; the walkway lies beyond it and the second
+            // column right below, so every step is beside the wall, a column or the walkway.
+            var wall = new List<PartitionEdge>();
+            for (int x = 2; x <= 9; x++) wall.Add(new PartitionEdge(new Vector2Int(x, 4), new Vector2Int(x, 5), 0f, dividesZones: false));
+            Assert.IsTrue(room.TryAddPartition(wall));
+
+            Assert.AreEqual(1, room.MovePillarsOffWalls());
             Assert.AreEqual(1, room.Pillars.Count);
-            Assert.AreEqual(new Vector2(8.5f, 9.5f), room.Pillars[0].Position);
+            Assert.AreEqual(new Vector2(5.5f, 3.5f), room.Pillars[0].Position);
             Assert.IsTrue(room.IsOpen(new Vector2Int(5, 4)), "the column's tile is floor again");
         }
     }

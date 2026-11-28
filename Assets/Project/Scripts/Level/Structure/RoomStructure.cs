@@ -348,39 +348,91 @@ namespace CGD.Level
             return true;
         }
 
-        // Takes away the free-standing columns a full-height inner or 45° wall passes closer to
-        // than a tile from their middle: a column squeezed against a wall reads as a mistake, never
-        // as built. Low walls and counters may run past a column, as a row of slot banks does.
-        // Their tiles are free floor again. Returns how many went.
-        public int RemovePillarsBesideWalls()
+        // Moves the free-standing columns a full-height inner or 45° wall passes closer to than a
+        // tile from their middle: a column squeezed against a wall reads as a mistake, never as
+        // built. Each steps to the nearest open floor clear of walls and other columns, on its own
+        // floor level, as long as the room stays whole; one with nowhere to go is taken away, its
+        // tile free floor again. Low walls and counters may run past a column, as a row of slot
+        // banks does. Returns how many were taken away.
+        public int MovePillarsOffWalls()
         {
-            const float Reach = 1f;
             int removed = 0;
             for (int i = _pillars.Count - 1; i >= 0; i--)
             {
                 StructurePillar pillar = _pillars[i];
-                if (!pillar.FreeStanding || !HasWallWithin(pillar.Position, Reach)) continue;
+                if (!pillar.FreeStanding || !HasWallWithin(pillar.Position, PillarWallReach)) continue;
+                Vector2Int from = Vector2Int.FloorToInt(pillar.Position);
+                Release(new[] { from }, RoomTileTags.Structure);
+                if (TryFindPillarStep(pillar, i, LevelOf(from), out Vector2 to))
+                {
+                    _pillars[i] = new StructurePillar(to, pillar.Width, pillar.Prefab, pillar.Height);
+                    continue;
+                }
                 _pillars.RemoveAt(i);
-                Release(new[] { Vector2Int.FloorToInt(pillar.Position) }, RoomTileTags.Structure);
                 removed++;
             }
             return removed;
         }
 
-        // Whether a full-height inner or 45° wall passes within `reach` tiles of a point.
-        private bool HasWallWithin(Vector2 point, float reach)
+        // How close a full-height wall may pass to a column's middle, in tiles.
+        private const float PillarWallReach = 1f;
+        // How close two columns may stand once one has moved, middle to middle.
+        private const float PillarSpacing = 1.5f;
+
+        // Nearest first, and among equally near the step leaving the column farthest from a wall.
+        private static readonly Vector2Int[][] PillarSteps =
         {
+            new[] { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right },
+            new[] { new Vector2Int(1, 1), new Vector2Int(-1, 1), new Vector2Int(1, -1), new Vector2Int(-1, -1) },
+            new[] { new Vector2Int(0, 2), new Vector2Int(0, -2), new Vector2Int(-2, 0), new Vector2Int(2, 0) },
+        };
+
+        // Claims the tile it steps to.
+        private bool TryFindPillarStep(StructurePillar pillar, int index, int level, out Vector2 to)
+        {
+            foreach (Vector2Int[] ring in PillarSteps)
+            {
+                to = default;
+                float clearest = 0f;
+                foreach (Vector2Int step in ring)
+                {
+                    Vector2 at = pillar.Position + step;
+                    Vector2Int tile = Vector2Int.FloorToInt(at);
+                    if (!IsOpen(tile) || Has(tile, RoomTileTags.Edge) || LevelOf(tile) != level || HasPillarNear(at, index)) continue;
+                    float clear = WallDistance(at);
+                    if (clear >= PillarWallReach && clear > clearest) { clearest = clear; to = at; }
+                }
+                if (clearest > 0f && TryClaim(new[] { Vector2Int.FloorToInt(to) }, RoomTileTags.Structure)) return true;
+            }
+            to = default;
+            return false;
+        }
+
+        private bool HasPillarNear(Vector2 point, int except)
+        {
+            for (int i = 0; i < _pillars.Count; i++)
+                if (i != except && _pillars[i].FreeStanding && Vector2.Distance(_pillars[i].Position, point) < PillarSpacing) return true;
+            return false;
+        }
+
+        // Whether a full-height inner or 45° wall passes within `reach` tiles of a point.
+        private bool HasWallWithin(Vector2 point, float reach) => WallDistance(point) < reach;
+
+        // How far the nearest full-height inner or 45° wall passes from a point, in tiles; infinite with none.
+        private float WallDistance(Vector2 point)
+        {
+            float nearest = float.PositiveInfinity;
             foreach (PartitionEdge edge in _partitions)
             {
                 if (CoverHeights.IsLow(edge.Height)) continue;
                 // The edge between the two tiles: one tile long, on their shared side.
                 Vector2 middle = (Vector2)(edge.Tile + edge.Other) * 0.5f + Vector2.one * 0.5f;
                 var along = new Vector2(edge.Side.y, edge.Side.x) * 0.5f;
-                if (DistanceToSegment(point, middle - along, middle + along) < reach) return true;
+                nearest = Mathf.Min(nearest, DistanceToSegment(point, middle - along, middle + along));
             }
             foreach (DiagonalWall wall in _diagonals)
-                if (!CoverHeights.IsLow(wall.Height) && DistanceToSegment(point, wall.From, wall.To) < reach) return true;
-            return false;
+                if (!CoverHeights.IsLow(wall.Height)) nearest = Mathf.Min(nearest, DistanceToSegment(point, wall.From, wall.To));
+            return nearest;
         }
 
         private static float DistanceToSegment(Vector2 point, Vector2 from, Vector2 to)

@@ -57,12 +57,12 @@ namespace CGD.Level
                 IReadOnlyList<RoomStructureRule> rules = HasRules(room.StructureRules) ? room.StructureRules : factionRules;
                 Apply(rules, structure, random);
                 Apply(factionAdditions, structure, random, additionChance);
-                // Columns crowded by a wall go before the budget judges the room, so it makes up
-                // for them, and again after, for walls the budget put up.
-                structure.RemovePillarsBesideWalls();
+                // Columns crowded by a wall step away (or go) before the budget judges the room, so
+                // it makes up for any that went, and again after, for walls the budget put up.
+                structure.MovePillarsOffWalls();
                 if (budget != null && budget.Needs(structure, target))
                     structure = budget.Apply(structure, random, target, KeepsFlank(structure, arrival));
-                structure.RemovePillarsBesideWalls();
+                structure.MovePillarsOffWalls();
                 if (elevation != null && elevation.Needs(structure))
                     structure = AddLevels(elevation, structure, room, random, anchors);
             }
