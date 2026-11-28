@@ -108,8 +108,6 @@ namespace CGD.Level
             }
 
             Layout = _source.LayoutBuilder(_settings).Build(Graph, _source.NodeSpacing, Seed, _source.Content);
-            if (Layout.HasSeveralDecks)
-                Debug.LogWarning($"{name}: this map's rooms stand on several decks. Each deck is built, but the minimap, culling, room lookups and the director still read the Start deck only (TASKS.md › Stacked decks).", this);
             var populator = new RoomPopulator(_settings, Layout, transform, LevelSeeds.Contents(Seed));
             List<PlannedObjective> objectives = PlanObjectives(populator);
 
