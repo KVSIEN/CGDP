@@ -20,11 +20,11 @@ namespace CGD.Level
         {
             var links = new List<VaultLink>();
             foreach (LevelRoom room in layout.Rooms.Values)
-                if (room.Structure != null) PlanRoom(room.Structure, layout.TileSize, links);
+                if (room.Structure != null) PlanRoom(room.Structure, layout.TileSize, layout.DeckBase(room.Deck), links);
             return links;
         }
 
-        private static void PlanRoom(RoomStructure structure, float tileSize, List<VaultLink> links)
+        private static void PlanRoom(RoomStructure structure, float tileSize, float deckFloor, List<VaultLink> links)
         {
             var edges = new List<(Vector2Int, Vector2Int, int)>();
             foreach (PartitionEdge edge in structure.Partitions)
@@ -37,15 +37,16 @@ namespace CGD.Level
             foreach (EdgeRuns.Run run in EdgeRuns.Of(edges, MaxRunTiles))
             {
                 (Vector2 from, Vector2 to) = EdgeRuns.Middles(run);
-                links.Add(new VaultLink(OnFloor(structure, from, tileSize), OnFloor(structure, to, tileSize), EdgeRuns.Length(run) * tileSize * WidthShare));
+                links.Add(new VaultLink(OnFloor(structure, from, tileSize, deckFloor), OnFloor(structure, to, tileSize, deckFloor), EdgeRuns.Length(run) * tileSize * WidthShare));
             }
         }
 
-        // A point in tile units, in metres on the floor of the tile it falls in (raised or sunken floor included).
-        internal static Vector3 OnFloor(RoomStructure structure, Vector2 point, float tileSize)
+        // A point in tile units, in metres on the floor of the tile it falls in (raised or sunken
+        // floor included), on a deck whose floor stands `deckFloor` metres up.
+        internal static Vector3 OnFloor(RoomStructure structure, Vector2 point, float tileSize, float deckFloor = 0f)
         {
             var tile = new Vector2Int(Mathf.FloorToInt(point.x), Mathf.FloorToInt(point.y));
-            return new Vector3(point.x * tileSize, RoomElevation.HeightOf(structure.LevelOf(tile)), point.y * tileSize);
+            return new Vector3(point.x * tileSize, deckFloor + RoomElevation.HeightOf(structure.LevelOf(tile)), point.y * tileSize);
         }
     }
 }

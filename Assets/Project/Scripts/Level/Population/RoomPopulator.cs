@@ -299,7 +299,8 @@ namespace CGD.Level
         public HomeZone EncounterHomeOf(LevelRoom room)
         {
             if (_roomZones.TryGetValue(room.Node.Id, out HomeZone zone)) return zone;
-            return _roomZones[room.Node.Id] = new HomeZone(new[] { _layout.RoomLocalRect(room) }, _parent);
+            Vector2[] storey = _layout.HasSeveralDecks ? new[] { _layout.StoreyOf(room.Deck) } : null;
+            return _roomZones[room.Node.Id] = new HomeZone(new[] { _layout.RoomLocalRect(room) }, _parent, storey);
         }
 
         public IReadOnlyList<HealthManager> EnemiesIn(LevelRoom room) =>

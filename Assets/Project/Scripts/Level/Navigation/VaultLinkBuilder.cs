@@ -32,18 +32,26 @@ namespace CGD.Level
             foreach (VaultLink link in DropLinkPlanner.Plan(layout))
                 TryAdd(holder, level.TransformPoint(link.From), level.TransformPoint(link.To), link.Width, agentTypeId, link.OneWay);
             foreach (GameObject piece in furniture)
-                if (TryAcross(piece, level.position.y, out Vector3 from, out Vector3 to, out float width))
+                if (TryAcross(piece, height => DeckFloor(layout, level, height), out Vector3 from, out Vector3 to, out float width))
                     TryAdd(holder, from, to, width, agentTypeId);
             return holder;
         }
 
-        // Low and thin enough to hop, standing on the floor: a link across its thin side.
-        private static bool TryAcross(GameObject piece, float floor, out Vector3 from, out Vector3 to, out float width)
+        // The world height of the floor of the deck a world height stands on.
+        private static float DeckFloor(LevelLayout layout, Transform level, float height)
+        {
+            float local = level.InverseTransformPoint(new Vector3(level.position.x, height, level.position.z)).y;
+            return level.TransformPoint(Vector3.up * layout.DeckBase(layout.DeckAt(local))).y;
+        }
+
+        // Low and thin enough to hop, standing on its deck's floor (`floorUnder`: that floor's
+        // height for a height): a link across its thin side.
+        private static bool TryAcross(GameObject piece, System.Func<float, float> floorUnder, out Vector3 from, out Vector3 to, out float width)
         {
             from = to = default;
             width = 0f;
             if (piece == null || !TryBounds(piece, out Bounds bounds)) return false;
-            if (bounds.size.y > MaxPropHeight || bounds.min.y > floor + FloorSlack) return false;
+            if (bounds.size.y > MaxPropHeight || bounds.min.y > floorUnder(bounds.min.y) + FloorSlack) return false;
 
             bool thinAlongX = bounds.size.x <= bounds.size.z;
             float depth = thinAlongX ? bounds.size.x : bounds.size.z;

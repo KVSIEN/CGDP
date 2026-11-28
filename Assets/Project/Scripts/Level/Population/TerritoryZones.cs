@@ -16,22 +16,40 @@ namespace CGD.Level
         public TerritoryZones(LevelLayout layout, Transform space)
         {
             Dictionary<int, int> group = GroupRooms(layout, out List<(int Root, MapConnection Connection)> links);
+            // Per territory: its areas and, on a level of several decks, the storey each stands in.
             var rects = new Dictionary<int, List<Rect>>();
-            foreach (LevelRoom room in layout.Rooms.Values)
+            var heights = new Dictionary<int, List<Vector2>>();
+            void Add(int root, Rect rect, Vector2 storey)
             {
-                int root = group[room.Node.Id];
-                if (!rects.TryGetValue(root, out List<Rect> list)) rects[root] = list = new List<Rect>();
-                list.Add(layout.RoomLocalRect(room));
+                if (!rects.TryGetValue(root, out List<Rect> list))
+                {
+                    rects[root] = list = new List<Rect>();
+                    heights[root] = new List<Vector2>();
+                }
+                list.Add(rect);
+                heights[root].Add(storey);
             }
 
-            // A territory's own corridors are part of it, or its enemies couldn't cross to its next room.
+            foreach (LevelRoom room in layout.Rooms.Values)
+                Add(group[room.Node.Id], layout.RoomLocalRect(room), layout.StoreyOf(room.Deck));
+
+            // A territory's own corridors are part of it, or its enemies couldn't cross to its next
+            // room, and so is the shaft of a stairwell between two of its rooms, both storeys high.
             foreach ((int root, MapConnection connection) in links)
                 foreach (LevelCorridor corridor in layout.CorridorsOf(connection))
                     foreach (Vector2Int tile in corridor.Tiles)
-                        rects[root].Add(layout.TileLocalRect(tile));
+                        Add(root, layout.TileLocalRect(tile), layout.StoreyOf(corridor.Deck));
+            foreach ((int root, MapConnection connection) in links)
+                foreach (LevelStairwell stairwell in layout.Stairwells)
+                {
+                    if (stairwell.Connection != connection) continue;
+                    var storeys = new Vector2(layout.StoreyOf(stairwell.LowerDeck).x, layout.StoreyOf(stairwell.UpperDeck).y);
+                    foreach (Vector2Int tile in stairwell.Shaft.allPositionsWithin) Add(root, layout.TileLocalRect(tile), storeys);
+                }
 
             var byRoot = new Dictionary<int, HomeZone>();
-            foreach (KeyValuePair<int, List<Rect>> pair in rects) byRoot[pair.Key] = new HomeZone(pair.Value, space);
+            foreach (KeyValuePair<int, List<Rect>> pair in rects)
+                byRoot[pair.Key] = new HomeZone(pair.Value, space, layout.HasSeveralDecks ? heights[pair.Key] : null);
             foreach (LevelRoom room in layout.Rooms.Values) _zones[room.Node.Id] = byRoot[group[room.Node.Id]];
         }
 

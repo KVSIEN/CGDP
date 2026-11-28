@@ -389,26 +389,47 @@ namespace CGD.Level
 
         private void OnDestroy() => _assets.DestroyAll();
 
-        // The map covers exactly what the blueprint image does, so the image needs no scaling.
+        // The map covers exactly what the blueprint image does, so the image needs no scaling. A
+        // level of several decks gets a plan of each, in one frame, and shows the plan of the deck
+        // the player is on (DeckMapFollower).
         private void FitBlueprintMap()
         {
-            Color32[] pixels = LevelBlueprint.Render(Layout, _settings, LevelBlueprint.Fill.RoomType,
-                                                     out int width, out int height, out Vector2Int tileOrigin);
+            if (!Layout.HasSeveralDecks)
+            {
+                Texture2D plan = RenderPlan(Layout, null, out Vector2 size, out Vector2 centre);
+                _worldMap.SetBounds(transform.TransformPoint(new Vector3(centre.x, 0f, centre.y)), size);
+                _worldMap.SetBackground(plan);
+                return;
+            }
+
+            RectInt frame = LevelBlueprint.TileBoundsOfEveryDeck(Layout);
+            var plans = new Dictionary<int, Texture>();
+            Vector2 frameSize = default, frameCentre = default;
+            foreach (int deck in Layout.Decks)
+                plans[deck] = RenderPlan(Layout.ViewOf(deck), frame, out frameSize, out frameCentre);
+            _worldMap.SetBounds(transform.TransformPoint(new Vector3(frameCentre.x, 0f, frameCentre.y)), frameSize);
+            _worldMap.SetBackground(plans[LevelLayout.StartDeck]);
+            if (_player != null) gameObject.AddComponent<DeckMapFollower>().Begin(Layout, transform, _player, _worldMap, plans);
+        }
+
+        // One floor plan as a texture; `size` and `centre`: the ground it covers, in the level's space.
+        private Texture2D RenderPlan(LevelLayout layout, RectInt? frame, out Vector2 size, out Vector2 centre)
+        {
+            Color32[] pixels = LevelBlueprint.Render(layout, _settings, LevelBlueprint.Fill.RoomType,
+                                                     out int width, out int height, out Vector2Int tileOrigin, fitTo: frame);
             var texture = _assets.Track(new Texture2D(width, height, TextureFormat.RGBA32, false)
             {
-                name       = "LevelBlueprint",
+                name       = layout.PlanDeck == LevelLayout.StartDeck ? "LevelBlueprint" : $"LevelBlueprint_Deck{layout.PlanDeck}",
                 filterMode = FilterMode.Bilinear,
                 wrapMode   = TextureWrapMode.Clamp,
             });
             texture.SetPixels32(pixels);
             texture.Apply(false);
 
-            float tile = Layout.TileSize;
-            Vector2 size = new Vector2(width, height) / LevelBlueprint.PixelsPerTile * tile;
-            Vector2 min  = (Vector2)tileOrigin * tile;
-            Vector2 centre = min + size * 0.5f;
-            _worldMap.SetBounds(transform.TransformPoint(new Vector3(centre.x, 0f, centre.y)), size);
-            _worldMap.SetBackground(texture);
+            float tile = layout.TileSize;
+            size = new Vector2(width, height) / LevelBlueprint.PixelsPerTile * tile;
+            centre = (Vector2)tileOrigin * tile + size * 0.5f;
+            return texture;
         }
 
         private LevelRoom FindRoom(MapNodeType type)

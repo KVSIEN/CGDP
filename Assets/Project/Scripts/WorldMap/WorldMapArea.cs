@@ -92,6 +92,15 @@ namespace CGD.WorldMap
             _texture = texture;
         }
 
+        // Shows `texture` from now on, once the area has started (a level of several decks
+        // swapping in the floor plan of the deck the player is on); the HUDs pick it up.
+        public void SwapBackground(Texture texture)
+        {
+            _source    = MapBackgroundSource.Texture;
+            _texture   = texture;
+            Background = texture;
+        }
+
         public bool IsExplored(Vector3 world) => Fog == null || Fog.IsExplored(Projection.ToNormalized(world));
 
         public void Reveal(Vector3 world, float radius)

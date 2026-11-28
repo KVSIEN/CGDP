@@ -35,21 +35,28 @@ namespace CGD.Level
         public bool TryPick(Vector3 player, RouteSide side, int rooms, RandomStream random, out Vector3 point)
         {
             point = default;
-            if (!TryPickTile(_level.InverseTransformPoint(player), side, rooms, random, out Vector2Int tile)) return false;
-            point = _level.TransformPoint(_layout.TileToFloor(tile));
+            if (!TryPickTile(_level.InverseTransformPoint(player), side, rooms, random, out Vector2Int tile, out LevelRoom picked)) return false;
+            point = _level.TransformPoint(_layout.TileToFloor(picked.Deck, tile));
             return true;
         }
 
         // The same in the level's own space, in tiles: kept apart from the Transform so it can be tested.
-        internal bool TryPickTile(Vector3 localPlayer, RouteSide side, int rooms, RandomStream random, out Vector2Int tile)
+        internal bool TryPickTile(Vector3 localPlayer, RouteSide side, int rooms, RandomStream random, out Vector2Int tile) =>
+            TryPickTile(localPlayer, side, rooms, random, out tile, out _);
+
+        // `picked`: the room the tile is in, whose deck its floor stands on. The player's room is
+        // found on the deck their height is on.
+        private bool TryPickTile(Vector3 localPlayer, RouteSide side, int rooms, RandomStream random, out Vector2Int tile, out LevelRoom picked)
         {
             tile = default;
+            picked = null;
             LevelRoom room = _layout.RoomAtLocal(localPlayer);
             if (room == null) return false;
 
             IReadOnlyList<LevelRoom> along = RoomsAlong(room.Node.Id, side, rooms);
             if (along.Count == 0) return false;
-            return TryFloorTile(random.Pick(along), random, out tile);
+            picked = random.Pick(along);
+            return TryFloorTile(picked, random, out tile);
         }
 
         // The first `count` rooms after the player's on the shortest way toward the exit or the

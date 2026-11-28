@@ -34,11 +34,13 @@ namespace CGD.Level
 
         // `tileOrigin` is the tile at pixel (0, 0); pixel = (tile - origin) * PixelsPerTile.
         // `props`: planned furniture to draw (RoomFurnisher), or null for the bare plan.
+        // `fitTo`: the tiles the plan covers (null = the layout's walkable tiles), so the plans of
+        // a level's decks can share one frame (TileBoundsOfEveryDeck).
         public static Color32[] Render(LevelLayout layout, LevelBuildSettings settings, Fill fill,
                                        out int width, out int height, out Vector2Int tileOrigin,
-                                       IEnumerable<PlannedProp> props = null)
+                                       IEnumerable<PlannedProp> props = null, RectInt? fitTo = null)
         {
-            RectInt bounds = TileBounds(layout);
+            RectInt bounds = fitTo ?? TileBounds(layout);
             tileOrigin = bounds.min - Vector2Int.one * MarginTiles;
             width  = (bounds.width  + MarginTiles * 2) * PixelsPerTile;
             height = (bounds.height + MarginTiles * 2) * PixelsPerTile;
@@ -158,10 +160,20 @@ namespace CGD.Level
             }
         }
 
-        private static RectInt TileBounds(LevelLayout layout)
+        private static RectInt TileBounds(LevelLayout layout) => TileBounds(layout.WalkableTiles);
+
+        // The walkable tiles of every deck of the layout, together.
+        public static RectInt TileBoundsOfEveryDeck(LevelLayout layout)
+        {
+            var tiles = new List<Vector2Int>();
+            foreach (int deck in layout.Decks) tiles.AddRange(layout.WalkableOn(deck));
+            return TileBounds(tiles);
+        }
+
+        private static RectInt TileBounds(IEnumerable<Vector2Int> tiles)
         {
             Vector2Int min = new(int.MaxValue, int.MaxValue), max = new(int.MinValue, int.MinValue);
-            foreach (Vector2Int tile in layout.WalkableTiles)
+            foreach (Vector2Int tile in tiles)
             {
                 min = Vector2Int.Min(min, tile);
                 max = Vector2Int.Max(max, tile);

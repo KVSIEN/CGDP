@@ -17,11 +17,11 @@ namespace CGD.Level
         {
             var links = new List<VaultLink>();
             foreach (LevelRoom room in layout.Rooms.Values)
-                if (room.Structure != null && room.Structure.HasElevation) PlanRoom(room.Structure, layout.TileSize, links);
+                if (room.Structure != null && room.Structure.HasElevation) PlanRoom(room.Structure, layout.TileSize, layout.DeckBase(room.Deck), links);
             return links;
         }
 
-        private static void PlanRoom(RoomStructure structure, float tileSize, List<VaultLink> links)
+        private static void PlanRoom(RoomStructure structure, float tileSize, float deckFloor, List<VaultLink> links)
         {
             // Grouped by the level dropped from, so one run never mixes two heights.
             var edges = new List<(Vector2Int, Vector2Int, int)>();
@@ -33,7 +33,7 @@ namespace CGD.Level
             foreach (EdgeRuns.Run run in EdgeRuns.Of(edges, VaultLinkPlanner.MaxRunTiles))
             {
                 (Vector2 from, Vector2 to) = EdgeRuns.Middles(run);
-                links.Add(new VaultLink(VaultLinkPlanner.OnFloor(structure, from, tileSize), VaultLinkPlanner.OnFloor(structure, to, tileSize),
+                links.Add(new VaultLink(VaultLinkPlanner.OnFloor(structure, from, tileSize, deckFloor), VaultLinkPlanner.OnFloor(structure, to, tileSize, deckFloor),
                                         EdgeRuns.Length(run) * tileSize * VaultLinkPlanner.WidthShare, oneWay: true));
             }
         }

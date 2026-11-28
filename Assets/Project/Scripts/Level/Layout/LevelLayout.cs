@@ -107,6 +107,10 @@ namespace CGD.Level
         // How high a deck's floor stands over the plan deck's, in metres.
         public float DeckBase(int deck) => (deck - PlanDeck) * DeckHeight;
 
+        // The heights a deck's storey takes (x: bottom, y: top, metres over the plan deck's
+        // floor): the heights DeckAt reads as that deck.
+        public Vector2 StoreyOf(int deck) => new(DeckBase(deck) - DeckHeight * 0.25f, DeckBase(deck) + DeckHeight * 0.75f);
+
         // The deck whose storey a height (metres over the plan deck's floor) falls in.
         public int DeckAt(float height) => PlanDeck + Mathf.FloorToInt(height / DeckHeight + 0.25f);
 
