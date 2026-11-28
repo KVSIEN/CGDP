@@ -563,11 +563,16 @@ namespace CGD.Level
             }
         }
 
-        // Loose clutter takes any angle; everything else its candidate's quarter turn.
+        // Loose clutter takes any angle (searchable clutter one whose front is clear of walls,
+        // PropPlacementRules.OpenFacing); everything else its candidate's quarter turn.
         // Diagonal: its quarter turn and 45° more. AgainstDiagonal: straight out from the angled wall beside it.
         private float YawFor(PropCandidate candidate, RoomPropPlacement placement, Vector2Int size, RandomStream random)
         {
-            if (PropPlacementRules.HasFreeYaw(placement, size)) return random.Range(0f, 360f);
+            if (PropPlacementRules.HasFreeYaw(placement, size))
+            {
+                float yaw = random.Range(0f, 360f);
+                return _rules.IsSearchable(placement) ? _rules.OpenFacing(candidate.Rect.min, yaw) : yaw;
+            }
             if (placement.Facing == PropFacing.Diagonal && size == Vector2Int.one) return candidate.Rotation * 90f + 45f;
             if (placement.Facing == PropFacing.AgainstDiagonal && _rules.TryDiagonalBeside(candidate.Rect.min, out DiagonalWall wall))
             {

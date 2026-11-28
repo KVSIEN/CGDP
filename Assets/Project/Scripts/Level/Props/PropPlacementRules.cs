@@ -31,6 +31,9 @@ namespace CGD.Level
         private readonly HashSet<Vector2Int> _wallGaps = new();
         // The widest gap in an inner wall still read as a way through rather than the end of a wall.
         private const int MaxGapTiles = 3;
+        // Per placement, whether it puts down searchable furniture (PropSearch): asked for every
+        // candidate spot, so looked up once per room plan.
+        private readonly Dictionary<RoomPropPlacement, bool> _searchable = new();
 
         public PropPlacementRules(RoomStructure structure, Vector2 anchor, SightlineMap sight, RouteMap routes,
                                   IReadOnlyDictionary<string, List<RectInt>> keyed, IReadOnlyList<RectInt> areas)
@@ -166,6 +169,8 @@ namespace CGD.Level
             if (placement.StandsNear && !TryNearest(rect, placement.Near, placement.NearDistance, out _)) return false;
             if (placement.StandsWithin && !IsWithin(rect, placement.Within)) return false;
 
+            if (!FrontStaysOpen(candidate, placement, size)) return false;
+
             switch (placement.Facing)
             {
                 case PropFacing.AgainstWall:
@@ -188,6 +193,50 @@ namespace CGD.Level
                 default:
                     return true;
             }
+        }
+
+        // Searchable furniture spills what it holds out of its front, so it never faces a wall it
+        // would spill into. Pieces against a wall face away from it already; loose clutter, which
+        // takes any angle, is turned clear of walls once its spot is chosen (OpenFacing).
+        private bool FrontStaysOpen(PropCandidate candidate, RoomPropPlacement placement, Vector2Int size)
+        {
+            if (placement.Facing is PropFacing.AgainstWall or PropFacing.AgainstDiagonal || HasFreeYaw(placement, size)) return true;
+            if (!IsSearchable(placement)) return true;
+            if (!FacesOpen(candidate.Rect, candidate.Forward)) return false;
+            // Turned 45° more: its front looks between this quarter turn and the next.
+            return placement.Facing != PropFacing.Diagonal || FacesOpen(candidate.Rect, GridNeighbours.Four[(candidate.Rotation + 1) % 4]);
+        }
+
+        internal bool IsSearchable(RoomPropPlacement placement)
+        {
+            if (!_searchable.TryGetValue(placement, out bool searchable))
+                _searchable[placement] = searchable = PropSearch.AnySearchable(placement.Prefabs);
+            return searchable;
+        }
+
+        // Whether no wall, column or built piece stands along a rectangle's `side`.
+        private bool FacesOpen(RectInt rect, Vector2Int side)
+        {
+            SideSpan(rect, side, out Vector2Int first, out Vector2Int along, out int length);
+            for (int i = 0; i < length; i++)
+                if (IsBlocked(first + along * i, side)) return false;
+            return true;
+        }
+
+        private bool IsBlocked(Vector2Int tile, Vector2Int side) =>
+            _structure.IsWall(tile, side) || _structure.Has(tile + side, RoomTileTags.Structure);
+
+        // A loose piece's angle, turned a quarter at a time until its front looks away from any
+        // wall or column beside its tile; as it was when every side is walled.
+        internal float OpenFacing(Vector2Int tile, float yaw)
+        {
+            for (int turn = 0; turn < 4; turn++)
+            {
+                float turned = yaw + turn * 90f;
+                int rotation = ((Mathf.RoundToInt(turned / 90f) % 4) + 4) % 4;
+                if (!IsBlocked(tile, GridNeighbours.Four[rotation])) return turned;
+            }
+            return yaw;
         }
 
         // The 45° wall across a tile beside `tile`, if any: what an AgainstDiagonal prop stands against.
