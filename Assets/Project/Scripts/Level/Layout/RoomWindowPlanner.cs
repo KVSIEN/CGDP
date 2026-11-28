@@ -57,12 +57,14 @@ namespace CGD.Level
         {
             window = default;
             Vector2Int slot = tile + across, beyond = slot + across;
-            LevelRoom other = layout.RoomAt(beyond);
+            // Only between rooms on one deck.
+            int deck = room.Deck;
+            LevelRoom other = layout.RoomAt(deck, beyond);
             if (other == null || other == room || other.Node.Id < room.Node.Id || !Opens(other)) return false;
-            if (layout.IsWalkable(slot) || layout.RoomAt(slot) != null) return false;
+            if (layout.IsWalkable(deck, slot) || layout.RoomAt(deck, slot) != null) return false;
 
             Vector2Int side = new(across.y, across.x);
-            if (layout.IsWalkable(slot + side) || layout.IsWalkable(slot - side)) return false;
+            if (layout.IsWalkable(deck, slot + side) || layout.IsWalkable(deck, slot - side)) return false;
             if (!OpenFloor(room, tile) || !OpenFloor(other, beyond)) return false;
             if (!StraightWall(room, tile, slot) || !StraightWall(other, beyond, slot)) return false;
 

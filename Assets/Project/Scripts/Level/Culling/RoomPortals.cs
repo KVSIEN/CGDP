@@ -103,7 +103,7 @@ namespace CGD.Level
         private Bounds Box(RoomWindow window)
         {
             float tile = _layout.TileSize;
-            float floor = Mathf.Max(_layout.FloorHeight(window.TileA), _layout.FloorHeight(window.TileB));
+            float floor = Mathf.Max(_layout.FloorHeight(window.A.Deck, window.TileA), _layout.FloorHeight(window.B.Deck, window.TileB));
             Vector3 middle = _layout.TileToLocal(window.Slot) + Vector3.up * (floor + (WallGaps.WindowSill + WallGaps.WindowHead) * 0.5f);
             return new Bounds(middle, new Vector3(tile, WallGaps.WindowHead - WallGaps.WindowSill, tile));
         }

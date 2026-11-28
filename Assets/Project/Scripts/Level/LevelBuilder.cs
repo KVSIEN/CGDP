@@ -108,6 +108,8 @@ namespace CGD.Level
             }
 
             Layout = _source.LayoutBuilder(_settings).Build(Graph, _source.NodeSpacing, Seed, _source.Content);
+            if (Layout.HasSeveralDecks)
+                Debug.LogWarning($"{name}: this map's rooms stand on several decks. They are laid out deck by deck, but only the Start deck's floor, walls and stairwell corridors are built so far (TASKS.md › Stacked decks).", this);
             var populator = new RoomPopulator(_settings, Layout, transform, LevelSeeds.Contents(Seed));
             List<PlannedObjective> objectives = PlanObjectives(populator);
 

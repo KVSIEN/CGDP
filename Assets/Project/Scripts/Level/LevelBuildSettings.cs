@@ -55,6 +55,12 @@ namespace CGD.Level
         [Tooltip("The railing along a railed ledge: made for a 3 m tile edge, its origin at its foot, running along X. Empty = a plain bar")]
         [SerializeField] private GameObject _railingPrefab;
 
+        [Header("Decks")]
+        [Tooltip("Metres from one deck's floor to the floor of the deck above, for maps whose rooms stand on several decks (Map Layout Settings › Decks). A stairwell between decks is a straight shaft climbing this much a metre a tile, so it is this many tiles long")]
+        [SerializeField, Min(1f)] private float _deckHeight = LevelLayout.DefaultDeckHeight;
+        [Tooltip("Tiles across a stairwell's shaft")]
+        [SerializeField, Range(1, 4)] private int _stairwellWidth = 2;
+
         [Header("Wall Kit")]
         [Tooltip("Art placed along every wall (straight pieces, bevels, posts, door frames). The box walls stay as invisible collision. Empty = plain box walls")]
         [SerializeField] private WallKit _wallKit;
@@ -220,6 +226,8 @@ namespace CGD.Level
         public int LowestLevel  => Mathf.Min(_lowestLevel, 0);
         public int HighestLevel => Mathf.Max(_highestLevel, 0);
         public ElevationBudget ElevationBudget => _elevationBudget;
+        public float DeckHeight     => _deckHeight;
+        public int   StairwellWidth => _stairwellWidth;
         public GameObject StairsPrefab  => _stairsPrefab;
         public GameObject RailingPrefab => _railingPrefab;
         public bool UsesIsovist(IsovistUse use) => (_isovistFor & use) != 0;

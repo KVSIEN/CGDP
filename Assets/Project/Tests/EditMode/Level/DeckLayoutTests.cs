@@ -1,0 +1,122 @@
+using System.Collections.Generic;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+using CGD.Core;
+using CGD.Level;
+using CGD.Map;
+
+namespace CGD.Tests
+{
+    // Rooms on stacked decks: each deck is its own floor plan, a room climbed to stands over the
+    // room it is climbed from, and every link between decks gets a stairwell, a shaft free on both
+    // decks with a corridor to it from each room.
+    public class DeckLayoutTests
+    {
+        private const string SettingsPath = "Assets/Project/Data/Level/DefaultLevelBuildSettings.asset";
+        private static readonly Vector2 Spacing = new(100f, 100f);
+
+        private static LevelBuildSettings Settings
+        {
+            get
+            {
+                var settings = AssetDatabase.LoadAssetAtPath<LevelBuildSettings>(SettingsPath);
+                Assert.IsNotNull(settings, $"Missing {SettingsPath}");
+                return settings;
+            }
+        }
+
+        // Start, A on deck 0, then B and the Boss on deck `upper`, a row of cells eastward.
+        private static (MapGraph graph, MapNode a, MapNode b) TwoDecks(int upper = 1)
+        {
+            var graph = new MapGraph();
+            MapNode start = graph.AddNode(MapNodeType.Start, new Vector2(0f, 0f));
+            MapNode a = graph.AddNode(MapNodeType.Combat, new Vector2(100f, 0f));
+            MapNode b = graph.AddNode(MapNodeType.Combat, new Vector2(200f, 0f));
+            MapNode boss = graph.AddNode(MapNodeType.Boss, new Vector2(300f, 0f));
+            graph.Connect(start.Id, a.Id);
+            graph.Connect(a.Id, b.Id);
+            graph.Connect(b.Id, boss.Id);
+            b.Deck = boss.Deck = upper;
+            return (graph, a, b);
+        }
+
+        [Test]
+        public void EachDeckKeepsItsOwnTiles()
+        {
+            var graph = new MapGraph();
+            MapNode low = graph.AddNode(MapNodeType.Combat, Vector2.zero);
+            MapNode high = graph.AddNode(MapNodeType.Combat, Vector2.zero);
+            high.Deck = 1;
+            var layout = new LevelLayout(1f, 8f);
+            var footprint = RoomFootprint.Rectangle(new RectInt(0, 0, 4, 4));
+            var lowRoom = new LevelRoom(low, footprint, null, 4f);
+            var highRoom = new LevelRoom(high, footprint, null, 4f);
+            layout.AddRoom(lowRoom);
+            layout.AddRoom(highRoom);
+
+            var tile = new Vector2Int(1, 1);
+            Assert.AreSame(lowRoom, layout.RoomAt(0, tile));
+            Assert.AreSame(highRoom, layout.RoomAt(1, tile));
+            Assert.AreSame(lowRoom, layout.RoomAt(tile), "the deckless lookup reads the Start deck");
+            CollectionAssert.AreEqual(new[] { 0, 1 }, new List<int>(layout.Decks));
+            Assert.AreEqual(8f, layout.FloorHeight(1, tile));
+            Assert.AreSame(highRoom, layout.RoomAtLocal(new Vector3(1.5f, 8.2f, 1.5f)), "standing on the upper deck");
+            Assert.AreSame(lowRoom, layout.RoomAtLocal(new Vector3(1.5f, 1.7f, 1.5f)), "standing on the lower deck");
+        }
+
+        [Test]
+        public void AOneDeckMapHasNoStairwells()
+        {
+            (MapGraph graph, _, _) = TwoDecks(upper: 0);
+            LevelLayout layout = new LevelLayoutBuilder(Settings).Build(graph, Spacing, new Seed(1UL));
+
+            Assert.IsEmpty(layout.Stairwells);
+            Assert.IsFalse(layout.HasSeveralDecks);
+        }
+
+        [Test]
+        public void ARoomClimbedToStandsOverTheRoomBelow()
+        {
+            (MapGraph graph, MapNode a, MapNode b) = TwoDecks();
+            LevelLayout layout = new LevelLayoutBuilder(Settings).PlaceRooms(graph, Spacing, new Seed(1UL));
+
+            LevelRoom lower = layout.Rooms[a.Id], upper = layout.Rooms[b.Id];
+            Assert.IsTrue(lower.Footprint.Bounds.Overlaps(upper.Footprint.Bounds), "B is laid over A, not beside it");
+        }
+
+        [Test]
+        public void ALinkBetweenDecksGetsAStairwellFreeOnBothDecks([Values(1, -1)] int upper)
+        {
+            for (int seed = 1; seed <= 6; seed++)
+            {
+                (MapGraph graph, MapNode a, MapNode b) = TwoDecks(upper);
+                LevelLayout layout = new LevelLayoutBuilder(Settings).Build(graph, Spacing, new Seed((ulong)seed));
+                string at = $"seed {seed}: " + string.Join("; ", layout.Warnings);
+
+                Assert.AreEqual(1, layout.Stairwells.Count, at);
+                LevelStairwell stairwell = layout.Stairwells[0];
+                Assert.AreSame(graph.GetConnection(a.Id, b.Id), stairwell.Connection, at);
+                Assert.AreEqual(Mathf.Min(0, upper), stairwell.LowerDeck, at);
+
+                foreach (Vector2Int tile in stairwell.Shaft.allPositionsWithin)
+                {
+                    Assert.IsNull(layout.RoomAt(stairwell.LowerDeck, tile), $"{at}: the shaft is out of every room below");
+                    Assert.IsNull(layout.RoomAt(stairwell.UpperDeck, tile), $"{at}: and above");
+                    Assert.IsTrue(layout.IsWalkable(stairwell.LowerDeck, tile) && layout.IsWalkable(stairwell.UpperDeck, tile), at);
+                }
+
+                var corridors = new List<LevelCorridor>(layout.CorridorsOf(stairwell.Connection));
+                Assert.AreEqual(2, corridors.Count, $"{at}: a corridor on each deck");
+                LevelCorridor low = corridors.Find(c => c.Deck == stairwell.LowerDeck), high = corridors.Find(c => c.Deck == stairwell.UpperDeck);
+                Assert.IsNotNull(low, at);
+                Assert.IsNotNull(high, at);
+                CollectionAssert.Contains(low.Tiles, stairwell.LowerEntry, $"{at}: the lower corridor reaches the shaft's low end");
+                CollectionAssert.Contains(high.Tiles, stairwell.UpperEntry, $"{at}: the upper corridor its high end");
+
+                int doorways = layout.Doorways.FindAll(d => d.Connection == stairwell.Connection).Count;
+                Assert.AreEqual(2, doorways, $"{at}: a doorway in each room");
+            }
+        }
+    }
+}

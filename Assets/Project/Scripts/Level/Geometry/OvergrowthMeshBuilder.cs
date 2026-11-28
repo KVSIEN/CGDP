@@ -27,7 +27,7 @@ namespace CGD.Level
             if (field == null) return;
 
             foreach (Vector2Int tile in room.Footprint.Tiles)
-                if (field.Covers(tile)) AddTile(layout, field, tile);
+                if (field.Covers(tile)) AddTile(layout, room.Deck, field, tile);
         }
 
         public Mesh ToMesh(string name)
@@ -42,10 +42,10 @@ namespace CGD.Level
             return mesh;
         }
 
-        private void AddTile(LevelLayout layout, OvergrowthField field, Vector2Int tile)
+        private void AddTile(LevelLayout layout, int deck, OvergrowthField field, Vector2Int tile)
         {
             int samples = field.SamplesPerTile, side = samples + 1;
-            float spacing = layout.TileSize / samples, floor = layout.FloorHeight(tile);
+            float spacing = layout.TileSize / samples, floor = layout.FloorHeight(deck, tile);
             Vector2Int corner = field.CornerOf(tile);
             int start = _vertices.Count;
 

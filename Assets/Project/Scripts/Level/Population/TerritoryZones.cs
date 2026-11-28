@@ -26,8 +26,9 @@ namespace CGD.Level
 
             // A territory's own corridors are part of it, or its enemies couldn't cross to its next room.
             foreach ((int root, MapConnection connection) in links)
-                foreach (Vector2Int tile in layout.CorridorOf(connection))
-                    rects[root].Add(layout.TileLocalRect(tile));
+                foreach (LevelCorridor corridor in layout.CorridorsOf(connection))
+                    foreach (Vector2Int tile in corridor.Tiles)
+                        rects[root].Add(layout.TileLocalRect(tile));
 
             var byRoot = new Dictionary<int, HomeZone>();
             foreach (KeyValuePair<int, List<Rect>> pair in rects) byRoot[pair.Key] = new HomeZone(pair.Value, space);

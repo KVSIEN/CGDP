@@ -36,6 +36,8 @@ namespace CGD.Level
             new(Node, Footprint.Translated(offset), Function, WallHeight, Landmark, Faction, BreachFaction, Chamfer, Side, DesignStrength, RoomLayout, LandmarkTurns, Beat);
 
         public MapNode       Node       { get; }
+        // The deck it stands on (MapNode.Deck): 0 is the Start room's, each one up DeckHeight higher.
+        public int           Deck       => Node.Deck;
         public RoomFootprint Footprint  { get; }
         public RoomFunction  Function   { get; }    // null for a plain room
         // Which of the function's arrangements this room is (null = the function has none).

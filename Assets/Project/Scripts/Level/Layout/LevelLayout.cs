@@ -4,25 +4,52 @@ using CGD.Map;
 
 namespace CGD.Level
 {
-    // The level as tiles: rooms, the corridors between them and their doorways. Plain data,
+    // The level as tiles: rooms, the corridors between them and their doorways, on one or more
+    // decks stacked one over another (MapNode.Deck; 0 is the Start room's). Each deck is a floor
+    // plan of its own, so rooms on different decks may stand over the same tiles; decks are joined
+    // by stairwells (LevelStairwell), a shaft reserved at the same tiles on both. Plain data,
     // produced by LevelLayoutBuilder and turned into geometry by LevelGeometryBuilder.
-    // Tile (x, y) covers world x and z from tile * TileSize, relative to the level's origin.
+    // Tile (x, y) covers world x and z from tile * TileSize, relative to the level's origin; a
+    // deck's floor stands DeckHeight over the one below it.
+    //
+    // The tile lookups without a deck (RoomAt(tile), IsWalkable(tile), WalkableTiles…) read the
+    // Start deck: the only one a level has until its map is given decks, and what geometry and
+    // the systems that read tiles still build and read (TASKS.md › Stacked decks).
     public class LevelLayout
     {
+        public const int StartDeck = 0;
+
         private static readonly Vector2 TileMiddle = new(0.5f, 0.5f);
 
-        private readonly HashSet<Vector2Int> _walkable = new();
-        private readonly HashSet<Vector2Int> _corridorTiles = new();
-        private readonly Dictionary<Vector2Int, LevelRoom> _roomTiles = new();
+        // What stands on one deck's tiles.
+        private sealed class DeckTiles
+        {
+            public readonly HashSet<Vector2Int> Walkable = new();
+            public readonly HashSet<Vector2Int> Corridor = new();
+            public readonly Dictionary<Vector2Int, LevelRoom> Rooms = new();
+        }
 
-        public LevelLayout(float tileSize) => TileSize = tileSize;
+        private readonly SortedDictionary<int, DeckTiles> _decks = new();
 
-        public float TileSize { get; }
+        public LevelLayout(float tileSize, float deckHeight = DefaultDeckHeight)
+        {
+            TileSize   = tileSize;
+            DeckHeight = deckHeight;
+            _decks[StartDeck] = new DeckTiles();
+        }
+
+        public const float DefaultDeckHeight = 8f;
+
+        public float TileSize   { get; }
+        // Metres from one deck's floor to the next one's.
+        public float DeckHeight { get; }
 
         public Dictionary<int, LevelRoom> Rooms     { get; } = new();
         public List<LevelDoorway>          Doorways  { get; } = new();
         // Windows between rooms that stand one solid tile apart (RoomWindowPlanner).
         public List<RoomWindow>            Windows   { get; } = new();
+        // The shafts joining rooms on neighbouring decks, one per connection between decks.
+        public List<LevelStairwell>        Stairwells { get; } = new();
         public List<string>                Warnings  { get; } = new();
         // The map director's plan for the map (MapDirector), set before any room is placed.
         public MapDirection Direction { get; private set; } = MapDirection.None;
@@ -35,23 +62,41 @@ namespace CGD.Level
             DirectorFindings.AddRange(Direction.Findings);
         }
 
-        public IEnumerable<Vector2Int> WalkableTiles => _walkable;
+        // Every deck with something on it, lowest first; the Start deck always.
+        public IEnumerable<int> Decks => _decks.Keys;
+        public bool HasSeveralDecks => _decks.Count > 1;
 
-        public bool IsWalkable(Vector2Int tile) => _walkable.Contains(tile);
-        public bool IsCorridor(Vector2Int tile) => _corridorTiles.Contains(tile);
-        public LevelRoom RoomAt(Vector2Int tile) => _roomTiles.TryGetValue(tile, out LevelRoom room) ? room : null;
+        // How high a deck's floor stands over the Start deck's, in metres.
+        public float DeckBase(int deck) => deck * DeckHeight;
 
-        // The room at a point in the level's own space (metres from its origin); null in a corridor.
+        // The deck whose storey a height in the level's space (metres) falls in.
+        public int DeckAt(float height) => Mathf.FloorToInt(height / DeckHeight + 0.25f);
+
+        public IEnumerable<Vector2Int> WalkableTiles => WalkableOn(StartDeck);
+        public IEnumerable<Vector2Int> WalkableOn(int deck) => Tiles(deck)?.Walkable ?? (IEnumerable<Vector2Int>)System.Array.Empty<Vector2Int>();
+
+        public bool IsWalkable(Vector2Int tile) => IsWalkable(StartDeck, tile);
+        public bool IsCorridor(Vector2Int tile) => IsCorridor(StartDeck, tile);
+        public LevelRoom RoomAt(Vector2Int tile) => RoomAt(StartDeck, tile);
+
+        public bool IsWalkable(int deck, Vector2Int tile) => Tiles(deck)?.Walkable.Contains(tile) ?? false;
+        public bool IsCorridor(int deck, Vector2Int tile) => Tiles(deck)?.Corridor.Contains(tile) ?? false;
+        public LevelRoom RoomAt(int deck, Vector2Int tile) =>
+            Tiles(deck) is { } tiles && tiles.Rooms.TryGetValue(tile, out LevelRoom room) ? room : null;
+
+        // The room at a point in the level's own space (metres from its origin), on the deck its
+        // height falls in; null in a corridor.
         public LevelRoom RoomAtLocal(Vector3 local) =>
-            RoomAt(new Vector2Int(Mathf.FloorToInt(local.x / TileSize), Mathf.FloorToInt(local.z / TileSize)));
+            RoomAt(DeckAt(local.y), new Vector2Int(Mathf.FloorToInt(local.x / TileSize), Mathf.FloorToInt(local.z / TileSize)));
 
         public void AddRoom(LevelRoom room)
         {
             Rooms[room.Node.Id] = room;
+            DeckTiles tiles = TilesOrNew(room.Deck);
             foreach (Vector2Int tile in room.Footprint.Tiles)
             {
-                _walkable.Add(tile);
-                _roomTiles[tile] = room;
+                tiles.Walkable.Add(tile);
+                tiles.Rooms[tile] = room;
             }
         }
 
@@ -60,75 +105,127 @@ namespace CGD.Level
         public void MoveRooms(IReadOnlyList<LevelRoom> rooms, Vector2Int offset)
         {
             foreach (LevelRoom room in rooms)
+            {
+                DeckTiles tiles = TilesOrNew(room.Deck);
                 foreach (Vector2Int tile in room.Footprint.Tiles)
                 {
-                    _walkable.Remove(tile);
-                    _roomTiles.Remove(tile);
+                    tiles.Walkable.Remove(tile);
+                    tiles.Rooms.Remove(tile);
                 }
+            }
             foreach (LevelRoom room in rooms) AddRoom(room.Translated(offset));
         }
 
-        // The tiles of each connection's corridor.
-        private readonly Dictionary<MapConnection, IReadOnlyList<Vector2Int>> _corridors = new();
+        // The corridors, each on its deck: one per connection, two for a connection between decks
+        // (from each room to its stairwell).
+        private readonly List<LevelCorridor> _corridors = new();
 
-        // Every corridor's tiles, from one doorway to the other.
-        public IEnumerable<IReadOnlyList<Vector2Int>> Corridors => _corridors.Values;
+        // Every corridor's tiles, from one doorway to the other (or to its stairwell).
+        public IEnumerable<LevelCorridor> Corridors => _corridors;
 
-        public IReadOnlyList<Vector2Int> CorridorOf(MapConnection connection) =>
-            _corridors.TryGetValue(connection, out IReadOnlyList<Vector2Int> tiles) ? tiles : System.Array.Empty<Vector2Int>();
-
-        public void AddCorridor(MapConnection connection, IReadOnlyList<Vector2Int> tiles)
+        // The tiles of a connection's corridor on the Start deck (see CorridorsOf for every deck).
+        public IReadOnlyList<Vector2Int> CorridorOf(MapConnection connection)
         {
-            _corridors[connection] = tiles;
+            foreach (LevelCorridor corridor in _corridors)
+                if (corridor.Connection == connection && corridor.Deck == StartDeck) return corridor.Tiles;
+            return System.Array.Empty<Vector2Int>();
+        }
+
+        // A connection's corridors, on whichever decks they run.
+        public IEnumerable<LevelCorridor> CorridorsOf(MapConnection connection)
+        {
+            foreach (LevelCorridor corridor in _corridors)
+                if (corridor.Connection == connection) yield return corridor;
+        }
+
+        public void AddCorridor(MapConnection connection, IReadOnlyList<Vector2Int> tiles) => AddCorridor(connection, StartDeck, tiles);
+
+        public void AddCorridor(MapConnection connection, int deck, IReadOnlyList<Vector2Int> tiles)
+        {
+            _corridors.Add(new LevelCorridor(connection, deck, tiles));
+            DeckTiles onDeck = TilesOrNew(deck);
             foreach (Vector2Int tile in tiles)
             {
-                _walkable.Add(tile);
-                _corridorTiles.Add(tile);
+                onDeck.Walkable.Add(tile);
+                onDeck.Corridor.Add(tile);
             }
         }
 
-        // A doorway's middle on the floor and the way out of the room it faces, in the level's
-        // space (LevelDoorway.Middle, Facing).
-        public Vector3 DoorwayMiddle(LevelDoorway doorway) => new(doorway.Middle.x * TileSize, 0f, doorway.Middle.y * TileSize);
+        // A stairwell's shaft is floor on both of its decks, part of neither deck's rooms.
+        public void AddStairwell(LevelStairwell stairwell)
+        {
+            Stairwells.Add(stairwell);
+            foreach (int deck in new[] { stairwell.LowerDeck, stairwell.UpperDeck })
+            {
+                DeckTiles onDeck = TilesOrNew(deck);
+                foreach (Vector2Int tile in stairwell.Shaft.allPositionsWithin)
+                {
+                    onDeck.Walkable.Add(tile);
+                    onDeck.Corridor.Add(tile);
+                }
+            }
+        }
+
+        private DeckTiles Tiles(int deck) => _decks.TryGetValue(deck, out DeckTiles tiles) ? tiles : null;
+
+        private DeckTiles TilesOrNew(int deck)
+        {
+            if (!_decks.TryGetValue(deck, out DeckTiles tiles)) _decks[deck] = tiles = new DeckTiles();
+            return tiles;
+        }
+
+        // A doorway's middle on its room's deck floor and the way out of the room it faces, in the
+        // level's space (LevelDoorway.Middle, Facing).
+        public Vector3 DoorwayMiddle(LevelDoorway doorway) =>
+            new(doorway.Middle.x * TileSize, DeckBase(doorway.Room.Deck), doorway.Middle.y * TileSize);
         public static Vector3 DoorwayOutward(LevelDoorway doorway) => new(doorway.Facing.x, 0f, doorway.Facing.y);
 
         // One tile's rectangle on the floor plan (x, z), in the level's space.
         public Rect TileLocalRect(Vector2Int tile) => new(tile.x * TileSize, tile.y * TileSize, TileSize, TileSize);
 
-        // Centre of a tile, on the floor.
+        // Centre of a tile on the floor plan, at the Start deck's floor height (0).
         public Vector3 TileToLocal(Vector2Int tile) => new((tile.x + 0.5f) * TileSize, 0f, (tile.y + 0.5f) * TileSize);
 
-        // How high a tile's floor stands, in metres: its level in a room with raised or sunken
-        // floor (RoomElevation), 0 for corridors and flat rooms. A flight of stairs counts as its
-        // lower level.
-        public float FloorHeight(Vector2Int tile)
+        // How high a tile's floor stands, in metres: its deck's floor plus its level in a room
+        // with raised or sunken floor (RoomElevation); a corridor's or a flat room's is its deck's.
+        // A flight of stairs counts as its lower level.
+        public float FloorHeight(Vector2Int tile) => FloorHeight(StartDeck, tile);
+
+        public float FloorHeight(int deck, Vector2Int tile)
         {
-            RoomStructure structure = RoomAt(tile)?.Structure;
-            return structure != null ? RoomElevation.HeightOf(structure.LevelOf(tile)) : 0f;
+            RoomStructure structure = RoomAt(deck, tile)?.Structure;
+            return DeckBase(deck) + (structure != null ? RoomElevation.HeightOf(structure.LevelOf(tile)) : 0f);
         }
 
         // How high the ground stands at a point on the floor plan (tile units), in metres: its
         // tile's floor plus any overgrowth lying on it (LevelRoom.Overgrowth).
-        public float GroundHeight(Vector2 point)
+        public float GroundHeight(Vector2 point) => GroundHeight(StartDeck, point);
+
+        public float GroundHeight(int deck, Vector2 point)
         {
             var tile = new Vector2Int(Mathf.FloorToInt(point.x), Mathf.FloorToInt(point.y));
-            OvergrowthField overgrowth = RoomAt(tile)?.Overgrowth;
-            return FloorHeight(tile) + (overgrowth != null ? overgrowth.HeightAt(point) : 0f);
+            OvergrowthField overgrowth = RoomAt(deck, tile)?.Overgrowth;
+            return FloorHeight(deck, tile) + (overgrowth != null ? overgrowth.HeightAt(point) : 0f);
         }
 
         // The middle of a tile, standing on its ground: where things put on that tile go.
-        public Vector3 TileToFloor(Vector2Int tile) => TileToLocal(tile) + Vector3.up * GroundHeight(tile + TileMiddle);
+        public Vector3 TileToFloor(Vector2Int tile) => TileToFloor(StartDeck, tile);
+
+        public Vector3 TileToFloor(int deck, Vector2Int tile) => TileToLocal(tile) + Vector3.up * GroundHeight(deck, tile + TileMiddle);
 
         // Where someone stands at a spot: on its tile's floor, or on the overpass deck over it.
-        public Vector3 SpotToFloor(StandSpot spot)
+        public Vector3 SpotToFloor(StandSpot spot) => SpotToFloor(StartDeck, spot);
+
+        public Vector3 SpotToFloor(int deck, StandSpot spot)
         {
-            Overpass deck = spot.OnDeck ? RoomAt(spot.Tile)?.Structure?.OverpassAbove(spot.Tile) : null;
-            return deck != null ? TileToLocal(spot.Tile) + Vector3.up * RoomElevation.HeightOf(deck.Level) : TileToFloor(spot.Tile);
+            Overpass overpass = spot.OnDeck ? RoomAt(deck, spot.Tile)?.Structure?.OverpassAbove(spot.Tile) : null;
+            return overpass != null ? TileToLocal(spot.Tile) + Vector3.up * (DeckBase(deck) + RoomElevation.HeightOf(overpass.Level))
+                                    : TileToFloor(deck, spot.Tile);
         }
 
         // The room's centre, on the ground of the tile it falls in.
         public Vector3 RoomCenterLocal(LevelRoom room) =>
-            new(room.Anchor.x * TileSize, GroundHeight(room.Anchor), room.Anchor.y * TileSize);
+            new(room.Anchor.x * TileSize, GroundHeight(room.Deck, room.Anchor), room.Anchor.y * TileSize);
 
         // The room's bounding rectangle on the floor plan (x, z), in the level's space.
         public Rect RoomLocalRect(LevelRoom room)
@@ -137,18 +234,19 @@ namespace CGD.Level
             return Rect.MinMaxRect(bounds.xMin * TileSize, bounds.yMin * TileSize, bounds.xMax * TileSize, bounds.yMax * TileSize);
         }
 
-        // World-space footprint of everything walkable, for fitting the world map to the level.
+        // World-space footprint of everything walkable on every deck, for fitting the world map to the level.
         public Rect LocalBounds()
         {
-            if (_walkable.Count == 0) return Rect.zero;
-
             Vector2Int min = new(int.MaxValue, int.MaxValue), max = new(int.MinValue, int.MinValue);
-            foreach (Vector2Int tile in _walkable)
-            {
-                min = Vector2Int.Min(min, tile);
-                max = Vector2Int.Max(max, tile);
-            }
-            return Rect.MinMaxRect(min.x * TileSize, min.y * TileSize, (max.x + 1) * TileSize, (max.y + 1) * TileSize);
+            bool any = false;
+            foreach (DeckTiles tiles in _decks.Values)
+                foreach (Vector2Int tile in tiles.Walkable)
+                {
+                    min = Vector2Int.Min(min, tile);
+                    max = Vector2Int.Max(max, tile);
+                    any = true;
+                }
+            return any ? Rect.MinMaxRect(min.x * TileSize, min.y * TileSize, (max.x + 1) * TileSize, (max.y + 1) * TileSize) : Rect.zero;
         }
     }
 }

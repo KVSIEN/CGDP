@@ -96,7 +96,7 @@ namespace CGD.Level
                     // On the ground at its middle. A prop stands on one level (PropPlacementRules), and
                     // a solid one on floor overgrowth leaves bare (OvergrowthGround), so it keeps its
                     // height; a decoration sits on whatever has grown there.
-                    Vector3 local = new Vector3(prop.Position.x * _layout.TileSize, _layout.GroundHeight(prop.Position), prop.Position.y * _layout.TileSize);
+                    Vector3 local = new Vector3(prop.Position.x * _layout.TileSize, _layout.GroundHeight(room.Deck, prop.Position), prop.Position.y * _layout.TileSize);
                     GameObject placed = Place(room, prop.Prefab, _parent.TransformPoint(local), _parent.rotation * Quaternion.Euler(0f, prop.Yaw, 0f));
                     if (prop.Stretch != Vector2.one) placed.transform.localScale = Vector3.Scale(placed.transform.localScale, new Vector3(prop.Stretch.x, 1f, prop.Stretch.y));
                     // After any stretch, so its places to stand stay where they were put.
@@ -231,7 +231,7 @@ namespace CGD.Level
                     GameObject prefab = (fromBreach ? breach : roster).Pick(_random);
                     if (prefab == null) continue;
 
-                    Vector3 position = OnNavMesh(_parent.TransformPoint(_layout.SpotToFloor(spawn.Spot)));
+                    Vector3 position = OnNavMesh(_parent.TransformPoint(_layout.SpotToFloor(room.Deck, spawn.Spot)));
                     GameObject enemy = PrefabPool.Spawn(prefab, position, RandomYaw());
                     ISeedable.SeedAll(enemy, _seed.Derive("enemies").Derive(room.Node.Id).Derive(i));
                     // A pooled enemy keeps its last route unless told otherwise: guards get none.
@@ -346,7 +346,7 @@ namespace CGD.Level
             {
                 route[i] = new GameObject($"Waypoint{i}").transform;
                 route[i].SetParent(holder, false);
-                route[i].localPosition = _layout.SpotToFloor(loop[i]);
+                route[i].localPosition = _layout.SpotToFloor(room.Deck, loop[i]);
             }
             return route;
         }
@@ -362,7 +362,7 @@ namespace CGD.Level
 
                 free.RemoveAt(i);
                 TakenTiles(room).Add(tile);
-                position = _parent.TransformPoint(_layout.TileToFloor(tile));
+                position = _parent.TransformPoint(_layout.TileToFloor(room.Deck, tile));
                 return true;
             }
 

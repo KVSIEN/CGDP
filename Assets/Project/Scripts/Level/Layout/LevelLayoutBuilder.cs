@@ -59,7 +59,7 @@ namespace CGD.Level
         // gives it — cheap enough for the map editor to label nodes with after every edit.
         public LevelLayout PlaceRooms(MapGraph graph, Vector2 nodeSpacing, Seed seed, MapContentSettings content = null)
         {
-            var layout = new LevelLayout(_settings.TileSize);
+            var layout = new LevelLayout(_settings.TileSize, _settings.DeckHeight);
             if (graph == null || graph.Nodes.Count == 0)
             {
                 layout.Warnings.Add("The map graph is empty.");
@@ -183,17 +183,19 @@ namespace CGD.Level
         private void BuildCorridors(MapGraph graph, LevelLayout layout, Dictionary<MapConnection, DirectLink> directLinks)
         {
             var analysis = new MapGraphAnalysis(graph);
-            var blocked  = new HashSet<Vector2Int>();   // rooms plus a one-tile ring around each
-            var reserved = new HashSet<Vector2Int>();   // corridors plus a one-tile ring around each
+            // Per deck: rooms plus a one-tile ring around each, and corridors plus a one-tile ring around each.
+            var blockedOn  = new Dictionary<int, HashSet<Vector2Int>>();
+            var reservedOn = new Dictionary<int, HashSet<Vector2Int>>();
             var usedDoors = new Dictionary<int, HashSet<Vector2Int>>();
 
             foreach (LevelRoom room in layout.Rooms.Values)
             {
                 usedDoors[room.Node.Id] = new HashSet<Vector2Int>();
+                HashSet<Vector2Int> blockedHere = On(blockedOn, room.Deck);
                 foreach (Vector2Int tile in room.Footprint.Tiles)
                     for (int dx = -1; dx <= 1; dx++)
                         for (int dy = -1; dy <= 1; dy++)
-                            blocked.Add(tile + new Vector2Int(dx, dy));
+                            blockedHere.Add(tile + new Vector2Int(dx, dy));
             }
 
             var router = new CorridorRouter(Expand(Bounds(layout), _settings.GapTiles));
@@ -205,8 +207,8 @@ namespace CGD.Level
                 usedDoors[a.Node.Id].Add(link.OutsideA);
                 usedDoors[b.Node.Id].Add(link.OutsideB);
 
-                Reserve(link.Tiles, reserved);
-                layout.AddCorridor(connection, link.Tiles);
+                Reserve(link.Tiles, On(reservedOn, a.Deck));
+                layout.AddCorridor(connection, a.Deck, link.Tiles);
                 AddDoorways(layout, analysis, connection, a, link.InsideA, link.OutsideA, b, link.InsideB, link.OutsideB);
             }
 
@@ -220,6 +222,13 @@ namespace CGD.Level
                 if (!layout.Rooms.TryGetValue(connection.A, out LevelRoom a) ||
                     !layout.Rooms.TryGetValue(connection.B, out LevelRoom b)) continue;
 
+                if (a.Deck != b.Deck)
+                {
+                    BuildStairwell(router, layout, analysis, connection, a, b, usedDoors, blockedOn, reservedOn);
+                    continue;
+                }
+
+                HashSet<Vector2Int> blocked = On(blockedOn, a.Deck), reserved = On(reservedOn, a.Deck);
                 List<Door> doorsA = DoorCandidates(a, b, usedDoors[a.Node.Id]);
                 List<Door> doorsB = DoorCandidates(b, a, usedDoors[b.Node.Id]);
                 if (doorsA.Count == 0 || doorsB.Count == 0)
@@ -254,20 +263,150 @@ namespace CGD.Level
                 // A cut never crosses another corridor, even on a route that had to.
                 List<Vector2Int> path = CorridorCorners.Cut(route.Path, _settings.DiagonalCorridorSteps, clear);
                 Reserve(path, reserved);
-                layout.AddCorridor(connection, path);
+                layout.AddCorridor(connection, a.Deck, path);
 
                 AddDoorways(layout, analysis, connection, route.A, route.B);
             }
+        }
+
+        private static HashSet<Vector2Int> On(Dictionary<int, HashSet<Vector2Int>> perDeck, int deck)
+        {
+            if (!perDeck.TryGetValue(deck, out HashSet<Vector2Int> tiles)) perDeck[deck] = tiles = new HashSet<Vector2Int>();
+            return tiles;
+        }
+
+        // --- Stairwells ------------------------------------------------------------------
+
+        // Places tried for a stairwell's shaft, nearest the two rooms' middle first.
+        private const int MostStairwellPlaces = 48;
+        // Doorways tried on each room toward a shaft.
+        private const int StairwellDoors = 4;
+
+        // A connection between neighbouring decks: a straight shaft, free on both decks, whose
+        // stairs climb its length (a level of RoomElevation.StepHeight a tile, DeckHeight in all),
+        // the lower room's corridor running to the tile past its low end and the upper room's from
+        // the tile past its high end. Places are tried nearest the rooms first, each way round.
+        private void BuildStairwell(CorridorRouter router, LevelLayout layout, MapGraphAnalysis analysis, MapConnection connection,
+                                    LevelRoom a, LevelRoom b, Dictionary<int, HashSet<Vector2Int>> usedDoors,
+                                    Dictionary<int, HashSet<Vector2Int>> blockedOn, Dictionary<int, HashSet<Vector2Int>> reservedOn)
+        {
+            LevelRoom lower = a.Deck < b.Deck ? a : b, upper = lower == a ? b : a;
+            if (upper.Deck - lower.Deck != 1)
+            {
+                layout.Warnings.Add($"{Describe(a)} and {Describe(b)} are more than a deck apart: no stairwell joins them.");
+                return;
+            }
+
+            HashSet<Vector2Int> blockedLow = On(blockedOn, lower.Deck), reservedLow = On(reservedOn, lower.Deck);
+            HashSet<Vector2Int> blockedUp  = On(blockedOn, upper.Deck), reservedUp  = On(reservedOn, upper.Deck);
+            System.Func<Vector2Int, bool> freeLow = t => !blockedLow.Contains(t) && !reservedLow.Contains(t);
+            System.Func<Vector2Int, bool> freeUp  = t => !blockedUp.Contains(t) && !reservedUp.Contains(t);
+
+            Vector2 middle = (lower.Center + upper.Center) * 0.5f;
+            foreach (StairwellPlace place in StairwellPlaces(middle, _settings.StairwellWidth, StairwellLength))
+            {
+                if (!Fits(place, freeLow, freeUp)) continue;
+
+                var shaft = new List<Vector2Int>();
+                foreach (Vector2Int tile in place.Shaft.allPositionsWithin) shaft.Add(tile);
+                System.Func<Vector2Int, bool> passLow = t => freeLow(t) && !shaft.Contains(t);
+                System.Func<Vector2Int, bool> passUp  = t => freeUp(t) && !shaft.Contains(t);
+                if (!TryRouteTo(router, lower, place.LowerEntry, usedDoors[lower.Node.Id], passLow, out Door lowDoor, out List<Vector2Int> lowPath)) continue;
+                if (!TryRouteTo(router, upper, place.UpperEntry, usedDoors[upper.Node.Id], passUp, out Door upDoor, out List<Vector2Int> upPath)) continue;
+
+                usedDoors[lower.Node.Id].Add(lowDoor.Outside);
+                usedDoors[upper.Node.Id].Add(upDoor.Outside);
+                Reserve(lowPath, reservedLow);
+                Reserve(upPath, reservedUp);
+                Reserve(shaft, reservedLow);
+                Reserve(shaft, reservedUp);
+                layout.AddCorridor(connection, lower.Deck, lowPath);
+                layout.AddCorridor(connection, upper.Deck, upPath);
+                layout.AddStairwell(new LevelStairwell(connection, lower.Deck, place.Shaft, place.LowerEntry, place.UpperEntry));
+                AddDoorways(layout, analysis, connection, lowDoor, upDoor);
+                return;
+            }
+            layout.Warnings.Add($"No room for a stairwell between {Describe(a)} and {Describe(b)}.");
+        }
+
+        // Tiles of stairs a shaft needs to climb a deck.
+        private int StairwellLength => Mathf.Max(1, Mathf.CeilToInt(_settings.DeckHeight / RoomElevation.StepHeight));
+
+        private readonly struct StairwellPlace
+        {
+            public StairwellPlace(RectInt shaft, Vector2Int lowerEntry, Vector2Int upperEntry)
+            {
+                Shaft = shaft;
+                LowerEntry = lowerEntry;
+                UpperEntry = upperEntry;
+            }
+            public RectInt    Shaft      { get; }
+            public Vector2Int LowerEntry { get; }
+            public Vector2Int UpperEntry { get; }
+        }
+
+        // Shafts of `width` by `length` tiles, along x or y, climbing either way, their middles
+        // nearest `middle` first (ties in a fixed order, so a seed lays out the same). Each entry
+        // stands in the middle of its end, a tile out.
+        private static IEnumerable<StairwellPlace> StairwellPlaces(Vector2 middle, int width, int length)
+        {
+            var centre = new Vector2Int(Mathf.RoundToInt(middle.x), Mathf.RoundToInt(middle.y));
+            var places = new List<(float distance, int order, StairwellPlace place)>();
+            int reach = length + 6;
+            for (int dx = -reach; dx <= reach; dx++)
+                for (int dy = -reach; dy <= reach; dy++)
+                    foreach (bool alongX in new[] { true, false })
+                        foreach (bool up in new[] { true, false })
+                        {
+                            Vector2Int size = alongX ? new Vector2Int(length, width) : new Vector2Int(width, length);
+                            var shaft = new RectInt(centre + new Vector2Int(dx, dy) - size / 2, size);
+                            Vector2Int along = alongX ? Vector2Int.right : Vector2Int.up;
+                            Vector2Int lowEnd = alongX ? new Vector2Int(shaft.xMin - 1, shaft.yMin + width / 2)
+                                                       : new Vector2Int(shaft.xMin + width / 2, shaft.yMin - 1);
+                            Vector2Int highEnd = lowEnd + along * (length + 1);
+                            var place = up ? new StairwellPlace(shaft, lowEnd, highEnd) : new StairwellPlace(shaft, highEnd, lowEnd);
+                            places.Add((Vector2.Distance(shaft.center, middle), places.Count, place));
+                        }
+            places.Sort((x, y) => x.distance != y.distance ? x.distance.CompareTo(y.distance) : x.order.CompareTo(y.order));
+            for (int i = 0; i < Mathf.Min(MostStairwellPlaces, places.Count); i++) yield return places[i].place;
+        }
+
+        // The shaft is free on both decks; each entry, on its own deck.
+        private static bool Fits(StairwellPlace place, System.Func<Vector2Int, bool> freeLow, System.Func<Vector2Int, bool> freeUp)
+        {
+            foreach (Vector2Int tile in place.Shaft.allPositionsWithin)
+                if (!freeLow(tile) || !freeUp(tile)) return false;
+            return freeLow(place.LowerEntry) && freeUp(place.UpperEntry);
+        }
+
+        // The shortest route from one of the room's free doorways (straight ones; a slanted
+        // doorway's throat is left to room-to-room corridors) to `goal`.
+        private static bool TryRouteTo(CorridorRouter router, LevelRoom room, Vector2Int goal, HashSet<Vector2Int> used,
+                                       System.Func<Vector2Int, bool> isPassable, out Door door, out List<Vector2Int> path)
+        {
+            door = default;
+            path = null;
+            int tried = 0;
+            foreach (Door candidate in EveryDoor(room, goal, used, MaxDoorsAround))
+            {
+                if (candidate.Throat.Count != 1) continue;
+                if (++tried > StairwellDoors) break;
+                List<Vector2Int> route = router.FindPath(candidate.Outside, goal, isPassable);
+                if (route == null || (path != null && route.Count >= path.Count)) continue;
+                door = candidate;
+                path = route;
+            }
+            return path != null;
         }
 
         // Whether a throat tile beyond a doorway's own (Outside) is off every room and touches
         // none but its own, and that only corner to corner.
         private static bool ClearOfRooms(LevelLayout layout, Vector2Int tile, LevelRoom own)
         {
-            if (layout.RoomAt(tile) != null) return false;
+            if (layout.RoomAt(own.Deck, tile) != null) return false;
             foreach (Vector2Int step in GridNeighbours.Eight)
             {
-                LevelRoom beside = layout.RoomAt(tile + step);
+                LevelRoom beside = layout.RoomAt(own.Deck, tile + step);
                 if (beside != null && (beside != own || !GridNeighbours.IsDiagonal(step))) return false;
             }
             return true;
@@ -407,14 +546,18 @@ namespace CGD.Level
             return found;
         }
 
-        private static List<Door> EveryDoor(LevelRoom room, LevelRoom other, HashSet<Vector2Int> used, int most)
+        private static List<Door> EveryDoor(LevelRoom room, LevelRoom other, HashSet<Vector2Int> used, int most) =>
+            EveryDoor(room, other.Center, used, most);
+
+        // The room's free doorways, nearest `toward` first.
+        private static List<Door> EveryDoor(LevelRoom room, Vector2 toward, HashSet<Vector2Int> used, int most)
         {
             var doors = new List<Door>();
             foreach (DoorSocket socket in room.Footprint.Sockets)
                 if (!IsNearUsed(socket.Outside, used))
                     doors.Add(new Door(room, socket));
             // Sockets come in a fixed order and the sort is deterministic, so a seed lays out the same.
-            doors.Sort((x, y) => Vector2.Distance(x.Outside, other.Center).CompareTo(Vector2.Distance(y.Outside, other.Center)));
+            doors.Sort((x, y) => Vector2.Distance(x.Outside, toward).CompareTo(Vector2.Distance(y.Outside, toward)));
             if (doors.Count > most) doors.RemoveRange(most, doors.Count - most);
             return doors;
         }

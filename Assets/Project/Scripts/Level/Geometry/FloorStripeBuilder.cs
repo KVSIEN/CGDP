@@ -31,10 +31,10 @@ namespace CGD.Level
             if (!_settings.FloorStripes || _settings.StripeMaterial == null) return;
 
             var corridors = new BoxMeshBuilder();
-            foreach (IReadOnlyList<Vector2Int> corridor in _layout.Corridors)
+            foreach (LevelCorridor corridor in _layout.Corridors)
             {
-                List<Vector2> line = GuideLine(corridor);
-                for (int i = 1; i < line.Count; i++) Lay(corridors, line[i - 1], line[i], 0f);
+                List<Vector2> line = GuideLine(corridor.Tiles);
+                for (int i = 1; i < line.Count; i++) Lay(corridors, line[i - 1], line[i], _layout.DeckBase(corridor.Deck));
             }
 
             var ledges = new BoxMeshBuilder();

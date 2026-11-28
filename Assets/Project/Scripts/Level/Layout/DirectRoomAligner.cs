@@ -40,7 +40,8 @@ namespace CGD.Level
 
             var waiting = new List<MapConnection>();
             foreach (MapConnection connection in graph.Connections)
-                if (connection.Direct && layout.Rooms.ContainsKey(connection.A) && layout.Rooms.ContainsKey(connection.B))
+                if (connection.Direct && layout.Rooms.TryGetValue(connection.A, out LevelRoom a) && layout.Rooms.TryGetValue(connection.B, out LevelRoom b)
+                    && a.Deck == b.Deck)
                     waiting.Add(connection);
 
             for (int gap = 0; gap <= _maxGap && waiting.Count > 0; gap++)
@@ -150,8 +151,10 @@ namespace CGD.Level
 
             var movingLinks = new HashSet<Vector2Int>();
             var fixedLinks  = new HashSet<Vector2Int>();
+            // Only the links on this pair's deck can come in its way (a direct door never changes deck).
             foreach (var (connection, link) in links)
-                (moving.Contains(connection.A) ? movingLinks : fixedLinks).UnionWith(link.Tiles);
+                if (layout.Rooms.TryGetValue(connection.A, out LevelRoom end) && end.Deck == fixedRoom.Deck)
+                    (moving.Contains(connection.A) ? movingLinks : fixedLinks).UnionWith(link.Tiles);
 
             // Many socket pairs share an offset, and whether the rooms fit there depends on it alone.
             var clearAt = new Dictionary<Vector2Int, bool>();
@@ -179,11 +182,11 @@ namespace CGD.Level
         {
             for (int i = 0; i < tiles.Length; i++)
             {
-                if (RoomAfter(layout, moving, offset, tiles[i]) != null || HasLink(tiles[i], offset, movingLinks, fixedLinks)) return false;
+                if (RoomAfter(layout, fixedRoom.Deck, moving, offset, tiles[i]) != null || HasLink(tiles[i], offset, movingLinks, fixedLinks)) return false;
                 foreach (Vector2Int step in GridNeighbours.Eight)
                 {
                     Vector2Int near = tiles[i] + step;
-                    int? room = RoomAfter(layout, moving, offset, near);
+                    int? room = RoomAfter(layout, fixedRoom.Deck, moving, offset, near);
                     bool ownDoorway = (i == 0 && room == fixedRoom.Node.Id) || (i == tiles.Length - 1 && room == mover.Node.Id);
                     if (room != null && !ownDoorway) return false;
                     if (!GridNeighbours.IsDiagonal(step) && HasLink(near, offset, movingLinks, fixedLinks)) return false;
@@ -192,12 +195,12 @@ namespace CGD.Level
             return true;
         }
 
-        // The id of the room on a tile once the moving rooms have shifted by `offset`.
-        private static int? RoomAfter(LevelLayout layout, HashSet<int> moving, Vector2Int offset, Vector2Int tile)
+        // The id of the room on a tile of `deck` once the moving rooms have shifted by `offset`.
+        private static int? RoomAfter(LevelLayout layout, int deck, HashSet<int> moving, Vector2Int offset, Vector2Int tile)
         {
-            LevelRoom shifted = layout.RoomAt(tile - offset);
+            LevelRoom shifted = layout.RoomAt(deck, tile - offset);
             if (shifted != null && moving.Contains(shifted.Node.Id)) return shifted.Node.Id;
-            LevelRoom standing = layout.RoomAt(tile);
+            LevelRoom standing = layout.RoomAt(deck, tile);
             return standing != null && !moving.Contains(standing.Node.Id) ? standing.Node.Id : null;
         }
 
@@ -223,7 +226,7 @@ namespace CGD.Level
                             int distance = Mathf.Max(Mathf.Abs(dx), Mathf.Abs(dy));
                             if (distance <= Clearance && fixedLinks.Contains(near)) return false;
 
-                            LevelRoom other = layout.RoomAt(near);
+                            LevelRoom other = layout.RoomAt(fixedRoom.Deck, near);
                             if (other == null || moving.Contains(other.Node.Id)) continue;
                             if (distance <= (other.Node.Id == fixedRoom.Node.Id ? Clearance : CorridorClearance)) return false;
                         }
@@ -234,7 +237,7 @@ namespace CGD.Level
                 foreach (Vector2Int step in GridNeighbours.Eight)
                 {
                     Vector2Int near = tile + offset + step;
-                    LevelRoom other = layout.RoomAt(near);
+                    LevelRoom other = layout.RoomAt(fixedRoom.Deck, near);
                     if (other != null && !moving.Contains(other.Node.Id)) return false;
                     if (!GridNeighbours.IsDiagonal(step) && fixedLinks.Contains(near)) return false;
                 }
