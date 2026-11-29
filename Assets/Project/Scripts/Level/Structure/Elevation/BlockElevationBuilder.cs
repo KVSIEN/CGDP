@@ -388,6 +388,7 @@ namespace CGD.Level
             // A stage's stairs are symmetric or it isn't built there: the rule tries it smaller or elsewhere.
             if (IsStage) return StageStairs(preferred, region, back, random.Chance(WideStageStairs));
             int wanted = ElevationAccess.Ways(_role, Mathf.Max(pieces.Count, _stairs.Evaluate(random)), region.Count);
+            ElevationAccess.SeenFirst(preferred, structure, preferred.Count);
             return ElevationAccess.Pick(preferred, pieces, Reaches, null, wanted, StairSpacing);
         }
 

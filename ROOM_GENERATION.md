@@ -1488,6 +1488,7 @@ Next: the same treatment room by room (morgue, study room, offices, engine room,
 | **14. Composition and props in sets** | Three Lanes, Hub Ring and Pavilion structure rules on the big open layouts; pavilions as annex spaces furnished by their own place, the room's props kept round them; VOID, TECH and BIO dressings rewritten as sets (section 14) | **Done in code and compiled; not yet run in Unity** |
 | **15. Room flow** | Doorways lead back, onward or level; each room's arrival, threshold and goal; the *Band* placement option, offerings in the goal, *Showcase* anchors seen on arrival, a foothold in fight rooms' thresholds, enemies past the threshold, the flank scored in fight rooms' tries; Room Lab *Flow* layer (section 15) | **Done in code and compiled; flow tests run in a console harness; not yet run in Unity** |
 | **16. Order in the furnishing** | Quarter turns for everything but clutter; *Centred* selection; *Each Zone* counts and Office Maze offices as zones; retuned Exhibit Hall, Observation Deck, Hangar, Pool and the maze layouts; pool water; direct doors fitted in groups and more of them (section 16) | **Done in code and compiled; EditMode tests run headless; not yet looked at in play** |
+| **17. Lessons from other games** | Arrival known while the structure rules run (stages face the way in, chevrons point at it); the first flight onto raised or sunken floor one seen from the way in; a plan of what else to take from other games (section 22) | **G1 done in code and compiled; its tests run headless; not yet run in Unity. G2–G7 open** |
 
 ### Tuning (Phase 7)
 
@@ -2313,3 +2314,74 @@ clinic bays, barracks and labs), 59 rooms a crawlspace, and 57 windows between r
 No wall segment was left across a window, no prop stood in front of one or on a gap's floor, and
 every room still furnished. Fight rooms' sneak routes read as before (routes with no open tile
 26% -> 27%). Level layout and furnishing take about 7% longer (56 -> 60 s for the 12 levels).
+
+## 22. Lessons from other games (Phase 17)
+
+Which games' room and height systems are worth bringing in, checked against what the generator
+already does, so nothing is built twice. Most of what generators like Spelunky's are known for
+is already here: every area is reachable both ways (`StaysConnected`), places have several
+hand-tuned arrangements (`RoomLayout`), and height is planned in tiers with a level at a time.
+What is still missing is mostly about how the height **reads and plays**, not about producing more
+of it.
+
+| Game | System | What it suggests here | Status |
+|---|---|---|---|
+| *Half-Life 2*, *Portal* (Valve) | The goal is shown before the path to it; the player sees where they're going before they look for a way | The first flight onto raised or sunken floor is one seen from the way in | **G1, in** |
+| *Uncharted*, *Mirror's Edge* | Climbable edges and the route read the same way everywhere (yellow ledges, red "runner vision") | One edge style per room (today each area rolls its own guard), stairs and guides in a single visual language | Open (G6) |
+| *Dishonored*, *Prey* (2017), *Thief* (Arkane, Looking Glass) | A second, unofficial way up beside the stairs: a crate under a ledge, a pipe, a shelf to climb | A climb aid: a low prop at the foot of a ledge too tall to mantle (two levels, or one with a half wall), so the player has a way up the enemies don't take | G2 |
+| *The Last of Us*, *Gears of War* | Crouch-height cover decides encounter spaces; enemies hold low cover, crouched, and pop up to fire | The post map reads crouching sight: a low-cover tile counts as a firing position when a crouched eye there is hidden from the arrival | G3 |
+| *Doom* (2016), *Doom Eternal*, *Halo* | Arenas loop: every height is entered more than one way and left by dropping off, so the fight keeps moving and no ledge is a dead end | Fight rooms score their levels' loops in the priority tries (a raised area reached by two flights, or one flight and an open drop); dead-end perches only outside fight rooms | G4 |
+| *Gears of War*, *Halo* catwalks | A catwalk is worth holding because it has something to crouch behind up there | Props on overpass decks (a crate, a console) so a deck is a post, not only a crossing | G5 |
+| *Prey* (Talos I lobby), *BioShock* (Rapture's atriums) | A tall hall read from galleries round it, reached by a lift or a grand stair | The planned gallery decks for big interiors (TASKS.md › Decks for big interiors); these two are the closest references for a colony liner | Planned there |
+| *Counter-Strike*, *Escape from Tarkov*, *Rainbow Six Siege* | Ladders and hatches: a one-tile connector that climbs a storey, slow and exposed, so it is a gamble rather than a main route | One option for the open multi-level connector question, beside a lift (*Prey*) and a spiral stair: a ladder takes one tile, enemies need a climb link, the player is exposed on it | Owner's call (TASKS.md › Doorways on other levels) |
+| *Cataclysm: Dark Days Ahead*, *XCOM 2* | Buildings have roofs you climb onto and basements you climb into; rooftops are the high ground of a town | Walkable roofs on a town's buildings, reached by an outside stair, as decks over the street | G7 |
+| *Dark Souls* | Shortcuts: a one-way drop or door that loops back to somewhere already safe | An open ledge near a room's goal that drops back toward its arrival, read by the flow as a way back | Folded into G4 |
+
+**Looked at and not taken.** Wave function collapse over 3D tiles (*Townscaper*, *Bad North*) would
+be a second generator beside the rule-based one, not an addition to it. Spelunky-style template
+grids are what `RoomLayout` and the structure rules already do with more control. Destructible
+floors (*Rainbow Six Siege*) need a destruction system the project doesn't have. Voxel and density
+caves (*Deep Rock Galactic*, *Minecraft*) suit terrain, not a ship's interiors; the BIO overgrowth
+(section 19) covers what a ship needs of that.
+
+### G1. The way up in view
+
+**Arrival known while the rules run.** `RoomStructurePlanner.Plan` gives the structure its arrival
+(`RoomStructure.SetArrival`) before the first rule runs. It used to be set only afterwards with the
+threshold and goal (`RoomFlowPlanner.Mark`, which still sets the bands), so a Stage never turned to
+face the way in and Chevron Cover always pointed at the room's middle in generated levels; their
+tests set the arrival by hand first, so they passed.
+
+**The first flight in view.** Before flights are picked for a platform, island, sunken floor or raised
+section, the most preferred one seen from the arrival by a standing eye, over what is built so far,
+goes first (`ElevationAccess.SeenFirst`). The pick that follows is the same: every piece still gets a
+flight, the others spread as before, and no random number is drawn, so only the order of the first
+flight changes. A raised section keeps its route crossings first and puts the one in view first
+among them. Stages keep their symmetric flights; terraces their evenly spaced ones.
+
+Measured headless over 400 seeded rooms per feature (12–17 by 10–14 tiles, a doorway on one of three
+walls, half of them with an inner wall, a quarter with pillars): the first flight is in view of the
+arrival in 73–81% of rooms, up from 59–65%. The flight count per area is the same; the rooms
+left over have no flight in view at all (usually behind an inner wall).
+
+### Next (G2–G7)
+
+In order of how much they change play for the work they take:
+
+1. **G3 Crouch posts.** `RoomPostMap` counts a low-cover tile as a firing position when a crouched
+   eye there is hidden from the arrival (`SightBlocking.CrouchingEyeHeight`); `EnemyTactics` already
+   crouches enemies at low cover in play. Small, inside the population step.
+2. **G4 Loops in fight rooms.** A trait in `RoomTraitMeasure` for the share of raised floor that is
+   entered two ways (two flights, or a flight and an open drop) and scored in the priority tries of
+   fight rooms. Changes which of the tries is kept, never what a rule builds.
+3. **G2 Climb aids.** A placement option for low props (crates, cases, a bench) at the foot of a
+   ledge no stairs climb, picked by the prop planner, with the mantle height read from
+   `PlayerMovementSettings`. Needs a two-level ledge or a guarded one to matter, so it waits on
+   taller features being common (Verify › Decide (more elevation)).
+4. **G5 Cover on decks.** Props on overpass decks: needs the prop planner to place on a deck layer
+   (`StandSpot`), today it places on floor tiles only.
+5. **G6 One edge style per room.** The first open guard rolled in a room is kept for its other areas
+   (same draws, so seeds move only where a second area differs). Needs the owner's call where a rule
+   asks for a railing explicitly.
+6. **G7 Roofs in towns.** A town building's roof as a deck with an outside stair. Waits on walkable
+   decks (TASKS.md › Doorways on other levels).

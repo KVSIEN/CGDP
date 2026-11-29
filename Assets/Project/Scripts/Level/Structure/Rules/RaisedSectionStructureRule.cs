@@ -141,6 +141,8 @@ namespace CGD.Level
                 preferred.Add(candidate.stairs);
                 if (candidate.route) routes.Add(candidate.stairs.Tile);
             }
+            // Routes stay ahead of the rest: the one in view goes first among them, else among all.
+            ElevationAccess.SeenFirst(preferred, structure, routes.Count > 0 ? routes.Count : preferred.Count);
 
             int wanted = ElevationAccess.Ways(_role, Mathf.Max(2, Mathf.RoundToInt(step / (float)_stairSpacing)), tiles.Count);
             // Only a split level is crossed wherever a route meets it; a guarded part is crossed where its role puts the stairs.

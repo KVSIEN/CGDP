@@ -137,6 +137,40 @@ namespace CGD.Tests
             Assert.That(chosen, Is.EqualTo(new[] { a, onTheOtherPiece }));
         }
 
+        // A 12 by 8 room entered from the east at (11, 4), with a full-height wall down column 6
+        // in every row but the bottom one: a flight at (2, 5) is behind it, one at (8, 2) in view.
+        private static readonly StairFlight Hidden = new(new Vector2Int(2, 5), Vector2Int.left);
+        private static readonly StairFlight InView = new(new Vector2Int(8, 2), Vector2Int.left);
+
+        private static RoomStructure HallWithAWall(bool arrival)
+        {
+            RoomStructure room = WalledRoom(12, 8, 6, 0f, new Vector2Int(11, 4));
+            if (arrival) room.SetArrival(new Vector2Int(11, 4));
+            return room;
+        }
+
+        [Test]
+        public void TheFirstFlightIsOneSeenFromTheWayIn()
+        {
+            var preferred = new List<StairFlight> { Hidden, InView };
+            ElevationAccess.SeenFirst(preferred, HallWithAWall(arrival: true), preferred.Count);
+            Assert.That(preferred, Is.EqualTo(new[] { InView, Hidden }));
+
+            List<StairFlight> one = ElevationAccess.Pick(preferred, new List<HashSet<Vector2Int>>(), (_, _) => false, null, 1, 3);
+            Assert.That(one, Is.EqualTo(new[] { InView }));
+        }
+
+        [Test]
+        public void FlightsKeepTheirOrderWithNoWayInOrNoneInView()
+        {
+            var preferred = new List<StairFlight> { Hidden, InView };
+            ElevationAccess.SeenFirst(preferred, HallWithAWall(arrival: false), preferred.Count);
+            Assert.That(preferred, Is.EqualTo(new[] { Hidden, InView }), "no arrival");
+
+            ElevationAccess.SeenFirst(preferred, HallWithAWall(arrival: true), 1);
+            Assert.That(preferred, Is.EqualTo(new[] { Hidden, InView }), "the one in view is past the flights it may go ahead of");
+        }
+
         // --- The rules ------------------------------------------------------------------
 
         private static ElevationStructureRule PlatformRule(ElevationRole role)

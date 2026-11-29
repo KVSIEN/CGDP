@@ -127,6 +127,30 @@ namespace CGD.Level
             return false;
         }
 
+        // Moves the most preferred of the first `among` flights that can be seen from the room's
+        // arrival (standing, over what is built so far) to the front, so the first way up is one
+        // the player sees coming in and the climb reads without searching for it. The others keep
+        // their order, and nothing changes in a room with no arrival or no such flight in view.
+        // Draws no random numbers.
+        public static void SeenFirst(List<StairFlight> preferred, RoomStructure structure, int among)
+        {
+            if (!structure.Arrival.HasValue) return;
+
+            Vector2Int arrival = structure.Arrival.Value;
+            var sight = new SightBlocking(structure);
+            int count = Mathf.Min(among, preferred.Count);
+            for (int i = 0; i < count; i++)
+            {
+                if (!sight.CanSee(arrival, preferred[i].Tile)) continue;
+                if (i == 0) return;
+
+                StairFlight seen = preferred[i];
+                preferred.RemoveAt(i);
+                preferred.Insert(0, seen);
+                return;
+            }
+        }
+
         // Flights for an area from `preferred` (most wanted first), at least `minGap` tiles apart:
         // one onto every piece of it first (`reaches`: whether a flight leads onto a piece), then
         // every flight `always` asks for (null = none), then spread out (see above) until there
