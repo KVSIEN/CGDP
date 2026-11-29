@@ -150,12 +150,15 @@ namespace CGD.Level
         private void BuildCeilings(LevelLayout layout, Dictionary<Vector2Int, LevelRoom> outerRing, LevelWallPlan wallPlan, Transform parent)
         {
             var rows = new Dictionary<(int y, float height), List<int>>();
+            var openToTheSky = new HashSet<LevelRoom>();
+            foreach (LevelRoom room in layout.Rooms.Values)
+                if (layout.IsOpenToTheSky(room)) openToTheSky.Add(room);
             void Add(Vector2Int t, LevelRoom room)
             {
                 // The deck at a stairwell's foot leaves it open to the deck above.
                 if (layout.StairwellAt(t) is { } stairwell && stairwell.LowerDeck == layout.PlanDeck) return;
                 bool roofed = room != null && room.Structure != null && room.Structure.IsRoofed(t);
-                if (!roofed && (!_settings.BuildCeilings || (room != null && layout.IsOpenToTheSky(room)))) return;
+                if (!roofed && (!_settings.BuildCeilings || (room != null && openToTheSky.Contains(room)))) return;
                 var key = (t.y, room != null ? room.WallHeight : _settings.WallHeight);
                 if (!rows.TryGetValue(key, out List<int> xs)) rows[key] = xs = new List<int>();
                 xs.Add(t.x);
