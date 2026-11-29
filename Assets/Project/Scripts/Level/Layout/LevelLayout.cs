@@ -116,18 +116,23 @@ namespace CGD.Level
 
         // Whether a room has the sky over it (RoomFunction.OpenCeiling: a park, a town): not when a
         // deck above has floor anywhere over its bounds, which its sky (SkyDomeBuilder) would rise into.
-        public bool IsOpenToTheSky(LevelRoom room) =>
-            room.Function != null && room.Function.OpenCeiling && !HasFloorAbove(room);
-
-        private bool HasFloorAbove(LevelRoom room)
+        public bool IsOpenToTheSky(LevelRoom room)
         {
-            RectInt bounds = room.Footprint.Bounds;
-            foreach (KeyValuePair<int, DeckTiles> deck in _decks)
-            {
-                if (deck.Key <= room.Deck) continue;
-                foreach (Vector2Int tile in bounds.allPositionsWithin)
-                    if (deck.Value.Walkable.Contains(tile)) return true;
-            }
+            if (room.Function == null || !room.Function.OpenCeiling) return false;
+            foreach (int deck in _decks.Keys)
+                if (deck > room.Deck && HasFloorWithin(deck, room.Footprint.Bounds)) return false;
+            return true;
+        }
+
+        // Whether the deck below has floor under any of a room's bounds, whose storey reaches up to
+        // just under this deck's floor: the room's own floor can't sink there (LevelLayoutBuilder).
+        public bool StandsOverTheDeckBelow(LevelRoom room) => HasFloorWithin(room.Deck - 1, room.Footprint.Bounds);
+
+        private bool HasFloorWithin(int deck, RectInt area)
+        {
+            if (Tiles(deck) is not { } tiles) return false;
+            foreach (Vector2Int tile in area.allPositionsWithin)
+                if (tiles.Walkable.Contains(tile)) return true;
             return false;
         }
 

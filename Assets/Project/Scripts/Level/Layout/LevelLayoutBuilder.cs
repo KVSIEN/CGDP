@@ -103,8 +103,10 @@ namespace CGD.Level
             FactionDesign design = _settings.DesignFor(room.Faction);
             RoomStructureRule divider = room.BreachFaction != null ? _settings.DesignFor(room.BreachFaction)?.BreachDivider : null;
             int tries = RoomTraitFit.TriesFor(room, _settings.RuleFor(room.Node.Type), design, _settings);
+            // Over the deck below, a sunken floor would hang into the rooms of the storey under it.
+            int lowest = layout.StandsOverTheDeckBelow(room) ? 0 : _lowestLevel;
             return BestStructure(planner, room, layout, seed, design, divider, room.DesignStrength, tries,
-                                 _settings.UsesIsovist(IsovistUse.Traits), _lowestLevel, _highestLevel, _settings.StructureBudget,
+                                 _settings.UsesIsovist(IsovistUse.Traits), lowest, _highestLevel, _settings.StructureBudget,
                                  _settings.ElevationBudget, RoomFurnisher.AnchorsOf(_settings, room), target);
         }
 

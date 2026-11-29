@@ -115,6 +115,22 @@ namespace CGD.Tests
         }
 
         [Test]
+        public void AFloorOverTheDeckBelowNeverSinks()
+        {
+            for (int seed = 1; seed <= 6; seed++)
+            {
+                (MapGraph graph, _, MapNode b) = TwoDecks();
+                LevelLayout layout = new LevelLayoutBuilder(Settings).Build(graph, Spacing, new Seed((ulong)seed));
+                LevelRoom upper = layout.Rooms[b.Id];
+
+                Assert.IsTrue(layout.StandsOverTheDeckBelow(upper), $"seed {seed}: B is laid over A");
+                Assert.AreEqual(0, upper.Structure.LowestLevel, $"seed {seed}");
+                foreach (Vector2Int tile in upper.Footprint.Tiles)
+                    Assert.GreaterOrEqual(upper.Structure.LevelOf(tile), 0, $"seed {seed}: {tile} is sunk into the storey below");
+            }
+        }
+
+        [Test]
         public void ALinkBetweenDecksGetsAStairwellFreeOnBothDecks([Values(1, -1)] int upper)
         {
             for (int seed = 1; seed <= 6; seed++)
