@@ -169,15 +169,10 @@ namespace CGD.Level
         }
 
         // Builds what each deck stands on with its own view of the layout (LevelLayout.ViewOf),
-        // under a parent at that deck's height (`parent` itself for the Start deck); a level of
-        // one deck, with the whole layout under `parent`, as it always was.
+        // under a parent at that deck's height (`parent` itself for the Start deck, so a level of
+        // one deck builds its whole layout under `parent`).
         private void ForEachDeck(Transform parent, Action<LevelLayout, Transform> build)
         {
-            if (!Layout.HasSeveralDecks)
-            {
-                build(Layout, parent);
-                return;
-            }
             foreach (int deck in Layout.Decks)
                 build(Layout.ViewOf(deck), DeckParent(parent, deck));
         }
@@ -392,14 +387,6 @@ namespace CGD.Level
         // the player is on (DeckMapFollower).
         private void FitBlueprintMap()
         {
-            if (!Layout.HasSeveralDecks)
-            {
-                Texture2D plan = RenderPlan(Layout, null, out Vector2 size, out Vector2 centre);
-                _worldMap.SetBounds(transform.TransformPoint(new Vector3(centre.x, 0f, centre.y)), size);
-                _worldMap.SetBackground(plan);
-                return;
-            }
-
             RectInt frame = LevelBlueprint.TileBoundsOfEveryDeck(Layout);
             var plans = new Dictionary<int, Texture>();
             Vector2 frameSize = default, frameCentre = default;
@@ -407,11 +394,13 @@ namespace CGD.Level
                 plans[deck] = RenderPlan(Layout.ViewOf(deck), frame, out frameSize, out frameCentre);
             _worldMap.SetBounds(transform.TransformPoint(new Vector3(frameCentre.x, 0f, frameCentre.y)), frameSize);
             _worldMap.SetBackground(plans[LevelLayout.StartDeck]);
-            if (_player != null) gameObject.AddComponent<DeckMapFollower>().Begin(Layout, transform, _player, _worldMap, plans);
+            if (Layout.HasSeveralDecks && _player != null)
+                gameObject.AddComponent<DeckMapFollower>().Begin(Layout, transform, _player, _worldMap, plans);
         }
 
-        // One floor plan as a texture; `size` and `centre`: the ground it covers, in the level's space.
-        private Texture2D RenderPlan(LevelLayout layout, RectInt? frame, out Vector2 size, out Vector2 centre)
+        // One floor plan as a texture, framed on `frame`'s tiles; `size` and `centre`: the ground
+        // it covers, in the level's space.
+        private Texture2D RenderPlan(LevelLayout layout, RectInt frame, out Vector2 size, out Vector2 centre)
         {
             Color32[] pixels = LevelBlueprint.Render(layout, _settings, LevelBlueprint.Fill.RoomType,
                                                      out int width, out int height, out Vector2Int tileOrigin, fitTo: frame);

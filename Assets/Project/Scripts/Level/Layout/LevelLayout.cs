@@ -55,9 +55,12 @@ namespace CGD.Level
         // The layout as one deck sees it, for building that deck on its own: its rooms, the
         // doorways and windows of its rooms, its corridors and the stairwells it is an end of; the
         // deckless lookups read that deck, and heights count from its floor. It shares the tiles
-        // (and warnings) of the whole, and is meant for once the layout is complete.
+        // (and warnings) of the whole, and is meant for once the layout is complete. A layout of one
+        // deck is its own view of that deck.
         public LevelLayout ViewOf(int deck)
         {
+            if (!HasSeveralDecks && deck == PlanDeck) return this;
+
             var view = new LevelLayout(this, deck);
             foreach (LevelRoom room in Rooms.Values)
                 if (room.Deck == deck) view.Rooms[room.Node.Id] = room;
@@ -98,6 +101,7 @@ namespace CGD.Level
         // Every deck with something on it, lowest first; the Start deck always.
         public IEnumerable<int> Decks => _decks.Keys;
         public bool HasSeveralDecks => _decks.Count > 1;
+        public bool HasDeck(int deck) => _decks.ContainsKey(deck);
 
         // What the player calls a deck: the Start room's is the main deck, those over it upper
         // decks, those under it lower decks, numbered outward when there are several.
