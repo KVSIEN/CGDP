@@ -1,12 +1,12 @@
-# Unity generated
-Library/
-Temp/
-Logs/
-obj/
-Build/
-Builds/
-UserSettings/
-MemoryCaptures/
+# Unity generated (at the project root only: a folder of the same name under Assets/ is content)
+/Library/
+/Temp/
+/Logs/
+/obj/
+/Build/
+/Builds/
+/UserSettings/
+/MemoryCaptures/
 
 # Unity cache
 *.suo
