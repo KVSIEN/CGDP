@@ -851,8 +851,8 @@ the films and games that set scenes in them.
   colonists buy what their new homes will need. Every Store keeps its till past the doorway (the
   first steps inside are where shoppers still take the room in, the "decompression zone") and
   boxes of stock by the walls. Its layouts:
-  - **General Store** (9–11 tiles): the colonists' commissary. Gondola aisles (Shelf Rows),
-    displays at the aisle ends where people pass, staples on the back wall so they walk the
+  - **General Store** (9–11 tiles): the colonists' commissary. Gondola aisles (Shelf Rows, lined
+    with shelving units as in Storage's Shelf Aisles), displays at the aisle ends where people pass, staples on the back wall so they walk the
     aisles to them, and a walled **Stock Room** at the back: shelves, boxes and a pallet. A store
     to hole up in with a back room to fall back to, as in *Dawn of the Dead*.
   - **Boutique** (9–11 tiles): first class. Glass cases of watches and jewellery on the open floor,
