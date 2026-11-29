@@ -271,15 +271,13 @@ namespace CGD.Level
 
         // --- Stairwells ------------------------------------------------------------------
 
-        // Places tried for a stairwell's shaft, nearest the two rooms' middle first.
-        private const int MostStairwellPlaces = 48;
         // Doorways tried on each room toward a shaft.
         private const int StairwellDoors = 4;
 
         // A connection between neighbouring decks: a straight shaft, free on both decks, whose
-        // stairs climb its length (a level of RoomElevation.StepHeight a tile, DeckHeight in all),
-        // the lower room's corridor running to the tile past its low end and the upper room's from
-        // the tile past its high end. Places are tried nearest the rooms first, each way round.
+        // stairs climb its length (StairwellPlaces), the lower room's corridor running to the tile
+        // past its low end and the upper room's from the tile past its high end. Places are tried
+        // nearest the rooms first, each way round.
         private void BuildStairwell(CorridorRouter router, LevelLayout layout, MapGraphAnalysis analysis, MapConnection connection,
                                     LevelRoom a, LevelRoom b, Dictionary<int, HashSet<Vector2Int>> usedDoors,
                                     DeckTileSets blockedOn, DeckTileSets reservedOn)
@@ -297,17 +295,19 @@ namespace CGD.Level
             System.Func<Vector2Int, bool> freeUp  = t => !blockedUp.Contains(t) && !reservedUp.Contains(t);
 
             Vector2 middle = (lower.Center + upper.Center) * 0.5f;
-            foreach (StairwellPlace place in StairwellPlaces(middle, _settings.StairwellWidth, StairwellLength))
+            int length = StairwellPlaces.LengthFor(_settings.DeckHeight);
+            foreach (StairwellPlaces.Place place in StairwellPlaces.Nearest(middle, _settings.StairwellWidth, length))
             {
-                if (!Fits(place, freeLow, freeUp)) continue;
+                if (!StairwellPlaces.Fits(place, freeLow, freeUp)) continue;
 
-                var shaft = new List<Vector2Int>();
-                foreach (Vector2Int tile in place.Shaft.allPositionsWithin) shaft.Add(tile);
-                System.Func<Vector2Int, bool> passLow = t => freeLow(t) && !shaft.Contains(t);
-                System.Func<Vector2Int, bool> passUp  = t => freeUp(t) && !shaft.Contains(t);
+                RectInt shaftArea = place.Shaft;
+                System.Func<Vector2Int, bool> passLow = t => freeLow(t) && !shaftArea.Contains(t);
+                System.Func<Vector2Int, bool> passUp  = t => freeUp(t) && !shaftArea.Contains(t);
                 if (!TryRouteTo(router, lower, place.LowerEntry, usedDoors[lower.Node.Id], passLow, out Door lowDoor, out List<Vector2Int> lowPath)) continue;
                 if (!TryRouteTo(router, upper, place.UpperEntry, usedDoors[upper.Node.Id], passUp, out Door upDoor, out List<Vector2Int> upPath)) continue;
 
+                var shaft = new List<Vector2Int>();
+                foreach (Vector2Int tile in shaftArea.allPositionsWithin) shaft.Add(tile);
                 usedDoors[lower.Node.Id].Add(lowDoor.Outside);
                 usedDoors[upper.Node.Id].Add(upDoor.Outside);
                 Reserve(lowPath, reservedLow);
@@ -321,56 +321,6 @@ namespace CGD.Level
                 return;
             }
             layout.Warnings.Add($"No room for a stairwell between {Describe(a)} and {Describe(b)}.");
-        }
-
-        // Tiles of stairs a shaft needs to climb a deck.
-        private int StairwellLength => Mathf.Max(1, Mathf.CeilToInt(_settings.DeckHeight / RoomElevation.StepHeight));
-
-        private readonly struct StairwellPlace
-        {
-            public StairwellPlace(RectInt shaft, Vector2Int lowerEntry, Vector2Int upperEntry)
-            {
-                Shaft = shaft;
-                LowerEntry = lowerEntry;
-                UpperEntry = upperEntry;
-            }
-            public RectInt    Shaft      { get; }
-            public Vector2Int LowerEntry { get; }
-            public Vector2Int UpperEntry { get; }
-        }
-
-        // Shafts of `width` by `length` tiles, along x or y, climbing either way, their middles
-        // nearest `middle` first (ties in a fixed order, so a seed lays out the same). Each entry
-        // stands in the middle of its end, a tile out.
-        private static IEnumerable<StairwellPlace> StairwellPlaces(Vector2 middle, int width, int length)
-        {
-            var centre = new Vector2Int(Mathf.RoundToInt(middle.x), Mathf.RoundToInt(middle.y));
-            var places = new List<(float distance, int order, StairwellPlace place)>();
-            int reach = length + 6;
-            for (int dx = -reach; dx <= reach; dx++)
-                for (int dy = -reach; dy <= reach; dy++)
-                    foreach (bool alongX in new[] { true, false })
-                        foreach (bool up in new[] { true, false })
-                        {
-                            Vector2Int size = alongX ? new Vector2Int(length, width) : new Vector2Int(width, length);
-                            var shaft = new RectInt(centre + new Vector2Int(dx, dy) - size / 2, size);
-                            Vector2Int along = alongX ? Vector2Int.right : Vector2Int.up;
-                            Vector2Int lowEnd = alongX ? new Vector2Int(shaft.xMin - 1, shaft.yMin + width / 2)
-                                                       : new Vector2Int(shaft.xMin + width / 2, shaft.yMin - 1);
-                            Vector2Int highEnd = lowEnd + along * (length + 1);
-                            var place = up ? new StairwellPlace(shaft, lowEnd, highEnd) : new StairwellPlace(shaft, highEnd, lowEnd);
-                            places.Add((Vector2.Distance(shaft.center, middle), places.Count, place));
-                        }
-            places.Sort((x, y) => x.distance != y.distance ? x.distance.CompareTo(y.distance) : x.order.CompareTo(y.order));
-            for (int i = 0; i < Mathf.Min(MostStairwellPlaces, places.Count); i++) yield return places[i].place;
-        }
-
-        // The shaft is free on both decks; each entry, on its own deck.
-        private static bool Fits(StairwellPlace place, System.Func<Vector2Int, bool> freeLow, System.Func<Vector2Int, bool> freeUp)
-        {
-            foreach (Vector2Int tile in place.Shaft.allPositionsWithin)
-                if (!freeLow(tile) || !freeUp(tile)) return false;
-            return freeLow(place.LowerEntry) && freeUp(place.UpperEntry);
         }
 
         // The shortest route from one of the room's free doorways (straight ones; a slanted
