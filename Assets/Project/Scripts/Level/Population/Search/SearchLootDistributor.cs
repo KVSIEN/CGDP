@@ -19,6 +19,7 @@ namespace CGD.Level
                                       SearchLootSettings settings, Seed seed, Transform level)
         {
             var analysis = new MapGraphAnalysis(graph);
+            HashSet<int> otherDeck = UpOrDownFromTheRoute(graph, analysis);
             var containers = new List<LootContainer>();
             var behindGate = new List<bool>();
             var spots = new List<SearchSpot>();
@@ -27,7 +28,8 @@ namespace CGD.Level
             foreach (LevelRoom room in layout.Rooms.Values)
             {
                 if (!roomObjects.TryGetValue(room.Node.Id, out List<GameObject> objects)) continue;
-                float roomWeight = settings.RoomWeight(analysis.IsOnMainPath(room.Node.Id), analysis.IsBehindGate(room.Node.Id));
+                float roomWeight = settings.RoomWeight(analysis.IsOnMainPath(room.Node.Id), analysis.IsBehindGate(room.Node.Id),
+                                                       otherDeck.Contains(room.Node.Id));
                 WeightedLootFilter[] lean = room.Function != null ? room.Function.SearchLean : null;
 
                 foreach (GameObject placed in objects)
@@ -61,6 +63,36 @@ namespace CGD.Level
         {
             Vector3 local = level.InverseTransformPoint(world);
             return new Vector2Int(Mathf.FloorToInt(local.x / tileSize), Mathf.FloorToInt(local.z / tileSize));
+        }
+
+        // The rooms off the main path that are reached from it only by taking a stairwell: out
+        // from the path room by room, a room is past a stairwell once any link on the way there
+        // joins two decks. Empty on a level of one deck.
+        private static HashSet<int> UpOrDownFromTheRoute(MapGraph graph, MapGraphAnalysis analysis)
+        {
+            var past = new HashSet<int>();
+            var reached = new Dictionary<int, bool>();
+            var open = new Queue<int>();
+            foreach (int id in analysis.MainPath)
+            {
+                reached[id] = false;
+                open.Enqueue(id);
+            }
+            var neighbours = new List<int>();
+            while (open.Count > 0)
+            {
+                int from = open.Dequeue();
+                graph.GetNeighbors(from, neighbours);
+                foreach (int next in neighbours)
+                {
+                    if (reached.ContainsKey(next)) continue;
+                    bool across = reached[from] || graph.ChangesDeck(graph.GetConnection(from, next));
+                    reached[next] = across;
+                    if (across) past.Add(next);
+                    open.Enqueue(next);
+                }
+            }
+            return past;
         }
     }
 }

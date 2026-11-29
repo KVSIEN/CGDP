@@ -75,5 +75,13 @@ namespace CGD.Tests
             Assert.That(settings.RoomWeight(onMainPath: false, behindGate: false), Is.EqualTo(2f));
             Assert.That(settings.RoomWeight(onMainPath: false, behindGate: true), Is.EqualTo(3f));
         }
+
+        [Test]
+        public void ABranchUpOrDownAStairwellWeighsMoreButNotOnThePath()
+        {
+            var settings = new SearchLootSettings(2f, 3f);
+            Assert.That(settings.RoomWeight(onMainPath: false, behindGate: false, otherDeck: true), Is.EqualTo(3f), "the other-deck weight's default");
+            Assert.That(settings.RoomWeight(onMainPath: true, behindGate: false, otherDeck: true), Is.EqualTo(1f), "the route itself changing deck counts as the route");
+        }
     }
 }

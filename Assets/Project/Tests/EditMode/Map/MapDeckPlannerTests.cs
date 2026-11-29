@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 using CGD.Core;
 using CGD.Map;
@@ -167,6 +168,30 @@ namespace CGD.Tests
 
             Assert.That(graph.ChangesDeck(graph.GetConnection(path[1], path[2])), Is.True);
             Assert.That(graph.ChangesDeck(graph.GetConnection(path[0], path[1])), Is.False);
+        }
+
+        [Test]
+        public void BalancedMapsSpreadOverThreeDecks()
+        {
+            const string path = "Assets/Project/Data/Map/BalancedMapGenerationSettings.asset";
+            var settings = AssetDatabase.LoadAssetAtPath<MapGenerationSettings>(path);
+            Assert.IsNotNull(settings, $"Missing {path}");
+            var generator = new MapGenerator(settings);
+
+            int spread = 0;
+            for (int seed = 0; seed < Seeds; seed++)
+            {
+                MapGraph graph = generator.Generate(Seed.From(seed)).Graph;
+                var decks = new HashSet<int>();
+                foreach (MapNode node in graph.Nodes)
+                {
+                    Assert.That(node.Deck, Is.InRange(-1, 1), $"seed {seed}");
+                    decks.Add(node.Deck);
+                }
+                if (decks.Count > 1) spread++;
+                AssertLinksHold(graph, $"seed {seed}");
+            }
+            Assert.Greater(spread, Seeds / 4, "a good share of Balanced maps take more than one deck");
         }
     }
 }

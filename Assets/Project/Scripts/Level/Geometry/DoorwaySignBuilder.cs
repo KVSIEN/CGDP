@@ -9,8 +9,9 @@ namespace CGD.Level
     // room the doorway leads to (MapNodeColors, as on the maps) — so a route is a choice the
     // player can read before committing to it. Doorways into dangerous rooms (an Elite, the
     // Boss, a Lockdown, Holdout or Rift, or high intensity) get a red marker under the bar.
-    // With labels on, the room beyond is named under the sign, with its faction and tier.
-    // Secret passages get none.
+    // With labels on, the room beyond is named under the sign, with its faction and tier. A
+    // doorway onto a stairwell also says, labels on or off, which way the stairs go and to which
+    // deck (LevelLayout.DeckName). Secret passages get none.
     //
     // One mesh per colour, no colliders: signs are decoration, not geometry.
     public class DoorwaySignBuilder
@@ -44,8 +45,14 @@ namespace CGD.Level
             if (!_settings.BuildDoorSigns || template == null) return;
 
             var meshes = new Dictionary<Color, BoxMeshBuilder>();
-            Transform labels = _settings.DoorSignLabels ? new GameObject("DoorLabels").transform : null;
-            labels?.SetParent(parent, false);
+            Transform labels = null;
+            Transform Labels()
+            {
+                if (labels != null) return labels;
+                labels = new GameObject("DoorLabels").transform;
+                labels.SetParent(parent, false);
+                return labels;
+            }
 
             foreach (LevelDoorway doorway in layout.Doorways)
             {
@@ -56,7 +63,9 @@ namespace CGD.Level
                 Pose sign = SignPose(layout, doorway);
                 AddSign(layout, sign, doorway.Width, MeshFor(meshes, MapNodeColors.Of(beyond.Node.Type.SignType())),
                         dangerous ? MeshFor(meshes, DangerColor) : null);
-                if (labels != null) AddLabel(layout, sign, doorway.Width, beyond, dangerous, labels);
+                string stairs = beyond.Deck != doorway.Room.Deck ? StairsLine(beyond.Deck > doorway.Room.Deck, beyond.Deck) : null;
+                if (_settings.DoorSignLabels || stairs != null)
+                    AddLabel(layout, sign, doorway.Width, beyond, dangerous, _settings.DoorSignLabels, stairs, Labels());
             }
 
             foreach (var (color, mesh) in meshes)
@@ -91,9 +100,13 @@ namespace CGD.Level
                            new Vector3(MarkerSize, MarkerSize, BarDepth), sign.rotation);
         }
 
+        private static string StairsLine(bool up, int deck) => $"STAIRS {(up ? "UP" : "DOWN")} · {LevelLayout.DeckName(deck).ToUpperInvariant()}";
+
         // Read from inside the room, looking at the doorway: TextMeshPro faces -Z, so a label
-        // turned like the sign (+Z out of the room) reads the right way round.
-        private static void AddLabel(LevelLayout layout, Pose sign, float width, LevelRoom beyond, bool dangerous, Transform parent)
+        // turned like the sign (+Z out of the room) reads the right way round. `named`: the room
+        // beyond is named; `stairs`: the line saying where a stairwell leads, or null.
+        private static void AddLabel(LevelLayout layout, Pose sign, float width, LevelRoom beyond, bool dangerous, bool named, string stairs,
+                                     Transform parent)
         {
             float drop = BarHeight * 0.5f + (dangerous ? MarkerSize : 0f) + LabelGap + LabelHeight * 0.5f;
             var label = new GameObject($"DoorLabel_{beyond.Node.Id}", typeof(TextMeshPro));
@@ -102,7 +115,9 @@ namespace CGD.Level
 
             var text = label.GetComponent<TextMeshPro>();
             text.rectTransform.sizeDelta = new Vector2(layout.TileSize * width * 0.9f, LabelHeight);
-            text.text             = $"{RoomLabel.Name(beyond).ToUpperInvariant()}\n<size=65%>{RoomLabel.Details(beyond)}</size>";
+            string room = named ? $"{RoomLabel.Name(beyond).ToUpperInvariant()}\n<size=65%>{RoomLabel.Details(beyond)}</size>" : null;
+            string deck = stairs != null ? $"<size=65%>{stairs}</size>" : null;
+            text.text             = room != null && deck != null ? $"{room}\n{deck}" : room ?? deck;
             text.fontSize         = LabelFontSize;
             text.enableAutoSizing = true;
             text.fontSizeMin      = LabelMinFont;

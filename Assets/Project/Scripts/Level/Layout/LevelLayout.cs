@@ -99,6 +99,17 @@ namespace CGD.Level
         public IEnumerable<int> Decks => _decks.Keys;
         public bool HasSeveralDecks => _decks.Count > 1;
 
+        // What the player calls a deck: the Start room's is the main deck, those over it upper
+        // decks, those under it lower decks, numbered outward when there are several.
+        public static string DeckName(int deck) => deck switch
+        {
+            0  => "Main deck",
+            1  => "Upper deck",
+            -1 => "Lower deck",
+            > 0 => $"Upper deck {deck}",
+            _   => $"Lower deck {-deck}",
+        };
+
         // Whether a room has the sky over it (RoomFunction.OpenCeiling: a park, a town): not when
         // another deck stands over its own, whose floor is then its ceiling.
         public bool IsOpenToTheSky(LevelRoom room) =>
