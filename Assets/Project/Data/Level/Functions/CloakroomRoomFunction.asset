@@ -32,7 +32,7 @@ MonoBehaviour:
   _structure: []
   _props:
   - Prefabs:
-    - {fileID: 6380377105223745331, guid: f8cbcc3603e442f28ef444f3071f0296, type: 3}
+    - {fileID: 81000000000000801, guid: 8a4f2d6c1e9b47a3b5c0d7e2f9a16c48, type: 3}
     Count:
       Min: 2
       Max: 3

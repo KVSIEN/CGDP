@@ -88,10 +88,10 @@ MonoBehaviour:
     Key: 
     Near: 
   - Prefabs:
-    - {fileID: 2715582239689006198, guid: 6b4188015b22e5e5d840b13873bbccf3, type: 3}
+    - {fileID: 81000000000000701, guid: 3c9e5a17b2d84f60a1e7c4b9d2f05a83, type: 3}
     Count:
       Min: 1
-      Max: 2
+      Max: 1
       Bias: 0
     ScaleByRoomSize: 0
     Footprint: {x: 1, y: 1}
