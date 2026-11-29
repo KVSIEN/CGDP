@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace CGD.Level
@@ -17,25 +18,24 @@ namespace CGD.Level
             _settings = settings;
             _layout   = layout;
             _walls    = walls;
-            Footing   = -RoomElevation.HeightOf(layout.HasSeveralDecks ? LowestFloor(layout) : settings.LowestLevel);
         }
 
         private float Tile      => _layout.TileSize;
         private float Thickness => _settings.WallThickness;
-        // How far below the doorways' floor the walls reach: down to the lowest floor a room may
-        // be sunk to, so a sunken floor that meets the wall shows no gap under it. On a level of
-        // several decks, only as deep as this deck's own floor goes, so its walls stay out of the
-        // rooms of the deck below.
-        private float Footing { get; }
 
-        private static int LowestFloor(LevelLayout layout)
+        private readonly Dictionary<LevelRoom, float> _footings = new();
+
+        // How far below the doorways' floor a room's walls reach: down to its own lowest floor, so
+        // a sunken floor that meets the wall shows no gap under it, and no deeper, so they stay out
+        // of whatever is under the room (the deck below). A corridor's walls (no room) stand on its floor.
+        private float FootingOf(LevelRoom room)
         {
+            if (room?.Structure == null || !room.Structure.HasElevation) return 0f;
+            if (_footings.TryGetValue(room, out float footing)) return footing;
+
             int lowest = 0;
-            foreach (LevelRoom room in layout.Rooms.Values)
-                if (room.Structure != null && room.Structure.HasElevation)
-                    foreach (Vector2Int tile in room.Footprint.Tiles)
-                        lowest = Mathf.Min(lowest, room.Structure.LevelOf(tile));
-            return lowest;
+            foreach (Vector2Int tile in room.Footprint.Tiles) lowest = Mathf.Min(lowest, room.Structure.LevelOf(tile));
+            return _footings[room] = -RoomElevation.HeightOf(lowest);
         }
 
         public void Build(LevelWallPlan plan)
@@ -56,7 +56,7 @@ namespace CGD.Level
             float top = Mathf.Max(window.A.WallHeight, window.B.WallHeight);
             Vector3 centre = _layout.TileToLocal(window.Slot);
 
-            AddBlock(centre, -Footing, sill, new Vector2(Tile, Tile));
+            AddBlock(centre, -Mathf.Max(FootingOf(window.A), FootingOf(window.B)), sill, new Vector2(Tile, Tile));
             AddBlock(centre, head, top, new Vector2(Tile, Tile));
 
             // The two sides, inside the tile along its edges, across from one room to the other.
@@ -84,9 +84,10 @@ namespace CGD.Level
 
             Vector3 dir = along / length;
             Vector3 outward = new(dir.z, 0f, -dir.x);
-            Vector3 position = (a + b) * 0.5f + outward * (Thickness * 0.5f) + Vector3.up * ((segment.Height - Footing) * 0.5f);
+            float footing = FootingOf(segment.Room);
+            Vector3 position = (a + b) * 0.5f + outward * (Thickness * 0.5f) + Vector3.up * ((segment.Height - footing) * 0.5f);
             float overlap = segment.SquareEnds ? Thickness * 2f : Thickness;
-            _walls.AddBox(position, new Vector3(Thickness, segment.Height + Footing, length + overlap), Quaternion.LookRotation(dir));
+            _walls.AddBox(position, new Vector3(Thickness, segment.Height + footing, length + overlap), Quaternion.LookRotation(dir));
         }
 
         // Room walls stand taller than the corridor's; above each doorway the wall carries on.
