@@ -13,7 +13,8 @@ namespace CGD.Editor
     // plan (LevelBlueprint), with each room's furniture when Props is on (RoomFurnisher, the
     // level's own seeds). Rebuilt whenever the graph changes. Scroll to zoom, drag to pan, F
     // to frame; clicking a room selects its node, so the side panel works as in Graph mode,
-    // and double-clicking one opens it in the Room Lab.
+    // and double-clicking one opens it in the Room Lab. A map of several decks shows one deck's
+    // plan at a time, all in one frame: the selected room's, or PgUp / PgDn for the next one.
     public class MapBlueprintView
     {
         private const float LabelMinZoom = 1.2f;
@@ -25,6 +26,11 @@ namespace CGD.Editor
         private MapGraphAsset _builtAsset;
         private Seed        _builtSeed;
         private LevelLayout _layout;
+        // The deck drawn, and its view of the layout (LevelLayout.ViewOf).
+        private int         _deck = LevelLayout.StartDeck;
+        private int         _builtDeck;
+        private LevelLayout _plan;
+        private int         _followedNode = -1;
         private Texture2D   _texture;
         private Vector2Int  _tileOrigin;
         private Vector2     _pan;
@@ -45,6 +51,7 @@ namespace CGD.Editor
                 return;
             }
 
+            FollowSelection(session);
             Rebuild(session, settings);
             if (_texture == null) return;
             if (_needsFrame) Frame(rect.size);
@@ -71,8 +78,8 @@ namespace CGD.Editor
         private void Rebuild(MapGraphEditorSession session, LevelBuildSettings settings)
         {
             MapGraphAsset asset = session.Asset;
-            if (_texture != null && _builtVersion == session.Version && _builtWith == settings
-                && _builtFill == Fill && _builtProps == ShowProps && _builtAsset == asset && _builtSeed == asset.Seed) return;
+            bool sameGraph = _texture != null && _builtVersion == session.Version && _builtWith == settings && _builtAsset == asset && _builtSeed == asset.Seed;
+            if (sameGraph && _builtFill == Fill && _builtProps == ShowProps && _builtDeck == _deck) return;
 
             if (_builtAsset != asset) _needsFrame = true;
             _builtVersion = session.Version;
@@ -82,10 +89,14 @@ namespace CGD.Editor
             _builtAsset   = asset;
             _builtSeed    = asset.Seed;
 
-            _layout = new LevelLayoutBuilder(settings).Build(session.Graph, asset.NodeSpacing, asset.Seed, asset.Content);
+            if (!sameGraph) _layout = new LevelLayoutBuilder(settings).Build(session.Graph, asset.NodeSpacing, asset.Seed, asset.Content);
+            if (!_layout.HasDeck(_deck)) _deck = LevelLayout.StartDeck;
+            _builtDeck = _deck;
+            _plan = _layout.ViewOf(_deck);
 
-            Color32[] pixels = LevelBlueprint.Render(_layout, settings, Fill, out int width, out int height, out _tileOrigin,
-                                                     ShowProps ? Furnish(_layout, settings, asset.Seed) : null);
+            Color32[] pixels = LevelBlueprint.Render(_plan, settings, Fill, out int width, out int height, out _tileOrigin,
+                                                     ShowProps ? Furnish(_layout, settings, asset.Seed, _deck) : null,
+                                                     LevelBlueprint.TileBoundsOfEveryDeck(_layout));
             if (_texture == null || _texture.width != width || _texture.height != height)
             {
                 if (_texture != null) Object.DestroyImmediate(_texture);
@@ -100,14 +111,35 @@ namespace CGD.Editor
             _texture.Apply();
         }
 
-        // Every room's furniture, from the seeds LevelBuilder uses with the graph's seed.
-        private static List<PlannedProp> Furnish(LevelLayout layout, LevelBuildSettings settings, Seed seed)
+        // The furniture of every room on `deck`, from the seeds LevelBuilder uses with the graph's
+        // seed (every room is furnished in the level's order, so each gets the furniture it has there).
+        private static List<PlannedProp> Furnish(LevelLayout layout, LevelBuildSettings settings, Seed seed, int deck)
         {
             var furnisher = new RoomFurnisher(settings, LevelSeeds.Contents(seed));
             var props = new List<PlannedProp>();
             foreach (LevelRoom room in layout.Rooms.Values)
-                props.AddRange(furnisher.Furnish(room).Props);
+            {
+                RoomFurnishing furnishing = furnisher.Furnish(room);
+                if (room.Deck == deck) props.AddRange(furnishing.Props);
+            }
             return props;
+        }
+
+        // Shows the deck of a room newly selected (in this view or the graph).
+        private void FollowSelection(MapGraphEditorSession session)
+        {
+            int selected = session.SelectedNodeId;
+            if (_layout == null || selected == _followedNode) return;
+            _followedNode = selected;
+            if (_layout.Rooms.TryGetValue(selected, out LevelRoom room)) _deck = room.Deck;
+        }
+
+        // The deck above or below the one shown, if the map has one.
+        private void StepDeck(int direction)
+        {
+            var decks = new List<int>(_layout.Decks);
+            int next = decks.IndexOf(_deck) + direction;
+            if (next >= 0 && next < decks.Count) _deck = decks[next];
         }
 
         private Rect ImageRect(Rect local)
@@ -129,7 +161,7 @@ namespace CGD.Editor
         private void DrawSelection(Rect image, MapGraphEditorSession session)
         {
             if (Event.current.type != EventType.Repaint) return;
-            if (!_layout.Rooms.TryGetValue(session.SelectedNodeId, out LevelRoom room)) return;
+            if (!_plan.Rooms.TryGetValue(session.SelectedNodeId, out LevelRoom room)) return;
 
             RectInt bounds = room.Footprint.Bounds;
             Vector2 min = ToGui(image, bounds.min), max = ToGui(image, bounds.max);
@@ -142,7 +174,7 @@ namespace CGD.Editor
             if (Event.current.type != EventType.Repaint) return;
             _labelStyle ??= new GUIStyle(EditorStyles.miniLabel) { alignment = TextAnchor.MiddleCenter, normal = { textColor = Color.white } };
 
-            foreach (LevelRoom room in _layout.Rooms.Values)
+            foreach (LevelRoom room in _plan.Rooms.Values)
             {
                 Vector2 at = ToGui(image, room.Anchor);
                 GUI.Label(new Rect(at.x - 70f, at.y - 9f, 140f, 18f), $"#{room.Node.Id} {room.DisplayName}", _labelStyle);
@@ -151,7 +183,8 @@ namespace CGD.Editor
 
         private void DrawFooter(Rect local)
         {
-            string text = $"Seed {_builtAsset.SeedText} · {_layout.Rooms.Count} rooms · yellow = locked, purple = secret, cyan = one-way · double-click a room for the Room Lab";
+            string decks = _layout.HasSeveralDecks ? $"{LevelLayout.DeckName(_deck)}, {_plan.Rooms.Count} of {_layout.Rooms.Count} rooms (PgUp / PgDn for the others)" : $"{_layout.Rooms.Count} rooms";
+            string text = $"Seed {_builtAsset.SeedText} · {decks} · yellow = locked, purple = secret, cyan = one-way · double-click a room for the Room Lab";
             if (_layout.Warnings.Count > 0) text += $" · {_layout.Warnings.Count} layout warning(s): {_layout.Warnings[0]}";
             GUI.Label(new Rect(6f, local.height - 20f, local.width - 12f, 18f), text, EditorStyles.whiteMiniLabel);
         }
@@ -177,15 +210,20 @@ namespace CGD.Editor
                     break;
 
                 case EventType.MouseDown when e.button == 0 && e.clickCount == 1:
-                    LevelRoom room = LevelBlueprint.RoomAtPixel(_layout, _tileOrigin, ToPixel(image, e.mousePosition));
+                    LevelRoom room = LevelBlueprint.RoomAtPixel(_plan, _tileOrigin, ToPixel(image, e.mousePosition));
                     if (room != null) session.SelectNode(room.Node.Id);
                     else session.ClearSelection();
                     break;
 
                 case EventType.MouseDown when e.button == 0 && e.clickCount == 2:
-                    LevelRoom opened = LevelBlueprint.RoomAtPixel(_layout, _tileOrigin, ToPixel(image, e.mousePosition));
+                    LevelRoom opened = LevelBlueprint.RoomAtPixel(_plan, _tileOrigin, ToPixel(image, e.mousePosition));
                     if (opened == null) break;
                     RoomLabWindow.OpenMapRoom(session.Asset, opened.Node.Id, session.BuildSettings);
+                    e.Use();
+                    break;
+
+                case EventType.KeyDown when (e.keyCode == KeyCode.PageUp || e.keyCode == KeyCode.PageDown) && _layout.HasSeveralDecks && !EditorGUIUtility.editingTextField:
+                    StepDeck(e.keyCode == KeyCode.PageUp ? 1 : -1);
                     e.Use();
                     break;
 
