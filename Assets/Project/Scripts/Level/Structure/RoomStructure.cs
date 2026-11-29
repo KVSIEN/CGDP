@@ -189,7 +189,8 @@ namespace CGD.Level
             _raisable.Add(new RaisableEntrance(entrance, outward, highest));
         }
 
-        // One of the entrances, set once the structure is built (RoomFlowPlanner.Mark).
+        // One of the entrances: the one the player arrives by. The planner sets it before the
+        // structure rules run, and RoomFlowPlanner.Mark again with the threshold and goal.
         public void SetArrival(Vector2Int entrance)
         {
             if (!_entrances.Contains(entrance)) throw new System.ArgumentException("The arrival must be one of the room's entrances.", nameof(entrance));

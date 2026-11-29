@@ -51,6 +51,9 @@ namespace CGD.Level
 
             RoomStructure structure = Prepare(room.Footprint, room.WallHeight, entrances);
             Vector2Int? arrival = RoomFlowPlanner.ArrivalOf(room, doorways);
+            // Known before the rules run: a stage turns to face the way in, a chevron points at it
+            // and the first flight onto raised floor is one seen from it. The bands come after (Mark).
+            if (arrival.HasValue) structure.SetArrival(arrival.Value);
             structure.AllowLevels(lowestLevel, highestLevel);
             if (entranceClimb != null)
                 foreach (LevelDoorway doorway in doorways)

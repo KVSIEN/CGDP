@@ -283,5 +283,23 @@ namespace CGD.Tests
             Assert.That(RoomFlowPlanner.ArrivalOf(room, new[] { onward, shortcut }), Is.EqualTo(shortcut.RoomTile));
             Assert.That(RoomFlowPlanner.ArrivalOf(room, new[] { onward }), Is.Null);
         }
+
+        [Test]
+        public void TheStructureRulesKnowTheWayIn()
+        {
+            var room = new LevelRoom(new MapGraph().AddNode(MapNodeType.Combat, Vector2.zero), RoomFootprint.Rectangle(new RectInt(0, 0, 9, 9)), null, 4f);
+            var back = new LevelDoorway(room, new MapConnection(0, 1, ConnectionType.Normal), new Vector2Int(4, 0), new Vector2Int(4, -1), false, DoorwayDirection.Back);
+            var probe = ScriptableObject.CreateInstance<ArrivalProbeRule>();
+            try
+            {
+                new RoomStructurePlanner().Plan(room, new[] { back }, new RandomStream(new Seed(1UL)), factionRules: new RoomStructureRule[] { probe });
+                Assert.That(probe.Ran, Is.True);
+                Assert.That(probe.SeenArrival, Is.EqualTo((Vector2Int?)back.RoomTile), "a stage or a chevron reads the way in while it is placed");
+            }
+            finally
+            {
+                Object.DestroyImmediate(probe);
+            }
+        }
     }
 }
