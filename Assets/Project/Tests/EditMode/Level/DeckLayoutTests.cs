@@ -66,6 +66,35 @@ namespace CGD.Tests
         }
 
         [Test]
+        public void AnOpenAirRoomKeepsItsSkyUntilADeckStandsOverIt()
+        {
+            var park = ScriptableObject.CreateInstance<RoomFunction>();
+            var serialized = new SerializedObject(park);
+            serialized.FindProperty("_openCeiling").boolValue = true;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            try
+            {
+                var graph = new MapGraph();
+                MapNode below = graph.AddNode(MapNodeType.Combat, Vector2.zero);
+                MapNode aside = graph.AddNode(MapNodeType.Combat, Vector2.zero);
+                MapNode over = graph.AddNode(MapNodeType.Combat, Vector2.zero);
+                aside.Deck = over.Deck = 1;
+                var layout = new LevelLayout(1f, 8f);
+                var parkRoom = new LevelRoom(below, RoomFootprint.Rectangle(new RectInt(0, 0, 4, 4)), park, 4f);
+                layout.AddRoom(parkRoom);
+                layout.AddRoom(new LevelRoom(aside, RoomFootprint.Rectangle(new RectInt(10, 0, 4, 4)), null, 4f));
+                Assert.IsTrue(layout.IsOpenToTheSky(parkRoom), "a deck above, but none of it over the park");
+
+                layout.AddRoom(new LevelRoom(over, RoomFootprint.Rectangle(new RectInt(3, 3, 4, 4)), null, 4f));
+                Assert.IsFalse(layout.IsOpenToTheSky(parkRoom), "a room above stands over a corner of the park");
+            }
+            finally
+            {
+                Object.DestroyImmediate(park);
+            }
+        }
+
+        [Test]
         public void AOneDeckMapHasNoStairwells()
         {
             (MapGraph graph, _, _) = TwoDecks(upper: 0);

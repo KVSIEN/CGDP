@@ -114,10 +114,22 @@ namespace CGD.Level
             var down       => $"Lower deck {-down}",
         };
 
-        // Whether a room has the sky over it (RoomFunction.OpenCeiling: a park, a town): not when
-        // another deck stands over its own, whose floor is then its ceiling.
+        // Whether a room has the sky over it (RoomFunction.OpenCeiling: a park, a town): not when a
+        // deck above has floor anywhere over its bounds, which its sky (SkyDomeBuilder) would rise into.
         public bool IsOpenToTheSky(LevelRoom room) =>
-            room.Function != null && room.Function.OpenCeiling && !_decks.ContainsKey(room.Deck + 1);
+            room.Function != null && room.Function.OpenCeiling && !HasFloorAbove(room);
+
+        private bool HasFloorAbove(LevelRoom room)
+        {
+            RectInt bounds = room.Footprint.Bounds;
+            foreach (KeyValuePair<int, DeckTiles> deck in _decks)
+            {
+                if (deck.Key <= room.Deck) continue;
+                foreach (Vector2Int tile in bounds.allPositionsWithin)
+                    if (deck.Value.Walkable.Contains(tile)) return true;
+            }
+            return false;
+        }
 
         // How high a deck's floor stands over the plan deck's, in metres.
         public float DeckBase(int deck) => (deck - PlanDeck) * DeckHeight;
