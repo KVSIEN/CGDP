@@ -66,6 +66,7 @@ Structure is applied in two steps (`RoomStructurePlanner`):
 | Aisles | `ShelfRows` | Storage, Data Center, Armory, Hydroponics Bay; Library's Stacks layout (its Reading Hall has `WidePillarGrid`, its Rotunda `ColumnRing`) |
 | Aisles | `LowRows` | Theatre, Chapel, School, Control Room, Ward, Barracks, Gym, Processing Plant |
 | Aisles / Ring / Cells | by layout (section 12) | Casino: Slot Hall `LowRows`, Table Pits `ColumnRing` + `CornerPillars`, High-Roller Salon `CornerPillars` |
+| Aisles / Hall / Ring | by layout (section 12) | Store: General Store `ShelfRows` and a walled Stock Room (`StoreStockroom`), Boutique and Duty-Free Hall `CornerPillars` |
 | Cells | `OfficeMaze` | Offices, Cabin Row |
 | Cells | `DividerWall` | Quarters, Restaurant, Wellness Center, Medical Bay, Laboratory |
 | Cells | `CheckpointBarrier` | Security Office |
@@ -76,7 +77,7 @@ Structure is applied in two steps (`RoomStructurePlanner`):
 | Strip | `CornerPillars` | Promenade, Observation Deck, Escape Pod Bay |
 | Strip | none (fallback) | Junction |
 | Service | `ServiceCounter`, `CornerPillars` | Kitchen, Pharmacy |
-| Service | `CornerPillars` | Engine Room, Life Support, Workshop, Water Treatment, Morgue, Power Distribution, Fuel Depot, Maintenance Hub |
+| Service | `CornerPillars` | Engine Room, Life Support, Workshop, Water Treatment, Morgue, Power Distribution, Fuel Depot, Maintenance Hub, Laundry |
 | Hall | `WidePillarGrid` | Waste Reclamation, Coolant Plant (and each layout its own: section 12) |
 | Ring | `ColumnRing` | Comms Array |
 
@@ -375,6 +376,8 @@ Farm take the holding reality's structure unless a layout brings its own; Juncti
 | Medical Bay | Medical | C | Cells | Operating table | Beds along walls, trolleys | Curtained bays | S, P, L |
 | Ward | Medical | C | Aisles | — | Bed rows | Rows of beds as low cover | S, P, L |
 | Pharmacy | Medical | G2 | Service | Counter | Shelf rows | Counter in front, shelves behind | S, P, L |
+| Laundry | Residential | C, G2 | Service | Bank of washers on a wall | Linen carts, laundry bags, a utility sink | Machines along the walls, a cramped centre; rows of garment racks to slip between | S, P, L, K |
+| Store | Commercial | G2, G1, C | by layout | Till past the doorway | Shelves, displays, boxes | Aisles of gondola shelving, or an open floor round display islands | S, P, L, K |
 | Morgue | Medical | C | Service | Drawer wall | Slabs on a lattice | Cold, narrow gaps | S, P, L |
 | Security Office | Security | C | Cells | Checkpoint barrier | Desks, lockers | Checkpoint funnels in | S, P, L |
 | Armory | Security | C | Aisles | Weapon rack wall | Rack rows, crates | Narrow aisles, hard cover | S, P, L |
@@ -627,6 +630,8 @@ as worked examples; the layout assets in `Data/Level/Functions/Layouts/<Place>/`
 | Medical Bay | **Surgery** (9–11 tiles · DividerWall); **Clinic Bays** (2×1 · OfficeMaze) |
 | Ward | **Long Ward** (2×1 · LowRows); **Bay Ward** (2×1 · OfficeMaze); **Racetrack Ward** (2×1 · ColumnRing) |
 | Pharmacy | **Counter Shop** (6–8 tiles · ServiceCounter, CornerPillars); **Dispensary Aisles** (8–10 tiles · ShelfRows); **Compounding Room** (8–10 tiles · DividerWall) |
+| Laundry | **Wash Hall** (2×1 · CornerPillars, PlatformElevation); **Launderette** (6–8 tiles · CornerPillars); **Pressing Room** (8–10 tiles · CornerPillars) |
+| Store | **General Store** (9–11 tiles · ShelfRows, StoreStockroom); **Boutique** (9–11 tiles · CornerPillars); **Duty-Free Hall** (10–12 tiles · CornerPillars) |
 | Morgue | **Cold Room** (7–9 tiles · CornerPillars); **Autopsy Suite** (8–10 tiles · DividerWall); **Drawer Gallery** (8–10 tiles · ShelfRows) |
 | Security Office | **Checkpoint** (10–12 tiles · CheckpointBarrier); **Holding Cells** (10–12 tiles · OfficeMaze); **Surveillance Room** (9–11 tiles · CornerPillars) |
 | Armory | **Rack Aisles** (8–10 tiles · ShelfRows); **Vault** (6–8 tiles · CornerPillars); **Issue Counter** (9–11 tiles · ServiceCounter) |
@@ -817,6 +822,58 @@ ground floor where the room gets no platform or pit, so it never comes up bare:
 - **Engine Room › Catwalk Hall**: consoles and pipe runs up on a gallery above the plant.
 - **Grand Atrium › Centrum** gained Mezzanine Tables on its mezzanine.
 
+#### Laundry and Store
+
+Two places the ship needs to read as a lived-in liner, built from how real ones work and from
+the films and games that set scenes in them.
+
+- **Laundry** (Residential; crew, then steerage; prefers Habitation). A real cruise-ship laundry
+  is a crew space below the guest decks, packed tight: a tunnel washer, washer-extractors and
+  dryers, then flatwork ironing and folding lines, linen moved on carts and conveyors because
+  there is no room to walk behind the machines (MSC World Europa's laundry drops washed linen to
+  a lower deck for ironing). Every Laundry keeps a bank of washers on a wall, linen carts by them
+  and bags of laundry in piles. Its layouts:
+  - **Wash Hall** (2×1): the industrial laundry. Washers nose to tail down the hall (the tunnel
+    line), ironing and folding counters with carts by them, linen shelved along the walls, and
+    bags of soiled linen sorted up on a raised platform when the room gets one.
+  - **Launderette** (6–8 tiles): the guests' self-service room. Dryers stacked beside the washers,
+    a folding table in the middle, benches for the wait and a change machine. The horror games set
+    in late-night laundromats (Bloodwash, Laundry Night) get their dread from that wait between
+    cycles in a harshly lit, empty room.
+  - **Pressing Room** (8–10 tiles): first class's valet and dry cleaning. The dry cleaner's rail of
+    pressed clothes as rows of garment racks with aisles between them (racks hide anyone behind
+    them, so it is a sneaking room), pressing tables on the walls and the valet's desk just inside
+    the way in.
+- **Store** (Commercial; steerage, first class, crew; prefers Commerce). Called a store so that it is
+  never mistaken for the map's Shop rooms, where the player trades. Cruise retail moved from small
+  hidden shops of trinkets, duty-free liquor and cigarettes to boutiques along the promenades, with
+  tasting islands, fragrance bars and glass cases; *Passengers*' Avalon has a whole concourse where
+  colonists buy what their new homes will need. Every Store keeps its till past the doorway (the
+  first steps inside are where shoppers still take the room in, the "decompression zone") and
+  boxes of stock by the walls. Its layouts:
+  - **General Store** (9–11 tiles): the colonists' commissary. Gondola aisles (Shelf Rows),
+    displays at the aisle ends where people pass, staples on the back wall so they walk the
+    aisles to them, and a walled **Stock Room** at the back: shelves, boxes and a pallet. A store
+    to hole up in with a back room to fall back to, as in *Dawn of the Dead*.
+  - **Boutique** (9–11 tiles): first class. Glass cases of watches and jewellery on the open floor,
+    clothes on rails round the walls, a sofa by the fitting rooms at the back, planters at the door.
+  - **Duty-Free Hall** (10–12 tiles): a tasting bar in the middle with stools round it, bottles and
+    perfume on shelves along every wall, cases in view of the way in. The floor circles the bar.
+- **Corner Store**: a Town Square building (lot weight 2, the House 3, the others 1): a shop floor
+  by the front door, furnished as a General Store, with its stock room across the back.
+- New props, each used in more than one place: **Washer** (a front-loading machine, searchable:
+  the Laundry's washers and dryers, the Dish Pit's dishwasher) and **Garment Rack** (a rail of
+  hanging clothes: Laundry, Store and the Lobby's Cloakroom, whose coat rails it now is).
+
+Sources: [Girbau, MSC World Europa laundry](https://www.girbau.com/en-gb/success-cases/msc-world-europa-sails-with-a-girbau-laundry-on-board/),
+[Milnor, cruise ship laundries](https://www.milnor.com/industry-solutions/on-premise-laundry/cruise-ship/),
+[Cruise & Ferry, the evolution of onboard retail](https://www.cruiseandferry.net/articles/tracking-the-evolution-of-onboard-retail-on-cruise-ships),
+[ShipUniverse, experience-led cruise retail](https://www.shipuniverse.com/cruise/cruise-retail-is-moving-from-basic-duty-free-toward-higher-margin-experience-led-selling/),
+[Shopify, retail store layouts](https://www.shopify.com/retail/the-ultimate-guide-to-retail-store-layouts),
+[Space.com, designing the Passengers starship](https://www.space.com/34909-passengers-movie-starship-design-qanda.html),
+[PC Gamer, Bloodwash](https://pcgamer.com/a-laundromat-becomes-a-blood-soaked-nightmare-in-bloodwash),
+[Dawn of the Dead (1978)](https://wikiwand.com/en/articles/Dawn_of_the_Dead_(1978_film)).
+
 ### Set pieces
 
 These options on `RoomPropPlacement` (every function, dressing and layout has them) keep a
@@ -857,14 +914,14 @@ gather round whatever a place is built round.
 | **Service Corner** | A tool rack on a wall, crates in a corner, perhaps a trolley | Waste Reclamation, Processing Plant; Workshop, Hangar, Docking Bay, Cargo Bay, Storage |
 | **Breakers** | One to three breaker panels on the walls | Power Distribution, Maintenance Hub, Comms Array; Control Room, Bridge, Data Center, Security Office, Docking Bay, Hangar |
 | **Terminal Bank** | One or two consoles against the walls, floor kept free in front | Control Room, Bridge, Data Center, Offices, Security Office, Laboratory, Docking Bay, Hangar |
-| **Supply Stack** | Crate piles in corners and along walls, perhaps a trolley | Storage, Cargo Bay, Docking Bay, Hangar, Armory, Workshop, Kitchen, Pharmacy, Escape Pod Bay, Barracks |
+| **Supply Stack** | Crate piles in corners and along walls, perhaps a trolley | Storage, Cargo Bay, Docking Bay, Hangar, Armory, Workshop, Kitchen, Pharmacy, Escape Pod Bay, Barracks, Laundry (Wash Hall), Store (General Store) |
 | **Locker Row** | Two to four lockers nose to tail along a wall | Barracks, Gym, Security Office, Armory, Quarters, Cabin Row, Workshop, School, Pool, Wellness Center |
 | **Seating Nook** | One or two benches against the walls with floor in front | Lobby, Promenade, Commons, Observation Deck, Wellness Center, Grand Atrium, Food Court, Medical Bay, Docking Bay |
 | **Greenery** | One to three planters in corners and along walls | Grand Atrium, Lobby, Promenade, Commons, Offices, Restaurant, Wellness Center, Observation Deck, Chapel |
-| **Vending Alcove** | One or two vending machines on the walls within two steps of a route, floor kept in front | Commons, Gym, Lobby, Promenade, Food Court, Barracks, Docking Bay, Escape Pod Bay, Medical Bay, School, Observation Deck, Hangar |
+| **Vending Alcove** | One or two vending machines on the walls within two steps of a route, floor kept in front | Commons, Gym, Lobby, Promenade, Food Court, Barracks, Docking Bay, Escape Pod Bay, Medical Bay, School, Observation Deck, Hangar, Laundry (Launderette) |
 | **Waste Point** | One or two recycling bins spread along the walls | Food Court, Kitchen, Promenade, Restaurant, Cargo Bay, Workshop, Commons, Lobby, Bar & Lounge, Hangar |
-| **Corner Lamps** | One to three floor lamps in the corners | Quarters, Commons, Bar & Lounge, Casino, Library, Lobby, Offices, Observation Deck, Wellness Center, Restaurant, Theatre |
-| **Wash Station** | One or two sinks side by side on a wall, floor kept in front | Kitchen, Laboratory, Medical Bay, Morgue, Gym, Wellness Center, Ward, Pharmacy, Barracks |
+| **Corner Lamps** | One to three floor lamps in the corners | Quarters, Commons, Bar & Lounge, Casino, Library, Lobby, Offices, Observation Deck, Wellness Center, Restaurant, Theatre, Store (Boutique) |
+| **Wash Station** | One or two sinks side by side on a wall, floor kept in front | Kitchen, Laboratory, Medical Bay, Morgue, Gym, Wellness Center, Ward, Pharmacy, Barracks, Laundry |
 | **Study Desk** *(Residential)* | A desk on a wall with its chair in front and perhaps a lamp | Quarters, Cabin Row, School, Library |
 | **Sun Deck** *(Recreation)* | One or two pairs of loungers under a parasol, facing the middle | Observation Deck, Park, Wellness Center |
 | **Lounge Set** *(Entertainment)* | A sofa on a wall with a rug in front and a lamp beside it | Bar & Lounge, Casino, Theatre, Grand Atrium, Lobby, Observation Deck |
@@ -879,7 +936,7 @@ gather round whatever a place is built round.
 | **Briefing Table** *(Command)* | A command table in the middle with up to six chairs (60+ tiles) | Control Room, Security Office, Offices |
 | **Grow Station** *(Agriculture)* | Two to four grow racks in a line along a wall | Hydroponics Bay, Farm |
 | **Lab Bench** *(Science)* | One or two workbenches on the walls with stools in front | Laboratory, Workshop, Maintenance Hub, School |
-| **Showcase** *(Science)* | One to three display cases in plain view of the way in (60+ tiles) | Library, Lobby, Grand Atrium, School |
+| **Showcase** *(Science)* | One to three display cases in plain view of the way in (60+ tiles) | Library, Lobby, Grand Atrium, School, Store (Duty-Free Hall) |
 | **Waiting Seats** *(Transit)* | One or two seat rows on the walls | Lobby, Docking Bay, Escape Pod Bay, Medical Bay, Pharmacy |
 | **Votive Candles** *(Worship)* | Two to four clusters of candles round the *Altar* | Chapel, Shrine |
 
@@ -988,6 +1045,8 @@ or an earlier structure are left as plazas.
   layout's set pieces and sets; the layout's structure rules (rows of seats built as walls)
   are not applied inside a room. Zone rules in its props are read against the room alone
   (`RoomPropPlacement.ForSingleZone`: "main space" is the whole room, "others" are skipped).
+- The Corner Store plan is a shop floor (the Store's General Store set pieces, no shelf rows) and a
+  stock room across the back (Stock Room, weight 0).
 - The Restroom place (`Data/Level/Functions/`, not in the build settings' list) is used by the
   School, Hospital, Library and House plans; its toilets stand in a row along a wall (no stall walls: structure isn't built inside a building's rooms), with a row of sinks and a bin.
 - A town's room is open-air: it sits under a sky dome (`SkyDomeBuilder`, shared with parks,
@@ -1404,6 +1463,8 @@ A room can be built of named subrooms. A subroom is a walled or low-walled block
 The kitchen is the first: `KitchenStations` stands two or three low (1.1 m) blocks in the middle (Cooking Area, Prep Area) and `KitchenColdStore` a walled Walk-in Fridge along the perimeter. The two layouts use them in place of Low Rows. The subroom functions have weight 0 so they are never rolled as rooms.
 
 Elevation: the Mezzanine, Platform and Sunken Floor rules are now listed in about 45 room functions and layouts (a layout's own structure list replaces its function's, so each carries the rule). `PropZone.Raised` places a prop only on floor above the doorways' level; `GapFillRoomDressing` uses it for crates, shelves and a lamp on raised floor. Rooms without headroom or a level allowance still stay flat.
+
+The General Store's `StoreStockroom` builds a walled Stock Room (shelves, boxes, a pallet; weight 0) into the back wall.
 
 Next: the same treatment room by room (morgue, study room, offices, engine room, bedrooms), each as a set of named subrooms.
 

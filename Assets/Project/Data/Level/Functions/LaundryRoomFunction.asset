@@ -1,0 +1,165 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 782486c3ed6a422a9b324498ab198d59, type: 3}
+  m_Name: LaundryRoomFunction
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Level.RoomFunction
+  _displayName: Laundry
+  _category: 1
+  _weight: 1
+  _preferredSections:
+  - {fileID: 11400000, guid: bfa3b5c82e544118bf005f0e0cc4c841, type: 2}
+  _sectionPreference: 3
+  _sides:
+  - 3
+  - 2
+  _shapes: []
+  _cells: {x: 1, y: 1}
+  _size:
+    Min: 8
+    Max: 10
+    Bias: 0
+  _wallHeight: 0
+  _chamfer: -1
+  _openCeiling: 0
+  _unique: 0
+  _landmark: {fileID: 0}
+  _structure:
+  - {fileID: 11400000, guid: 0779a8c9bfd943528d256e313c2460f9, type: 2}
+  _props:
+  - Prefabs:
+    - {fileID: 81000000000000701, guid: 3c9e5a17b2d84f60a1e7c4b9d2f05a83, type: 3}
+    Activity: {fileID: 11400000, guid: 343e0ce247b4467c9bdfa08a72236ac6, type: 2}
+    Count:
+      Min: 2
+      Max: 3
+      Bias: 0
+    ScaleByRoomSize: 0
+    Footprint: {x: 1, y: 1}
+    On: 1
+    Avoid: 124
+    Zone: 0
+    EachZone: 0
+    Facing: 2
+    Clearance: 1
+    Spacing: 0
+    Selection: 4
+    Pile:
+      Min: 1
+      Max: 1
+      Bias: 0
+    Jitter: 0
+    Required: 1
+    Lattice: {x: 0, y: 0}
+    Symmetric: 0
+    Decor: 0
+    NearRoute: 0
+    OffRoute: 0
+    MarksRoute: 0
+    Band: 0
+    Floor: 0
+    MinEmpty: 0
+    Members: []
+    Key: Washer
+    Near: 
+    NearDistance: 2
+    Grow: {x: 0, y: 0}
+    Stretch: 0
+    MinRoomTiles: 0
+  - Prefabs:
+    - {fileID: 4588945152793665473, guid: 609c2e90cffb4f7882cd4fdef20cda27, type: 3}
+    Count:
+      Min: 1
+      Max: 2
+      Bias: 0
+    ScaleByRoomSize: 0
+    Footprint: {x: 1, y: 1}
+    On: 0
+    Avoid: 124
+    Zone: 0
+    EachZone: 0
+    Facing: 0
+    Clearance: 0
+    Spacing: 1
+    Selection: 0
+    Pile:
+      Min: 1
+      Max: 1
+      Bias: 0
+    Jitter: 0
+    Required: 0
+    Lattice: {x: 0, y: 0}
+    Symmetric: 0
+    Decor: 0
+    NearRoute: 0
+    OffRoute: 0
+    MarksRoute: 0
+    Band: 0
+    Floor: 0
+    MinEmpty: 0
+    Members: []
+    Key: 
+    Near: Washer
+    NearDistance: 2
+    Grow: {x: 0, y: 0}
+    Stretch: 0
+    MinRoomTiles: 0
+  - Prefabs:
+    - {fileID: 8100000000000049001, guid: fac535586e8f478c8bc6898144b07f19, type: 3}
+    Count:
+      Min: 1
+      Max: 3
+      Bias: 0
+    ScaleByRoomSize: 1
+    Footprint: {x: 1, y: 1}
+    On: 1
+    Avoid: 124
+    Zone: 0
+    EachZone: 0
+    Facing: 0
+    Clearance: 0
+    Spacing: 0
+    Selection: 3
+    Pile:
+      Min: 1
+      Max: 2
+      Bias: 0
+    Jitter: 0.3
+    Required: 0
+    Lattice: {x: 0, y: 0}
+    Symmetric: 0
+    Decor: 0
+    NearRoute: 0
+    OffRoute: 0
+    MarksRoute: 0
+    Band: 0
+    Floor: 0
+    MinEmpty: 0
+    Members: []
+    Key: 
+    Near: 
+    NearDistance: 2
+    Grow: {x: 0, y: 0}
+    Stretch: 0
+    MinRoomTiles: 0
+  _sets:
+  - {fileID: 11400000, guid: 7e97ffdff77c4092b465326196599670, type: 2}
+  _layouts:
+  - {fileID: 11400000, guid: 905b59ed7fa64ecfbeabc4248ee49230, type: 2}
+  - {fileID: 11400000, guid: f95394edd3f9425fa5156eb671afaf5e, type: 2}
+  - {fileID: 11400000, guid: 4af6248134a443f29c22e4d6908fd63a, type: 2}
+  _searchLean:
+  - Filter: {fileID: 0}
+    Weight: 1
+  - Filter: {fileID: 11400000, guid: 230dff2676a6484983420f9cde0739b2, type: 2}
+    Weight: 0.5
+  - Filter: {fileID: 11400000, guid: 32095c49cccc44fb82df2ad7ad0a6648, type: 2}
+    Weight: 0.5

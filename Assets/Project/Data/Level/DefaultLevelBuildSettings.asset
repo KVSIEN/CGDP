@@ -153,6 +153,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: f6d258d4797945309163ccd50f8fa897, type: 2}
   - {fileID: 11400000, guid: 2530ed7026df479e87cf9c5d4ab27f8d, type: 2}
   - {fileID: 11400000, guid: 1dc62d8147ee4f11b16d9b44b832f764, type: 2}
+  - {fileID: 11400000, guid: 27ff330181304ce4b47f614ef9fca769, type: 2}
+  - {fileID: 11400000, guid: 3f55ce29674c4380aa80542bcafef43d, type: 2}
   _rooms:
   - Type: 0
     Enemies: []
