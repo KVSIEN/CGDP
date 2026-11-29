@@ -22,6 +22,8 @@ namespace CGD.Level
         public MapConnection Connection { get; }
         public int           LowerDeck  { get; }
         public int           UpperDeck  => LowerDeck + 1;
+        // Whether the shaft stands on `deck`: either of its ends.
+        public bool Joins(int deck) => deck == LowerDeck || deck == UpperDeck;
         // The shaft's tiles, the same on both decks.
         public RectInt       Shaft      { get; }
         // The tile outside the shaft its lower and upper corridors reach it from.

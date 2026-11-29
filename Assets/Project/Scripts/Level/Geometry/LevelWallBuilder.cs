@@ -51,7 +51,7 @@ namespace CGD.Level
         // solid ground beside it. Its faces stand on the rooms' wall lines, where their walls would.
         private void AddWindow(RoomWindow window)
         {
-            float floor = Mathf.Max(_layout.FloorHeight(window.A.Deck, window.TileA), _layout.FloorHeight(window.B.Deck, window.TileB));
+            float floor = _layout.WindowFloor(window);
             float sill = floor + WallGaps.WindowSill, head = floor + WallGaps.WindowHead;
             float top = Mathf.Max(window.A.WallHeight, window.B.WallHeight);
             Vector3 centre = _layout.TileToLocal(window.Slot);

@@ -36,8 +36,8 @@ namespace CGD.Level
             Dictionary<int, int> connections = CountConnections(graph);
             Dictionary<int, List<Vector2Int>> toward = ConnectionDirections(graph, cells);
             // Per deck: rooms on different decks may claim the same cells.
-            var claimed = new Dictionary<int, HashSet<Vector2Int>>();
-            foreach (MapNode node in graph.Nodes) ClaimedOn(claimed, node.Deck).Add(cells[node.Id]);
+            var claimed = new DeckTileSets();
+            foreach (MapNode node in graph.Nodes) claimed.On(node.Deck).Add(cells[node.Id]);
             HashSet<RoomFunction> usedUnique = PinnedUniquePlaces(graph);
             MapDirection direction = layout.Direction;
             var neighbours = new List<int>();
@@ -65,7 +65,7 @@ namespace CGD.Level
                 int tileLimit = MapDirector.AreaLimit(graph, node.Id, direction, placedTiles, neighbours);
                 Vector2Int span = function != null ? function.CellsWith(roomLayout) : Vector2Int.one;
                 if (TilesOf(BlockArea(new RectInt(Vector2Int.zero, span))) > tileLimit) span = Vector2Int.one;
-                RectInt block = ClaimBlock(cells[node.Id], span, ClaimedOn(claimed, node.Deck), random);
+                RectInt block = ClaimBlock(cells[node.Id], span, claimed.On(node.Deck), random);
                 connections.TryGetValue(node.Id, out int count);
                 RoomBeat beat = direction.BeatOf(node.Id);
 
@@ -149,14 +149,14 @@ namespace CGD.Level
         private static Dictionary<int, Vector2Int> AssignCells(MapGraph graph, Vector2 nodeSpacing)
         {
             var cells = new Dictionary<int, Vector2Int>();
-            var taken = new Dictionary<int, HashSet<Vector2Int>>();
+            var taken = new DeckTileSets();
             Vector2 spacing = new(Mathf.Max(1f, nodeSpacing.x), Mathf.Max(1f, nodeSpacing.y));
-            Dictionary<int, Vector2Int> stacked = DeckOffsets(graph, spacing);
+            Dictionary<int, Vector2Int> stacked = DeckStacking.Offsets(graph, node => PreferredCell(node, spacing));
 
             foreach (MapNode node in graph.Nodes)
             {
                 Vector2Int preferred = PreferredCell(node, spacing) + stacked[node.Id];
-                HashSet<Vector2Int> onDeck = ClaimedOn(taken, node.Deck);
+                HashSet<Vector2Int> onDeck = taken.On(node.Deck);
                 Vector2Int coords = NearestFreeCell(preferred, onDeck);
                 onDeck.Add(coords);
                 cells[node.Id] = coords;
@@ -167,98 +167,6 @@ namespace CGD.Level
         // The editor's y grows downward; the level's tile y is world +z.
         private static Vector2Int PreferredCell(MapNode node, Vector2 spacing) =>
             new(Mathf.RoundToInt(node.Position.x / spacing.x), -Mathf.RoundToInt(node.Position.y / spacing.y));
-
-        // How far each node's cell is moved to stack its deck over the one nearer the Start deck:
-        // decks outward from 0 one at a time, and on each, every group of rooms linked on that
-        // deck moved by one offset, the one that puts the first of its rooms with a link toward
-        // deck 0 right over (or under) the room at the link's other end. Nothing moves on deck 0,
-        // nor a group with no such link.
-        private static Dictionary<int, Vector2Int> DeckOffsets(MapGraph graph, Vector2 spacing)
-        {
-            var offsets = new Dictionary<int, Vector2Int>();
-            var decks = new SortedSet<int>();
-            foreach (MapNode node in graph.Nodes)
-            {
-                offsets[node.Id] = Vector2Int.zero;
-                decks.Add(node.Deck);
-            }
-            if (decks.Count == 1) return offsets;
-
-            var outward = new List<int>();
-            foreach (int deck in decks) if (deck > 0) outward.Add(deck);
-            var below = new List<int>();
-            foreach (int deck in decks) if (deck < 0) below.Add(deck);
-            below.Reverse();
-            outward.AddRange(below);
-
-            var done = new HashSet<int>();
-            foreach (MapNode node in graph.Nodes)
-                if (node.Deck == 0) done.Add(node.Id);
-            foreach (int deck in outward)
-                foreach (List<MapNode> group in GroupsOn(graph, deck))
-                {
-                    Vector2Int offset = Vector2Int.zero;
-                    if (TryLinkTowardStart(graph, group, done, out MapNode own, out MapNode other))
-                        offset = PreferredCell(other, spacing) + offsets[other.Id] - PreferredCell(own, spacing);
-                    foreach (MapNode member in group)
-                    {
-                        offsets[member.Id] = offset;
-                        done.Add(member.Id);
-                    }
-                }
-            return offsets;
-        }
-
-        // The rooms on `deck`, in groups joined by links that stay on the deck, in node order.
-        private static List<List<MapNode>> GroupsOn(MapGraph graph, int deck)
-        {
-            var groups = new List<List<MapNode>>();
-            var seen = new HashSet<int>();
-            var neighbours = new List<int>();
-            foreach (MapNode start in graph.Nodes)
-            {
-                if (start.Deck != deck || !seen.Add(start.Id)) continue;
-                var group = new List<MapNode>();
-                var open = new Queue<MapNode>();
-                open.Enqueue(start);
-                while (open.Count > 0)
-                {
-                    MapNode node = open.Dequeue();
-                    group.Add(node);
-                    graph.GetNeighbors(node.Id, neighbours);
-                    foreach (int id in neighbours)
-                        if (graph.TryGetNode(id, out MapNode next) && next.Deck == deck && seen.Add(id)) open.Enqueue(next);
-                }
-                groups.Add(group);
-            }
-            return groups;
-        }
-
-        // The first link, in the graph's order, from one of the group's rooms to a room already
-        // placed on the deck a step nearer deck 0.
-        private static bool TryLinkTowardStart(MapGraph graph, List<MapNode> group, HashSet<int> done, out MapNode own, out MapNode other)
-        {
-            var members = new HashSet<int>();
-            foreach (MapNode member in group) members.Add(member.Id);
-            int toward = group[0].Deck > 0 ? group[0].Deck - 1 : group[0].Deck + 1;
-            foreach (MapConnection connection in graph.Connections)
-            {
-                int inside = members.Contains(connection.A) ? connection.A : members.Contains(connection.B) ? connection.B : -1;
-                if (inside < 0) continue;
-                int outside = connection.Other(inside);
-                if (!done.Contains(outside) || !graph.TryGetNode(outside, out other) || other.Deck != toward) continue;
-                graph.TryGetNode(inside, out own);
-                return true;
-            }
-            own = other = null;
-            return false;
-        }
-
-        private static HashSet<Vector2Int> ClaimedOn(Dictionary<int, HashSet<Vector2Int>> claimed, int deck)
-        {
-            if (!claimed.TryGetValue(deck, out HashSet<Vector2Int> cells)) claimed[deck] = cells = new HashSet<Vector2Int>();
-            return cells;
-        }
 
         private static Vector2Int NearestFreeCell(Vector2Int preferred, HashSet<Vector2Int> taken)
         {

@@ -184,14 +184,14 @@ namespace CGD.Level
         {
             var analysis = new MapGraphAnalysis(graph);
             // Per deck: rooms plus a one-tile ring around each, and corridors plus a one-tile ring around each.
-            var blockedOn  = new Dictionary<int, HashSet<Vector2Int>>();
-            var reservedOn = new Dictionary<int, HashSet<Vector2Int>>();
+            var blockedOn  = new DeckTileSets();
+            var reservedOn = new DeckTileSets();
             var usedDoors = new Dictionary<int, HashSet<Vector2Int>>();
 
             foreach (LevelRoom room in layout.Rooms.Values)
             {
                 usedDoors[room.Node.Id] = new HashSet<Vector2Int>();
-                HashSet<Vector2Int> blockedHere = On(blockedOn, room.Deck);
+                HashSet<Vector2Int> blockedHere = blockedOn.On(room.Deck);
                 foreach (Vector2Int tile in room.Footprint.Tiles)
                     for (int dx = -1; dx <= 1; dx++)
                         for (int dy = -1; dy <= 1; dy++)
@@ -207,7 +207,7 @@ namespace CGD.Level
                 usedDoors[a.Node.Id].Add(link.OutsideA);
                 usedDoors[b.Node.Id].Add(link.OutsideB);
 
-                Reserve(link.Tiles, On(reservedOn, a.Deck));
+                Reserve(link.Tiles, reservedOn.On(a.Deck));
                 layout.AddCorridor(connection, a.Deck, link.Tiles);
                 AddDoorways(layout, analysis, connection, a, link.InsideA, link.OutsideA, b, link.InsideB, link.OutsideB);
             }
@@ -228,7 +228,7 @@ namespace CGD.Level
                     continue;
                 }
 
-                HashSet<Vector2Int> blocked = On(blockedOn, a.Deck), reserved = On(reservedOn, a.Deck);
+                HashSet<Vector2Int> blocked = blockedOn.On(a.Deck), reserved = reservedOn.On(a.Deck);
                 List<Door> doorsA = DoorCandidates(a, b, usedDoors[a.Node.Id]);
                 List<Door> doorsB = DoorCandidates(b, a, usedDoors[b.Node.Id]);
                 if (doorsA.Count == 0 || doorsB.Count == 0)
@@ -269,12 +269,6 @@ namespace CGD.Level
             }
         }
 
-        private static HashSet<Vector2Int> On(Dictionary<int, HashSet<Vector2Int>> perDeck, int deck)
-        {
-            if (!perDeck.TryGetValue(deck, out HashSet<Vector2Int> tiles)) perDeck[deck] = tiles = new HashSet<Vector2Int>();
-            return tiles;
-        }
-
         // --- Stairwells ------------------------------------------------------------------
 
         // Places tried for a stairwell's shaft, nearest the two rooms' middle first.
@@ -288,7 +282,7 @@ namespace CGD.Level
         // the tile past its high end. Places are tried nearest the rooms first, each way round.
         private void BuildStairwell(CorridorRouter router, LevelLayout layout, MapGraphAnalysis analysis, MapConnection connection,
                                     LevelRoom a, LevelRoom b, Dictionary<int, HashSet<Vector2Int>> usedDoors,
-                                    Dictionary<int, HashSet<Vector2Int>> blockedOn, Dictionary<int, HashSet<Vector2Int>> reservedOn)
+                                    DeckTileSets blockedOn, DeckTileSets reservedOn)
         {
             LevelRoom lower = a.Deck < b.Deck ? a : b, upper = lower == a ? b : a;
             if (upper.Deck - lower.Deck != 1)
@@ -297,8 +291,8 @@ namespace CGD.Level
                 return;
             }
 
-            HashSet<Vector2Int> blockedLow = On(blockedOn, lower.Deck), reservedLow = On(reservedOn, lower.Deck);
-            HashSet<Vector2Int> blockedUp  = On(blockedOn, upper.Deck), reservedUp  = On(reservedOn, upper.Deck);
+            HashSet<Vector2Int> blockedLow = blockedOn.On(lower.Deck), reservedLow = reservedOn.On(lower.Deck);
+            HashSet<Vector2Int> blockedUp  = blockedOn.On(upper.Deck), reservedUp  = reservedOn.On(upper.Deck);
             System.Func<Vector2Int, bool> freeLow = t => !blockedLow.Contains(t) && !reservedLow.Contains(t);
             System.Func<Vector2Int, bool> freeUp  = t => !blockedUp.Contains(t) && !reservedUp.Contains(t);
 

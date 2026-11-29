@@ -6,8 +6,9 @@ namespace CGD.Enemies
     // The ground an enemy calls home: one or more floor-plan rectangles (a room's bounds, or
     // the bounds of every room of a faction's territory), kept in the level's own space so a
     // moved or turned level carries them along. On a level of stacked decks each rectangle also
-    // has the heights it covers (its deck's storey), so the room under or over it isn't home. Pure geometry — what the enemy does about
-    // leaving it is the faction's TerritoryDoctrine and EnemyRouting.
+    // has the heights it covers (its deck's storey), so the room under or over it isn't home.
+    // Pure geometry — what the enemy does about leaving it is the faction's TerritoryDoctrine and
+    // EnemyRouting.
     public sealed class HomeZone
     {
         private static readonly Vector2 AnyHeight = new(float.NegativeInfinity, float.PositiveInfinity);

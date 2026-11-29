@@ -15,11 +15,11 @@ namespace CGD.Level
     // The tile lookups without a deck (RoomAt(tile), IsWalkable(tile), WalkableTiles…) read the
     // plan deck (PlanDeck), and heights are counted from its floor: the Start deck for the level's
     // own layout, one deck for a view of it (ViewOf), which is how the geometry builds one deck at
-    // a time. Systems that read tiles without a deck still read the Start deck only
-    // (TASKS.md › Stacked decks).
+    // a time. Whatever reads the whole level passes the deck it means: a room's own (LevelRoom.Deck)
+    // or the one a height falls in (DeckAt).
     public class LevelLayout
     {
-        public const int StartDeck = 0;
+        public const int StartDeck = MapNode.StartDeck;
 
         private static readonly Vector2 TileMiddle = new(0.5f, 0.5f);
 
@@ -64,7 +64,7 @@ namespace CGD.Level
             view.Doorways.AddRange(Doorways.FindAll(doorway => doorway.Room.Deck == deck));
             view.Windows.AddRange(Windows.FindAll(window => window.A.Deck == deck));
             view._corridors.AddRange(_corridors.FindAll(corridor => corridor.Deck == deck));
-            view.Stairwells.AddRange(Stairwells.FindAll(stairwell => stairwell.LowerDeck == deck || stairwell.UpperDeck == deck));
+            view.Stairwells.AddRange(Stairwells.FindAll(stairwell => stairwell.Joins(deck)));
             return view;
         }
 
@@ -101,13 +101,13 @@ namespace CGD.Level
 
         // What the player calls a deck: the Start room's is the main deck, those over it upper
         // decks, those under it lower decks, numbered outward when there are several.
-        public static string DeckName(int deck) => deck switch
+        public static string DeckName(int deck) => (deck - StartDeck) switch
         {
-            0  => "Main deck",
-            1  => "Upper deck",
-            -1 => "Lower deck",
-            > 0 => $"Upper deck {deck}",
-            _   => $"Lower deck {-deck}",
+            0              => "Main deck",
+            1              => "Upper deck",
+            -1             => "Lower deck",
+            > 0 and var up => $"Upper deck {up}",
+            var down       => $"Lower deck {-down}",
         };
 
         // Whether a room has the sky over it (RoomFunction.OpenCeiling: a park, a town): not when
@@ -118,12 +118,20 @@ namespace CGD.Level
         // How high a deck's floor stands over the plan deck's, in metres.
         public float DeckBase(int deck) => (deck - PlanDeck) * DeckHeight;
 
+        // How much of a deck's height its storey reaches below its floor, so someone a little under
+        // it (on a sunken floor, at the foot of a stairwell's flight) still counts as on that deck.
+        private const float StoreyBelowFloor = 0.25f;
+
         // The heights a deck's storey takes (x: bottom, y: top, metres over the plan deck's
         // floor): the heights DeckAt reads as that deck.
-        public Vector2 StoreyOf(int deck) => new(DeckBase(deck) - DeckHeight * 0.25f, DeckBase(deck) + DeckHeight * 0.75f);
+        public Vector2 StoreyOf(int deck) =>
+            new(DeckBase(deck) - DeckHeight * StoreyBelowFloor, DeckBase(deck) + DeckHeight * (1f - StoreyBelowFloor));
+
+        // A stairwell's two storeys together, from the bottom of its lower deck's to the top of its upper deck's.
+        public Vector2 StoreysOf(LevelStairwell stairwell) => new(StoreyOf(stairwell.LowerDeck).x, StoreyOf(stairwell.UpperDeck).y);
 
         // The deck whose storey a height (metres over the plan deck's floor) falls in.
-        public int DeckAt(float height) => PlanDeck + Mathf.FloorToInt(height / DeckHeight + 0.25f);
+        public int DeckAt(float height) => PlanDeck + Mathf.FloorToInt(height / DeckHeight + StoreyBelowFloor);
 
         public IEnumerable<Vector2Int> WalkableTiles => WalkableOn(PlanDeck);
         public IEnumerable<Vector2Int> WalkableOn(int deck) => Tiles(deck)?.Walkable ?? (IEnumerable<Vector2Int>)System.Array.Empty<Vector2Int>();
@@ -208,14 +216,17 @@ namespace CGD.Level
         public void AddStairwell(LevelStairwell stairwell)
         {
             Stairwells.Add(stairwell);
-            foreach (int deck in new[] { stairwell.LowerDeck, stairwell.UpperDeck })
+            AddShaft(stairwell.Shaft, stairwell.LowerDeck);
+            AddShaft(stairwell.Shaft, stairwell.UpperDeck);
+        }
+
+        private void AddShaft(RectInt shaft, int deck)
+        {
+            DeckTiles onDeck = TilesOrNew(deck);
+            foreach (Vector2Int tile in shaft.allPositionsWithin)
             {
-                DeckTiles onDeck = TilesOrNew(deck);
-                foreach (Vector2Int tile in stairwell.Shaft.allPositionsWithin)
-                {
-                    onDeck.Walkable.Add(tile);
-                    onDeck.Corridor.Add(tile);
-                }
+                onDeck.Walkable.Add(tile);
+                onDeck.Corridor.Add(tile);
             }
         }
 
@@ -223,7 +234,15 @@ namespace CGD.Level
         public LevelStairwell StairwellAt(int deck, Vector2Int tile)
         {
             foreach (LevelStairwell stairwell in Stairwells)
-                if ((stairwell.LowerDeck == deck || stairwell.UpperDeck == deck) && stairwell.Shaft.Contains(tile)) return stairwell;
+                if (stairwell.Joins(deck) && stairwell.Shaft.Contains(tile)) return stairwell;
+            return null;
+        }
+
+        // The stairwell of a connection between decks; null for a connection on one deck.
+        public LevelStairwell StairwellOf(MapConnection connection)
+        {
+            foreach (LevelStairwell stairwell in Stairwells)
+                if (stairwell.Connection == connection) return stairwell;
             return null;
         }
 
@@ -242,6 +261,11 @@ namespace CGD.Level
         public Vector3 DoorwayMiddle(LevelDoorway doorway) =>
             new(doorway.Middle.x * TileSize, DeckBase(doorway.Room.Deck), doorway.Middle.y * TileSize);
         public static Vector3 DoorwayOutward(LevelDoorway doorway) => new(doorway.Facing.x, 0f, doorway.Facing.y);
+
+        // The floor a window's sill stands on: the higher of the floors either side (a window
+        // joins rooms on one deck).
+        public float WindowFloor(RoomWindow window) =>
+            Mathf.Max(FloorHeight(window.A.Deck, window.TileA), FloorHeight(window.B.Deck, window.TileB));
 
         // One tile's rectangle on the floor plan (x, z), in the level's space.
         public Rect TileLocalRect(Vector2Int tile) => new(tile.x * TileSize, tile.y * TileSize, TileSize, TileSize);

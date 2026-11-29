@@ -32,7 +32,7 @@ namespace CGD.Map
         // False when the map had to stay on one deck.
         public bool Plan(MapGraph graph, IReadOnlyList<int> mainPath)
         {
-            foreach (MapNode node in graph.Nodes) node.Deck = 0;
+            foreach (MapNode node in graph.Nodes) node.Deck = MapNode.StartDeck;
             if (_settings == null || !_settings.HasDecks || mainPath.Count == 0) return true;
 
             var deck = new Dictionary<int, int>();
@@ -42,7 +42,7 @@ namespace CGD.Map
             if (!Repair(graph, onPath, deck)) return false;
 
             foreach (MapNode node in graph.Nodes)
-                node.Deck = deck.TryGetValue(node.Id, out int d) ? d : 0;
+                node.Deck = deck.TryGetValue(node.Id, out int d) ? d : MapNode.StartDeck;
             return true;
         }
 
@@ -66,7 +66,7 @@ namespace CGD.Map
                 candidates.RemoveAt(pick);
             }
 
-            int current = 0;
+            int current = MapNode.StartDeck;
             for (int i = 0; i < path.Count; i++)
             {
                 deck[path[i]] = current;
@@ -136,8 +136,8 @@ namespace CGD.Map
         // A direct door joins rooms on one deck; any other link, rooms a deck apart at most.
         private static bool Holds(MapConnection link, Dictionary<int, int> deck)
         {
-            int a = deck.TryGetValue(link.A, out int da) ? da : 0;
-            int b = deck.TryGetValue(link.B, out int db) ? db : 0;
+            int a = deck.TryGetValue(link.A, out int da) ? da : MapNode.StartDeck;
+            int b = deck.TryGetValue(link.B, out int db) ? db : MapNode.StartDeck;
             return link.Direct ? a == b : Mathf.Abs(a - b) <= 1;
         }
     }

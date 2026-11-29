@@ -10,6 +10,8 @@ namespace CGD.Map
     {
         public const int NoFaction = -1;
         public const int NoSection = -1;
+        // The Start room's deck; decks above it count up from here, decks below it down.
+        public const int StartDeck = 0;
 
         [SerializeField] private int         _id;
         [SerializeField] private MapNodeType _type;
@@ -84,11 +86,7 @@ namespace CGD.Map
         public int  BreachFaction    { get => _breachFaction; set => _breachFaction = value < 0 ? NoFaction : value; }
         public bool HasBreachFaction => _breachFaction != NoFaction;
 
-        public int Deck
-        {
-            get => _deck;
-            set => _deck = value;
-        }
+        public int Deck { get => _deck; set => _deck = value; }
 
         public int  Section    { get => _section; set => _section = value < 0 ? NoSection : value; }
         public bool HasSection => _section != NoSection;

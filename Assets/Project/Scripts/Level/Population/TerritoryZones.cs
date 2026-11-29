@@ -7,8 +7,8 @@ namespace CGD.Level
 {
     // The home zone of each room's enemies: every room of the same faction reachable from it
     // through rooms that faction also holds (a territory) and the corridors between them, so a
-    // faction's enemies range over their whole territory and stop at its border. A room with no faction is a territory of
-    // its own.
+    // faction's enemies range over their whole territory and stop at its border. A room with no
+    // faction is a territory of its own.
     public class TerritoryZones
     {
         private readonly Dictionary<int, HomeZone> _zones = new();
@@ -40,12 +40,10 @@ namespace CGD.Level
                     foreach (Vector2Int tile in corridor.Tiles)
                         Add(root, layout.TileLocalRect(tile), layout.StoreyOf(corridor.Deck));
             foreach ((int root, MapConnection connection) in links)
-                foreach (LevelStairwell stairwell in layout.Stairwells)
-                {
-                    if (stairwell.Connection != connection) continue;
-                    var storeys = new Vector2(layout.StoreyOf(stairwell.LowerDeck).x, layout.StoreyOf(stairwell.UpperDeck).y);
-                    foreach (Vector2Int tile in stairwell.Shaft.allPositionsWithin) Add(root, layout.TileLocalRect(tile), storeys);
-                }
+            {
+                if (layout.StairwellOf(connection) is not { } stairwell) continue;
+                foreach (Vector2Int tile in stairwell.Shaft.allPositionsWithin) Add(root, layout.TileLocalRect(tile), layout.StoreysOf(stairwell));
+            }
 
             var byRoot = new Dictionary<int, HomeZone>();
             foreach (KeyValuePair<int, List<Rect>> pair in rects)

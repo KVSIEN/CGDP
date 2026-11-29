@@ -31,8 +31,8 @@ namespace CGD.Map
             _branchChance = Mathf.Clamp01(branchChance);
         }
 
-        public int      HighestDeck  => _decksAbove;
-        public int      LowestDeck   => -_decksBelow;
+        public int      HighestDeck  => MapNode.StartDeck + _decksAbove;
+        public int      LowestDeck   => MapNode.StartDeck - _decksBelow;
         public IntRange RouteChanges => _routeChanges;
         public float    BranchChance => _branchChance;
         public bool     HasDecks     => _decksAbove > 0 || _decksBelow > 0;
