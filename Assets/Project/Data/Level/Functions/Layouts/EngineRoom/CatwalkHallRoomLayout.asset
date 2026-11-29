@@ -23,6 +23,7 @@ MonoBehaviour:
     Max: 0
     Bias: 0
   _structure:
+  - {fileID: 11400000, guid: f8401b04b83f48d79df5409daa7c6e75, type: 2}
   - {fileID: 11400000, guid: 0779a8c9bfd943528d256e313c2460f9, type: 2}
   - {fileID: 11400000, guid: 654c446c93be40b7ad323d2625abfbcf, type: 2}
   _props:
