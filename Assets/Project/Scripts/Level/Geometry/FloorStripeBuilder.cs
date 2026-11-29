@@ -33,8 +33,13 @@ namespace CGD.Level
             var corridors = new BoxMeshBuilder();
             foreach (LevelCorridor corridor in _layout.Corridors)
             {
-                List<Vector2> line = GuideLine(corridor.Tiles);
-                for (int i = 1; i < line.Count; i++) Lay(corridors, line[i - 1], line[i], _layout.DeckBase(corridor.Deck));
+                // A corridor climbing to a raised doorway is striped a stretch of level floor at a time.
+                foreach (var (from, to, level) in LevelRuns(corridor))
+                {
+                    List<Vector2> line = GuideLine(corridor.Tiles, from, to);
+                    float floor = _layout.DeckBase(corridor.Deck) + RoomElevation.HeightOf(level);
+                    for (int i = 1; i < line.Count; i++) Lay(corridors, line[i - 1], line[i], floor);
+                }
             }
 
             var ledges = new BoxMeshBuilder();
@@ -49,16 +54,39 @@ namespace CGD.Level
 
         // From the middle of a corridor's first tile through the midpoints between each tile and
         // the next to the middle of its last, with the points in a straight line between merged.
-        public static List<Vector2> GuideLine(IReadOnlyList<Vector2Int> corridor)
+        public static List<Vector2> GuideLine(IReadOnlyList<Vector2Int> corridor) => GuideLine(corridor, 0, corridor.Count - 1);
+
+        // The same over tiles `first` to `last` of it.
+        public static List<Vector2> GuideLine(IReadOnlyList<Vector2Int> corridor, int first, int last)
         {
             var points = new List<Vector2>();
-            if (corridor.Count < 2) return points;
+            if (last - first < 1) return points;
 
             Vector2 Middle(Vector2Int tile) => tile + Vector2.one * 0.5f;
-            points.Add(Middle(corridor[0]));
-            for (int i = 1; i < corridor.Count; i++) Add(points, (Middle(corridor[i - 1]) + Middle(corridor[i])) * 0.5f);
-            Add(points, Middle(corridor[corridor.Count - 1]));
+            points.Add(Middle(corridor[first]));
+            for (int i = first + 1; i <= last; i++) Add(points, (Middle(corridor[i - 1]) + Middle(corridor[i])) * 0.5f);
+            Add(points, Middle(corridor[last]));
             return points;
+        }
+
+        // The stretches of a corridor's tiles on one level, flights left out (first, last, level);
+        // a flat corridor is one stretch.
+        private static List<(int first, int last, int level)> LevelRuns(LevelCorridor corridor)
+        {
+            var runs = new List<(int, int, int)>();
+            int count = corridor.Tiles.Count, start = -1;
+            for (int i = 0; i <= count; i++)
+            {
+                bool ends = i == count || (corridor.Steps != null && corridor.Steps.HasFlight(i))
+                            || (start >= 0 && corridor.LevelAt(i) != corridor.LevelAt(start));
+                if (ends && start >= 0)
+                {
+                    runs.Add((start, i - 1, corridor.LevelAt(start)));
+                    start = -1;
+                }
+                if (i < count && start < 0 && (corridor.Steps == null || !corridor.Steps.HasFlight(i))) start = i;
+            }
+            return runs;
         }
 
         // Appends a point, dropping the one before it where the three are in a line.

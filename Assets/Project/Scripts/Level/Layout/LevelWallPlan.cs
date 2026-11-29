@@ -84,12 +84,19 @@ namespace CGD.Level
             if (settings.DiagonalCorridorSteps > 0 || doorEnds.Count > 0)
                 foreach (List<Vector2Int> line in DiagonalLines(bends))
                 {
-                    plan.AddDiagonal(line, bends, settings.WallHeight, doorEnds);
+                    plan.AddDiagonal(line, bends, settings.WallHeight + HighestRise(layout, line), doorEnds);
                     straight.UnionWith(line);
                 }
             foreach (var (tile, (a, b)) in bends)
-                if (!straight.Contains(tile)) plan.AddBendChamfer(tile, a, b, settings.WallHeight);
+                if (!straight.Contains(tile)) plan.AddBendChamfer(tile, a, b, settings.WallHeight + layout.CorridorRise(tile));
             return plan;
+        }
+
+        private static float HighestRise(LevelLayout layout, List<Vector2Int> tiles)
+        {
+            float rise = 0f;
+            foreach (Vector2Int tile in tiles) rise = Mathf.Max(rise, layout.CorridorRise(tile));
+            return rise;
         }
 
         // The edge between a floor tile and the solid tile beside it, as a line in tile units.
@@ -170,7 +177,8 @@ namespace CGD.Level
             {
                 LevelRoom room = layout.RoomAt(t);
                 if (room?.Outline != null) continue;
-                float height = room != null ? room.WallHeight : corridorHeight;
+                // A corridor climbing to a raised doorway stands its walls over its own floor.
+                float height = room != null ? room.WallHeight : corridorHeight + layout.CorridorRise(t);
                 bool isBend = bends.TryGetValue(t, out var cut);
 
                 for (int side = 0; side < GridNeighbours.Four.Length; side++)

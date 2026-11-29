@@ -58,7 +58,11 @@ namespace CGD.Level
 
             Dictionary<Vector2Int, LevelRoom> outerRing = AddFloors(layout, roomFloors, factionFloors, corridorFloors);
             LevelWallPlan wallPlan = LevelWallPlan.Create(layout, _settings);
-            foreach (var fill in wallPlan.Fills) AddFill(layout, corridorFloors, fill, -_settings.FloorThickness, 0f);
+            foreach (var fill in wallPlan.Fills)
+            {
+                float rise = FillRise(layout, fill);
+                AddFill(layout, corridorFloors, fill, rise - _settings.FloorThickness, rise);
+            }
             new LevelWallBuilder(_settings, layout, walls).Build(wallPlan);
             foreach (LevelRoom room in layout.Rooms.Values)
             {
@@ -69,6 +73,7 @@ namespace CGD.Level
             // Each stairwell with the deck at its foot.
             foreach (LevelStairwell stairwell in layout.Stairwells)
                 if (stairwell.LowerDeck == layout.PlanDeck) stairwells.Build(stairwell, stairs, structure, parent);
+            AddCorridorFlights(layout, stairs, parent);
 
             CreatePart("RoomFloors",     roomFloors,     _settings.FloorMaterial,         parent);
             foreach (var (faction, floors) in factionFloors)
@@ -116,7 +121,8 @@ namespace CGD.Level
                 // A stairwell's shaft is open from the lower deck to the upper deck's ceiling; its flights are its floor.
                 if (layout.StairwellAt(t) != null) continue;
                 LevelRoom room = layout.RoomAt(t);
-                AddFloorTile(layout, layout.IsCorridor(t) ? corridorFloors : FloorsOf(room), t, layout.IsCorridor(t) ? null : room?.Structure);
+                if (layout.IsCorridor(t)) AddCorridorTile(layout, corridorFloors, t);
+                else AddFloorTile(layout, FloorsOf(room), t, room?.Structure);
 
                 if (room == null || !room.Footprint.CurvedWalls) continue;
                 foreach (Vector2Int n in Neighbours)
@@ -159,7 +165,7 @@ namespace CGD.Level
                 if (layout.StairwellAt(t) is { } stairwell && stairwell.LowerDeck == layout.PlanDeck) return;
                 bool roofed = room != null && room.Structure != null && room.Structure.IsRoofed(t);
                 if (!roofed && (!_settings.BuildCeilings || (room != null && openToTheSky.Contains(room)))) return;
-                var key = (t.y, room != null ? room.WallHeight : _settings.WallHeight);
+                var key = (t.y, room != null ? room.WallHeight : _settings.WallHeight + layout.CorridorRise(t));
                 if (!rows.TryGetValue(key, out List<int> xs)) rows[key] = xs = new List<int>();
                 xs.Add(t.x);
             }
@@ -183,7 +189,10 @@ namespace CGD.Level
             // Over the notches a diagonal corridor's walls take in (corridors are always ceiled when the level is).
             if (_settings.BuildCeilings)
                 foreach (var fill in wallPlan.Fills)
-                    AddFill(layout, ceilings, fill, _settings.WallHeight, _settings.WallHeight + thickness);
+                {
+                    float top = _settings.WallHeight + FillRise(layout, fill);
+                    AddFill(layout, ceilings, fill, top, top + thickness);
+                }
 
             GameObject part = CreatePart("Ceilings", ceilings, _settings.CeilingMaterial, parent, _settings.CeilingLayer);
             if (part != null) part.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
@@ -228,6 +237,31 @@ namespace CGD.Level
                 : (-floor, 0f);
             floors.AddBox(layout.TileToLocal(t) + Vector3.up * ((bottom + top) * 0.5f), new Vector3(tile, top - bottom, tile));
         }
+
+        // A corridor tile's slab: solid from under its deck's floor up to its own (a corridor climbing
+        // to a raised doorway stands on what it climbs over), a flight's up to its foot.
+        private void AddCorridorTile(LevelLayout layout, BoxMeshBuilder floors, Vector2Int t)
+        {
+            float tile = layout.TileSize, top = layout.FloorHeight(t), bottom = -_settings.FloorThickness;
+            floors.AddBox(layout.TileToLocal(t) + Vector3.up * ((bottom + top) * 0.5f), new Vector3(tile, top - bottom, tile));
+        }
+
+        // A flight on each corridor tile that climbs toward a raised doorway (CorridorSteps).
+        private void AddCorridorFlights(LevelLayout layout, BoxMeshBuilder stairs, Transform parent)
+        {
+            foreach (LevelCorridor corridor in layout.Corridors)
+            {
+                if (corridor.Steps == null || corridor.Deck != layout.PlanDeck) continue;
+                for (int i = 0; i < corridor.Tiles.Count; i++)
+                    if (corridor.Steps.HasFlight(i))
+                        FlightGeometry.Add(layout, _settings, corridor.Tiles[i], corridor.Steps.UpAt(i), layout.FloorHeight(corridor.Tiles[i]),
+                                           RoomElevation.StepHeight, stairs, parent);
+            }
+        }
+
+        // How high a diagonal corridor's notch stands (LevelWallPlan.Fills): the corridor's floor round its corner.
+        private static float FillRise(LevelLayout layout, (Vector2 a, Vector2 corner, Vector2 b) fill) =>
+            layout.CorridorRiseNear((fill.a + fill.corner + fill.b) / 3f);
 
         // A triangle of floor (or ceiling) a diagonal wall takes in (LevelWallPlan.Fills), from `bottom` to `top` metres.
         private static void AddFill(LevelLayout layout, BoxMeshBuilder boxes, (Vector2 a, Vector2 corner, Vector2 b) fill, float bottom, float top) =>

@@ -28,6 +28,9 @@ namespace CGD.Level
         {
             public readonly HashSet<Vector2Int> Walkable = new();
             public readonly HashSet<Vector2Int> Corridor = new();
+            // Corridor tiles off the deck's floor or carrying a flight (LevelCorridor.Steps): their
+            // level (a flight's lower one) and the way the flight climbs (zero on flat floor).
+            public readonly Dictionary<Vector2Int, (int level, Vector2Int up)> Steps = new();
             public readonly Dictionary<Vector2Int, LevelRoom> Rooms = new();
         }
 
@@ -251,6 +254,53 @@ namespace CGD.Level
             }
         }
 
+        // Sets how a corridor climbs between its doorways' levels (CorridorSteps, one per tile).
+        internal void SetCorridorSteps(LevelCorridor corridor, CorridorSteps steps)
+        {
+            if (steps != null && steps.Count != corridor.Tiles.Count)
+                throw new System.ArgumentException("One step per corridor tile.", nameof(steps));
+            corridor.SetSteps(steps);
+            if (steps == null) return;
+
+            DeckTiles onDeck = TilesOrNew(corridor.Deck);
+            for (int i = 0; i < steps.Count; i++)
+                if (steps.LevelAt(i) != 0 || steps.HasFlight(i))
+                    onDeck.Steps[corridor.Tiles[i]] = (steps.LevelAt(i), steps.UpAt(i));
+        }
+
+        // A corridor tile's floor level (a flight's lower one); 0 for a flat corridor and off the corridors.
+        public int CorridorLevelOf(int deck, Vector2Int tile) =>
+            Tiles(deck) is { } tiles && tiles.Steps.TryGetValue(tile, out var step) ? step.level : 0;
+
+        // The way the flight on a corridor tile climbs, if one stands there.
+        public bool TryGetCorridorFlight(int deck, Vector2Int tile, out Vector2Int up)
+        {
+            up = Tiles(deck) is { } tiles && tiles.Steps.TryGetValue(tile, out var step) ? step.up : Vector2Int.zero;
+            return up != Vector2Int.zero;
+        }
+
+        public bool TryGetCorridorFlight(Vector2Int tile, out Vector2Int up) => TryGetCorridorFlight(PlanDeck, tile, out up);
+
+        // Metres a corridor tile's floor reaches over its deck's at its top: a flight's head end,
+        // which its walls and ceiling stand over; 0 off the corridors.
+        public float CorridorRise(Vector2Int tile)
+        {
+            if (!IsCorridor(tile)) return 0f;
+            int level = CorridorLevelOf(PlanDeck, tile);
+            return RoomElevation.HeightOf(TryGetCorridorFlight(tile, out _) ? level + 1 : level);
+        }
+
+        // The highest corridor rise among the tiles touching a point on the floor plan (tile units):
+        // for the floor and ceiling a diagonal corridor's notch fills (LevelWallPlan.Fills).
+        public float CorridorRiseNear(Vector2 point)
+        {
+            float rise = 0f;
+            for (int dx = -1; dx <= 1; dx += 2)
+                for (int dy = -1; dy <= 1; dy += 2)
+                    rise = Mathf.Max(rise, CorridorRise(new Vector2Int(Mathf.FloorToInt(point.x + dx * 0.49f), Mathf.FloorToInt(point.y + dy * 0.49f))));
+            return rise;
+        }
+
         // The stairwell whose shaft takes `tile` on `deck`, either of its ends; null for any other tile.
         public LevelStairwell StairwellAt(int deck, Vector2Int tile)
         {
@@ -277,10 +327,15 @@ namespace CGD.Level
             return tiles;
         }
 
-        // A doorway's middle on its room's deck floor and the way out of the room it faces, in the
-        // level's space (LevelDoorway.Middle, Facing).
+        // A doorway's middle on the floor it opens onto (its room's deck, up its level) and the way
+        // out of the room it faces, in the level's space (LevelDoorway.Middle, Level, Facing).
         public Vector3 DoorwayMiddle(LevelDoorway doorway) =>
-            new(doorway.Middle.x * TileSize, DeckBase(doorway.Room.Deck), doorway.Middle.y * TileSize);
+            new(doorway.Middle.x * TileSize, DeckBase(doorway.Room.Deck) + RoomElevation.HeightOf(doorway.Level), doorway.Middle.y * TileSize);
+
+        // How high a doorway's opening is clear over its floor: the corridor's height, or less under
+        // a room ceiling that comes lower than the corridor's over a raised doorway.
+        public static float DoorwayClearHeight(LevelDoorway doorway, float corridorHeight) =>
+            Mathf.Min(corridorHeight, doorway.Room.WallHeight - RoomElevation.HeightOf(doorway.Level));
         public static Vector3 DoorwayOutward(LevelDoorway doorway) => new(doorway.Facing.x, 0f, doorway.Facing.y);
 
         // The floor a window's sill stands on: the higher of the floors either side (a window
@@ -295,14 +350,16 @@ namespace CGD.Level
         public Vector3 TileToLocal(Vector2Int tile) => new((tile.x + 0.5f) * TileSize, 0f, (tile.y + 0.5f) * TileSize);
 
         // How high a tile's floor stands, in metres: its deck's floor plus its level in a room
-        // with raised or sunken floor (RoomElevation); a corridor's or a flat room's is its deck's.
-        // A flight of stairs counts as its lower level.
+        // with raised or sunken floor (RoomElevation), or a corridor tile's up to a raised doorway
+        // (CorridorSteps); a flat corridor's or a flat room's is its deck's. A flight of stairs
+        // counts as its lower level.
         public float FloorHeight(Vector2Int tile) => FloorHeight(PlanDeck, tile);
 
         public float FloorHeight(int deck, Vector2Int tile)
         {
-            RoomStructure structure = RoomAt(deck, tile)?.Structure;
-            return DeckBase(deck) + (structure != null ? RoomElevation.HeightOf(structure.LevelOf(tile)) : 0f);
+            LevelRoom room = RoomAt(deck, tile);
+            if (room == null) return DeckBase(deck) + RoomElevation.HeightOf(CorridorLevelOf(deck, tile));
+            return DeckBase(deck) + (room.Structure != null ? RoomElevation.HeightOf(room.Structure.LevelOf(tile)) : 0f);
         }
 
         // How high the ground stands at a point on the floor plan (tile units), in metres: its

@@ -15,6 +15,10 @@ namespace CGD.Level
     // tier is the plain feature. Each tier is guarded and reached as its role asks (ElevationAccess).
     // A raised block may have its corners cut at 45° (GroundCorner.Sheer): a platform's two front
     // corners, an island's four; the corner tiles turn solid, half up and half down.
+    // A platform can also be built at a raisable entrance (RaisableEntrance): centred on it, its
+    // back row against the doorway's wall, so the doorway opens onto its top tier; it then takes
+    // the route from the doorway and the floor in front of it, which an entrance lifted with it
+    // may (RoomStructure.TryAddElevations), its flights keeping off the doorway's own landing.
     internal sealed class BlockElevationBuilder
     {
         // Flights of one tier keep at least this many tiles apart, so two don't stand side by side.
@@ -74,11 +78,15 @@ namespace CGD.Level
         // small for more); null when not even the first fits. `shrink`: tiles taken off the size
         // drawn, off the length first and off the depth half as fast. `open`: the guard on ledges
         // the role leaves open (a split level's or a pit's: None or Railing).
-        public List<ElevatedArea> Build(RoomStructure structure, RandomStream random, int tiers, LedgeGuard open, int shrink = 0)
+        // `entrance`: a platform's raisable entrance to stand at, its doorway opening onto the top
+        // tier, which is then as high as the entrance's rank in the block reaches (null: anywhere).
+        public List<ElevatedArea> Build(RoomStructure structure, RandomStream random, int tiers, LedgeGuard open, int shrink = 0,
+                                        RaisableEntrance? entrance = null)
         {
             int depth  = Shrunk(Mathf.Max(1, _depth.Evaluate(random)), shrink / 2);
             int length = Mathf.Max(depth, Shrunk(_length.Evaluate(random), shrink));
 
+            _entrance = _kind == ElevationKind.Platform ? entrance : null;
             List<(Vector2Int tile, int rank)> block = _kind == ElevationKind.Platform
                 ? AgainstAWall(structure, random, depth, length, out Vector2Int back)
                 : OutInTheRoom(structure, random, depth, length, _bridge && _kind == ElevationKind.SunkenFloor, out back);
@@ -89,12 +97,24 @@ namespace CGD.Level
                 : new HashSet<Vector2Int>();
             block.RemoveAll(entry => cuts.Contains(entry.tile));
 
-            for (int count = Mathf.Min(tiers, HighestRank(block)); count >= 1; count--)
+            // At an entrance no more tiers than reach its tile, so it is on the top one.
+            int most = _entrance.HasValue ? RankOf(block, _entrance.Value.Tile) : HighestRank(block);
+            for (int count = Mathf.Min(tiers, most); count >= 1; count--)
             {
                 List<ElevatedArea> areas = Tiers(structure, random, block, back, count, open, cuts);
                 if (areas != null) return areas;
             }
             return null;
+        }
+
+        // The entrance the block being built stands at (Build), if any.
+        private RaisableEntrance? _entrance;
+
+        private static int RankOf(List<(Vector2Int tile, int rank)> block, Vector2Int tile)
+        {
+            foreach (var (t, rank) in block)
+                if (t == tile) return rank;
+            return 0;
         }
 
         // `count` tiers of the block: a tile is on the highest tier its rank reaches. Each tier's
@@ -238,6 +258,8 @@ namespace CGD.Level
         // mostly backs onto the wall across from the way in, and stands centred on the room's middle.
         private List<(Vector2Int, int)> AgainstAWall(RoomStructure structure, RandomStream random, int depth, int length, out Vector2Int back)
         {
+            if (_entrance.HasValue) return AtTheEntrance(structure, random, _entrance.Value, depth, length, out back);
+
             back = GridNeighbours.Four[random.Range(0, GridNeighbours.Four.Length)];
             if (IsStage && random.Chance(StageOnAxis) && structure.Arrival.HasValue) back = FarSide(structure);
             RoomFootprint footprint = structure.Footprint;
@@ -264,6 +286,42 @@ namespace CGD.Level
                 }
             }
             return tiles;
+        }
+
+        // As AgainstAWall, the block centred on a raisable entrance with its back row on the
+        // doorway's wall (an even length leaning either way), so the entrance is on the back row's
+        // middle: the highest tier the block's size gives reaches it. Its tiles are free floor not
+        // kept clear for anything but the entrance itself (its front and its route on).
+        private List<(Vector2Int, int)> AtTheEntrance(RoomStructure structure, RandomStream random, RaisableEntrance entrance,
+                                                      int depth, int length, out Vector2Int back)
+        {
+            back = entrance.Outward;
+            var along = new Vector2Int(back.y, back.x);
+            if (random.Chance(0.5f)) along = -along;
+            Vector2Int start = entrance.Tile - along * ((length - 1) / 2);
+
+            RoomFootprint footprint = structure.Footprint;
+            var tiles = new List<(Vector2Int, int)>(depth * length);
+            for (int i = 0; i < length; i++)
+            {
+                if (footprint.Contains(start + along * i + back)) return null;
+                for (int j = 0; j < depth; j++)
+                {
+                    Vector2Int tile = start + along * i - back * j;
+                    if (!IsEntranceGround(structure, tile)) return null;
+                    int rank = Mathf.Min(Mathf.Min(i + 1, length - i), (depth - 1 - j) / TierInset + 1);
+                    tiles.Add((tile, rank));
+                }
+            }
+            return tiles;
+        }
+
+        // Free floor on the doorways' level, outside any building, kept clear for nothing but the
+        // entrance being built at (its front and route): no centre spot, structure, stairs or deck.
+        private static bool IsEntranceGround(RoomStructure structure, Vector2Int tile)
+        {
+            const RoomTileTags Kept = RoomTileTags.Centre | RoomTileTags.Structure | RoomTileTags.Stairs | RoomTileTags.Overpass;
+            return structure.IsFree(tile) && !structure.Has(tile, Kept) && structure.LevelOf(tile) == 0 && !structure.SpaceAt(tile).HasValue;
         }
 
         // A `depth` by `length` block with floor all round it, away from the walls. No side is a
@@ -387,9 +445,12 @@ namespace CGD.Level
         // raised: its foot and the tile it stands on on one level, its head the tier (a platform)
         // or the floor round it (a sunken floor), and whatever lies outside the tier on the tier
         // below. RoomStructure.TryAddElevations checks the rest.
-        private static bool CanStand(RoomStructure structure, StairFlight stairs, HashSet<Vector2Int> inside, HashSet<Vector2Int> below)
+        // At an entrance a flight may stand on its route and in front of it, off the doorway's landing.
+        private bool CanStand(RoomStructure structure, StairFlight stairs, HashSet<Vector2Int> inside, HashSet<Vector2Int> below)
         {
-            if (!structure.IsOpen(stairs.Tile) || !structure.IsFree(stairs.Foot) || !structure.IsFree(stairs.Head)) return false;
+            bool ground = _entrance.HasValue ? IsEntranceGround(structure, stairs.Tile) && OffTheLanding(stairs.Tile, _entrance.Value.Tile)
+                                             : structure.IsOpen(stairs.Tile);
+            if (!ground || !structure.IsFree(stairs.Foot) || !structure.IsFree(stairs.Head)) return false;
             if (structure.IsPartitioned(stairs.Foot, stairs.Tile) || structure.IsPartitioned(stairs.Tile, stairs.Head)) return false;
             bool sameSide = inside.Contains(stairs.Foot) == inside.Contains(stairs.Tile);
             if (!sameSide || inside.Contains(stairs.Tile) == inside.Contains(stairs.Head)) return false;
@@ -397,6 +458,9 @@ namespace CGD.Level
             return below == null || (OnTierOrBelow(stairs.Tile, inside, below) && OnTierOrBelow(stairs.Foot, inside, below)
                                      && OnTierOrBelow(stairs.Head, inside, below));
         }
+
+        private static bool OffTheLanding(Vector2Int tile, Vector2Int entrance) =>
+            Mathf.Abs(tile.x - entrance.x) + Mathf.Abs(tile.y - entrance.y) >= 2;
 
         private static bool OnTierOrBelow(Vector2Int tile, HashSet<Vector2Int> inside, HashSet<Vector2Int> below) =>
             inside.Contains(tile) || below.Contains(tile);

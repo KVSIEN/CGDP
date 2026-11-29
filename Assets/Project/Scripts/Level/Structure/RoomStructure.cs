@@ -34,6 +34,7 @@ namespace CGD.Level
         private readonly Dictionary<(Vector2Int, Vector2Int), float> _halfProps = new();
         private readonly List<PartitionEdge> _openings = new();
         private readonly List<Vector2Int> _entrances = new();
+        private readonly List<RaisableEntrance> _raisable = new();
         private readonly List<StructureSpace> _spaces = new();
         private readonly List<string> _leftOut = new();
         // Doorways that still divide zones: the gap in a building's wall opens onto the next
@@ -92,6 +93,8 @@ namespace CGD.Level
         public IReadOnlyList<PartitionEdge>   Openings   => _openings;
         // The floor tile inside each doorway.
         public IReadOnlyList<Vector2Int>      Entrances  => _entrances;
+        // The entrances the floor may be raised in front of (AllowRaisedEntrance); none unless allowed.
+        public IReadOnlyList<RaisableEntrance> RaisableEntrances => _raisable;
         // The walled-off places inside the room (rooms of a building, the streets round it), each
         // furnished by its own function. Empty for an ordinary room.
         public IReadOnlyList<StructureSpace> Spaces => _spaces;
@@ -127,6 +130,7 @@ namespace CGD.Level
             copy._slantedWalls.AddRange(_slantedWalls);
             copy._openings.AddRange(_openings);
             copy._entrances.AddRange(_entrances);
+            copy._raisable.AddRange(_raisable);
             copy._spaces.AddRange(_spaces);
             copy._leftOut.AddRange(_leftOut);
             _levels.CopyTo(copy._levels);
@@ -174,6 +178,15 @@ namespace CGD.Level
         public void AddEntrance(Vector2Int tile)
         {
             if (!_entrances.Contains(tile)) _entrances.Add(tile);
+        }
+
+        // Lets the floor in front of an entrance be raised up to `highest` levels (RaisableEntrance),
+        // so its doorway opens onto a landing; `outward` is the side of it the doorway is on.
+        public void AllowRaisedEntrance(Vector2Int entrance, Vector2Int outward, int highest)
+        {
+            if (highest <= 0 || !_entrances.Contains(entrance)) return;
+            _raisable.RemoveAll(raisable => raisable.Tile == entrance);
+            _raisable.Add(new RaisableEntrance(entrance, outward, highest));
         }
 
         // One of the entrances, set once the structure is built (RoomFlowPlanner.Mark).
@@ -715,11 +728,16 @@ namespace CGD.Level
         // (see TryAddElevations).
         public bool TryAddElevation(ElevatedArea area) => area != null && TryAddElevations(new[] { area });
 
+        // As TryAddElevations, for areas built to lift a raisable entrance (a landing at a doorway
+        // whose corridor climbs): they may take the floor in front of it, as far as its corridor climbs.
+        public bool TryRaiseEntrance(IReadOnlyList<ElevatedArea> areas) => TryAddElevations(areas, liftsEntrance: true);
+
         // Raises or sinks every area together, or none of them, if the room stays sound:
         //   - each level is one the room allows (AllowsFloor), and the tiles are flat, free floor
         //     (a Section also takes what pillars and cut-off floor stand on, and lifts it with
-        //     the rest), none of it in front of a doorway (so everyone arrives on the doorways' level), no tile
-        //     in two areas; areas added together may be tiers of one feature, each standing on the
+        //     the rest), none of it in front of a doorway (so everyone arrives on the doorways' level;
+        //     TryRaiseEntrance alone may lift a raisable one, RaisableEntrances, with the floor in front
+        //     of it, no higher than its corridor climbs), no tile in two areas; areas added together may be tiers of one feature, each standing on the
         //     one below it (the lower tier's tiles carrying the upper tier's stairs);
         //   - no tile ends up more than one level from its neighbour;
         //   - each flight climbs one level from its foot to its head, with nothing on either
@@ -729,7 +747,9 @@ namespace CGD.Level
         // Routes and the centre spot may be raised or sunk: the stairs carry a route on, and
         // the rules choose whether to (a sunken court round the centrepiece, a lane the route
         // runs along). Adding them together lets terraces lean on each other's stairs.
-        public bool TryAddElevations(IReadOnlyList<ElevatedArea> areas)
+        public bool TryAddElevations(IReadOnlyList<ElevatedArea> areas) => TryAddElevations(areas, liftsEntrance: false);
+
+        private bool TryAddElevations(IReadOnlyList<ElevatedArea> areas, bool liftsEntrance)
         {
             if (areas == null || areas.Count == 0) return false;
 
@@ -739,27 +759,28 @@ namespace CGD.Level
                 if (area == null || area.Tiles.Count == 0 || area.Level == 0) return false;
                 if (!AllowsFloor(area.Level)) return false;
                 foreach (Vector2Int tile in area.Tiles)
-                    if (!CanChangeLevel(area.Kind, tile) || Has(tile, RoomTileTags.NearDoor) || LevelOf(tile) != 0 || !claimed.Add(tile)) return false;
+                    if (!CanChangeLevel(area.Kind, tile) || LevelOf(tile) != 0 || !claimed.Add(tile)) return false;
             }
+            if (!EntrancesStaySound(areas, claimed, liftsEntrance)) return false;
 
             // Each flight and corner piece takes a tile of its own; landings may be shared (two
             // slopes side by side onto one mound), but nothing stands on another's landing.
-            const RoomTileTags NotOnStairs = RoomTileTags.NearDoor | RoomTileTags.Centre;
             var flights = new HashSet<Vector2Int>();
             var landings = new HashSet<Vector2Int>();
             foreach (ElevatedArea area in areas)
             {
                 foreach (StairFlight stairs in area.Stairs)
                 {
-                    if (Mathf.Abs(stairs.Up.x) + Mathf.Abs(stairs.Up.y) != 1 || Has(stairs.Tile, NotOnStairs)) return false;
+                    if (Mathf.Abs(stairs.Up.x) + Mathf.Abs(stairs.Up.y) != 1 || Has(stairs.Tile, RoomTileTags.Centre)) return false;
+                    if (Has(stairs.Tile, RoomTileTags.NearDoor) && !(liftsEntrance && InFrontOfRaisedOnly(stairs.Tile, claimed, FlightKeepsOff))) return false;
                     if (!IsFree(stairs.Tile) || !IsFree(stairs.Foot) || !IsFree(stairs.Head) || !flights.Add(stairs.Tile)) return false;
                     if (IsPartitioned(stairs.Foot, stairs.Tile) || IsPartitioned(stairs.Tile, stairs.Head)) return false;
                     landings.Add(stairs.Foot);
                     landings.Add(stairs.Head);
                 }
                 foreach (GroundCorner corner in area.Corners)
-                    if (Mathf.Abs(corner.Up.x) != 1 || Mathf.Abs(corner.Up.y) != 1 || !IsFree(corner.Tile)
-                        || Has(corner.Tile, RoomTileTags.NearDoor) || !flights.Add(corner.Tile)) return false;
+                    if (Mathf.Abs(corner.Up.x) != 1 || Mathf.Abs(corner.Up.y) != 1 || !IsFree(corner.Tile) || !flights.Add(corner.Tile)
+                        || (Has(corner.Tile, RoomTileTags.NearDoor) && !(liftsEntrance && InFrontOfRaisedOnly(corner.Tile, claimed, FlightKeepsOff)))) return false;
             }
             foreach (Vector2Int tile in flights)
                 if (landings.Contains(tile)) return false;
@@ -824,6 +845,42 @@ namespace CGD.Level
         public Overpass OverpassAbove(Vector2Int tile)
         {
             return Has(tile, RoomTileTags.Overpass) ? _levels.OverpassAbove(tile) : null;
+        }
+
+        // How near a doorway's front tile (TagNearDoor's reach) counts as in front of it, and how far
+        // from a raised one's a flight or corner piece keeps: its landing stays flat floor.
+        private const int NearDoorReach = 2;
+        private const int FlightKeepsOff = 2;
+
+        // Floor in front of a doorway changes level only lifting a raisable entrance: every tile of
+        // it in front of raisable entrances only, each of them raised with it (in `claimed`); each
+        // entrance raised no higher than its corridor climbs, and never sunk.
+        private bool EntrancesStaySound(IReadOnlyList<ElevatedArea> areas, HashSet<Vector2Int> claimed, bool liftsEntrance)
+        {
+            foreach (ElevatedArea area in areas)
+                foreach (Vector2Int tile in area.Tiles)
+                {
+                    if (Has(tile, RoomTileTags.NearDoor) && !(liftsEntrance && InFrontOfRaisedOnly(tile, claimed, 0))) return false;
+                    if (!_entrances.Contains(tile)) continue;
+                    int at = _raisable.FindIndex(raisable => raisable.Tile == tile);
+                    if (at < 0 || area.Level <= 0 || area.Level > _raisable[at].Highest) return false;
+                }
+            return true;
+        }
+
+        // Whether every entrance a tile in front of a doorway is in front of is a raisable one
+        // being raised (in `claimed`), at least `keepOff` steps from it. Always false in a room
+        // with no raisable entrance, which keeps its doorways' fronts on level 0 as it always has.
+        private bool InFrontOfRaisedOnly(Vector2Int tile, HashSet<Vector2Int> claimed, int keepOff)
+        {
+            if (_raisable.Count == 0) return false;
+            foreach (Vector2Int entrance in _entrances)
+            {
+                int distance = Mathf.Abs(tile.x - entrance.x) + Mathf.Abs(tile.y - entrance.y);
+                if (distance > NearDoorReach) continue;
+                if (distance < keepOff || !claimed.Contains(entrance) || !_raisable.Exists(raisable => raisable.Tile == entrance)) return false;
+            }
+            return true;
         }
 
         // Once raised: no tile two levels from a neighbour, and every flight climbing one level onto or off its area.

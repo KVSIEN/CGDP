@@ -1,11 +1,14 @@
 using System.Collections.Generic;
+using CGD.Algorithms;
 using UnityEngine;
 
 namespace CGD.Level
 {
     // All the level's walls as boxes, one per LevelWallPlan segment (tile-edge runs, room
-    // outlines, chamfered corridor bends), standing just outside the floor. Doorways into
-    // rooms taller than the corridor get a lintel to close the gap above. A window between rooms
+    // outlines, chamfered corridor bends), standing just outside the floor. A doorway whose room's
+    // ceiling and corridor's ceiling stand at different heights gets a lintel closing the gap
+    // between them, and so does each step of a corridor climbing to a raised doorway, where its
+    // ceiling steps up with its floor (CorridorSteps). A window between rooms
     // fills its solid tile but for the slot at eye height (WallGaps) and its two sides.
     public class LevelWallBuilder
     {
@@ -43,6 +46,7 @@ namespace CGD.Level
             foreach (LevelWallPlan.Segment segment in plan.Segments)
                 AddSegment(segment);
             AddLintels();
+            AddCeilingSteps();
             foreach (RoomWindow window in _layout.Windows) AddWindow(window);
         }
 
@@ -90,20 +94,47 @@ namespace CGD.Level
             _walls.AddBox(position, new Vector3(Thickness, segment.Height + footing, length + overlap), Quaternion.LookRotation(dir));
         }
 
-        // Room walls stand taller than the corridor's; above each doorway the wall carries on.
+        // Above each doorway, from the lower of the room's ceiling and the corridor's to the higher
+        // (both counted from the doorway's floor): the room's wall carrying on over a corridor
+        // lower than the room, or the corridor's over a raised doorway in a room lower than it.
         private void AddLintels()
         {
             float corridorHeight = _settings.WallHeight;
             foreach (LevelDoorway doorway in _layout.Doorways)
             {
-                float extra = doorway.Room.WallHeight - corridorHeight;
-                if (extra <= 0.01f) continue;
+                float room = doorway.Room.WallHeight - RoomElevation.HeightOf(doorway.Level);
+                float bottom = Mathf.Min(room, corridorHeight), top = Mathf.Max(room, corridorHeight);
+                if (top - bottom <= 0.01f) continue;
 
                 // Across the opening (a slanted one too), standing outside it as the wall does.
                 Vector3 outward = LevelLayout.DoorwayOutward(doorway);
                 Vector3 position = _layout.DoorwayMiddle(doorway) + outward * (Thickness * 0.5f)
-                                 + Vector3.up * (corridorHeight + extra * 0.5f);
-                _walls.AddBox(position, new Vector3(Tile * doorway.Width, extra, Thickness), Quaternion.LookRotation(outward));
+                                 + Vector3.up * ((bottom + top) * 0.5f);
+                _walls.AddBox(position, new Vector3(Tile * doorway.Width, top - bottom, Thickness), Quaternion.LookRotation(outward));
+            }
+        }
+
+        // Where a climbing corridor's ceiling steps up from one tile to the next: a wall across the
+        // corridor on their shared edge, from the lower ceiling to the higher.
+        private void AddCeilingSteps()
+        {
+            float corridorHeight = _settings.WallHeight;
+            foreach (Vector2Int tile in _layout.WalkableTiles)
+            {
+                if (!_layout.IsCorridor(tile)) continue;
+                float low = _layout.CorridorRise(tile);
+                foreach (Vector2Int side in GridNeighbours.Four)
+                {
+                    Vector2Int next = tile + side;
+                    if (!_layout.IsCorridor(next)) continue;
+                    float high = _layout.CorridorRise(next);
+                    if (high - low <= 0.01f) continue;
+
+                    Vector3 edge = (_layout.TileToLocal(tile) + _layout.TileToLocal(next)) * 0.5f;
+                    float bottom = low + corridorHeight, top = high + corridorHeight;
+                    Vector2 size = side.x != 0 ? new Vector2(Thickness, Tile + Thickness) : new Vector2(Tile + Thickness, Thickness);
+                    AddBlock(edge, bottom, top, size);
+                }
             }
         }
     }

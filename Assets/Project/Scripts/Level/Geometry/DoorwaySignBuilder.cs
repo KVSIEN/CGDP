@@ -81,14 +81,14 @@ namespace CGD.Level
             _ => node.EffectiveTier >= 3 || node.Intensity >= _settings.DangerIntensity,
         };
 
-        // Just inside the room, hanging from the top of the doorway (corridor height); level-local,
-        // facing out of the room.
+        // Just inside the room, hanging from the top of the doorway (corridor height, or the room's
+        // ceiling where that comes lower); level-local, facing out of the room.
         private Pose SignPose(LevelLayout layout, LevelDoorway doorway)
         {
             Vector3 outward = LevelLayout.DoorwayOutward(doorway);
             Vector3 edge    = layout.DoorwayMiddle(doorway);
             Vector3 top     = edge - outward * (_settings.WallThickness * 0.5f + BarDepth)
-                            + Vector3.up * (_settings.WallHeight - BarHeight * 0.5f);
+                            + Vector3.up * (LevelLayout.DoorwayClearHeight(doorway, _settings.WallHeight) - BarHeight * 0.5f);
             return new Pose(top, Quaternion.LookRotation(outward));
         }
 

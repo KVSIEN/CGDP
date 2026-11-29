@@ -35,13 +35,15 @@ namespace CGD.Level
         // way round a room that had one (RoomFlank).
         // `elevation`: floor levels added after that to a room with too little of them (ElevationBudget),
         // as long as `anchors`, the room's required pieces, still fit (RoomAnchorFit).
+        // `entranceClimb`: how many levels the floor in front of each of the room's doorways may be
+        // raised by (RaisableEntrance), as far as its corridor climbs; null or 0 keeps it on level 0.
         public RoomStructure Plan(LevelRoom room, IReadOnlyList<LevelDoorway> doorways, RandomStream random,
                                   IReadOnlyList<RoomStructureRule> factionRules = null,
                                   IReadOnlyList<RoomStructureRule> factionAdditions = null,
                                   RoomStructureRule breachDivider = null, float additionChance = 1f,
                                   int lowestLevel = 0, int highestLevel = 0, StructureBudget budget = null,
                                   ElevationBudget elevation = null, IReadOnlyList<RoomPropPlacement> anchors = null,
-                                  StructureTarget target = default)
+                                  StructureTarget target = default, System.Func<LevelDoorway, int> entranceClimb = null)
         {
             var entrances = new List<Vector2Int>();
             foreach (LevelDoorway doorway in doorways)
@@ -50,6 +52,9 @@ namespace CGD.Level
             RoomStructure structure = Prepare(room.Footprint, room.WallHeight, entrances);
             Vector2Int? arrival = RoomFlowPlanner.ArrivalOf(room, doorways);
             structure.AllowLevels(lowestLevel, highestLevel);
+            if (entranceClimb != null)
+                foreach (LevelDoorway doorway in doorways)
+                    if (doorway.Room == room) structure.AllowRaisedEntrance(doorway.RoomTile, doorway.Outward, entranceClimb(doorway));
             // The floor a chamfered or curved wall cuts off, before anything is planned on it.
             if (room.Outline != null)
             {

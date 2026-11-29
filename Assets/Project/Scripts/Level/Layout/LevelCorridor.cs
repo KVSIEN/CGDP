@@ -18,5 +18,13 @@ namespace CGD.Level
         public MapConnection             Connection { get; }
         public int                       Deck       { get; }
         public IReadOnlyList<Vector2Int> Tiles      { get; }
+
+        // How it climbs between doorways on different levels; null while it is flat on its deck's
+        // floor (every corridor until LevelLayout.SetCorridorSteps says otherwise).
+        public CorridorSteps Steps { get; private set; }
+
+        public int LevelAt(int index) => Steps != null ? Steps.LevelAt(index) : 0;
+
+        internal void SetSteps(CorridorSteps steps) => Steps = steps;
     }
 }

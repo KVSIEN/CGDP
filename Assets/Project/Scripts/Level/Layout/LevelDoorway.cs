@@ -30,6 +30,14 @@ namespace CGD.Level
 
         public Vector2Int Outward => OutsideTile - RoomTile;
 
+        // The room's floor level it opens onto (RoomElevation): 0, the room's own floor, unless
+        // the room raised the floor in front of it (a landing or gallery the way in arrives on),
+        // when the corridor beyond climbs to meet it (CorridorSteps). Known once the room's
+        // structure is planned (LevelLayoutBuilder).
+        public int Level { get; private set; }
+
+        internal void SetLevel(int level) => Level = level;
+
         // Set into a 45° wall (DoorSocket.Slant): the wall's way out, a diagonal step; zero on a
         // straight wall. A slanted doorway stands across the wall's diagonal, centred on the same
         // point as a straight one would, √2 tiles wide.

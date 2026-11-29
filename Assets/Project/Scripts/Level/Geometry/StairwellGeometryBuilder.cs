@@ -10,10 +10,6 @@ namespace CGD.Level
     // the decks. Neither deck builds floor over the shaft, nor the lower one a ceiling.
     public sealed class StairwellGeometryBuilder
     {
-        private const float StairThickness = 0.2f;
-        // The stairs prefab is made for a tile this wide.
-        private const float KitTileMetres = 3f;
-
         private readonly LevelBuildSettings _settings;
         private readonly LevelLayout _layout;
 
@@ -32,7 +28,7 @@ namespace CGD.Level
             float low = _layout.DeckBase(stairwell.LowerDeck);
 
             foreach (Vector2Int tile in shaft.allPositionsWithin)
-                AddFlight(tile, up, low + StepOf(shaft, up, tile) * rise, rise, stairs, parent);
+                FlightGeometry.Add(_layout, _settings, tile, up, low + StepOf(shaft, up, tile) * rise, rise, stairs, parent);
             AddShaftWalls(shaft, low + _settings.WallHeight, low + _layout.DeckHeight, walls);
         }
 
@@ -50,26 +46,6 @@ namespace CGD.Level
             if (up.x < 0) return shaft.xMax - 1 - tile.x;
             if (up.y > 0) return tile.y - shaft.yMin;
             return shaft.yMax - 1 - tile.y;
-        }
-
-        // One tile's flight from `foot` metres up `rise`: the stairs prefab where the build has one
-        // (made for a 3 m tile and a 1 m climb, so scaled to both), else a ramp.
-        private void AddFlight(Vector2Int tile, Vector2Int up, float foot, float rise, BoxMeshBuilder stairs, Transform parent)
-        {
-            float size = _layout.TileSize;
-            var forward = new Vector3(up.x, 0f, up.y);
-            Vector3 origin = _layout.TileToLocal(tile) + Vector3.up * foot;
-
-            if (_settings.StairsPrefab != null)
-            {
-                GameObject placed = Object.Instantiate(_settings.StairsPrefab, parent.TransformPoint(origin), parent.rotation * Quaternion.LookRotation(forward), parent);
-                placed.transform.localScale = Vector3.Scale(placed.transform.localScale, new Vector3(size / KitTileMetres, rise, size / KitTileMetres));
-                return;
-            }
-
-            Quaternion slope = Quaternion.LookRotation(forward) * Quaternion.Euler(-Mathf.Atan2(rise, size) * Mathf.Rad2Deg, 0f, 0f);
-            Vector3 middle = origin + Vector3.up * (rise * 0.5f) - slope * Vector3.up * (StairThickness * 0.5f);
-            stairs.AddBox(middle, new Vector3(size, StairThickness, Mathf.Sqrt(size * size + rise * rise)), slope);
         }
 
         // A wall just outside each side of the shaft, from `bottom` to `top` metres, its ends

@@ -1620,7 +1620,7 @@ priorities were never tuned against a sweep. To decide which to leave on:
    (`RoomTraitMeasure`) from that report. The traits' interface (`RoomTrait`, the priorities,
    `RoomTraitFit.Gap`) is the same either way.
 
-## 18. Elevation (phases 0–7)
+## 18. Elevation (phases 0–8)
 
 A room's floor can stand a level up or down from the floor its doorways open onto: level 0 is the
 doorways' level, and each level is one step of 1 m (`RoomElevation.StepHeight`), under a standing
@@ -1861,10 +1861,52 @@ A room with no deck adds nothing and draws exactly as before. Each deck flight h
 along both sides, in the *Railings* part. The Room Lab frames deck spawns in violet and the
 readout says when an enemy starts on the overpass above a tile.
 
+**Raised entrances (phase 8, joining rooms at different heights).** Level 0 is still the room's
+own floor and most doorways open onto it, but a doorway may now open onto raised floor, with the
+corridor beyond climbing to meet it, so two rooms can join at different heights and not only at
+their floors.
+
+- *How far a doorway may rise* (`CorridorClimbs`, before any room's structure is planned): a
+  corridor climbs a level per flight (`CorridorSteps`), and a flight stands only on a straight run
+  (the tiles before and after it in line), never on the corridor's first or last tile (each
+  doorway keeps a flat tile in front of it, where its door stands). So a corridor of 5 tiles in a
+  straight line climbs 3 levels at most, one with a bend fewer, and rooms that touch (one tile
+  between them) none. A corridor that crosses another, a slanted doorway's and a stairwell's entry
+  (which stays on its deck's floor) climb nothing at that end. Rooms are planned one after another:
+  the first end planned may rise as far as its corridor climbs, the second as far as that from the
+  first, so the two ends are never further apart than the corridor can climb.
+- *In the room* (`RaisableEntrance`, `RoomStructure.AllowRaisedEntrance`, `TryRaiseEntrance`): only
+  a feature built for it may take the floor in front of a raisable doorway (`TryRaiseEntrance`); every
+  other rule and the elevation budget keep a doorway's front on level 0 exactly as before. The
+  doorway's tile is raised with the floor round it, no higher than its corridor climbs, never sunk;
+  a flight keeps two steps off the doorway's tile, so it arrives on a flat landing. Everything else
+  `TryAddElevations` holds a room to still holds: every tile reachable both ways from every doorway.
+- *The rule* (`ElevationStructureRule` › *At Doorway*, Platform only): the platform is centred on a
+  raisable doorway, its back row on that doorway's wall, so the doorway opens onto its top tier
+  (as many tiers as the block's size reaches the doorway with, capped by the corridor's climb). It may
+  cover the route from the doorway and the floor in front of it; its flights may stand on them, off
+  the doorway's landing. `EntranceLandingElevationStructureRule` (a railed Perch, 3–4 deep, 4–6
+  long, 1–2 tiers) is listed first in Centrum, Terrace Dining, Catwalk Hall and Mezzanine Stacks. The
+  Room Lab and the Room Generator build a room without corridors, so it never rises there.
+- *The doorway* (`LevelDoorway.Level`) takes the level of the floor just inside it once its room is
+  planned; then each corridor with an end off the floor is laid between its ends' levels, its
+  flights as near the higher doorway as they fit (`LevelLayout.SetCorridorSteps`). `FloorHeight`,
+  `TileToFloor` and `DoorwayMiddle` (doors, gates, shutters, signs, culling portals) read the
+  doorway's and the corridor's levels.
+- *Built*: a corridor tile's slab is solid from under its deck's floor to its own; each flight gets
+  the stairs prefab or a ramp the tile's full width (`FlightGeometry`, shared with stairwells); its
+  walls and ceiling stand over its floor, with a wall closing each step of its ceiling; the lintel
+  over a doorway closes the gap between the room's ceiling and the corridor's whichever is lower
+  (so a corridor taller than a low room no longer shows the void over that room's ceiling, nor its
+  sign hangs above it); guide stripes run along each level stretch, the flights left bare. The
+  NavMesh is baked from the geometry, so enemies walk the flights like any stairs.
+
 **Not yet.** A feature standing on floor an earlier rule already raised or sank (a platform on a
 raised walk, a mound in a sunken court: today every feature starts from level 0), props on a deck,
-a deck joining two platforms at level 2, and the room planner
-choosing crouch spots for enemies; see `TASKS.md` › Elevation, next phases.
+a deck joining two platforms at level 2, the room planner
+choosing crouch spots for enemies, doorways onto sunken floor or onto a gallery deck several
+levels up (reached by a multi-level connector), and a tall room spanning two decks with a doorway
+onto each; see `TASKS.md` › Elevation, next phases, and › Doorways on other levels.
 
 ## 19. Overgrowth
 

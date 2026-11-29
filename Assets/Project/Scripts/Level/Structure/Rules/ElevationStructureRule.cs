@@ -24,7 +24,13 @@ namespace CGD.Level
     // craters slope on every side whatever their role.
     // A feature with no space for itself is tried smaller, down to two tiles each way, so a
     // small or crowded room still gets one.
-    // None covers a doorway's front, a route from a doorway or the centre spot, so everyone
+    // At Doorway (Platform only): the platform stands at one of the room's raisable entrances
+    // (RaisableEntrance: a doorway whose corridor can climb), its back row on that doorway's wall,
+    // so the doorway opens onto its top tier and the corridor beyond climbs to meet it (a landing
+    // or gallery the way in arrives on, stairs down into the room). Its tiers are capped by how far
+    // that corridor climbs. A room with no such doorway (the Room Lab's and Room Generator's, which
+    // have no corridors) gets none and draws nothing.
+    // Otherwise none covers a doorway's front, a route from a doorway or the centre spot, so everyone
     // arrives and crosses the room on the doorways' level; every piece has a way up and down, with
     // landings clear at both ends, and every tile stays reachable both ways (RoomStructure.TryAddElevations
     // holds the room to that). Does nothing in a room whose levels don't take its kind
@@ -65,6 +71,8 @@ namespace CGD.Level
         [SerializeField, Range(0f, 1f)] private float _railChance;
         [Tooltip("Platform and Island: the chance its corners are cut at 45° (a platform's two front corners, an island's four), the ledge and its guard running across the corner tile's diagonal. Blocks under 4 by 2 tiles stay square. Draws a random number only when above 0")]
         [SerializeField, Range(0f, 1f)] private float _cutCorners;
+        [Tooltip("Platform: stand at a doorway whose corridor can climb to it, the doorway opening onto the platform's top tier (a landing or gallery the way in arrives on, stairs down into the room); tiers are capped by how far the corridor climbs. A room with no such doorway gets none")]
+        [SerializeField] private bool _atDoorway;
 
         public ElevationKind Kind => _kind;
         public ElevationRole Role => _role;
@@ -80,6 +88,7 @@ namespace CGD.Level
         public override void Apply(RoomStructure structure, RandomStream random)
         {
             if (!structure.AllowsFloor(Level)) return;
+            if (_atDoorway && (_kind != ElevationKind.Platform || structure.RaisableEntrances.Count == 0)) return;
 
             var blocks = new BlockElevationBuilder(_kind, _depth, _length, _stairs, _bridge, _role, _wall, _cutCorners);
             var rounds = new RoundElevationBuilder(_kind, _radius);
@@ -87,23 +96,36 @@ namespace CGD.Level
             int count = _count.Evaluate(random);
             for (int i = 0; i < count; i++)
             {
+                RaisableEntrance? entrance = _atDoorway ? PickEntrance(structure, random) : null;
+                if (_atDoorway && entrance == null) return;
                 int tiers = TiersFor(structure, random);
+                if (entrance.HasValue) tiers = Mathf.Min(tiers, entrance.Value.Highest);
                 LedgeGuard open = OpenGuard(random);
                 // A round feature's radius already starts at its smallest, so it isn't shrunk.
                 for (int shrink = 0; shrink <= (IsRound ? 0 : MaxShrink); shrink++)
-                    if (TryPlace(structure, random, blocks, rounds, tiers, open, shrink, ref budget)) break;
+                    if (TryPlace(structure, random, blocks, rounds, tiers, open, shrink, entrance, ref budget)) break;
             }
         }
 
+        // One of the raisable entrances still on the doorways' level, in the room's entrance order.
+        private static RaisableEntrance? PickEntrance(RoomStructure structure, RandomStream random)
+        {
+            var free = new List<RaisableEntrance>();
+            foreach (RaisableEntrance raisable in structure.RaisableEntrances)
+                if (structure.LevelOf(raisable.Tile) == 0) free.Add(raisable);
+            if (free.Count == 0) return null;
+            return free[free.Count == 1 ? 0 : random.Range(0, free.Count)];
+        }
+
         private bool TryPlace(RoomStructure structure, RandomStream random, BlockElevationBuilder blocks, RoundElevationBuilder rounds,
-                              int tiers, LedgeGuard open, int shrink, ref int budget)
+                              int tiers, LedgeGuard open, int shrink, RaisableEntrance? entrance, ref int budget)
         {
             for (int attempt = 0; attempt < Attempts; attempt++)
             {
                 List<ElevatedArea> areas = IsRound ? rounds.Build(structure, random, tiers)
-                                                   : blocks.Build(structure, random, tiers, open, shrink);
+                                                   : blocks.Build(structure, random, tiers, open, shrink, entrance);
                 if (!IsRound && HasTooLittleFloor(areas)) continue;
-                if (TryAdd(structure, areas, ref budget)) return true;
+                if (TryAdd(structure, areas, entrance.HasValue, ref budget)) return true;
             }
             return false;
         }
@@ -125,12 +147,12 @@ namespace CGD.Level
             return Mathf.Max(1, structure.TiersAllowed(Level, Mathf.Max(1, wanted)));
         }
 
-        private static bool TryAdd(RoomStructure structure, List<ElevatedArea> areas, ref int budget)
+        private static bool TryAdd(RoomStructure structure, List<ElevatedArea> areas, bool liftsEntrance, ref int budget)
         {
             if (areas == null) return false;
 
             int size = FloorTaken(areas);
-            if (size > budget || !structure.TryAddElevations(areas)) return false;
+            if (size > budget || !(liftsEntrance ? structure.TryRaiseEntrance(areas) : structure.TryAddElevations(areas))) return false;
             budget -= size;
             return true;
         }

@@ -48,7 +48,9 @@ namespace CGD.Level
             var directLinks = new DirectRoomAligner(_settings.CellTiles).Align(graph, layout);
             BuildCorridors(graph, layout, directLinks);
             PlanOutlines(layout);
-            PlanStructures(seed.Derive("structure"), graph, layout);
+            var climbs = new CorridorClimbs(layout);
+            PlanStructures(seed.Derive("structure"), graph, layout, climbs);
+            climbs.LayAll(layout);
             TagOutlineCorners(layout);
             BeatReview.ReviewStructures(graph, layout, _settings);
             layout.Windows.AddRange(RoomWindowPlanner.Plan(layout, _settings.WallGaps.RoomWindowChance, seed.Derive("room windows").Stream()));
@@ -76,7 +78,7 @@ namespace CGD.Level
         // target's CoverAbove). Only one whose additions ran out first is built again from the
         // director's seeds (MapDirectorSettings.CoverRetries), keeping the try closest to its beat.
         // Seeds are per room, so the order moves no draw.
-        private void PlanStructures(Seed seed, MapGraph graph, LevelLayout layout)
+        private void PlanStructures(Seed seed, MapGraph graph, LevelLayout layout, CorridorClimbs climbs)
         {
             var planner = new RoomStructurePlanner(_settings.WallGaps);
             var rooms = new List<LevelRoom>(layout.Rooms.Values);
@@ -88,17 +90,19 @@ namespace CGD.Level
                 StructureTarget target = _settings.TuningFor(room).Structure;
                 if (MapDirector.IsSetPiece(room.Beat))
                     target = target.WithCoverAbove(BeatReview.CoverBar(graph, layout, room, _settings.StructureBudget));
-                RoomStructure structure = PlanRoom(planner, room, layout, roomSeed, target);
+                RoomStructure structure = PlanRoom(planner, room, layout, roomSeed, target, climbs);
                 if (MapDirector.IsSetPiece(room.Beat) && retries > 0)
                     structure = BeatReview.BestSetPiece(graph, layout, room, structure, _settings.StructureBudget, retries,
-                                                        attempt => PlanRoom(planner, room, layout, roomSeed.Derive("director").Derive(attempt), target));
+                                                        attempt => PlanRoom(planner, room, layout, roomSeed.Derive("director").Derive(attempt), target, climbs));
                 room.AttachStructure(structure);
+                climbs.Settle(room, layout);
                 if (room.Beat != RoomBeat.None) room.AddTag($"{room.Beat} beat");
                 if (room.BreachFaction != null) room.AttachBreachEntrances(BreachEntrances(room, layout));
             }
         }
 
-        private RoomStructure PlanRoom(RoomStructurePlanner planner, LevelRoom room, LevelLayout layout, Seed seed, StructureTarget target)
+        private RoomStructure PlanRoom(RoomStructurePlanner planner, LevelRoom room, LevelLayout layout, Seed seed, StructureTarget target,
+                                       CorridorClimbs climbs)
         {
             FactionDesign design = _settings.DesignFor(room.Faction);
             RoomStructureRule divider = room.BreachFaction != null ? _settings.DesignFor(room.BreachFaction)?.BreachDivider : null;
@@ -107,7 +111,7 @@ namespace CGD.Level
             int lowest = layout.StandsOverTheDeckBelow(room) ? 0 : _lowestLevel;
             return BestStructure(planner, room, layout, seed, design, divider, room.DesignStrength, tries,
                                  _settings.UsesIsovist(IsovistUse.Traits), lowest, _highestLevel, _settings.StructureBudget,
-                                 _settings.ElevationBudget, RoomFurnisher.AnchorsOf(_settings, room), target);
+                                 _settings.ElevationBudget, RoomFurnisher.AnchorsOf(_settings, room), target, climbs.HighestFor);
         }
 
         // The doorways of a Breach room whose corridors come from a room the breach faction holds.
@@ -130,14 +134,15 @@ namespace CGD.Level
         private static RoomStructure BestStructure(RoomStructurePlanner planner, LevelRoom room, LevelLayout layout, Seed seed,
                                                    FactionDesign design, RoomStructureRule breachDivider, float strength, int tries, bool isovist,
                                                    int lowestLevel, int highestLevel, StructureBudget budget, ElevationBudget elevation,
-                                                   IReadOnlyList<RoomPropPlacement> anchors, StructureTarget target)
+                                                   IReadOnlyList<RoomPropPlacement> anchors, StructureTarget target,
+                                                   System.Func<LevelDoorway, int> entranceClimb)
         {
             RoomStructure best = null;
             int bestMiss = int.MaxValue;
             for (int attempt = 0; attempt < tries && bestMiss > 0; attempt++)
             {
                 RoomStructure structure = planner.Plan(room, layout.Doorways, RoomTraitFit.Try(seed, attempt).Stream(), design?.Structure, design?.Additions,
-                                                      breachDivider, strength, lowestLevel, highestLevel, budget, elevation, anchors, target);
+                                                      breachDivider, strength, lowestLevel, highestLevel, budget, elevation, anchors, target, entranceClimb);
                 if (tries == 1) return structure;
 
                 int miss = RoomTraitFit.Miss(RoomTraitMeasure.Measure(structure, System.Array.Empty<PlannedProp>(), isovist), design.Priorities,
