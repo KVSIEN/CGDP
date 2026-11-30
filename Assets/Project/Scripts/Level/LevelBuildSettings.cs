@@ -64,6 +64,8 @@ namespace CGD.Level
         [SerializeField] private bool _switchbackStairwells = true;
         [Tooltip("The chance a turning stairwell has an open well between its flights instead of a wall: railed flights you can see across and hop over, dropping to the well's floor at the lower deck as a one-way way down, with the stairwell cache at the bottom where it can be seen from above. Its shaft is a tile wider. Tried first where it is drawn, the plain switchback after")]
         [SerializeField, Range(0f, 1f)] private float _openWellChance = 0.35f;
+        [Tooltip("The chance a link between decks whose rooms stand one over the other has its stairs inside them: a stair core cut out of both rooms' floors, walled from the lower floor to the upper room, with a doorway into each room off a small lobby, and a walk all round it. Only where both rooms have room for it away from their middles (no landmark, straight walls); a stairwell beside the rooms otherwise. A link's own Stairwell setting (Inside Rooms / Outside) overrides the chance")]
+        [SerializeField, Range(0f, 1f)] private float _stairCoreChance = 0.5f;
         [Tooltip("The chance two rooms a stairwell joins, one standing over the other, also get a ladder up through a hatch between them: a second, quicker way up and down for the player, beside the stairs. Placed only where both rooms share a clear tile")]
         [SerializeField, Range(0f, 1f)] private float _ladderChance = 0.6f;
         [Tooltip("The chance a link between decks whose lower room is one of Halls Spanning Decks runs through that room instead of a stairwell: the hall rises into the deck above, and the upper room's corridor arrives at a doorway a deck up its wall, onto a gallery with a long stair down (and the lift a gallery may have). Only where the hall's floor plan is clear on the deck above and a wall has room for the stair; a stairwell otherwise")]
@@ -251,6 +253,7 @@ namespace CGD.Level
         public int   StairwellWidth => _stairwellWidth;
         public bool  SwitchbackStairwells => _switchbackStairwells;
         public float OpenWellChance => _openWellChance;
+        public float StairCoreChance => _stairCoreChance;
         public float LadderChance => _ladderChance;
         public float ThroughHallChance => _throughHallChance;
         // Whether a link between decks may run through a room of this place (ThroughHallChance).

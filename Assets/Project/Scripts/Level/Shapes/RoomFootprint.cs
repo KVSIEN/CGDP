@@ -63,6 +63,19 @@ namespace CGD.Level
             return new RoomFootprint(tiles, CurvedWalls, sockets, SharpDiagonals);
         }
 
+        // The same room with `cut` taken out of its floor (a stair core, StairCorePlaces), cut only
+        // inside the room, so its doorways stay as they were: found afresh for a generated shape (a
+        // hole closed all round opens no new ones), kept for a hand-built one.
+        public RoomFootprint Without(IEnumerable<Vector2Int> cut)
+        {
+            var removed = new HashSet<Vector2Int>(cut);
+            var tiles = new List<Vector2Int>(_tiles.Count);
+            foreach (Vector2Int tile in _tiles)
+                if (!removed.Contains(tile)) tiles.Add(tile);
+            return _hasFixedSockets ? new RoomFootprint(tiles, CurvedWalls, _sockets, SharpDiagonals)
+                                    : new RoomFootprint(tiles, CurvedWalls, SharpDiagonals);
+        }
+
         public IReadOnlyList<Vector2Int> Tiles   => _tiles;
         public IReadOnlyList<DoorSocket> Sockets => _sockets;
         public int     Count  => _tiles.Count;

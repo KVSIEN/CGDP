@@ -18,9 +18,9 @@ namespace CGD.Tests
 
         private static LevelBuildSettings _stairwellsOnly;
 
-        // The default settings with every link between decks a stairwell (what these tests are about);
-        // ALinkBetweenDecksCanRunThroughATallHall tests the other way.
-        private static LevelBuildSettings Settings => _stairwellsOnly ??= RoomTestKit.WithThroughHallChance(Asset, 0f);
+        // The default settings with every link between decks a stairwell beside its rooms (what these
+        // tests are about); ALinkBetweenDecksCanRunThroughATallHall and StairCoreTests test the other ways.
+        private static LevelBuildSettings Settings => _stairwellsOnly ??= RoomTestKit.WithDeckLinkChances(Asset, 0f, 0f);
 
         private static LevelBuildSettings Asset
         {

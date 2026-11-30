@@ -4,17 +4,19 @@ using UnityEngine;
 
 namespace CGD.Level
 {
-    // Where a stairwell's shaft may stand (LevelLayoutBuilder joins it to its two rooms), in any
-    // shape (LevelStairwell): a straight run of stairs `width` tiles across and `length` long, its
-    // lower deck's corridor reaching it at the tile past its low end and its upper deck's past its
-    // high end; or a switchback, two lanes of half the width climbing half the length each and a
-    // landing across the far end, both corridors reaching it past its near end; or an open well, a
-    // switchback with a one-tile well between its lanes. Along x or y, either way round.
+    // Where a stairwell's shaft may stand, in any shape (LevelStairwell): a straight run of stairs
+    // `width` tiles across and `length` long, its lower deck's corridor reaching it at the tile past
+    // its low end and its upper deck's past its high end; or a switchback, two lanes of half the
+    // width climbing half the length each and a landing across the far end, both corridors reaching
+    // it past its near end; or an open well, a switchback with a one-tile well between its lanes.
+    // Along x or y, either way round. What makes a place good is the caller's: an outside shaft is
+    // ranked by the corridors it needs (StairwellSites), a stair core inside two stacked rooms by how
+    // it sits in them (StairCorePlaces).
     internal static class StairwellPlaces
     {
-        // Places tried for a shaft, nearest the two rooms' middle first.
+        // Places the tests' NearestSwitchbacks lists.
         private const int MostTried = 48;
-        // How far past its own length a shaft's middle may stand from the rooms' middle.
+        // How far past its own length a shaft's middle may stand from a point it is placed around.
         private const int ExtraReach = 6;
 
         private static readonly bool[] BothWays = { true, false };
@@ -33,21 +35,45 @@ namespace CGD.Level
             public Vector2Int LowerEntry { get; }
             public Vector2Int UpperEntry { get; }
             public StairwellShape Shape { get; }
+
+            // The way out of the shaft through an entry: where its corridor comes from.
+            public Vector2Int OutwardAt(Vector2Int entry)
+            {
+                if (entry.x < Shaft.xMin) return Vector2Int.left;
+                if (entry.x >= Shaft.xMax) return Vector2Int.right;
+                return entry.y < Shaft.yMin ? Vector2Int.down : Vector2Int.up;
+            }
         }
 
         // Tiles of stairs a shaft needs to climb a deck, a level (RoomElevation.StepHeight) a tile.
         public static int LengthFor(float deckHeight) => Mathf.Max(1, Mathf.CeilToInt(deckHeight / RoomElevation.StepHeight));
 
-        // Every place worth trying, each shape nearest `middle` first: open wells first when
-        // `openWell`, then switchbacks when `switchback` (they take less room than a straight shaft),
-        // then straight shafts.
-        public static List<Place> Candidates(Vector2 middle, int width, int length, bool switchback, bool openWell = false)
+        // The shapes worth trying, the most wanted first: an open well when `openWell` was drawn, then
+        // a switchback when `switchback` (they take less room than a straight shaft), then straight.
+        public static List<StairwellShape> ShapesFor(bool switchback, bool openWell)
         {
-            var places = new List<Place>();
-            if (switchback && openWell) places.AddRange(NearestSwitchbacks(middle, width, length, well: true));
-            if (switchback) places.AddRange(NearestSwitchbacks(middle, width, length));
-            places.AddRange(Nearest(middle, width, length));
-            return places;
+            var shapes = new List<StairwellShape>(3);
+            if (switchback && openWell) shapes.Add(StairwellShape.OpenWell);
+            if (switchback) shapes.Add(StairwellShape.Switchback);
+            shapes.Add(StairwellShape.Straight);
+            return shapes;
+        }
+
+        // The tiles a shape's shaft takes along its climb (x) and across it (y), whichever way it is turned.
+        public static Vector2Int SizeOf(StairwellShape shape, int width, int length)
+        {
+            if (shape == StairwellShape.Straight) return new Vector2Int(length, width);
+            int lane = Mathf.Max(1, width / 2), gap = shape == StairwellShape.OpenWell ? 1 : 0;
+            return new Vector2Int((length + 1) / 2 + 1, lane * 2 + gap);
+        }
+
+        // Every place of `shape` whose shaft is centred (rounded down) on a tile of `centres`, in a fixed
+        // order, so a seed lays out the same.
+        public static void AddWithin(List<Place> places, RectInt centres, StairwellShape shape, int width, int length)
+        {
+            foreach (Vector2Int centre in centres.allPositionsWithin)
+                if (shape == StairwellShape.Straight) AddStraights(places, centre, width, length);
+                else AddSwitchbacks(places, centre, width, length, shape);
         }
 
         // A switchback's places nearest `middle` first: lanes of half the width (one tile at least),
@@ -55,61 +81,53 @@ namespace CGD.Level
         // one tile across between the lanes.
         public static List<Place> NearestSwitchbacks(Vector2 middle, int width, int length, bool well = false)
         {
-            int lane = Mathf.Max(1, width / 2), climb = (length + 1) / 2, gap = well ? 1 : 0;
             StairwellShape shape = well ? StairwellShape.OpenWell : StairwellShape.Switchback;
             var centre = new Vector2Int(Mathf.RoundToInt(middle.x), Mathf.RoundToInt(middle.y));
-            var places = new List<(float distance, int order, Place place)>();
-            int reach = climb + 1 + ExtraReach;
-            for (int dx = -reach; dx <= reach; dx++)
-                for (int dy = -reach; dy <= reach; dy++)
-                    foreach (bool alongX in BothWays)
-                        foreach (bool nearAtMin in BothWays)
-                            foreach (bool firstLaneLow in BothWays)
-                            {
-                                Vector2Int size = alongX ? new Vector2Int(climb + 1, lane * 2 + gap) : new Vector2Int(lane * 2 + gap, climb + 1);
-                                var shaft = new RectInt(centre + new Vector2Int(dx, dy) - size / 2, size);
-                                int across = alongX ? shaft.yMin : shaft.xMin;
-                                int first = across + (firstLaneLow ? 0 : lane + gap) + lane / 2, second = across + (firstLaneLow ? lane + gap : 0) + lane / 2;
-                                int near = alongX ? (nearAtMin ? shaft.xMin - 1 : shaft.xMax) : (nearAtMin ? shaft.yMin - 1 : shaft.yMax);
-                                Vector2Int lower = alongX ? new Vector2Int(near, first) : new Vector2Int(first, near);
-                                Vector2Int upper = alongX ? new Vector2Int(near, second) : new Vector2Int(second, near);
-                                places.Add((Vector2.Distance(shaft.center, middle), places.Count, new Place(shaft, lower, upper, shape)));
-                            }
-            return Closest(places);
-        }
+            int reach = (length + 1) / 2 + 1 + ExtraReach;
+            var places = new List<Place>();
+            AddWithin(places, new RectInt(centre - Vector2Int.one * reach, Vector2Int.one * (reach * 2 + 1)), shape, width, length);
 
-        // The places nearest `middle` first (ties in a fixed order, so a seed lays out the same).
-        // Each entry stands in the middle of its end, a tile out.
-        public static List<Place> Nearest(Vector2 middle, int width, int length)
-        {
-            var centre = new Vector2Int(Mathf.RoundToInt(middle.x), Mathf.RoundToInt(middle.y));
-            var places = new List<(float distance, int order, Place place)>();
-            int reach = length + ExtraReach;
-            for (int dx = -reach; dx <= reach; dx++)
-                for (int dy = -reach; dy <= reach; dy++)
-                    foreach (bool alongX in BothWays)
-                        foreach (bool up in BothWays)
-                        {
-                            Vector2Int size = alongX ? new Vector2Int(length, width) : new Vector2Int(width, length);
-                            var shaft = new RectInt(centre + new Vector2Int(dx, dy) - size / 2, size);
-                            Vector2Int along = alongX ? Vector2Int.right : Vector2Int.up;
-                            Vector2Int lowEnd = alongX ? new Vector2Int(shaft.xMin - 1, shaft.yMin + width / 2)
-                                                       : new Vector2Int(shaft.xMin + width / 2, shaft.yMin - 1);
-                            Vector2Int highEnd = lowEnd + along * (length + 1);
-                            var place = up ? new Place(shaft, lowEnd, highEnd) : new Place(shaft, highEnd, lowEnd);
-                            places.Add((Vector2.Distance(shaft.center, middle), places.Count, place));
-                        }
-            return Closest(places);
-        }
-
-        // The first MostTried places by distance (ties in the order they were made, so a seed lays out the same).
-        private static List<Place> Closest(List<(float distance, int order, Place place)> places)
-        {
-            places.Sort((x, y) => x.distance != y.distance ? x.distance.CompareTo(y.distance) : x.order.CompareTo(y.order));
-            int count = Mathf.Min(MostTried, places.Count);
-            var nearest = new List<Place>(count);
-            for (int i = 0; i < count; i++) nearest.Add(places[i].place);
+            var order = new List<(float distance, int order)>(places.Count);
+            for (int i = 0; i < places.Count; i++) order.Add((Vector2.Distance(places[i].Shaft.center, middle), i));
+            order.Sort((x, y) => x.distance != y.distance ? x.distance.CompareTo(y.distance) : x.order.CompareTo(y.order));
+            var nearest = new List<Place>(MostTried);
+            for (int i = 0; i < Mathf.Min(MostTried, order.Count); i++) nearest.Add(places[order[i].order]);
             return nearest;
+        }
+
+        private static void AddSwitchbacks(List<Place> places, Vector2Int centre, int width, int length, StairwellShape shape)
+        {
+            int lane = Mathf.Max(1, width / 2), gap = shape == StairwellShape.OpenWell ? 1 : 0;
+            Vector2Int run = SizeOf(shape, width, length);
+            foreach (bool alongX in BothWays)
+                foreach (bool nearAtMin in BothWays)
+                    foreach (bool firstLaneLow in BothWays)
+                    {
+                        Vector2Int size = alongX ? run : new Vector2Int(run.y, run.x);
+                        var shaft = new RectInt(centre - size / 2, size);
+                        int across = alongX ? shaft.yMin : shaft.xMin;
+                        int first = across + (firstLaneLow ? 0 : lane + gap) + lane / 2, second = across + (firstLaneLow ? lane + gap : 0) + lane / 2;
+                        int near = alongX ? (nearAtMin ? shaft.xMin - 1 : shaft.xMax) : (nearAtMin ? shaft.yMin - 1 : shaft.yMax);
+                        Vector2Int lower = alongX ? new Vector2Int(near, first) : new Vector2Int(first, near);
+                        Vector2Int upper = alongX ? new Vector2Int(near, second) : new Vector2Int(second, near);
+                        places.Add(new Place(shaft, lower, upper, shape));
+                    }
+        }
+
+        // Each entry stands in the middle of its end, a tile out.
+        private static void AddStraights(List<Place> places, Vector2Int centre, int width, int length)
+        {
+            foreach (bool alongX in BothWays)
+                foreach (bool up in BothWays)
+                {
+                    Vector2Int size = alongX ? new Vector2Int(length, width) : new Vector2Int(width, length);
+                    var shaft = new RectInt(centre - size / 2, size);
+                    Vector2Int along = alongX ? Vector2Int.right : Vector2Int.up;
+                    Vector2Int lowEnd = alongX ? new Vector2Int(shaft.xMin - 1, shaft.yMin + width / 2)
+                                               : new Vector2Int(shaft.xMin + width / 2, shaft.yMin - 1);
+                    Vector2Int highEnd = lowEnd + along * (length + 1);
+                    places.Add(up ? new Place(shaft, lowEnd, highEnd) : new Place(shaft, highEnd, lowEnd));
+                }
         }
 
         // Whether the shaft is free on both decks, and each entry on its own deck.

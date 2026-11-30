@@ -2,7 +2,10 @@ namespace CGD.Level
 {
     // How the room meets the neighbour behind one of its doorways, as rooms meet on a map: side by
     // side through one shared doorway, along a corridor (which may climb to a raised entrance), or
-    // up or down a stairwell to a neighbour on the deck above or below. Any is rolled by the seed.
+    // up or down to a neighbour on the deck above or below, stacked over or under the room: by a
+    // stairwell beside the two rooms with a corridor to each (StairsUp, StairsDown), or by a stair
+    // core inside both (StairCoreUp, StairCoreDown). Any is rolled by the seed. New values go at
+    // the end: scenes keep the number.
     public enum RoomDoorwayLink
     {
         Any,
@@ -10,5 +13,7 @@ namespace CGD.Level
         Corridor,
         StairsUp,
         StairsDown,
+        StairCoreUp,
+        StairCoreDown,
     }
 }

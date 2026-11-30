@@ -7,7 +7,8 @@ namespace CGD.Level
 {
     // Where hatch ladders go (LevelLadder): by chance, one between each pair of rooms a stairwell
     // joins that stand one over the other, so a climb is a second, quicker way between them, and
-    // never a way round a locked door (the rooms are already linked). The hatch takes a tile both
+    // never a way round a locked door (the rooms are already linked). Not beside a stair core: its
+    // stairs already stand in both rooms. The hatch takes a tile both
     // rooms share, flat and clear in each, and the tile past the ladder's edge in the upper room,
     // where the climber steps off; all three are tagged as a way between floors (Stairs) and kept
     // clear (Access), so no prop or spawn stands on them. Run once every room's structure is planned.
@@ -30,7 +31,7 @@ namespace CGD.Level
             {
                 RandomStream random = seed.Derive(index++).Stream();
                 bool wanted = random.Chance(chance);
-                if (!wanted || !TryRooms(layout, stairwell, out LevelRoom lower, out LevelRoom upper)) continue;
+                if (!wanted || stairwell.InsideRooms || !TryRooms(layout, stairwell, out LevelRoom lower, out LevelRoom upper)) continue;
 
                 candidates.Clear();
                 foreach (Vector2Int tile in upper.Footprint.Tiles)

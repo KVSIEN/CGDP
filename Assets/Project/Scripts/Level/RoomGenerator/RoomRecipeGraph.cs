@@ -76,7 +76,7 @@ namespace CGD.Level
                              : first ? MapNodeType.Start
                              : rolls.Pick(NeighbourTypes);
             MapNode neighbour = graph.AddNode(type, position);
-            neighbour.Deck = room.Deck + DeckStep(link);
+            neighbour.Deck = room.Deck + link.DeckStep();
             if (rolls != null)
             {
                 neighbour.Tier      = recipe.Tier;
@@ -85,22 +85,26 @@ namespace CGD.Level
                 neighbour.SetFaction(recipe.Faction, recipe.Influence);
             }
             if (first && room.HasBreachFaction) neighbour.SetFaction(room.BreachFaction, 1f);
-            Join(graph, room.Id, neighbour.Id, direct: link is RoomDoorwayLink.Direct or RoomDoorwayLink.Any);
+            Join(graph, room.Id, neighbour.Id, direct: link is RoomDoorwayLink.Direct or RoomDoorwayLink.Any, StairwellOf(link));
         }
 
-        private static int DeckStep(RoomDoorwayLink link) => link switch
+        // A neighbour a deck up or down is stacked over or under the room (DeckStacking): its stairs
+        // stand inside the two rooms or beside them, as the link says.
+        private static StairwellPlacement StairwellOf(RoomDoorwayLink link)
         {
-            RoomDoorwayLink.StairsUp   => 1,
-            RoomDoorwayLink.StairsDown => -1,
-            _                          => 0,
-        };
+            if (link.DeckStep() == 0) return StairwellPlacement.Any;
+            return link.IsStairCore() ? StairwellPlacement.InsideRooms : StairwellPlacement.Outside;
+        }
 
         // A direct pair is pulled together by the level builder, so they meet as a map's
         // neighbours do; any other link keeps its distance and gets a corridor, or a stairwell
         // when it changes deck.
-        private static void Join(MapGraph graph, int a, int b, bool direct)
+        private static void Join(MapGraph graph, int a, int b, bool direct, StairwellPlacement stairwell = StairwellPlacement.Any)
         {
-            if (graph.Connect(a, b)) graph.Connections[graph.Connections.Count - 1].Direct = direct;
+            if (!graph.Connect(a, b)) return;
+            MapConnection connection = graph.Connections[graph.Connections.Count - 1];
+            connection.Direct = direct;
+            connection.Stairwell = stairwell;
         }
     }
 }

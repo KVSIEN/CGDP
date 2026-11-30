@@ -56,14 +56,15 @@ namespace CGD.Level
             MapNodeType.Gauntlet, MapNodeType.Haunt,
         };
 
-        // Types that can be pinned: those plus the Boss and Junction (Start, Exit and the legacy
-        // Elite are no rooms to look at).
         // Links an Any doorway may land on, all equally likely so each is seen often.
         private static readonly RoomDoorwayLink[] RollableLinks =
         {
             RoomDoorwayLink.Direct, RoomDoorwayLink.Corridor, RoomDoorwayLink.StairsUp, RoomDoorwayLink.StairsDown,
+            RoomDoorwayLink.StairCoreUp, RoomDoorwayLink.StairCoreDown,
         };
 
+        // Types that can be pinned: those plus the Boss and Junction (Start, Exit and the legacy
+        // Elite are no rooms to look at).
         public static readonly MapNodeType[] ChoosableTypes = new List<MapNodeType>(RollableTypes)
         {
             MapNodeType.Boss, MapNodeType.Junction,

@@ -9,7 +9,9 @@ namespace CGD.Level
     // Turns a MapGraph into a LevelLayout:
     //   1. RoomPlacer gives each node a room: cells, function, size and floor plan.
     //   2. Each connection becomes a corridor from a door socket facing one room to one
-    //      facing the other, routed around every room.
+    //      facing the other, routed around every room. One between decks climbs a stairwell:
+    //      a stair core inside its two rooms where they stand one over the other, up through
+    //      a tall hall, or a shaft of its own beside them with a corridor to each.
     //   3. With the doorways fixed, each room's structure (walkways, pillars, dividers) is
     //      planned by RoomStructurePlanner — for a faction's fight room, the best of a few
     //      tries at its priorities (RoomTraitFit) and its flank (RoomFlank), built up as far as
@@ -247,6 +249,7 @@ namespace CGD.Level
 
                 if (a.Deck != b.Deck)
                 {
+                    if (TryBuildStairCore(layout, analysis, connection, a, b, stairwellSeed)) continue;
                     if (TryBuildThroughHall(router, layout, analysis, connection, a, b, usedDoors, blockedOn, reservedOn, stairwellSeed)) continue;
                     BuildStairwell(router, layout, analysis, connection, a, b, usedDoors, blockedOn, reservedOn, stairwellSeed);
                     continue;
@@ -297,11 +300,18 @@ namespace CGD.Level
 
         // Doorways tried on each room toward a shaft.
         private const int StairwellDoors = 4;
+        // Shafts whose corridors are routed, the best ranked first (StairwellSites), before the
+        // shortest is kept; fewer once no place left could beat it. And places tried at all, routed
+        // or not: a place whose corridors can't be routed costs a whole search each.
+        private const int MostRoutedShafts = 6;
+        private const int MostTriedShafts = 48;
 
         // A connection between neighbouring decks: a shaft free on both decks whose stairs climb a
-        // deck (StairwellPlaces, LevelStairwell: a switchback where the settings ask and one fits,
-        // else a straight flight), the lower room's corridor running to its lower entry and the
-        // upper room's from its upper entry. Places are tried nearest the rooms first, each way round.
+        // deck (LevelStairwell: a switchback where the settings ask and one fits, else a straight
+        // flight), the lower room's corridor running to its lower entry and the upper room's from its
+        // upper entry. Of the places round the two rooms (StairwellSites), the one whose corridors come
+        // out shortest, so the shaft stands beside the rooms with its entries facing them rather than
+        // making a corridor wind round it.
         private void BuildStairwell(CorridorRouter router, LevelLayout layout, MapGraphAnalysis analysis, MapConnection connection,
                                     LevelRoom a, LevelRoom b, Dictionary<int, HashSet<Vector2Int>> usedDoors,
                                     DeckTileSets blockedOn, DeckTileSets reservedOn, Seed seed)
@@ -318,43 +328,130 @@ namespace CGD.Level
             System.Func<Vector2Int, bool> freeLow = t => !blockedLow.Contains(t) && !reservedLow.Contains(t);
             System.Func<Vector2Int, bool> freeUp  = t => !blockedUp.Contains(t) && !reservedUp.Contains(t);
 
-            Vector2 middle = (lower.Center + upper.Center) * 0.5f;
+            List<StairwellShape> shapes = StairwellPlaces.ShapesFor(_settings.SwitchbackStairwells, OpenWellDrawn(seed, connection));
             int length = StairwellPlaces.LengthFor(_settings.DeckHeight);
-            // Its own draw, by its two rooms, so whether one stairwell has a well never moves another's.
-            bool openWell = seed.Derive(connection.A).Derive(connection.B).Stream().Chance(_settings.OpenWellChance);
-            foreach (StairwellPlaces.Place place in StairwellPlaces.Candidates(middle, _settings.StairwellWidth, length, _settings.SwitchbackStairwells, openWell))
+            ShaftRoute best = default;
+            int bestCost = int.MaxValue, routed = 0, tried = 0;
+            foreach (StairwellSites.Site site in StairwellSites.Ranked(lower.Footprint.Bounds, upper.Footprint.Bounds, shapes,
+                                                                        _settings.StairwellWidth, length, freeLow, freeUp))
             {
-                if (!StairwellPlaces.Fits(place, freeLow, freeUp)) continue;
+                if (site.Rank >= bestCost || routed >= MostRoutedShafts || ++tried > MostTriedShafts) break;
+                if (!TryRouteShaft(router, site.Place, lower, upper, usedDoors, freeLow, freeUp, out ShaftRoute route)) continue;
 
-                RectInt shaftArea = place.Shaft;
-                // Each corridor touches the shaft only at its own entry: shaft tiles are open floor on both
-                // decks, so a corridor running beside it would open onto the flights (on the upper deck, a
-                // drop down the shaft).
-                Vector2Int lowEntry = place.LowerEntry, upEntry = place.UpperEntry;
-                System.Func<Vector2Int, bool> passLow = t => freeLow(t) && !shaftArea.Contains(t) && (t == lowEntry || !Touches(shaftArea, t));
-                System.Func<Vector2Int, bool> passUp  = t => freeUp(t) && !shaftArea.Contains(t) && (t == upEntry || !Touches(shaftArea, t));
-                if (!TryRouteTo(router, lower, place.LowerEntry, usedDoors[lower.Node.Id], passLow, out Door lowDoor, out List<Vector2Int> lowPath)) continue;
-                if (!TryRouteTo(router, upper, place.UpperEntry, usedDoors[upper.Node.Id], passUp, out Door upDoor, out List<Vector2Int> upPath)) continue;
-                // The router doesn't hold a route's first tile, just outside its room, to the same rule.
-                if (lowPath[0] != lowEntry && Touches(shaftArea, lowPath[0])) continue;
-                if (upPath[0] != upEntry && Touches(shaftArea, upPath[0])) continue;
-
-                var shaft = new List<Vector2Int>();
-                foreach (Vector2Int tile in shaftArea.allPositionsWithin) shaft.Add(tile);
-                usedDoors[lower.Node.Id].Add(lowDoor.Outside);
-                usedDoors[upper.Node.Id].Add(upDoor.Outside);
-                Reserve(lowPath, reservedLow);
-                Reserve(upPath, reservedUp);
-                Reserve(shaft, reservedLow);
-                Reserve(shaft, reservedUp);
-                layout.AddCorridor(connection, lower.Deck, lowPath);
-                layout.AddCorridor(connection, upper.Deck, upPath);
-                layout.AddStairwell(new LevelStairwell(connection, lower.Deck, place.Shaft, place.LowerEntry, place.UpperEntry, place.Shape));
-                AddDoorways(layout, analysis, connection, lowDoor, upDoor);
+                routed++;
+                int cost = site.CostWith(route.LowPath.Count + route.UpPath.Count);
+                if (cost >= bestCost) continue;
+                best = route;
+                bestCost = cost;
+            }
+            if (routed == 0)
+            {
+                layout.Warnings.Add($"No room for a stairwell between {Describe(a)} and {Describe(b)}.");
                 return;
             }
-            layout.Warnings.Add($"No room for a stairwell between {Describe(a)} and {Describe(b)}.");
+
+            StairwellPlaces.Place place = best.Place;
+            var shaft = new List<Vector2Int>();
+            foreach (Vector2Int tile in place.Shaft.allPositionsWithin) shaft.Add(tile);
+            usedDoors[lower.Node.Id].Add(best.LowDoor.Outside);
+            usedDoors[upper.Node.Id].Add(best.UpDoor.Outside);
+            Reserve(best.LowPath, reservedLow);
+            Reserve(best.UpPath, reservedUp);
+            Reserve(shaft, reservedLow);
+            Reserve(shaft, reservedUp);
+            layout.AddCorridor(connection, lower.Deck, best.LowPath);
+            layout.AddCorridor(connection, upper.Deck, best.UpPath);
+            layout.AddStairwell(new LevelStairwell(connection, lower.Deck, place.Shaft, place.LowerEntry, place.UpperEntry, place.Shape));
+            AddDoorways(layout, analysis, connection, best.LowDoor, best.UpDoor);
         }
+
+        // The corridors from each room to its entry of a shaft at `place`. Each touches the shaft only at
+        // its own entry: shaft tiles are open floor on both decks, so a corridor running beside it would
+        // open onto the flights (on the upper deck, a drop down the shaft).
+        private static bool TryRouteShaft(CorridorRouter router, StairwellPlaces.Place place, LevelRoom lower, LevelRoom upper,
+                                          Dictionary<int, HashSet<Vector2Int>> usedDoors,
+                                          System.Func<Vector2Int, bool> freeLow, System.Func<Vector2Int, bool> freeUp, out ShaftRoute route)
+        {
+            route = default;
+            RectInt shaft = place.Shaft;
+            Vector2Int lowEntry = place.LowerEntry, upEntry = place.UpperEntry;
+            System.Func<Vector2Int, bool> passLow = t => freeLow(t) && !shaft.Contains(t) && (t == lowEntry || !Touches(shaft, t));
+            System.Func<Vector2Int, bool> passUp  = t => freeUp(t) && !shaft.Contains(t) && (t == upEntry || !Touches(shaft, t));
+            if (!TryRouteTo(router, lower, lowEntry, usedDoors[lower.Node.Id], passLow, out Door lowDoor, out List<Vector2Int> lowPath)) return false;
+            if (!TryRouteTo(router, upper, upEntry, usedDoors[upper.Node.Id], passUp, out Door upDoor, out List<Vector2Int> upPath)) return false;
+            // The router doesn't hold a route's first tile, just outside its room, to the same rule.
+            if (lowPath[0] != lowEntry && Touches(shaft, lowPath[0])) return false;
+            if (upPath[0] != upEntry && Touches(shaft, upPath[0])) return false;
+
+            route = new ShaftRoute(place, lowDoor, lowPath, upDoor, upPath);
+            return true;
+        }
+
+        private readonly struct ShaftRoute
+        {
+            public ShaftRoute(StairwellPlaces.Place place, Door lowDoor, List<Vector2Int> lowPath, Door upDoor, List<Vector2Int> upPath)
+            {
+                Place   = place;
+                LowDoor = lowDoor;
+                LowPath = lowPath;
+                UpDoor  = upDoor;
+                UpPath  = upPath;
+            }
+
+            public StairwellPlaces.Place Place   { get; }
+            public Door                  LowDoor { get; }
+            public List<Vector2Int>      LowPath { get; }
+            public Door                  UpDoor  { get; }
+            public List<Vector2Int>      UpPath  { get; }
+        }
+
+        // Its own draw, by its two rooms, so whether one stairwell has a well never moves another's.
+        private bool OpenWellDrawn(Seed seed, MapConnection connection) =>
+            seed.Derive(connection.A).Derive(connection.B).Stream().Chance(_settings.OpenWellChance);
+
+        // --- Stair cores -------------------------------------------------------------------
+
+        // A connection between neighbouring decks whose rooms stand one over the other, built inside
+        // them when its placement asks (MapConnection.Stairwell) or the settings' chance falls: a stair
+        // core (StairCorePlaces) cut out of both rooms' floors. The shaft and each deck's lobby are the
+        // connection's own tiles, like an outside stairwell's shaft and corridors, so the walls, doors,
+        // signs, culling and everything else that follows a connection treat it as one; its doorways
+        // open from each room onto its lobby. Rooms with a landmark or a wall line of their own
+        // (curved or chamfered: their outline would follow the cut) don't take one.
+        private bool TryBuildStairCore(LevelLayout layout, MapGraphAnalysis analysis, MapConnection connection, LevelRoom a, LevelRoom b, Seed seed)
+        {
+            LevelRoom lower = a.Deck < b.Deck ? a : b, upper = lower == a ? b : a;
+            if (upper.Deck - lower.Deck != 1 || !WantsStairCore(connection, seed)) return false;
+
+            List<StairwellShape> shapes = StairwellPlaces.ShapesFor(_settings.SwitchbackStairwells, OpenWellDrawn(seed, connection));
+            int length = StairwellPlaces.LengthFor(_settings.DeckHeight);
+            if (!HoldsStairCore(lower) || !HoldsStairCore(upper)
+                || !StairCorePlaces.TryFind(lower.Footprint, upper.Footprint, shapes, _settings.StairwellWidth, length, out StairCorePlaces.Core core))
+            {
+                if (connection.Stairwell == StairwellPlacement.InsideRooms)
+                    layout.Warnings.Add($"No room for stairs inside {Describe(lower)} and {Describe(upper)}: a stairwell beside them instead.");
+                return false;
+            }
+
+            StairwellPlaces.Place place = core.Place;
+            layout.CutFromRoom(lower, core.LowerCut);
+            layout.CutFromRoom(upper, core.UpperCut);
+            layout.AddCorridor(connection, lower.Deck, new[] { place.LowerEntry });
+            layout.AddCorridor(connection, upper.Deck, new[] { place.UpperEntry });
+            layout.AddStairwell(new LevelStairwell(connection, lower.Deck, place.Shaft, place.LowerEntry, place.UpperEntry, place.Shape, insideRooms: true));
+            AddDoorways(layout, analysis, connection, lower, core.LowerDoor, place.LowerEntry, upper, core.UpperDoor, place.UpperEntry);
+            return true;
+        }
+
+        private bool WantsStairCore(MapConnection connection, Seed seed) => connection.Stairwell switch
+        {
+            StairwellPlacement.InsideRooms => true,
+            StairwellPlacement.Outside     => false,
+            _ => seed.Derive("stair core").Derive(connection.A).Derive(connection.B).Stream().Chance(_settings.StairCoreChance),
+        };
+
+        private static bool HoldsStairCore(LevelRoom room) =>
+            room.Landmark == null && !room.Footprint.CurvedWalls && room.Chamfer <= 0;
 
         // --- Through a tall hall ------------------------------------------------------------
 

@@ -21,6 +21,8 @@ namespace CGD.Map
         [SerializeField] private bool           _oneWay;
         [Tooltip("The two rooms are put together: a door in the wall they share, or the shortest straight run their shapes allow. Falls back to a routed hallway when neither fits")]
         [SerializeField] private bool           _direct;
+        [Tooltip("A link between decks whose rooms stand one over the other: its stairs inside them (a stair core) or in a shaft beside them. Any = the build settings' chance")]
+        [SerializeField] private StairwellPlacement _stairwell;
 
         public MapConnection(int a, int b, ConnectionType type)
         {
@@ -81,6 +83,12 @@ namespace CGD.Map
             set => _direct = value;
         }
 
+        public StairwellPlacement Stairwell
+        {
+            get => _stairwell;
+            set => _stairwell = value;
+        }
+
         // Locked and Secret links close off what lies behind them until opened or found.
         public bool IsGate => _type == ConnectionType.Locked || _type == ConnectionType.Secret;
 
@@ -94,7 +102,8 @@ namespace CGD.Map
         public bool SameAs(MapConnection other)
         {
             if (other == null || _a != other._a || _b != other._b || _type != other._type || _lock != other._lock
-                || _oneWay != other._oneWay || _direct != other._direct || _keyNodeIds.Count != other._keyNodeIds.Count)
+                || _oneWay != other._oneWay || _direct != other._direct || _stairwell != other._stairwell
+                || _keyNodeIds.Count != other._keyNodeIds.Count)
                 return false;
 
             for (int i = 0; i < _keyNodeIds.Count; i++)

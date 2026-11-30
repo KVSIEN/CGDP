@@ -240,6 +240,20 @@ namespace CGD.Level
             }
         }
 
+        // Takes `tiles` out of a room's floor (a stair core, LevelLayoutBuilder), before any corridor
+        // claims them: they are no longer the room's, nor floor, until something else is put there.
+        internal void CutFromRoom(LevelRoom room, IReadOnlyList<Vector2Int> tiles)
+        {
+            DeckTiles onDeck = TilesOrNew(room.Deck);
+            foreach (Vector2Int tile in tiles)
+            {
+                if (!onDeck.Rooms.TryGetValue(tile, out LevelRoom owner) || owner != room) continue;
+                onDeck.Rooms.Remove(tile);
+                onDeck.Walkable.Remove(tile);
+            }
+            room.Cut(tiles);
+        }
+
         // Shifts rooms that are already placed, together, before any corridor is built. All are
         // lifted before any is put down, so rooms moving into each other's old tiles stay whole.
         public void MoveRooms(IReadOnlyList<LevelRoom> rooms, Vector2Int offset)

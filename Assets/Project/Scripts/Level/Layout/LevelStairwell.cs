@@ -14,11 +14,13 @@ namespace CGD.Level
     //     (the lower in front of the first lane, the upper in front of the second);
     //   - open well: a switchback with a one-tile well between its lanes, open from the lower
     //     deck's floor, the landing running across it.
+    // A shaft stands on its own beside its rooms, or, as a stair core, is cut out of two rooms
+    // stacked one over the other (StairCorePlaces), each entry then a lobby opening into its room.
     // The geometry is StairwellGeometryBuilder's; where each flight climbs is this class's.
     public sealed class LevelStairwell
     {
         public LevelStairwell(MapConnection connection, int lowerDeck, RectInt shaft, Vector2Int lowerEntry, Vector2Int upperEntry,
-                              StairwellShape shape = StairwellShape.Straight)
+                              StairwellShape shape = StairwellShape.Straight, bool insideRooms = false)
         {
             Connection = connection;
             LowerDeck  = lowerDeck;
@@ -26,6 +28,7 @@ namespace CGD.Level
             LowerEntry = lowerEntry;
             UpperEntry = upperEntry;
             Shape      = shape;
+            InsideRooms = insideRooms;
             Inward     = shape != StairwellShape.Straight ? InwardFrom(shaft, lowerEntry) : StraightUp(lowerEntry, upperEntry);
         }
 
@@ -40,6 +43,8 @@ namespace CGD.Level
         public Vector2Int     LowerEntry { get; }
         public Vector2Int     UpperEntry { get; }
         public StairwellShape Shape      { get; }
+        // A stair core cut out of its two rooms rather than a shaft beside them.
+        public bool           InsideRooms { get; }
         // Whether its stairs turn back round a landing (a switchback or an open well).
         public bool           Switchback => Shape != StairwellShape.Straight;
         public bool           OpenWell   => Shape == StairwellShape.OpenWell;

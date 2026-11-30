@@ -245,12 +245,17 @@ namespace CGD.Editor
             Door(_west, _linkWest, "West");
             EditorGUILayout.HelpBox("Each doorway leads to a room of its own, rolled by the seed. The first is the way in; none of them has a doorway but this one. " +
                                     "Direct: the rooms share the doorway. Corridor: a hallway between them, which can climb to a raised entrance. " +
-                                    "Stairs up / down: the neighbour is a deck above or below, reached by a stairwell.", MessageType.None);
+                                    "Stairs up / down: the neighbour stands right over or under the room, a deck away. Outside: a stairwell beside the two rooms, " +
+                                    "a short corridor to each. Inside: a stair core in both rooms, a doorway into each, with a walk all round it.", MessageType.None);
             if (!_north.boolValue && !_east.boolValue && !_south.boolValue && !_west.boolValue)
                 EditorGUILayout.HelpBox("With no doorway the room has no way in: it is built with its walls closed.", MessageType.Warning);
         }
 
-        private static readonly string[] LinkLabels = { AnyLabel, "Direct", "Corridor", "Stairs up", "Stairs down" };
+        // In RoomDoorwayLink's order.
+        private static readonly string[] LinkLabels =
+        {
+            AnyLabel, "Direct", "Corridor", "Stairs up (outside)", "Stairs down (outside)", "Stairs up (inside)", "Stairs down (inside)",
+        };
 
         // A side's toggle, and how its neighbour is joined while it has a doorway.
         private static void Door(SerializedProperty door, SerializedProperty link, string label)

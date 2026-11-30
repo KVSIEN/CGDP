@@ -34,11 +34,20 @@ namespace CGD.Tests
 
         // A copy of `settings` whose links between decks run through a tall hall with this chance
         // (0: always a stairwell). Destroy it after use.
-        public static LevelBuildSettings WithThroughHallChance(LevelBuildSettings settings, float chance)
+        public static LevelBuildSettings WithThroughHallChance(LevelBuildSettings settings, float chance) =>
+            WithChances(settings, ("_throughHallChance", chance));
+
+        // A copy of `settings` whose links between decks run through a tall hall, and whose stacked
+        // rooms get a stair core inside them, with these chances (both 0: always a stairwell beside
+        // the rooms). Destroy it after use.
+        public static LevelBuildSettings WithDeckLinkChances(LevelBuildSettings settings, float throughHall, float stairCore) =>
+            WithChances(settings, ("_throughHallChance", throughHall), ("_stairCoreChance", stairCore));
+
+        private static LevelBuildSettings WithChances(LevelBuildSettings settings, params (string field, float chance)[] chances)
         {
             LevelBuildSettings copy = UnityEngine.Object.Instantiate(settings);
             var serialized = new UnityEditor.SerializedObject(copy);
-            serialized.FindProperty("_throughHallChance").floatValue = chance;
+            foreach ((string field, float chance) in chances) serialized.FindProperty(field).floatValue = chance;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             return copy;
         }

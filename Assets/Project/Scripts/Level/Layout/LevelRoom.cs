@@ -38,7 +38,7 @@ namespace CGD.Level
         public MapNode       Node       { get; }
         // The deck it stands on (MapNode.Deck): 0 is the Start room's, each one up DeckHeight higher.
         public int           Deck       => Node.Deck;
-        public RoomFootprint Footprint  { get; }
+        public RoomFootprint Footprint  { get; private set; }
         public RoomFunction  Function   { get; }    // null for a plain room
         // Which of the function's arrangements this room is (null = the function has none).
         public RoomLayout    RoomLayout { get; }
@@ -99,6 +99,14 @@ namespace CGD.Level
         // Placed under a deck at a capped height, and nothing of that deck turned out to stand over
         // it: its own height back (DeckClearance.LiftCeilings), before its structure is planned.
         internal void LiftCeilingTo(float height) => WallHeight = Mathf.Max(WallHeight, height);
+
+        // A stair core cut out of its floor (StairCorePlaces), before its outline and structure are
+        // planned. LevelLayout.CutFromRoom keeps the deck's tiles in step.
+        internal void Cut(IEnumerable<Vector2Int> tiles)
+        {
+            if (Structure != null) throw new InvalidOperationException("The room's structure is already planned.");
+            Footprint = Footprint.Without(tiles);
+        }
 
         public void AttachOutline(RoomOutlinePlan outline) => Outline = outline;
 
