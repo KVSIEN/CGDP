@@ -64,6 +64,10 @@ namespace CGD.Level
         [SerializeField] private bool _switchbackStairwells = true;
         [Tooltip("The chance a turning stairwell has an open well between its flights instead of a wall: railed flights you can see across and hop over, dropping to the well's floor at the lower deck as a one-way way down, with the stairwell cache at the bottom where it can be seen from above. Its shaft is a tile wider. Tried first where it is drawn, the plain switchback after")]
         [SerializeField, Range(0f, 1f)] private float _openWellChance = 0.35f;
+        [Tooltip("Links between the same two decks share one stairwell where it is near: the link's corridors on each deck run to the corridors of a stairwell already built instead of to a shaft of its own, so one stair tower serves several rooms. Only links that are no gate, secret or one-way passage, between rooms the same gates close off, so a shared stairwell is never a way round a lock")]
+        [SerializeField] private bool _shareStairwells = true;
+        [Tooltip("How many corridor tiles more than its own stairwell would need a link walks to share one (Share Stairwells). 0 = only where sharing is no longer")]
+        [SerializeField, Range(0, 30)] private int _sharedStairwellReach = 10;
         [Tooltip("The chance a link between decks whose rooms stand one over the other has its stairs inside them: a stair core cut out of both rooms' floors, walled from the lower floor to the upper room, with a doorway into each room off a small lobby, and a walk all round it. Only where both rooms have room for it away from their middles (no landmark, straight walls); a stairwell beside the rooms otherwise. A link's own Stairwell setting (Inside Rooms / Outside) overrides the chance")]
         [SerializeField, Range(0f, 1f)] private float _stairCoreChance = 0.5f;
         [Tooltip("The chance two rooms a stairwell joins, one standing over the other, also get a ladder up through a hatch between them: a second, quicker way up and down for the player, beside the stairs. Placed only where both rooms share a clear tile")]
@@ -253,6 +257,8 @@ namespace CGD.Level
         public int   StairwellWidth => _stairwellWidth;
         public bool  SwitchbackStairwells => _switchbackStairwells;
         public float OpenWellChance => _openWellChance;
+        public bool  ShareStairwells => _shareStairwells;
+        public int   SharedStairwellReach => _sharedStairwellReach;
         public float StairCoreChance => _stairCoreChance;
         public float LadderChance => _ladderChance;
         public float ThroughHallChance => _throughHallChance;

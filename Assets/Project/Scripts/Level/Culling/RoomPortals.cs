@@ -29,8 +29,9 @@ namespace CGD.Level
 
         private readonly LevelLayout _layout;
         private readonly Dictionary<int, List<Portal>> _portals = new();
-        // Per deck and tile: the connection whose corridor (or stairwell) runs there.
-        private readonly Dictionary<(int, Vector2Int), MapConnection> _corridorTiles = new();
+        // Per deck and tile: the connections whose corridor (or stairwell) runs there: one for a corridor,
+        // every one a stairwell serves for its shaft.
+        private readonly Dictionary<(int, Vector2Int), IReadOnlyList<MapConnection>> _corridorTiles = new();
         private readonly Queue<(int Room, int Depth)> _open = new();
 
         // `toWorld` turns a box in the level's own space into world space (null = the same).
@@ -44,16 +45,39 @@ namespace CGD.Level
                 Bounds box = Box(doorway);
                 if (!_portals.TryGetValue(from, out List<Portal> portals)) _portals[from] = portals = new List<Portal>();
                 portals.Add(new Portal(to, toWorld != null ? toWorld(box) : box));
+                var own = new[] { doorway.Connection };
                 foreach (LevelCorridor corridor in layout.CorridorsOf(doorway.Connection))
-                    foreach (Vector2Int tile in corridor.Tiles) _corridorTiles[(corridor.Deck, tile)] = doorway.Connection;
+                    foreach (Vector2Int tile in corridor.Tiles) _corridorTiles[(corridor.Deck, tile)] = own;
             }
-            // A stairwell's shaft leads to both its rooms, from either deck.
+            // A stairwell's shaft leads to every room it serves, from either deck.
             foreach (LevelStairwell stairwell in layout.Stairwells)
                 foreach (Vector2Int tile in stairwell.Shaft.allPositionsWithin)
                 {
-                    _corridorTiles[(stairwell.LowerDeck, tile)] = stairwell.Connection;
-                    _corridorTiles[(stairwell.UpperDeck, tile)] = stairwell.Connection;
+                    _corridorTiles[(stairwell.LowerDeck, tile)] = stairwell.Connections;
+                    _corridorTiles[(stairwell.UpperDeck, tile)] = stairwell.Connections;
                 }
+            // A shared stairwell joins every room it serves: a doorway onto it looks into all of them.
+            var served = new HashSet<int>();
+            foreach (LevelStairwell stairwell in layout.Stairwells)
+            {
+                if (stairwell.Connections.Count < 2) continue;
+                served.Clear();
+                foreach (MapConnection connection in stairwell.Connections)
+                {
+                    served.Add(connection.A);
+                    served.Add(connection.B);
+                }
+                foreach (LevelDoorway doorway in layout.Doorways)
+                {
+                    if (!stairwell.Serves(doorway.Connection)) continue;
+                    // Its own connection's other room already has its portal (above).
+                    int from = doorway.Room.Node.Id, own = doorway.Connection.Other(from);
+                    Bounds box = Box(doorway);
+                    if (toWorld != null) box = toWorld(box);
+                    foreach (int to in served)
+                        if (to != from && to != own) AddPortal(from, to, box);
+                }
+            }
             // A window between rooms is a portal both ways, as tall as its slot.
             foreach (RoomWindow window in layout.Windows)
             {
@@ -81,10 +105,13 @@ namespace CGD.Level
             LevelRoom room = _layout.RoomAtLocal(local);
             var tile = new Vector2Int(Mathf.FloorToInt(local.x / _layout.TileSize), Mathf.FloorToInt(local.z / _layout.TileSize));
             if (room != null) Start(room.Node.Id);
-            else if (_corridorTiles.TryGetValue((_layout.DeckAtLocal(local), tile), out MapConnection corridor))
+            else if (_corridorTiles.TryGetValue((_layout.DeckAtLocal(local), tile), out IReadOnlyList<MapConnection> corridors))
             {
-                Start(corridor.A);
-                Start(corridor.B);
+                for (int i = 0; i < corridors.Count; i++)
+                {
+                    Start(corridors[i].A);
+                    Start(corridors[i].B);
+                }
             }
             else if (fallback >= 0) Start(fallback);
             else return false;

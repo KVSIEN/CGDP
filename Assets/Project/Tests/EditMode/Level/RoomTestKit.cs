@@ -43,11 +43,18 @@ namespace CGD.Tests
         public static LevelBuildSettings WithDeckLinkChances(LevelBuildSettings settings, float throughHall, float stairCore) =>
             WithChances(settings, ("_throughHallChance", throughHall), ("_stairCoreChance", stairCore));
 
-        private static LevelBuildSettings WithChances(LevelBuildSettings settings, params (string field, float chance)[] chances)
+        private static LevelBuildSettings WithChances(LevelBuildSettings settings, params (string field, float chance)[] chances) =>
+            With(settings, serialized =>
+            {
+                foreach ((string field, float chance) in chances) serialized.FindProperty(field).floatValue = chance;
+            });
+
+        // A copy of `settings` with `change` made to its serialized fields. Destroy it after use.
+        public static LevelBuildSettings With(LevelBuildSettings settings, Action<UnityEditor.SerializedObject> change)
         {
             LevelBuildSettings copy = UnityEngine.Object.Instantiate(settings);
             var serialized = new UnityEditor.SerializedObject(copy);
-            foreach ((string field, float chance) in chances) serialized.FindProperty(field).floatValue = chance;
+            change(serialized);
             serialized.ApplyModifiedPropertiesWithoutUndo();
             return copy;
         }

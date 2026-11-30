@@ -34,15 +34,24 @@ namespace CGD.Level
                 Add(group[room.Node.Id], layout.RoomLocalRect(room), layout.StoreyOf(room));
 
             // A territory's own corridors are part of it, or its enemies couldn't cross to its next
-            // room, and so is the shaft of a stairwell between two of its rooms, both storeys high.
+            // room, and so is the shaft of a stairwell between two of its rooms, both storeys high. A
+            // stairwell it shares brings the corridors its own join on the way to the shaft (every
+            // corridor of the connections it serves: one of them may run on from another).
             foreach ((int root, MapConnection connection) in links)
-                foreach (LevelCorridor corridor in layout.CorridorsOf(connection))
-                    foreach (Vector2Int tile in corridor.Tiles)
-                        Add(root, layout.TileLocalRect(tile), layout.StoreyOf(corridor.Deck));
+                AddCorridors(root, connection);
             foreach ((int root, MapConnection connection) in links)
             {
                 if (layout.StairwellOf(connection) is not { } stairwell) continue;
                 foreach (Vector2Int tile in stairwell.Shaft.allPositionsWithin) Add(root, layout.TileLocalRect(tile), layout.StoreysOf(stairwell));
+                foreach (MapConnection served in stairwell.Connections)
+                    if (served != connection) AddCorridors(root, served);
+            }
+
+            void AddCorridors(int root, MapConnection connection)
+            {
+                foreach (LevelCorridor corridor in layout.CorridorsOf(connection))
+                    foreach (Vector2Int tile in corridor.Tiles)
+                        Add(root, layout.TileLocalRect(tile), layout.StoreyOf(corridor.Deck));
             }
 
             var byRoot = new Dictionary<int, HomeZone>();

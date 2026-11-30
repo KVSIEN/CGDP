@@ -389,11 +389,12 @@ namespace CGD.Level
             return null;
         }
 
-        // The stairwell of a connection between decks; null for a connection on one deck.
+        // The stairwell a connection between decks climbs (its own, or one it shares); null for a
+        // connection on one deck or through a hall.
         public LevelStairwell StairwellOf(MapConnection connection)
         {
             foreach (LevelStairwell stairwell in Stairwells)
-                if (stairwell.Connection == connection) return stairwell;
+                if (stairwell.Serves(connection)) return stairwell;
             return null;
         }
 

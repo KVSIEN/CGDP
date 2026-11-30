@@ -9,22 +9,20 @@ namespace CGD.Level
     // Turns a MapGraph into a LevelLayout:
     //   1. RoomPlacer gives each node a room: cells, function, size and floor plan.
     //   2. Each connection becomes a corridor from a door socket facing one room to one
-    //      facing the other, routed around every room. One between decks climbs a stairwell:
-    //      a stair core inside its two rooms where they stand one over the other, up through
-    //      a tall hall, or a shaft of its own beside them with a corridor to each.
+    //      facing the other, routed around every room (CorridorPlan holds what they are routed
+    //      against). One between decks climbs a stairwell (DeckLinkBuilder): a stair core inside
+    //      its two rooms where they stand one over the other, up through a tall hall, or a shaft
+    //      beside them with a corridor to each, its own or one it shares.
     //   3. With the doorways fixed, each room's structure (walkways, pillars, dividers) is
     //      planned by RoomStructurePlanner — for a faction's fight room, the best of a few
     //      tries at its priorities (RoomTraitFit) and its flank (RoomFlank), built up as far as
     //      the map director asks for the room's beat (MapDirector, BeatTuning).
     // Corridors keep a wall's width apart so two connections never merge into one — the
-    // level has exactly the routes the graph has. When that's impossible (crossing
-    // shortcuts) the corridors cross and a warning says so.
+    // level has exactly the routes the graph has — but for links that share a stairwell,
+    // between rooms no gate stands between. When that's impossible (crossing shortcuts)
+    // the corridors cross and a warning says so.
     public class LevelLayoutBuilder
     {
-        // Doorways on one side of a room sit this many tiles apart, so neighbouring
-        // corridors still have a wall between them.
-        private const int DoorSpacing = 2;
-
         private readonly LevelBuildSettings _settings;
         private readonly int _lowestLevel;
         private readonly int _highestLevel;
@@ -200,41 +198,23 @@ namespace CGD.Level
 
         // --- Corridors -------------------------------------------------------------------
 
+        // Direct doors first, then every other connection, shortest first: on one deck a routed
+        // hallway, between decks whatever DeckLinkBuilder finds fits.
         private void BuildCorridors(MapGraph graph, LevelLayout layout, Dictionary<MapConnection, DirectLink> directLinks, Seed stairwellSeed)
         {
-            var analysis = new MapGraphAnalysis(graph);
-            // Per deck: rooms plus a one-tile ring around each, and corridors plus a one-tile ring around each.
-            var blockedOn  = new DeckTileSets();
-            var reservedOn = new DeckTileSets();
-            var usedDoors = new Dictionary<int, HashSet<Vector2Int>>();
-
-            foreach (LevelRoom room in layout.Rooms.Values)
-            {
-                usedDoors[room.Node.Id] = new HashSet<Vector2Int>();
-                HashSet<Vector2Int> blockedHere = blockedOn.On(room.Deck);
-                // A room taller than the deck over it is kept clear on that deck too (DeckClearance).
-                HashSet<Vector2Int> blockedAbove = DeckClearance.ReachesIntoDeckAbove(layout, room, _settings) ? blockedOn.On(room.Deck + 1) : null;
-                foreach (Vector2Int tile in room.Footprint.Tiles)
-                    for (int dx = -1; dx <= 1; dx++)
-                        for (int dy = -1; dy <= 1; dy++)
-                        {
-                            blockedHere.Add(tile + new Vector2Int(dx, dy));
-                            blockedAbove?.Add(tile + new Vector2Int(dx, dy));
-                        }
-            }
-
-            var router = new CorridorRouter(Expand(Bounds(layout), _settings.GapTiles));
+            var plan = new CorridorPlan(graph, layout, _settings);
+            var deckLinks = new DeckLinkBuilder(_settings, plan, graph, stairwellSeed);
 
             // Direct doors first: they claim their doorways before any hallway is routed past.
             foreach (var (connection, link) in directLinks)
             {
                 LevelRoom a = layout.Rooms[connection.A], b = layout.Rooms[connection.B];
-                usedDoors[a.Node.Id].Add(link.OutsideA);
-                usedDoors[b.Node.Id].Add(link.OutsideB);
+                plan.UseDoor(a, link.OutsideA);
+                plan.UseDoor(b, link.OutsideB);
 
-                Reserve(link.Tiles, reservedOn.On(a.Deck));
+                plan.Reserve(link.Tiles, a.Deck);
                 layout.AddCorridor(connection, a.Deck, link.Tiles);
-                AddDoorways(layout, analysis, connection, a, link.InsideA, link.OutsideA, b, link.InsideB, link.OutsideB);
+                plan.AddDoorways(connection, a, link.InsideA, link.OutsideA, b, link.InsideB, link.OutsideB);
             }
 
             // Short connections first: they have the fewest ways around each other.
@@ -247,292 +227,54 @@ namespace CGD.Level
                 if (!layout.Rooms.TryGetValue(connection.A, out LevelRoom a) ||
                     !layout.Rooms.TryGetValue(connection.B, out LevelRoom b)) continue;
 
-                if (a.Deck != b.Deck)
-                {
-                    if (TryBuildStairCore(layout, analysis, connection, a, b, stairwellSeed)) continue;
-                    if (TryBuildThroughHall(router, layout, analysis, connection, a, b, usedDoors, blockedOn, reservedOn, stairwellSeed)) continue;
-                    BuildStairwell(router, layout, analysis, connection, a, b, usedDoors, blockedOn, reservedOn, stairwellSeed);
-                    continue;
-                }
-
-                HashSet<Vector2Int> blocked = blockedOn.On(a.Deck), reserved = reservedOn.On(a.Deck);
-                List<Door> doorsA = DoorCandidates(a, b, usedDoors[a.Node.Id]);
-                List<Door> doorsB = DoorCandidates(b, a, usedDoors[b.Node.Id]);
-                if (doorsA.Count == 0 || doorsB.Count == 0)
-                {
-                    layout.Warnings.Add($"No free doorway for the connection {Describe(a)} – {Describe(b)}.");
-                    continue;
-                }
-
-                System.Func<Vector2Int, bool> clear    = t => !blocked.Contains(t) && !reserved.Contains(t);
-                System.Func<Vector2Int, bool> crossing = t => !blocked.Contains(t);
-                // A slanted doorway's throat (Door.Throat) passes inside the ring kept round its own
-                // room, so it is let through there, but only clear of every other room and corridor.
-                // Without bend chamfers a throat would be walled as a staircase, so slanted doorways go unused.
-                System.Func<Vector2Int, LevelRoom, bool> throatFree = (t, own) =>
-                    _settings.ChamferCorridorBends && !reserved.Contains(t) && ClearOfRooms(layout, t, own);
-                // A pair meant to touch that couldn't be put together takes the shortest route
-                // from any of its doorways; other links keep to the sides facing each other.
-                if (!(connection.Direct && TryRouteAround(router, a, b, usedDoors, clear, throatFree, out Route route, NearestDoors))
-                    && !TryRoute(router, doorsA, doorsB, clear, throatFree, out route)
-                    && !TryRouteAround(router, a, b, usedDoors, clear, throatFree, out route))
-                {
-                    if (!TryRoute(router, doorsA, doorsB, crossing, throatFree, out route) && !TryRouteAround(router, a, b, usedDoors, crossing, throatFree, out route))
-                    {
-                        layout.Warnings.Add($"No corridor route between {Describe(a)} and {Describe(b)}.");
-                        continue;
-                    }
-                    layout.Warnings.Add($"The corridor {Describe(a)} – {Describe(b)} crosses another corridor.");
-                }
-
-                usedDoors[a.Node.Id].Add(route.A.Outside);
-                usedDoors[b.Node.Id].Add(route.B.Outside);
-                // A cut never crosses another corridor, even on a route that had to.
-                List<Vector2Int> path = CorridorCorners.Cut(route.Path, _settings.DiagonalCorridorSteps, clear);
-                Reserve(path, reserved);
-                layout.AddCorridor(connection, a.Deck, path);
-
-                AddDoorways(layout, analysis, connection, route.A, route.B);
+                if (a.Deck != b.Deck) deckLinks.Build(connection, a, b);
+                else BuildHallway(plan, connection, a, b);
             }
         }
 
-        // --- Stairwells ------------------------------------------------------------------
-
-        // Doorways tried on each room toward a shaft.
-        private const int StairwellDoors = 4;
-        // Shafts whose corridors are routed, the best ranked first (StairwellSites), before the
-        // shortest is kept; fewer once no place left could beat it. And places tried at all, routed
-        // or not: a place whose corridors can't be routed costs a whole search each.
-        private const int MostRoutedShafts = 6;
-        private const int MostTriedShafts = 48;
-
-        // A connection between neighbouring decks: a shaft free on both decks whose stairs climb a
-        // deck (LevelStairwell: a switchback where the settings ask and one fits, else a straight
-        // flight), the lower room's corridor running to its lower entry and the upper room's from its
-        // upper entry. Of the places round the two rooms (StairwellSites), the one whose corridors come
-        // out shortest, so the shaft stands beside the rooms with its entries facing them rather than
-        // making a corridor wind round it.
-        private void BuildStairwell(CorridorRouter router, LevelLayout layout, MapGraphAnalysis analysis, MapConnection connection,
-                                    LevelRoom a, LevelRoom b, Dictionary<int, HashSet<Vector2Int>> usedDoors,
-                                    DeckTileSets blockedOn, DeckTileSets reservedOn, Seed seed)
+        // A corridor between two rooms on one deck, from a door socket facing one to one facing the
+        // other, routed around every room and kept off every other corridor where it can be.
+        private void BuildHallway(CorridorPlan plan, MapConnection connection, LevelRoom a, LevelRoom b)
         {
-            LevelRoom lower = a.Deck < b.Deck ? a : b, upper = lower == a ? b : a;
-            if (upper.Deck - lower.Deck != 1)
+            LevelLayout layout = plan.Layout;
+            HashSet<Vector2Int> blocked = plan.BlockedOn(a.Deck), reserved = plan.ReservedOn(a.Deck);
+            List<CorridorDoor> doorsA = plan.DoorCandidates(a, b);
+            List<CorridorDoor> doorsB = plan.DoorCandidates(b, a);
+            if (doorsA.Count == 0 || doorsB.Count == 0)
             {
-                layout.Warnings.Add($"{Describe(a)} and {Describe(b)} are more than a deck apart: no stairwell joins them.");
+                layout.Warnings.Add($"No free doorway for the connection {Describe(a)} – {Describe(b)}.");
                 return;
             }
 
-            HashSet<Vector2Int> blockedLow = blockedOn.On(lower.Deck), reservedLow = reservedOn.On(lower.Deck);
-            HashSet<Vector2Int> blockedUp  = blockedOn.On(upper.Deck), reservedUp  = reservedOn.On(upper.Deck);
-            System.Func<Vector2Int, bool> freeLow = t => !blockedLow.Contains(t) && !reservedLow.Contains(t);
-            System.Func<Vector2Int, bool> freeUp  = t => !blockedUp.Contains(t) && !reservedUp.Contains(t);
-
-            List<StairwellShape> shapes = StairwellPlaces.ShapesFor(_settings.SwitchbackStairwells, OpenWellDrawn(seed, connection));
-            int length = StairwellPlaces.LengthFor(_settings.DeckHeight);
-            ShaftRoute best = default;
-            int bestCost = int.MaxValue, routed = 0, tried = 0;
-            foreach (StairwellSites.Site site in StairwellSites.Ranked(lower.Footprint.Bounds, upper.Footprint.Bounds, shapes,
-                                                                        _settings.StairwellWidth, length, freeLow, freeUp))
+            System.Func<Vector2Int, bool> clear    = t => !blocked.Contains(t) && !reserved.Contains(t);
+            System.Func<Vector2Int, bool> crossing = t => !blocked.Contains(t);
+            // A slanted doorway's throat (CorridorDoor.Throat) passes inside the ring kept round its own
+            // room, so it is let through there, but only clear of every other room and corridor.
+            // Without bend chamfers a throat would be walled as a staircase, so slanted doorways go unused.
+            System.Func<Vector2Int, LevelRoom, bool> throatFree = (t, own) =>
+                _settings.ChamferCorridorBends && !reserved.Contains(t) && ClearOfRooms(layout, t, own);
+            CorridorRouter router = plan.Router;
+            // A pair meant to touch that couldn't be put together takes the shortest route
+            // from any of its doorways; other links keep to the sides facing each other.
+            if (!(connection.Direct && TryRouteAround(plan, a, b, clear, throatFree, out Route route, NearestDoors))
+                && !TryRoute(router, doorsA, doorsB, clear, throatFree, out route)
+                && !TryRouteAround(plan, a, b, clear, throatFree, out route))
             {
-                if (site.Rank >= bestCost || routed >= MostRoutedShafts || ++tried > MostTriedShafts) break;
-                if (!TryRouteShaft(router, site.Place, lower, upper, usedDoors, freeLow, freeUp, out ShaftRoute route)) continue;
-
-                routed++;
-                int cost = site.CostWith(route.LowPath.Count + route.UpPath.Count);
-                if (cost >= bestCost) continue;
-                best = route;
-                bestCost = cost;
-            }
-            if (routed == 0)
-            {
-                layout.Warnings.Add($"No room for a stairwell between {Describe(a)} and {Describe(b)}.");
-                return;
-            }
-
-            StairwellPlaces.Place place = best.Place;
-            var shaft = new List<Vector2Int>();
-            foreach (Vector2Int tile in place.Shaft.allPositionsWithin) shaft.Add(tile);
-            usedDoors[lower.Node.Id].Add(best.LowDoor.Outside);
-            usedDoors[upper.Node.Id].Add(best.UpDoor.Outside);
-            Reserve(best.LowPath, reservedLow);
-            Reserve(best.UpPath, reservedUp);
-            Reserve(shaft, reservedLow);
-            Reserve(shaft, reservedUp);
-            layout.AddCorridor(connection, lower.Deck, best.LowPath);
-            layout.AddCorridor(connection, upper.Deck, best.UpPath);
-            layout.AddStairwell(new LevelStairwell(connection, lower.Deck, place.Shaft, place.LowerEntry, place.UpperEntry, place.Shape));
-            AddDoorways(layout, analysis, connection, best.LowDoor, best.UpDoor);
-        }
-
-        // The corridors from each room to its entry of a shaft at `place`. Each touches the shaft only at
-        // its own entry: shaft tiles are open floor on both decks, so a corridor running beside it would
-        // open onto the flights (on the upper deck, a drop down the shaft).
-        private static bool TryRouteShaft(CorridorRouter router, StairwellPlaces.Place place, LevelRoom lower, LevelRoom upper,
-                                          Dictionary<int, HashSet<Vector2Int>> usedDoors,
-                                          System.Func<Vector2Int, bool> freeLow, System.Func<Vector2Int, bool> freeUp, out ShaftRoute route)
-        {
-            route = default;
-            RectInt shaft = place.Shaft;
-            Vector2Int lowEntry = place.LowerEntry, upEntry = place.UpperEntry;
-            System.Func<Vector2Int, bool> passLow = t => freeLow(t) && !shaft.Contains(t) && (t == lowEntry || !Touches(shaft, t));
-            System.Func<Vector2Int, bool> passUp  = t => freeUp(t) && !shaft.Contains(t) && (t == upEntry || !Touches(shaft, t));
-            if (!TryRouteTo(router, lower, lowEntry, usedDoors[lower.Node.Id], passLow, out Door lowDoor, out List<Vector2Int> lowPath)) return false;
-            if (!TryRouteTo(router, upper, upEntry, usedDoors[upper.Node.Id], passUp, out Door upDoor, out List<Vector2Int> upPath)) return false;
-            // The router doesn't hold a route's first tile, just outside its room, to the same rule.
-            if (lowPath[0] != lowEntry && Touches(shaft, lowPath[0])) return false;
-            if (upPath[0] != upEntry && Touches(shaft, upPath[0])) return false;
-
-            route = new ShaftRoute(place, lowDoor, lowPath, upDoor, upPath);
-            return true;
-        }
-
-        private readonly struct ShaftRoute
-        {
-            public ShaftRoute(StairwellPlaces.Place place, Door lowDoor, List<Vector2Int> lowPath, Door upDoor, List<Vector2Int> upPath)
-            {
-                Place   = place;
-                LowDoor = lowDoor;
-                LowPath = lowPath;
-                UpDoor  = upDoor;
-                UpPath  = upPath;
-            }
-
-            public StairwellPlaces.Place Place   { get; }
-            public Door                  LowDoor { get; }
-            public List<Vector2Int>      LowPath { get; }
-            public Door                  UpDoor  { get; }
-            public List<Vector2Int>      UpPath  { get; }
-        }
-
-        // Its own draw, by its two rooms, so whether one stairwell has a well never moves another's.
-        private bool OpenWellDrawn(Seed seed, MapConnection connection) =>
-            seed.Derive(connection.A).Derive(connection.B).Stream().Chance(_settings.OpenWellChance);
-
-        // --- Stair cores -------------------------------------------------------------------
-
-        // A connection between neighbouring decks whose rooms stand one over the other, built inside
-        // them when its placement asks (MapConnection.Stairwell) or the settings' chance falls: a stair
-        // core (StairCorePlaces) cut out of both rooms' floors. The shaft and each deck's lobby are the
-        // connection's own tiles, like an outside stairwell's shaft and corridors, so the walls, doors,
-        // signs, culling and everything else that follows a connection treat it as one; its doorways
-        // open from each room onto its lobby. Rooms with a landmark or a wall line of their own
-        // (curved or chamfered: their outline would follow the cut) don't take one.
-        private bool TryBuildStairCore(LevelLayout layout, MapGraphAnalysis analysis, MapConnection connection, LevelRoom a, LevelRoom b, Seed seed)
-        {
-            LevelRoom lower = a.Deck < b.Deck ? a : b, upper = lower == a ? b : a;
-            if (upper.Deck - lower.Deck != 1 || !WantsStairCore(connection, seed)) return false;
-
-            List<StairwellShape> shapes = StairwellPlaces.ShapesFor(_settings.SwitchbackStairwells, OpenWellDrawn(seed, connection));
-            int length = StairwellPlaces.LengthFor(_settings.DeckHeight);
-            if (!HoldsStairCore(lower) || !HoldsStairCore(upper)
-                || !StairCorePlaces.TryFind(lower.Footprint, upper.Footprint, shapes, _settings.StairwellWidth, length, out StairCorePlaces.Core core))
-            {
-                if (connection.Stairwell == StairwellPlacement.InsideRooms)
-                    layout.Warnings.Add($"No room for stairs inside {Describe(lower)} and {Describe(upper)}: a stairwell beside them instead.");
-                return false;
-            }
-
-            StairwellPlaces.Place place = core.Place;
-            layout.CutFromRoom(lower, core.LowerCut);
-            layout.CutFromRoom(upper, core.UpperCut);
-            layout.AddCorridor(connection, lower.Deck, new[] { place.LowerEntry });
-            layout.AddCorridor(connection, upper.Deck, new[] { place.UpperEntry });
-            layout.AddStairwell(new LevelStairwell(connection, lower.Deck, place.Shaft, place.LowerEntry, place.UpperEntry, place.Shape, insideRooms: true));
-            AddDoorways(layout, analysis, connection, lower, core.LowerDoor, place.LowerEntry, upper, core.UpperDoor, place.UpperEntry);
-            return true;
-        }
-
-        private bool WantsStairCore(MapConnection connection, Seed seed) => connection.Stairwell switch
-        {
-            StairwellPlacement.InsideRooms => true,
-            StairwellPlacement.Outside     => false,
-            _ => seed.Derive("stair core").Derive(connection.A).Derive(connection.B).Stream().Chance(_settings.StairCoreChance),
-        };
-
-        private static bool HoldsStairCore(LevelRoom room) =>
-            room.Landmark == null && !room.Footprint.CurvedWalls && room.Chamfer <= 0;
-
-        // --- Through a tall hall ------------------------------------------------------------
-
-        // A connection between neighbouring decks run through its lower room instead of a stairwell,
-        // when that room is a hall that may span decks (LevelBuildSettings.SpansDecks), the chance
-        // falls, its floor plan and the ring round it are clear on the deck above, and a doorway
-        // on its wall has room for the gallery it opens onto (ThroughRoomEntrance): the hall's
-        // ceiling rises a deck, its tiles are kept clear on the deck above, and the upper room's
-        // corridor is routed on that deck to the doorway, which stands a deck up the wall
-        // (LevelDoorway.OpenOnDeckAbove). Its structure lays the gallery first (RoomStructurePlanner).
-        private bool TryBuildThroughHall(CorridorRouter router, LevelLayout layout, MapGraphAnalysis analysis, MapConnection connection,
-                                         LevelRoom a, LevelRoom b, Dictionary<int, HashSet<Vector2Int>> usedDoors,
-                                         DeckTileSets blockedOn, DeckTileSets reservedOn, Seed seed)
-        {
-            LevelRoom hall = a.Deck < b.Deck ? a : b, upper = hall == a ? b : a;
-            if (upper.Deck - hall.Deck != 1 || !_settings.SpansDecks(hall.Function)) return false;
-            // Outlines are planned after the corridors and would cut into the gallery's wall.
-            if (hall.Footprint.CurvedWalls || hall.Chamfer > 0 || hall.Landmark != null) return false;
-            if (!seed.Derive("through hall").Derive(connection.A).Derive(connection.B).Stream().Chance(_settings.ThroughHallChance)) return false;
-
-            HashSet<Vector2Int> blockedUp = blockedOn.On(upper.Deck), reservedUp = reservedOn.On(upper.Deck);
-            var above = new HashSet<Vector2Int>();
-            foreach (Vector2Int tile in hall.Footprint.Tiles)
-                foreach (Vector2Int step in GridNeighbours.Eight)
+                if (!TryRoute(router, doorsA, doorsB, crossing, throatFree, out route) && !TryRouteAround(plan, a, b, crossing, throatFree, out route))
                 {
-                    above.Add(tile);
-                    above.Add(tile + step);
+                    layout.Warnings.Add($"No corridor route between {Describe(a)} and {Describe(b)}.");
+                    return;
                 }
-            // No room, corridor or shaft of the deck above over it (a tall hall keeps those off already).
-            foreach (Vector2Int tile in above)
-                if (layout.RoomAt(upper.Deck, tile) != null || reservedUp.Contains(tile)) return false;
-
-            int levels = Mathf.RoundToInt(layout.DeckHeight / RoomElevation.StepHeight);
-            System.Func<Vector2Int, bool> passUp = t => !blockedUp.Contains(t) && !reservedUp.Contains(t) && !above.Contains(t);
-            int tried = 0;
-            foreach (Door door in EveryDoor(hall, upper.Center, usedDoors[hall.Node.Id], MaxDoorsAround))
-            {
-                if (door.Throat.Count != 1) continue;
-                List<Vector2Int> run = ThroughRoomEntrance.RunFor(hall.Footprint, door.Inside, door.Outside - door.Inside, levels, hall.Center);
-                if (run == null) continue;
-                if (++tried > StairwellDoors) break;
-                if (!TryRouteTo(router, upper, door.Outside, usedDoors[upper.Node.Id], passUp, out Door upDoor, out List<Vector2Int> path)) continue;
-
-                hall.LiftCeilingTo(Mathf.Min(layout.DeckHeight + _settings.WallHeightOf(hall.Function), layout.DeckHeight + _settings.MostHeightUnderADeck));
-                foreach (Vector2Int tile in above) blockedUp.Add(tile);
-                // No other doorway along the gallery's wall: its stair and deck stand against it.
-                Vector2Int outward = door.Outside - door.Inside;
-                foreach (Vector2Int tile in run) usedDoors[hall.Node.Id].Add(tile + outward);
-                usedDoors[upper.Node.Id].Add(upDoor.Outside);
-                Reserve(path, reservedUp);
-                layout.AddCorridor(connection, upper.Deck, path);
-                AddDoorways(layout, analysis, connection, door, upDoor);
-                LevelDoorway high = layout.Doorways.FindLast(d => d.Connection == connection && d.Room == hall);
-                high.OpenOnDeckAbove(upper.Deck, levels, run);
-                return true;
+                layout.Warnings.Add($"The corridor {Describe(a)} – {Describe(b)} crosses another corridor.");
             }
-            return false;
-        }
 
-        // Whether a tile shares an edge with the area.
-        private static bool Touches(RectInt area, Vector2Int tile) =>
-            area.Contains(tile + Vector2Int.up) || area.Contains(tile + Vector2Int.down) || area.Contains(tile + Vector2Int.left) || area.Contains(tile + Vector2Int.right);
-
-        // The shortest route from one of the room's free doorways (straight ones; a slanted
-        // doorway's throat is left to room-to-room corridors) to `goal`.
-        private static bool TryRouteTo(CorridorRouter router, LevelRoom room, Vector2Int goal, HashSet<Vector2Int> used,
-                                       System.Func<Vector2Int, bool> isPassable, out Door door, out List<Vector2Int> path)
-        {
-            door = default;
-            path = null;
-            int tried = 0;
-            foreach (Door candidate in EveryDoor(room, goal, used, MaxDoorsAround))
-            {
-                if (candidate.Throat.Count != 1) continue;
-                if (++tried > StairwellDoors) break;
-                List<Vector2Int> route = router.FindPath(candidate.Outside, goal, isPassable);
-                if (route == null || (path != null && route.Count >= path.Count)) continue;
-                door = candidate;
-                path = route;
-            }
-            return path != null;
+            plan.UseDoor(a, route.A.Outside);
+            plan.UseDoor(b, route.B.Outside);
+            // A cut never crosses another corridor, even on a route that had to.
+            List<Vector2Int> path = CorridorCorners.Cut(route.Path, _settings.DiagonalCorridorSteps, clear);
+            plan.Reserve(path, a.Deck);
+            layout.AddCorridor(connection, a.Deck, path);
+            plan.AddDoorways(connection, route.A, route.B);
         }
 
         // Whether a throat tile beyond a doorway's own (Outside) is off every room and touches
@@ -548,53 +290,11 @@ namespace CGD.Level
             return true;
         }
 
-        // A connection's doorways: the gate (or door) goes on the end nearer Start, and each end
-        // knows whether it leads back toward Start or onward.
-        private static void AddDoorways(LevelLayout layout, MapGraphAnalysis analysis, MapConnection connection,
-            LevelRoom a, Vector2Int insideA, Vector2Int outsideA, LevelRoom b, Vector2Int insideB, Vector2Int outsideB,
-            Vector2Int slantA = default, Vector2Int slantB = default)
-        {
-            bool gateAtA = analysis.Progress(a.Node.Id) <= analysis.Progress(b.Node.Id);
-            int depthA = analysis.Depth(a.Node.Id), depthB = analysis.Depth(b.Node.Id);
-            layout.Doorways.Add(new LevelDoorway(a, connection, insideA, outsideA, gateAtA, DirectionOf(depthA, depthB), slantA));
-            layout.Doorways.Add(new LevelDoorway(b, connection, insideB, outsideB, !gateAtA, DirectionOf(depthB, depthA), slantB));
-        }
-
-        private static void AddDoorways(LevelLayout layout, MapGraphAnalysis analysis, MapConnection connection, Door a, Door b) =>
-            AddDoorways(layout, analysis, connection, a.Room, a.Inside, a.Outside, b.Room, b.Inside, b.Outside, a.Slant, b.Slant);
-
-        private static DoorwayDirection DirectionOf(int ownDepth, int otherDepth)
-        {
-            if (ownDepth == MapGraphAnalysis.Unreachable || otherDepth == MapGraphAnalysis.Unreachable) return DoorwayDirection.Level;
-            if (otherDepth < ownDepth) return DoorwayDirection.Back;
-            return otherDepth > ownDepth ? DoorwayDirection.Onward : DoorwayDirection.Level;
-        }
-
-        private readonly struct Door
-        {
-            public Door(LevelRoom room, DoorSocket socket)
-            {
-                Room    = room;
-                Inside  = socket.Inside;
-                Outside = socket.Outside;
-                Slant   = socket.Slant;
-                Throat  = socket.Throat(ThroatSteps);
-            }
-            public LevelRoom  Room    { get; }
-            public Vector2Int Inside  { get; }
-            public Vector2Int Outside { get; }
-            public Vector2Int Slant   { get; }
-            // The corridor's first tiles from Outside: just Outside on a straight wall; on a slanted
-            // one a staircase out along the diagonal (DoorSocket.Throat), the route going on from its end.
-            public List<Vector2Int> Throat { get; }
-            public Vector2Int ThroatEnd => Throat[Throat.Count - 1];
-        }
-
         private readonly struct Route
         {
-            public Route(Door a, Door b, List<Vector2Int> path) { A = a; B = b; Path = path; }
-            public Door A { get; }
-            public Door B { get; }
+            public Route(CorridorDoor a, CorridorDoor b, List<Vector2Int> path) { A = a; B = b; Path = path; }
+            public CorridorDoor A { get; }
+            public CorridorDoor B { get; }
             public List<Vector2Int> Path { get; }
         }
 
@@ -602,7 +302,7 @@ namespace CGD.Level
         // only when none of those connect are the rooms' other sides tried. Picking a
         // doorway blindly can send a corridor the long way round the whole map, walling in
         // rooms that later corridors then have to cross into.
-        private static bool TryRoute(CorridorRouter router, List<Door> doorsA, List<Door> doorsB,
+        private static bool TryRoute(CorridorRouter router, List<CorridorDoor> doorsA, List<CorridorDoor> doorsB,
             System.Func<Vector2Int, bool> isPassable, System.Func<Vector2Int, LevelRoom, bool> throatFree, out Route best)
         {
             best = default;
@@ -625,19 +325,16 @@ namespace CGD.Level
             return false;
         }
 
-        // A slanted doorway's corridor leaves on the diagonal this many steps before it is routed.
-        private const int ThroatSteps = 2;
-
-        // A route between two doorways' outside tiles: each one's throat (Door.Throat), routed
+        // A route between two doorways' outside tiles: each one's throat (CorridorDoor.Throat), routed
         // between the throats' ends, which stays off the throats' other tiles. A throat that isn't
         // `throatFree` gives no route.
-        private static List<Vector2Int> FindPath(CorridorRouter router, Door a, Door b,
+        private static List<Vector2Int> FindPath(CorridorRouter router, CorridorDoor a, CorridorDoor b,
             System.Func<Vector2Int, bool> isPassable, System.Func<Vector2Int, LevelRoom, bool> throatFree)
         {
-            if (a.Throat.Count == 1 && b.Throat.Count == 1) return router.FindPath(a.Outside, b.Outside, isPassable);
+            if (a.Straight && b.Straight) return router.FindPath(a.Outside, b.Outside, isPassable);
 
             var throats = new HashSet<Vector2Int>();
-            foreach (Door door in new[] { a, b })
+            foreach (CorridorDoor door in new[] { a, b })
                 for (int i = 1; i < door.Throat.Count; i++)
                 {
                     if (!throatFree(door.Throat[i], door.Room)) return null;
@@ -659,21 +356,20 @@ namespace CGD.Level
         // doors can wall in pockets of floor, and the doorway picked for a side may open into one
         // while another on the same side, or round the back, opens onto floor that goes round. Every
         // free doorway of each room is tried, the nearest to the other room first.
-        private const int MaxDoorsAround = 12;
         // A pair meant to touch tries only its doorways nearest each other: the shortest route
         // leaves from among them, and every pair tried is a whole search.
         private const int NearestDoors = 4;
 
-        private static bool TryRouteAround(CorridorRouter router, LevelRoom a, LevelRoom b, Dictionary<int, HashSet<Vector2Int>> usedDoors,
+        private static bool TryRouteAround(CorridorPlan plan, LevelRoom a, LevelRoom b,
             System.Func<Vector2Int, bool> isPassable, System.Func<Vector2Int, LevelRoom, bool> throatFree, out Route best,
-            int doorsEach = MaxDoorsAround)
+            int doorsEach = CorridorPlan.MaxDoorsAround)
         {
             best = default;
             bool found = false;
-            foreach (Door doorA in EveryDoor(a, b, usedDoors[a.Node.Id], doorsEach))
-                foreach (Door doorB in EveryDoor(b, a, usedDoors[b.Node.Id], doorsEach))
+            foreach (CorridorDoor doorA in plan.EveryDoor(a, b, doorsEach))
+                foreach (CorridorDoor doorB in plan.EveryDoor(b, a, doorsEach))
                 {
-                    List<Vector2Int> path = FindPath(router, doorA, doorB, isPassable, throatFree);
+                    List<Vector2Int> path = FindPath(plan.Router, doorA, doorB, isPassable, throatFree);
                     if (path == null || (found && path.Count >= best.Path.Count)) continue;
 
                     best  = new Route(doorA, doorB, path);
@@ -682,104 +378,11 @@ namespace CGD.Level
             return found;
         }
 
-        private static List<Door> EveryDoor(LevelRoom room, LevelRoom other, HashSet<Vector2Int> used, int most) =>
-            EveryDoor(room, other.Center, used, most);
-
-        // The room's free doorways, nearest `toward` first.
-        private static List<Door> EveryDoor(LevelRoom room, Vector2 toward, HashSet<Vector2Int> used, int most)
-        {
-            var doors = new List<Door>();
-            foreach (DoorSocket socket in room.Footprint.Sockets)
-                if (!IsNearUsed(socket.Outside, used))
-                    doors.Add(new Door(room, socket));
-            // Sockets come in a fixed order and the sort is deterministic, so a seed lays out the same.
-            doors.Sort((x, y) => Vector2.Distance(x.Outside, toward).CompareTo(Vector2.Distance(y.Outside, toward)));
-            if (doors.Count > most) doors.RemoveRange(most, doors.Count - most);
-            return doors;
-        }
-
-        // One free doorway per side of `room`, the side facing `other` first.
-        private static List<Door> DoorCandidates(LevelRoom room, LevelRoom other, HashSet<Vector2Int> used)
-        {
-            Vector2 toOther = other.Center - room.Center;
-            Vector2Int primary = Mathf.Abs(toOther.x) >= Mathf.Abs(toOther.y)
-                ? new Vector2Int(toOther.x >= 0f ? 1 : -1, 0)
-                : new Vector2Int(0, toOther.y >= 0f ? 1 : -1);
-            Vector2Int secondary = primary.x != 0
-                ? new Vector2Int(0, toOther.y >= 0f ? 1 : -1)
-                : new Vector2Int(toOther.x >= 0f ? 1 : -1, 0);
-
-            var doors = new List<Door>(4);
-            foreach (Vector2Int side in new[] { primary, secondary, -secondary, -primary })
-                if (TryPickSocket(room, side, toOther, used, out Door door))
-                    doors.Add(door);
-            return doors;
-        }
-
-        // Of the free sockets facing `side`: the outermost first (the end of a T's arm, not
-        // the notch beside it), then the one nearest the middle of that side, leaning toward
-        // the other room.
-        private static bool TryPickSocket(LevelRoom room, Vector2Int side, Vector2 toOther, HashSet<Vector2Int> used, out Door door)
-        {
-            var across = new Vector2(side.y, side.x);
-            float toward = Mathf.Sign(Vector2.Dot(toOther, across));
-            float bestScore = float.MinValue;
-            door = default;
-
-            foreach (DoorSocket socket in room.Footprint.Sockets)
-            {
-                if (socket.Outward != side || IsNearUsed(socket.Outside, used)) continue;
-
-                Vector2 offset = socket.Inside + new Vector2(0.5f, 0.5f) - room.Center;
-                float sideways = Vector2.Dot(offset, across);
-                float score = Vector2.Dot(offset, side) * 100f - Mathf.Abs(sideways)
-                            + (Mathf.Sign(sideways) == toward ? 0.1f : 0f);
-                if (score <= bestScore) continue;
-
-                bestScore = score;
-                door = new Door(room, socket);
-            }
-            return bestScore > float.MinValue;
-        }
-
-        private static bool IsNearUsed(Vector2Int tile, HashSet<Vector2Int> used)
-        {
-            foreach (Vector2Int door in used)
-                if (Mathf.Abs(door.x - tile.x) + Mathf.Abs(door.y - tile.y) < DoorSpacing) return true;
-            return false;
-        }
-
-        private static void Reserve(IReadOnlyList<Vector2Int> path, HashSet<Vector2Int> reserved)
-        {
-            foreach (Vector2Int tile in path)
-            {
-                reserved.Add(tile);
-                reserved.Add(tile + Vector2Int.up);
-                reserved.Add(tile + Vector2Int.down);
-                reserved.Add(tile + Vector2Int.left);
-                reserved.Add(tile + Vector2Int.right);
-            }
-        }
-
         private static float Distance(LevelLayout layout, MapConnection connection) =>
             layout.Rooms.TryGetValue(connection.A, out LevelRoom a) && layout.Rooms.TryGetValue(connection.B, out LevelRoom b)
                 ? Vector2.Distance(a.Center, b.Center)
                 : float.MaxValue;
 
-        private static RectInt Bounds(LevelLayout layout)
-        {
-            Vector2Int min = new(int.MaxValue, int.MaxValue), max = new(int.MinValue, int.MinValue);
-            foreach (LevelRoom room in layout.Rooms.Values)
-            {
-                min = Vector2Int.Min(min, room.Footprint.Bounds.min);
-                max = Vector2Int.Max(max, room.Footprint.Bounds.max);
-            }
-            return new RectInt(min, max - min);
-        }
-
-        private static RectInt Expand(RectInt rect, int by) =>
-            new(rect.xMin - by, rect.yMin - by, rect.width + by * 2, rect.height + by * 2);
-
-        private static string Describe(LevelRoom room) => $"{room.Node.Type} #{room.Node.Id}";
+        private static string Describe(LevelRoom room) => CorridorPlan.Describe(room);
     }
 }

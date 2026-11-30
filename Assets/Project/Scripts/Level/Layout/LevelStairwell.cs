@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using CGD.Map;
 
@@ -16,6 +17,8 @@ namespace CGD.Level
     //     deck's floor, the landing running across it.
     // A shaft stands on its own beside its rooms, or, as a stair core, is cut out of two rooms
     // stacked one over the other (StairCorePlaces), each entry then a lobby opening into its room.
+    // A shaft beside its rooms may serve more connections between the same two decks (Share): their
+    // corridors join its own on each deck (DeckLinkBuilder), so one stair tower serves several rooms.
     // The geometry is StairwellGeometryBuilder's; where each flight climbs is this class's.
     public sealed class LevelStairwell
     {
@@ -23,6 +26,7 @@ namespace CGD.Level
                               StairwellShape shape = StairwellShape.Straight, bool insideRooms = false)
         {
             Connection = connection;
+            _connections = new List<MapConnection> { connection };
             LowerDeck  = lowerDeck;
             Shaft      = shaft;
             LowerEntry = lowerEntry;
@@ -32,7 +36,21 @@ namespace CGD.Level
             Inward     = shape != StairwellShape.Straight ? InwardFrom(shaft, lowerEntry) : StraightUp(lowerEntry, upperEntry);
         }
 
+        // The connection it was built for: its corridors reach the entries.
         public MapConnection  Connection { get; }
+        // Every connection it serves: its own first, then those that share it.
+        public IReadOnlyList<MapConnection> Connections => _connections;
+        public bool Serves(MapConnection connection) => _connections.Contains(connection);
+
+        private readonly List<MapConnection> _connections;
+
+        // Another connection between the same two decks takes these stairs too, its corridors on
+        // each deck joining the ones already there.
+        internal void Share(MapConnection connection)
+        {
+            if (!_connections.Contains(connection)) _connections.Add(connection);
+        }
+
         public int            LowerDeck  { get; }
         public int            UpperDeck  => LowerDeck + 1;
         // Whether the shaft stands on `deck`: either of its ends.
