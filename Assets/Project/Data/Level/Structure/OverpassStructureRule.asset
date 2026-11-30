@@ -17,3 +17,4 @@ MonoBehaviour:
     Min: 2
     Max: 8
     Bias: 0
+  _ladderChance: 0.5

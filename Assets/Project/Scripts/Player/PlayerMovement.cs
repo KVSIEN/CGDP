@@ -1,6 +1,7 @@
 using UnityEngine;
 using CGD.Combat;
 using CGD.Input;
+using CGD.Interaction;
 using CGD.Items;
 using CGD.Meters;
 using CGD.Stats;
@@ -21,6 +22,8 @@ namespace CGD.Player
     public class PlayerMovement : MonoBehaviour
     {
         private const float MantleForwardInputThreshold = 0.5f;
+        // m/s down the player is held at while grounded, so they stay on slopes and moving floors.
+        private const float GroundPress = -2f;
 
         [SerializeField] private PlayerMovementSettings _settings;
         [SerializeField] private Transform _cameraTransform;
@@ -36,12 +39,13 @@ namespace CGD.Player
         public bool IsSprinting => _isSprinting;
         public bool IsSliding   => _isSliding;
         public bool IsMantling  => _mantle.IsMantling;
+        public bool IsClimbing  => _climb.IsClimbing;
         public Vector3 Velocity => _rb.linearVelocity;
 
         // Shared gate for abilities/actions that shouldn't run during an exclusive
         // movement state (mid-mantle the Rigidbody is kinematic; mid-dodge-roll it's
         // forcibly overwritten each FixedUpdate), so neither would have any real effect.
-        public bool CanAct => !IsMantling && !_dodge.IsCommitted && !IsStunned;
+        public bool CanAct => !IsMantling && !IsClimbing && !_dodge.IsCommitted && !IsStunned;
 
         public bool IsStunned => _stunnable.IsStunned;
 
@@ -55,6 +59,7 @@ namespace CGD.Player
         private PlayerInputHandler _input;
         private PlayerDodge _dodge;
         private PlayerMantle _mantle;
+        private LadderClimb _climb;
         private Stunnable _stunnable;
         private CharacterStats _stats;
         private MeterSet _meters;
@@ -71,6 +76,10 @@ namespace CGD.Player
         private Vector3 _slideDirection;
         private Vector3 _moveDirection;
         private Rigidbody _groundRb;
+        // The lift under the player's feet, if they stand on one (its body is kinematic, so its
+        // velocity is the lift's to tell).
+        private Lift _groundLift;
+        private bool _jumpedThisStep;
         private PhysicsMaterial _noFriction;
 
         // MovementSpeed from gear and buffs, on a base of 1 (+0.08 = 8% faster).
@@ -83,6 +92,7 @@ namespace CGD.Player
             _input  = GetComponent<PlayerInputHandler>();
             _dodge  = GetComponent<PlayerDodge>();
             _mantle = GetComponent<PlayerMantle>();
+            _climb  = new LadderClimb(_rb);
             _stunnable = GetComponent<Stunnable>();
             _stats     = GetComponentInParent<CharacterStats>();
             TryGetComponent(out _meters);
@@ -127,6 +137,7 @@ namespace CGD.Player
         {
             _dodge.Cancel();
             _mantle.Cancel();
+            _climb.Stop();
             _mantleBufferTimer = 0f;
             _jumpBufferTimer   = 0f;
         }
@@ -158,8 +169,17 @@ namespace CGD.Player
 
         private void FixedUpdate()
         {
+            _jumpedThisStep = false;
             HandleCrouch();
             CheckGround();
+
+            // On a ladder its climb drives the body (LadderClimb); Jump lets go.
+            if (IsClimbing)
+            {
+                _climb.Tick(_input.MoveInput.y, _jumpBufferTimer > 0f, Time.fixedDeltaTime);
+                _jumpBufferTimer = 0f;
+                return;
+            }
 
             // Before the jump so a mantleable ledge takes priority over jumping in place.
             if (CanAct) TryMantle();
@@ -199,14 +219,25 @@ namespace CGD.Player
             if (IsGrounded)
             {
                 _coyoteTimer = _settings.CoyoteTime;
-                _groundRb = hit.rigidbody;
+                SetGround(hit.rigidbody);
             }
             else
             {
                 _coyoteTimer -= Time.fixedDeltaTime;
-                _groundRb = null;
+                SetGround(null);
             }
         }
+
+        private void SetGround(Rigidbody body)
+        {
+            if (body == _groundRb) return;
+            _groundRb = body;
+            _groundLift = body != null && body.TryGetComponent(out Lift lift) ? lift : null;
+        }
+
+        // How fast the ground under the player moves: a lift's cab, or a moving body's.
+        private Vector3 GroundVelocity =>
+            _groundLift != null ? _groundLift.Velocity : _groundRb != null ? _groundRb.linearVelocity : Vector3.zero;
 
         // Jump while holding forward starts a mantle. The request stays buffered for a moment
         // so a jump that falls short can still catch a ledge it rises up to.
@@ -322,9 +353,8 @@ namespace CGD.Player
         // stands on, so a moving platform carries them along.
         private void ApplyHorizontalVelocity(Vector3 target, float rate)
         {
-            Vector3 platformVelocity = _groundRb != null
-                ? new Vector3(_groundRb.linearVelocity.x, 0f, _groundRb.linearVelocity.z)
-                : Vector3.zero;
+            Vector3 ground = GroundVelocity;
+            var platformVelocity = new Vector3(ground.x, 0f, ground.z);
 
             float t = 1f - Mathf.Exp(-rate * Time.fixedDeltaTime);
             Vector3 horizontal = Vector3.Lerp(HorizontalVelocity - platformVelocity, target, t) + platformVelocity;
@@ -350,10 +380,12 @@ namespace CGD.Player
         {
             if (_jumpBufferTimer > 0f && _coyoteTimer > 0f)
             {
+                // Off a rising lift the jump starts from its speed, so the cab doesn't catch the jumper up.
                 float v = Mathf.Sqrt(2f * _settings.JumpHeight * -Physics.gravity.y * _settings.GravityScale);
-                _rb.linearVelocity = VelocityWithY(v);
+                _rb.linearVelocity = VelocityWithY(v + Mathf.Max(0f, GroundVelocity.y));
                 _jumpBufferTimer = 0f;
                 _coyoteTimer = 0f;
+                _jumpedThisStep = true;
             }
         }
 
@@ -363,8 +395,17 @@ namespace CGD.Player
             {
                 // Keep a small constant downward velocity so the player stays pressed
                 // onto slopes. Only applied when already moving down so jumps are unaffected.
-                if (_rb.linearVelocity.y < 0f)
-                    _rb.linearVelocity = VelocityWithY(-2f);
+                if (_groundLift == null)
+                {
+                    if (_rb.linearVelocity.y < 0f)
+                        _rb.linearVelocity = VelocityWithY(GroundPress);
+                    return;
+                }
+
+                // On a lift the same, measured against the cab: the rider moves with it up or
+                // down (faster down than the press alone would carry them) unless they jumped.
+                if (!_jumpedThisStep)
+                    _rb.linearVelocity = VelocityWithY(_groundLift.Velocity.y + GroundPress);
                 return;
             }
 
@@ -436,6 +477,16 @@ namespace CGD.Player
 
             _sprintInterrupted = true;
             _input.ClearToggle(GameAction.Sprint);
+        }
+
+        // Takes hold of a ladder (LadderGrip), when nothing else is driving the body. Whether it did.
+        public bool StartClimb(Ladder ladder)
+        {
+            if (ladder == null || !CanAct) return false;
+            StopExclusiveMotion();
+            _isSliding = false;
+            _climb.Start(ladder, _settings.ClimbSpeed);
+            return true;
         }
 
         public void AddImpulse(Vector3 force) => _rb.AddForce(force, ForceMode.Impulse);

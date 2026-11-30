@@ -10,7 +10,7 @@ namespace CGD.Tests
 {
     // Overpasses (elevation phase 5): a deck two levels over a lane, between walks a level below
     // it, with a flight up each end; the floor under it stays walkable, nothing is put there, and
-    // it hides that floor from someone looking down across it.
+    // it hides that floor from someone looking down across it; a ladder may climb onto it from the lane.
     public class OverpassTests
     {
         // A 10 by 8 room entered from the east, with raised walks (level 1) along the south wall
@@ -36,6 +36,46 @@ namespace CGD.Tests
 
         // From the south walk at (6, 1) to the north walk at (6, 6): deck over (6, 2)–(6, 5).
         private static Overpass AcrossTheLane() => new(2, new Vector2Int(6, 1), new Vector2Int(6, 6));
+
+        private static void SetLadderChance(OverpassStructureRule rule, float chance) =>
+            typeof(OverpassStructureRule).GetField("_ladderChance", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(rule, chance);
+
+        [Test]
+        public void ALadderClimbsOntoTheBridgeFromTheLane()
+        {
+            RoomStructure room = Walks();
+            Assert.That(room.TryAddOverpass(AcrossTheLane()), Is.True);
+
+            Assert.That(room.TryAddLedgeLadder(new LedgeLadder(new Vector2Int(5, 3), new Vector2Int(6, 3), 2)), Is.True, "two levels up from the lane");
+            Assert.That(room.TryAddLedgeLadder(new LedgeLadder(new Vector2Int(6, 1), new Vector2Int(6, 2), 2)), Is.False, "not from a flight");
+        }
+
+        [Test]
+        public void TheRulesLaddersDontMoveItsDecks()
+        {
+            var rule = ScriptableObject.CreateInstance<OverpassStructureRule>();
+            try
+            {
+                for (int seed = 1; seed <= 10; seed++)
+                {
+                    SetLadderChance(rule, 0f);
+                    RoomStructure plain = Walks();
+                    rule.Apply(plain, new Seed((ulong)seed).Stream());
+                    SetLadderChance(rule, 1f);
+                    RoomStructure again = Walks();
+                    rule.Apply(again, new Seed((ulong)seed).Stream());
+                    Assert.AreEqual(plain.Overpasses.Count, again.Overpasses.Count, $"seed {seed}");
+                    for (int i = 0; i < plain.Overpasses.Count; i++)
+                        Assert.That(again.Overpasses[i].Deck, Is.EqualTo(plain.Overpasses[i].Deck), $"seed {seed}");
+                    foreach (LedgeLadder ladder in again.LedgeLadders)
+                        Assert.That(again.OverpassAbove(ladder.Top), Is.Not.Null, $"seed {seed}: onto a deck");
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(rule);
+            }
+        }
 
         [Test]
         public void ADeckCrossesTheLaneAndTheFloorUnderItStaysWalkable()

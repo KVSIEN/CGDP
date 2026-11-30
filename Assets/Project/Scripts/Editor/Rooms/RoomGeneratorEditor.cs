@@ -25,6 +25,7 @@ namespace CGD.Editor
         private SerializedProperty _seed, _anyType, _type, _category, _place, _layout;
         private SerializedProperty _faction, _second, _section, _influence, _tier, _intensity;
         private SerializedProperty _lowest, _highest, _north, _east, _south, _west;
+        private SerializedProperty _linkNorth, _linkEast, _linkSouth, _linkWest;
         private SerializedProperty _overgrowth, _overgrowthProfile;
 
         private void OnEnable()
@@ -53,6 +54,10 @@ namespace CGD.Editor
             _east      = room.FindPropertyRelative(nameof(RoomChoice.DoorEast));
             _south     = room.FindPropertyRelative(nameof(RoomChoice.DoorSouth));
             _west      = room.FindPropertyRelative(nameof(RoomChoice.DoorWest));
+            _linkNorth = room.FindPropertyRelative(nameof(RoomChoice.LinkNorth));
+            _linkEast  = room.FindPropertyRelative(nameof(RoomChoice.LinkEast));
+            _linkSouth = room.FindPropertyRelative(nameof(RoomChoice.LinkSouth));
+            _linkWest  = room.FindPropertyRelative(nameof(RoomChoice.LinkWest));
             _overgrowth        = room.FindPropertyRelative(nameof(RoomChoice.Overgrowth));
             _overgrowthProfile = room.FindPropertyRelative(nameof(RoomChoice.OvergrowthProfile));
         }
@@ -234,20 +239,29 @@ namespace CGD.Editor
 
         private void DrawDoorways()
         {
-            using (new EditorGUILayout.HorizontalScope())
-            {
-                Door(_north, "North");
-                Door(_east, "East");
-                Door(_south, "South");
-                Door(_west, "West");
-            }
-            EditorGUILayout.HelpBox("Each doorway leads to a room of its own, rolled by the seed. The first is the way in; none of them has a doorway but this one.", MessageType.None);
+            Door(_north, _linkNorth, "North");
+            Door(_east, _linkEast, "East");
+            Door(_south, _linkSouth, "South");
+            Door(_west, _linkWest, "West");
+            EditorGUILayout.HelpBox("Each doorway leads to a room of its own, rolled by the seed. The first is the way in; none of them has a doorway but this one. " +
+                                    "Direct: the rooms share the doorway. Corridor: a hallway between them, which can climb to a raised entrance. " +
+                                    "Stairs up / down: the neighbour is a deck above or below, reached by a stairwell.", MessageType.None);
             if (!_north.boolValue && !_east.boolValue && !_south.boolValue && !_west.boolValue)
                 EditorGUILayout.HelpBox("With no doorway the room has no way in: it is built with its walls closed.", MessageType.Warning);
         }
 
-        private static void Door(SerializedProperty door, string label) =>
-            door.boolValue = GUILayout.Toggle(door.boolValue, label, EditorStyles.miniButton);
+        private static readonly string[] LinkLabels = { AnyLabel, "Direct", "Corridor", "Stairs up", "Stairs down" };
+
+        // A side's toggle, and how its neighbour is joined while it has a doorway.
+        private static void Door(SerializedProperty door, SerializedProperty link, string label)
+        {
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                door.boolValue = GUILayout.Toggle(door.boolValue, label, EditorStyles.miniButton, GUILayout.Width(EditorGUIUtility.labelWidth - 4f));
+                using (new EditorGUI.DisabledScope(!door.boolValue))
+                    link.enumValueIndex = EditorGUILayout.Popup(link.enumValueIndex, LinkLabels);
+            }
+        }
 
         // What the room rolled to, while playing: the choices left to Any, filled in.
         private static void DrawBuilt(RoomGenerator generator, MapContentSettings content)
@@ -267,9 +281,21 @@ namespace CGD.Editor
                 $"Built: {ObjectNames.NicifyVariableName(room.Type.ToString())}, {place}\n" +
                 $"Held by {FactionName(content, room.Faction)}{second} · {SectionName(content, room.Section)} section\n" +
                 $"Tier {room.Tier} · intensity {room.Intensity:0.00} · levels {room.LowestLevel} to {room.HighestLevel} · seed {generator.Seed.Value}\n" +
+                $"Doorways: {Links(room)}\n" +
                 "Changes made while playing are lost when play stops; set the room up before pressing Play.",
                 MessageType.None);
             DrawSubrooms();
+        }
+
+        // How each doorway's neighbour came out joined, e.g. "N stairs up · E direct".
+        private static string Links(RoomRecipe room)
+        {
+            var parts = new List<string>();
+            if (room.DoorNorth) parts.Add("N " + LinkLabels[(int)room.LinkNorth].ToLowerInvariant());
+            if (room.DoorEast)  parts.Add("E " + LinkLabels[(int)room.LinkEast].ToLowerInvariant());
+            if (room.DoorSouth) parts.Add("S " + LinkLabels[(int)room.LinkSouth].ToLowerInvariant());
+            if (room.DoorWest)  parts.Add("W " + LinkLabels[(int)room.LinkWest].ToLowerInvariant());
+            return parts.Count == 0 ? "none" : string.Join(" · ", parts);
         }
 
         // The named places inside the built room (a kitchen's cooking area, prep area and walk-in fridge) and
@@ -295,7 +321,18 @@ namespace CGD.Editor
                 high = Mathf.Max(high, built.Structure.LevelOf(tile));
             }
             lines.Append(low == 0 && high == 0 ? "Flat floor" : $"Floor levels {low} to {high}");
+            lines.Append('\n').Append(RoomFits(built));
             EditorGUILayout.HelpBox("Subrooms\n" + lines, MessageType.None);
+        }
+
+        // How far the built room's floor could go, and what holds it there: the range asked for, a
+        // deck below (DeckClearance) and its own ceiling (headroom).
+        private static string RoomFits(LevelRoom built)
+        {
+            int lowest = built.Structure.LowestLevel;
+            int highest = Mathf.Min(built.Structure.HighestLevel, RoomElevation.HighestUnder(built.WallHeight));
+            string why = highest < built.Structure.HighestLevel ? $" (ceiling {built.WallHeight:0.#} m)" : string.Empty;
+            return $"Room for levels {lowest} to {highest}{why}";
         }
 
         // --- Helpers ---------------------------------------------------------------------

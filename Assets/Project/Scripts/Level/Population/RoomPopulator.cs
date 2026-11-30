@@ -6,7 +6,6 @@ using CGD.Core;
 using CGD.Enemies;
 using CGD.Factions;
 using CGD.Interaction;
-using CGD.Loot;
 using CGD.Map;
 
 namespace CGD.Level
@@ -120,15 +119,7 @@ namespace CGD.Level
 
             _placedCount.TryGetValue(room.Node.Id, out int index);
             _placedCount[room.Node.Id] = index + 1;
-            ISeedable.SeedAll(placed, _seed.Derive("placed").Derive(room.Node.Id).Derive(index));
-
-            float luck = _settings.LootLuckFor(tier);
-            if (luck > 0f)
-                foreach (LootDropper dropper in placed.GetComponentsInChildren<LootDropper>(true))
-                    dropper.AddLuck(luck);
-
-            foreach (ResourceNode node in placed.GetComponentsInChildren<ResourceNode>(true))
-                node.SetTier(tier);
+            PlacedObjects.Prepare(placed, _seed.Derive("placed").Derive(room.Node.Id).Derive(index), _settings.LootLuckFor(tier), tier);
             return placed;
         }
 
@@ -299,7 +290,7 @@ namespace CGD.Level
         public HomeZone EncounterHomeOf(LevelRoom room)
         {
             if (_roomZones.TryGetValue(room.Node.Id, out HomeZone zone)) return zone;
-            Vector2[] storey = _layout.HasSeveralDecks ? new[] { _layout.StoreyOf(room.Deck) } : null;
+            Vector2[] storey = _layout.HasSeveralDecks ? new[] { _layout.StoreyOf(room) } : null;
             return _roomZones[room.Node.Id] = new HomeZone(new[] { _layout.RoomLocalRect(room) }, _parent, storey);
         }
 

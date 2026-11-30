@@ -42,7 +42,7 @@ namespace CGD.Level
         public RoomFunction  Function   { get; }    // null for a plain room
         // Which of the function's arrangements this room is (null = the function has none).
         public RoomLayout    RoomLayout { get; }
-        public float         WallHeight { get; }    // metres
+        public float         WallHeight { get; private set; }    // metres
         public RoomStructure Structure  { get; private set; }
         // The growth lying on its floor, if it is overgrown (OvergrowthPlanner); null otherwise.
         public OvergrowthField Overgrowth { get; private set; }
@@ -95,6 +95,10 @@ namespace CGD.Level
         {
             if (!string.IsNullOrEmpty(tag) && !_tags.Contains(tag)) _tags.Add(tag);
         }
+
+        // Placed under a deck at a capped height, and nothing of that deck turned out to stand over
+        // it: its own height back (DeckClearance.LiftCeilings), before its structure is planned.
+        internal void LiftCeilingTo(float height) => WallHeight = Mathf.Max(WallHeight, height);
 
         public void AttachOutline(RoomOutlinePlan outline) => Outline = outline;
 

@@ -55,6 +55,8 @@ namespace CGD.Level
             var decks          = new BoxMeshBuilder();
             var elevation      = new ElevationGeometryBuilder(_settings, layout);
             var stairwells     = new StairwellGeometryBuilder(_settings, layout);
+            var ladders        = new LadderGeometryBuilder(_settings, layout);
+            var lifts          = new LiftGeometryBuilder(_settings, layout);
 
             Dictionary<Vector2Int, LevelRoom> outerRing = AddFloors(layout, roomFloors, factionFloors, corridorFloors);
             LevelWallPlan wallPlan = LevelWallPlan.Create(layout, _settings);
@@ -68,11 +70,19 @@ namespace CGD.Level
             {
                 if (room.Structure != null) AddStructure(layout, room, structure, lowCover, parent);
                 elevation.Build(room, stairs, ground, railings, lowCover, decks, parent);
+                if (room.Structure != null)
+                {
+                    foreach (Gallery gallery in room.Structure.Galleries) lifts.Build(room.Structure, gallery, railings, parent);
+                    foreach (LedgeLadder ladder in room.Structure.LedgeLadders) ladders.Build(room.Structure, ladder, railings, parent);
+                }
                 if (room.Landmark != null) PlaceLandmark(layout, room, parent);
             }
             // Each stairwell with the deck at its foot.
             foreach (LevelStairwell stairwell in layout.Stairwells)
                 if (stairwell.LowerDeck == layout.PlanDeck) stairwells.Build(stairwell, stairs, structure, parent);
+            // Each hatch ladder with the deck at its foot.
+            foreach (LevelLadder ladder in layout.Ladders)
+                if (ladder.LowerDeck == layout.PlanDeck) ladders.Build(ladder, railings, structure, parent);
             AddCorridorFlights(layout, stairs, parent);
 
             CreatePart("RoomFloors",     roomFloors,     _settings.FloorMaterial,         parent);
@@ -120,6 +130,8 @@ namespace CGD.Level
             {
                 // A stairwell's shaft is open from the lower deck to the upper deck's ceiling; its flights are its floor.
                 if (layout.StairwellAt(t) != null) continue;
+                // A hatch ladder's hole in the upper room's floor.
+                if (layout.LadderAt(layout.PlanDeck, t) is { } hatch && hatch.UpperDeck == layout.PlanDeck) continue;
                 LevelRoom room = layout.RoomAt(t);
                 if (layout.IsCorridor(t)) AddCorridorTile(layout, corridorFloors, t);
                 else AddFloorTile(layout, FloorsOf(room), t, room?.Structure);
@@ -163,6 +175,8 @@ namespace CGD.Level
             {
                 // The deck at a stairwell's foot leaves it open to the deck above.
                 if (layout.StairwellAt(t) is { } stairwell && stairwell.LowerDeck == layout.PlanDeck) return;
+                // And over a hatch ladder, up through the room above.
+                if (layout.LadderAt(layout.PlanDeck, t) is { } ladder && ladder.LowerDeck == layout.PlanDeck) return;
                 bool roofed = room != null && room.Structure != null && room.Structure.IsRoofed(t);
                 if (!roofed && (!_settings.BuildCeilings || (room != null && openToTheSky.Contains(room)))) return;
                 var key = (t.y, room != null ? room.WallHeight : _settings.WallHeight + layout.CorridorRise(t));

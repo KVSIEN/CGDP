@@ -123,16 +123,18 @@ namespace CGD.Level
             {
                 geometry.Build(deck, parent);
                 new DoorwaySignBuilder(_settings, _assets).Build(deck, parent);
+                new StairwellSignsBuilder(_settings, _assets).Build(deck, parent);
             });
 
             populator.PlaceProps();
+            var hallwayObjects = HallwayPopulator.Place(_settings.Hallways, Layout, _settings, transform, LevelSeeds.Hallways(Seed));
             populator.PlaceKeys(Graph, geometry.Gates);
             PlaceExit(populator);
             foreach (string warning in Layout.Warnings)
                 Debug.LogWarning($"{name}: {warning}", this);
             ApplyLootLuck();
             // After the luck, which is part of what each piece adds to the level's finds.
-            SearchLootDistributor.Distribute(Layout, Graph, populator.RoomObjects, _settings.SearchLoot, LevelSeeds.SearchFinds(Seed), transform);
+            SearchLootDistributor.Distribute(Layout, Graph, populator.RoomObjects, hallwayObjects, _settings.SearchLoot, LevelSeeds.SearchFinds(Seed), transform);
 
             if (_navMesh != null) _navMesh.BuildNavMesh();
             if (_navMesh != null && _vaultLowCover) new VaultLinkBuilder().Build(Layout, transform, populator.Furniture, _navMesh.agentTypeID);

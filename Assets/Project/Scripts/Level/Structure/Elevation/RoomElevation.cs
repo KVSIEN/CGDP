@@ -27,6 +27,8 @@ namespace CGD.Level
         // An overpass's deck stands at least this many levels above the floor under it, and is this
         // thick: 1.8 m clear underneath, room for an enemy (1.5 m) and a crouching player, not a standing one.
         public const int   OverpassClearance = 2;
+        // A gallery's deck stands at least this many levels over the floor: standing room under it (2.8 m).
+        public const int   GalleryClearance = 3;
         public const float DeckThickness     = 0.2f;
 
         // A ledge's railing or half wall stands this high over its higher floor: low cover from
@@ -36,5 +38,8 @@ namespace CGD.Level
 
         // Metres above the room's floor.
         public static float HeightOf(int level) => level * StepHeight;
+
+        // The highest level a floor may stand at under a ceiling this high, keeping its headroom.
+        public static int HighestUnder(float wallHeight) => System.Math.Max(0, (int)System.Math.Floor((wallHeight - Headroom) / StepHeight + 1e-4f));
     }
 }

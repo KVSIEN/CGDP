@@ -39,6 +39,8 @@ namespace CGD.Level
         public int LowestLevel = RoomElevation.AnyLowest;
         public int HighestLevel = RoomElevation.AnyHighest;
         public bool DoorNorth = true, DoorEast = true, DoorSouth = true, DoorWest;
+        // How each doorway's neighbour is joined: a shared doorway, a corridor, or a stairwell.
+        public RoomDoorwayLink LinkNorth, LinkEast, LinkSouth, LinkWest;
         public RoomOvergrowth Overgrowth = RoomOvergrowth.Faction;
         // Grown when Overgrowth is Profile.
         public OvergrowthProfile OvergrowthProfile;
@@ -56,6 +58,12 @@ namespace CGD.Level
 
         // Types that can be pinned: those plus the Boss and Junction (Start, Exit and the legacy
         // Elite are no rooms to look at).
+        // Links an Any doorway may land on, all equally likely so each is seen often.
+        private static readonly RoomDoorwayLink[] RollableLinks =
+        {
+            RoomDoorwayLink.Direct, RoomDoorwayLink.Corridor, RoomDoorwayLink.StairsUp, RoomDoorwayLink.StairsDown,
+        };
+
         public static readonly MapNodeType[] ChoosableTypes = new List<MapNodeType>(RollableTypes)
         {
             MapNodeType.Boss, MapNodeType.Junction,
@@ -102,7 +110,24 @@ namespace CGD.Level
                 DoorWest     = DoorWest,
             };
             PickFactions(recipe, type, rolledFaction, rolledSecond, factions);
+            PickLinks(recipe, seed);
             return recipe;
+        }
+
+        // From a stream of their own, so seeds saved before doorways had links still roll the same room.
+        private void PickLinks(RoomRecipe recipe, Seed seed)
+        {
+            RandomStream random = seed.Derive("doorway links").Stream();
+            recipe.LinkNorth = PickLink(LinkNorth, random);
+            recipe.LinkEast  = PickLink(LinkEast, random);
+            recipe.LinkSouth = PickLink(LinkSouth, random);
+            recipe.LinkWest  = PickLink(LinkWest, random);
+        }
+
+        private static RoomDoorwayLink PickLink(RoomDoorwayLink choice, RandomStream random)
+        {
+            RoomDoorwayLink rolled = random.Pick(RollableLinks);
+            return choice == RoomDoorwayLink.Any ? rolled : choice;
         }
 
         // Where the room's overgrowth comes from. Rolls nothing, so it never changes the room's other choices.
@@ -124,6 +149,7 @@ namespace CGD.Level
             Tier = 0;
             LowestLevel = RoomElevation.AnyLowest;
             HighestLevel = RoomElevation.AnyHighest;
+            LinkNorth = LinkEast = LinkSouth = LinkWest = RoomDoorwayLink.Any;
             Overgrowth = RoomOvergrowth.Faction;
         }
 

@@ -14,6 +14,8 @@ namespace CGD.Level
         private readonly float _wallHeight;
         private readonly List<ElevatedArea> _elevations = new();
         private readonly List<Overpass> _overpasses = new();
+        private readonly List<Gallery> _galleries = new();
+        private readonly List<LedgeLadder> _ledgeLadders = new();
         // Per tile, as flat arrays over the grid (read on every step of the reachability search):
         // the floor's level (0 = the doorways' level), the flight on it (0 = none, else 1 + its
         // Up's index in GridNeighbours.Four, plus 4 for a slope) and the elevated area it belongs
@@ -35,12 +37,16 @@ namespace CGD.Level
         public int HighestLevel { get; private set; }
         public IReadOnlyList<ElevatedArea> Elevations => _elevations;
         public IReadOnlyList<Overpass> Overpasses => _overpasses;
+        public IReadOnlyList<Gallery> Galleries => _galleries;
+        public IReadOnlyList<LedgeLadder> LedgeLadders => _ledgeLadders;
 
         // Makes `copy` (of a room of the same footprint) hold these levels.
         public void CopyTo(RoomLevels copy)
         {
             copy._elevations.AddRange(_elevations);
             copy._overpasses.AddRange(_overpasses);
+            copy._galleries.AddRange(_galleries);
+            copy._ledgeLadders.AddRange(_ledgeLadders);
             System.Array.Copy(_level, copy._level, _level.Length);
             System.Array.Copy(_stairUp, copy._stairUp, _stairUp.Length);
             System.Array.Copy(_areaOf, copy._areaOf, _areaOf.Length);
@@ -162,6 +168,16 @@ namespace CGD.Level
         }
 
         public void AddOverpass(Overpass overpass) => _overpasses.Add(overpass);
+        public void AddGallery(Gallery gallery) => _galleries.Add(gallery);
+        public void AddLedgeLadder(LedgeLadder ladder) => _ledgeLadders.Add(ladder);
+
+        public Gallery GalleryAbove(Vector2Int tile)
+        {
+            foreach (Gallery gallery in _galleries)
+                foreach (Vector2Int deck in gallery.Deck)
+                    if (deck == tile) return gallery;
+            return null;
+        }
 
         private void Set(ElevatedArea area, short index, int level)
         {

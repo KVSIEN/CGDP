@@ -46,6 +46,7 @@ namespace CGD.Level
             foreach (LevelWallPlan.Segment segment in plan.Segments)
                 AddSegment(segment);
             AddLintels();
+            AddSills();
             AddCeilingSteps();
             foreach (RoomWindow window in _layout.Windows) AddWindow(window);
         }
@@ -92,6 +93,21 @@ namespace CGD.Level
             Vector3 position = (a + b) * 0.5f + outward * (Thickness * 0.5f) + Vector3.up * ((segment.Height - footing) * 0.5f);
             float overlap = segment.SquareEnds ? Thickness * 2f : Thickness;
             _walls.AddBox(position, new Vector3(Thickness, segment.Height + footing, length + overlap), Quaternion.LookRotation(dir));
+        }
+
+        // Under each doorway a deck up a hall's wall (LevelDoorway.OpensOnDeckAbove): the hall's wall
+        // from its footing up to the doorway's floor, where the wall plan leaves the edge open.
+        private void AddSills()
+        {
+            foreach (LevelDoorway doorway in _layout.Doorways)
+            {
+                if (!doorway.OpensOnDeckAbove) continue;
+                float footing = FootingOf(doorway.Room), top = RoomElevation.HeightOf(doorway.Level);
+                Vector3 outward = LevelLayout.DoorwayOutward(doorway);
+                Vector3 middle = _layout.DoorwayMiddle(doorway);
+                Vector3 position = new Vector3(middle.x, (top - footing) * 0.5f, middle.z) + outward * (Thickness * 0.5f);
+                _walls.AddBox(position, new Vector3(Tile * doorway.Width + Thickness * 2f, top + footing, Thickness), Quaternion.LookRotation(outward));
+            }
         }
 
         // Above each doorway, from the lower of the room's ceiling and the corridor's to the higher

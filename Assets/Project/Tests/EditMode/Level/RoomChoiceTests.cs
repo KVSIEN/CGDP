@@ -168,6 +168,56 @@ namespace CGD.Tests
         }
 
         [Test]
+        public void EachDoorwaysLinkJoinsItsNeighbourAsAMapLinkWould()
+        {
+            var recipe = new RoomRecipe
+            {
+                DoorNorth = true, DoorEast = true, DoorSouth = true, DoorWest = true,
+                LinkNorth = RoomDoorwayLink.Direct, LinkEast = RoomDoorwayLink.Corridor,
+                LinkSouth = RoomDoorwayLink.StairsUp, LinkWest = RoomDoorwayLink.StairsDown,
+            };
+
+            MapGraph graph = RoomRecipeGraph.Build(recipe, new Seed(7).Stream());
+
+            (bool direct, int deck)[] expected = { (true, 0), (false, 0), (false, 1), (false, -1) };
+            for (int i = 0; i < expected.Length; i++)
+            {
+                MapNode neighbour = graph.Nodes[i + 1];
+                MapConnection link = graph.GetConnection(RoomRecipeGraph.RoomId, neighbour.Id);
+                Assert.AreEqual(expected[i].direct, link.Direct, $"side {i}: direct");
+                Assert.AreEqual(expected[i].deck, neighbour.Deck, $"side {i}: deck");
+            }
+        }
+
+        [Test]
+        public void TheRoomLabsStartStandsOnItsFirstNeighboursDeck()
+        {
+            var recipe = new RoomRecipe { DoorNorth = true, DoorEast = false, DoorSouth = false, LinkNorth = RoomDoorwayLink.StairsDown };
+
+            MapGraph graph = RoomRecipeGraph.Build(recipe);
+
+            Assert.AreEqual(-1, graph.FindFirst(MapNodeType.Start).Deck);
+        }
+
+        [Test]
+        public void PinningADoorwaysLinkNeverChangesTheRestOfTheRoom()
+        {
+            var open = new RoomChoice { SeedText = "9", DoorWest = true };
+            var pinned = new RoomChoice { SeedText = "9", DoorWest = true, LinkNorth = RoomDoorwayLink.StairsUp };
+
+            RoomRecipe a = open.ToRecipe(open.ResolveSeed(), null, Content);
+            RoomRecipe b = pinned.ToRecipe(pinned.ResolveSeed(), null, Content);
+
+            Assert.AreEqual(RoomDoorwayLink.StairsUp, b.LinkNorth);
+            Assert.AreEqual(a.Type, b.Type);
+            Assert.AreEqual(a.Faction, b.Faction);
+            Assert.AreEqual(a.LinkEast, b.LinkEast);
+            Assert.AreEqual(a.LinkSouth, b.LinkSouth);
+            Assert.AreEqual(a.LinkWest, b.LinkWest);
+            Assert.AreNotEqual(RoomDoorwayLink.Any, a.LinkNorth, "an Any link is rolled");
+        }
+
+        [Test]
         public void AMixedRoomKeepsItsSecondFactionWhateverItsType()
         {
             var recipe = new RoomRecipe { Type = MapNodeType.Combat, Faction = 0, BreachFaction = 1 };

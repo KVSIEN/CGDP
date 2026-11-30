@@ -1,0 +1,156 @@
+using System.Collections.Generic;
+using NUnit.Framework;
+using UnityEngine;
+using CGD.Core;
+using CGD.Level;
+
+namespace CGD.Tests
+{
+    // Galleries: a balcony along a tall room's wall with standing room under it, a stair from the
+    // floor onto one or both ends; the floor under the deck stays walkable with nothing put there,
+    // the stair is solid, its foot kept clear; a lift or a ladder up its side takes the far end of
+    // some; and the rule lays one where the ceiling allows.
+    public class GalleryTests
+    {
+        // A `width` by `depth` room `wallHeight` tall, entered from the east.
+        private static RoomStructure Hall(float wallHeight, int width = 12, int depth = 10)
+        {
+            var footprint = RoomFootprint.Rectangle(new RectInt(0, 0, width, depth));
+            RoomStructure room = new RoomStructurePlanner().Prepare(footprint, wallHeight, new[] { new Vector2Int(width - 1, depth / 2) });
+            room.AssignZones();
+            room.AllowLevels(RoomElevation.AnyLowest, RoomElevation.AnyHighest);
+            return room;
+        }
+
+        // Along the south wall (row 0), from x = `from` to `to`.
+        private static List<Vector2Int> Row(int from, int to)
+        {
+            var tiles = new List<Vector2Int>();
+            for (int x = from; x <= to; x++) tiles.Add(new Vector2Int(x, 0));
+            return tiles;
+        }
+
+        [Test]
+        public void AGalleryStandsOverTheFloorWithASolidStairOntoIt()
+        {
+            RoomStructure room = Hall(7f);
+            var gallery = new Gallery(3, Vector2Int.down, Row(2, 9), stairsBothEnds: false);
+
+            Assert.AreEqual(3, gallery.Stairs.Count, "a level a tile");
+            Assert.AreEqual(5, gallery.Deck.Count);
+            Assert.That(room.TryAddGallery(gallery), Is.True);
+
+            Assert.That(room.GalleryAbove(new Vector2Int(6, 0)), Is.SameAs(gallery));
+            Assert.That(room.CanStep(new Vector2Int(6, 1), new Vector2Int(6, 0)), Is.True, "the floor under the deck is walked");
+            Assert.That(room.IsFree(new Vector2Int(6, 0)), Is.False, "and nothing is put there");
+            Assert.That(room.Has(new Vector2Int(3, 0), RoomTileTags.Structure), Is.True, "the stair is solid");
+            Assert.That(room.Has(new Vector2Int(1, 0), RoomTileTags.Landing), Is.True, "its foot is kept clear");
+            Assert.That(room.Copy().Galleries, Has.Count.EqualTo(1));
+        }
+
+        [Test]
+        public void ADoubleStairClimbsOntoBothEnds()
+        {
+            var gallery = new Gallery(3, Vector2Int.down, Row(1, 10), stairsBothEnds: true);
+
+            Assert.AreEqual(6, gallery.Stairs.Count);
+            Assert.AreEqual(4, gallery.Deck.Count);
+            Assert.That(gallery.Feet, Is.EquivalentTo(new[] { new Vector2Int(0, 0), new Vector2Int(11, 0) }));
+            Assert.That(Hall(7f).TryAddGallery(gallery), Is.True);
+        }
+
+        [Test]
+        public void ALiftTakesTheFarEndBoardedFromUnderTheDeck()
+        {
+            RoomStructure room = Hall(7f);
+            var gallery = new Gallery(3, Vector2Int.down, Row(2, 9), stairsBothEnds: false, lift: true);
+
+            Assert.That(gallery.HasLift, Is.True);
+            Assert.AreEqual(new Vector2Int(9, 0), gallery.LiftTile);
+            Assert.AreEqual(new Vector2Int(8, 0), gallery.LiftFoot, "boarded from under the deck's end");
+            Assert.AreEqual(4, gallery.Deck.Count);
+            Assert.That(new Gallery(3, Vector2Int.down, Row(1, 10), true, lift: true).HasLift, Is.False, "not with a stair at both ends");
+
+            Assert.That(room.TryAddGallery(gallery), Is.True);
+            Assert.That(room.Has(gallery.LiftTile, RoomTileTags.Structure), Is.True, "the shaft is kept clear");
+            Assert.That(room.CanStep(new Vector2Int(8, 1), gallery.LiftFoot), Is.True, "its foot is walked to");
+        }
+
+        [Test]
+        public void ALiftRidesToTheStopItIsSentToAndHoldsOverSomeone()
+        {
+            var lift = new CGD.Interaction.LiftMotion(4f, 2f, 3f);
+            Assert.AreEqual(0, lift.At);
+
+            lift.Send(1);
+            float seconds = 0f;
+            while (lift.IsMoving && seconds < 10f)
+            {
+                lift.Step(0.02f, blockedBelow: false);
+                Assert.LessOrEqual(Mathf.Abs(lift.Velocity), 2f + 1e-4f);
+                seconds += 0.02f;
+            }
+            Assert.AreEqual(1, lift.At);
+            Assert.AreEqual(4f, lift.Height, 1e-4f);
+
+            lift.Send(0);
+            for (int i = 0; i < 25; i++) lift.Step(0.02f, blockedBelow: false);
+            float held = lift.Height;
+            for (int i = 0; i < 25; i++) lift.Step(0.02f, blockedBelow: true);
+            Assert.AreEqual(held, lift.Height, 1e-5f, "it doesn't come down onto someone");
+            Assert.AreEqual(-1, lift.At);
+        }
+
+        [Test]
+        public void ALadderClimbsTheDeckSideFromTheFloorInFrontOfIt()
+        {
+            RoomStructure room = Hall(7f);
+            var gallery = new Gallery(3, Vector2Int.down, Row(2, 9), stairsBothEnds: false);
+            Assert.That(room.TryAddGallery(gallery), Is.True);
+            Vector2Int end = gallery.Deck[gallery.Deck.Count - 1];
+
+            Assert.That(room.TryAddLedgeLadder(new LedgeLadder(end + Vector2Int.up, end, 2)), Is.False, "not at another level than the deck's");
+            Assert.That(room.TryAddLedgeLadder(new LedgeLadder(gallery.Deck[0], gallery.Deck[1], 3)), Is.False, "not from under the deck");
+            var ladder = new LedgeLadder(end + Vector2Int.up, end, 3);
+            Assert.That(room.TryAddLedgeLadder(ladder), Is.True);
+            Assert.That(room.Has(ladder.Foot, RoomTileTags.Landing), Is.True, "its foot is kept clear");
+            Assert.That(room.LedgeLadderOnto(end, Vector2Int.up), Is.SameAs(ladder), "the railing opens on that side");
+            Assert.That(room.TryAddLedgeLadder(new LedgeLadder(end + Vector2Int.up, end, 3)), Is.False, "one a side");
+            Assert.That(room.Copy().LedgeLadders, Has.Count.EqualTo(1));
+        }
+
+        [Test]
+        public void AGalleryNeedsStandingRoomUnderItAndHeadroomOverIt()
+        {
+            Assert.That(Hall(4f).TryAddGallery(new Gallery(3, Vector2Int.down, Row(2, 9), false)), Is.False, "a 4 m room is too low");
+            Assert.That(Hall(7f).TryAddGallery(new Gallery(2, Vector2Int.down, Row(2, 9), false)), Is.False, "level 2 leaves no standing room under it");
+            Assert.That(Hall(7f).TryAddGallery(new Gallery(3, Vector2Int.up, Row(2, 9), false)), Is.False, "it backs onto a wall");
+        }
+
+        [Test]
+        public void TheRuleLaysOneInATallRoomAndNoneInALowOne()
+        {
+            var rule = ScriptableObject.CreateInstance<GalleryStructureRule>();
+            try
+            {
+                for (int seed = 1; seed <= 20; seed++)
+                {
+                    RoomStructure tall = Hall(7f, 20, 14);
+                    rule.Apply(tall, new Seed((ulong)seed).Stream());
+                    Assert.AreEqual(1, tall.Galleries.Count, $"seed {seed}");
+                    Gallery gallery = tall.Galleries[0];
+                    foreach (Vector2Int tile in gallery.Run)
+                        Assert.IsFalse(tall.Contains(tile + gallery.Wall), $"seed {seed}: {tile} backs onto the wall");
+                    Assert.LessOrEqual(gallery.Level, RoomElevation.HighestUnder(tall.WallHeight), $"seed {seed}: headroom");
+                }
+                RoomStructure low = Hall(4f);
+                rule.Apply(low, new Seed(3).Stream());
+                Assert.IsEmpty(low.Galleries);
+            }
+            finally
+            {
+                Object.DestroyImmediate(rule);
+            }
+        }
+    }
+}

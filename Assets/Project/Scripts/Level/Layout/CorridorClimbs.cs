@@ -15,6 +15,7 @@ namespace CGD.Level
     {
         private readonly Dictionary<LevelDoorway, (LevelCorridor corridor, LevelDoorway other, int climb)> _ends = new();
         private readonly List<(LevelCorridor corridor, LevelDoorway start, LevelDoorway end)> _corridors = new();
+        private readonly Dictionary<LevelCorridor, int> _climbs = new();
 
         public CorridorClimbs(LevelLayout layout)
         {
@@ -30,6 +31,7 @@ namespace CGD.Level
                 // Rooms that touch share their one tile: nothing to climb on.
                 bool crosses = crossed.TryGetValue(corridor.Deck, out HashSet<Vector2Int> shared) && Overlaps(tiles, shared);
                 int climb = tiles.Count < 3 || crosses ? 0 : CorridorSteps.MostClimb(tiles);
+                _climbs[corridor] = climb;
                 if (start != null) _ends[start] = (corridor, end, climb);
                 if (end != null) _ends[end] = (corridor, start, climb);
             }
@@ -41,9 +43,13 @@ namespace CGD.Level
         // its doorway stays on level 0.
         public int HighestFor(LevelDoorway doorway)
         {
-            if (doorway.Slanted || !_ends.TryGetValue(doorway, out var end) || end.climb == 0) return 0;
-            return (end.other != null ? end.other.Level : 0) + end.climb;
+            if (doorway.Slanted || doorway.OpensOnDeckAbove || !_ends.TryGetValue(doorway, out var end) || end.climb == 0) return 0;
+            return (end.other != null ? end.other.CorridorLevel : 0) + end.climb;
         }
+
+        // The most levels a corridor's floor may end up over its deck's, before its rooms are planned:
+        // its first end raised as far as it climbs, its second as far again from there.
+        public int MostRiseOf(LevelCorridor corridor) => _climbs.TryGetValue(corridor, out int climb) ? climb * 2 : 0;
 
         // Each of a room's doorways takes the level of the floor just inside it, once the room's
         // structure is planned.
@@ -51,7 +57,8 @@ namespace CGD.Level
         {
             if (room.Structure == null) return;
             foreach (LevelDoorway doorway in layout.Doorways)
-                if (doorway.Room == room) doorway.SetLevel(room.Structure.LevelOf(doorway.RoomTile));
+                // One onto the deck above keeps its level: it opens onto a gallery, not the floor.
+                if (doorway.Room == room && !doorway.OpensOnDeckAbove) doorway.SetLevel(room.Structure.LevelOf(doorway.RoomTile));
         }
 
         // Every corridor with an end off its deck's floor climbs between its ends' levels.
@@ -59,7 +66,7 @@ namespace CGD.Level
         {
             foreach (var (corridor, start, end) in _corridors)
             {
-                int from = start != null ? start.Level : 0, to = end != null ? end.Level : 0;
+                int from = start != null ? start.CorridorLevel : 0, to = end != null ? end.CorridorLevel : 0;
                 if (from == 0 && to == 0) continue;
 
                 CorridorSteps steps = CorridorSteps.Plan(corridor.Tiles, from, to);
@@ -76,7 +83,7 @@ namespace CGD.Level
         private static LevelDoorway DoorwayAt(LevelLayout layout, LevelCorridor corridor, Vector2Int tile, LevelDoorway not)
         {
             foreach (LevelDoorway doorway in layout.Doorways)
-                if (doorway != not && doorway.Connection == corridor.Connection && doorway.Room.Deck == corridor.Deck && doorway.OutsideTile == tile)
+                if (doorway != not && doorway.Connection == corridor.Connection && doorway.CorridorDeck == corridor.Deck && doorway.OutsideTile == tile)
                     return doorway;
             return null;
         }

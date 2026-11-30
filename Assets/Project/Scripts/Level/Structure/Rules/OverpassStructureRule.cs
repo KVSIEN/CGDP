@@ -10,7 +10,8 @@ namespace CGD.Level
     // it runs after Terraces: across the middle lane of raised walks (1-0-1, a deck at 2) or of a
     // sunken court (0 -1 0, a deck at 1), 1.8 m clear underneath either way. Decks nearest the
     // middle of the room come first, a few tiles apart along the lane. A room with no such lane is
-    // left as it is.
+    // left as it is. By chance a deck also gets a ladder up its side from the lane under it
+    // (LedgeLadder), drawn from a stream of its own.
     //
     // Does nothing, and draws no random number, in a room with no lane to cross.
     [CreateAssetMenu(fileName = "OverpassStructureRule", menuName = "CGD/Level/Structure/Overpass")]
@@ -24,6 +25,8 @@ namespace CGD.Level
         [SerializeField, Range(1, 3)] private int _count = 1;
         [Tooltip("Deck tiles across the lane, fewest and most: a lane narrower or wider than this isn't crossed")]
         [SerializeField] private IntRange _span = new(2, 8);
+        [Tooltip("The chance, per deck, of a ladder up one side of its middle from the lane under it (LedgeLadder): a way onto the bridge between its stairs")]
+        [SerializeField, Range(0f, 1f)] private float _ladderChance = 0.5f;
 
         public override void Apply(RoomStructure structure, RandomStream random)
         {
@@ -41,6 +44,24 @@ namespace CGD.Level
                 spans.RemoveAt(pick);
                 if (NearAnother(structure, start, end)) continue;
                 if (structure.TryAddOverpass(new Overpass(level, start, end))) laid++;
+            }
+
+            AddLadders(structure, random.Fork("ledge ladders"));
+        }
+
+        // By chance, a ladder onto the middle of each deck from the lane under it, on a side drawn
+        // at random, or the other where that one is taken. Its own stream (`random`), so the decks
+        // lie where they would without it.
+        private void AddLadders(RoomStructure structure, RandomStream random)
+        {
+            foreach (Overpass overpass in structure.Overpasses)
+            {
+                bool wanted = random.Chance(_ladderChance), flip = random.Chance(0.5f);
+                if (!wanted || overpass.Deck.Count == 0) continue;
+                Vector2Int middle = overpass.Deck[overpass.Deck.Count / 2];
+                var across = new Vector2Int(-overpass.Along.y, overpass.Along.x);
+                foreach (Vector2Int side in flip ? new[] { -across, across } : new[] { across, -across })
+                    if (structure.TryAddLedgeLadder(new LedgeLadder(middle + side, middle, overpass.Level))) break;
             }
         }
 

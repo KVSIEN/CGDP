@@ -44,9 +44,9 @@ namespace CGD.Level
         [SerializeField, Range(0, CorridorCorners.MaxSteps)] private int _diagonalCorridorSteps;
 
         [Header("Elevation")]
-        [Tooltip("The lowest floor level a room may be sunk to by its Elevation and Terraces structure rules: -1 lets sunken floors and courts in, lower lets tiered ones go deeper, as deep as wanted; 0 keeps every room's floor at or above the doorways' level. A room's walls reach down to its own lowest floor. Rooms over a deck below never sink")]
+        [Tooltip("The lowest floor level a room may be sunk to by its Elevation and Terraces structure rules: -1 lets sunken floors and courts in, lower lets tiered ones go deeper, as deep as wanted; 0 keeps every room's floor at or above the doorways' level. A room's walls reach down to its own lowest floor. Over a deck below, a room sinks no further than the space over the ceilings under it allows (DeckClearance)")]
         [SerializeField] private int _lowestLevel;
-        [Tooltip("The highest floor level a room may be raised to by its Elevation and Terraces structure rules: 1 lets platforms and raised walks in, 2 second tiers, higher taller tiers, as high as wanted; 0 keeps every room's floor at or below the doorways' level. A level also needs 2 m of headroom under the room's ceiling. Decks (overpasses) aren't held to this, only to the ceiling. Both 0 = every room flat, whatever its rules")]
+        [Tooltip("The highest floor level a room may be raised to by its Elevation and Terraces structure rules: 1 lets platforms and raised walks in, 2 second tiers, higher taller tiers, as high as wanted; 0 keeps every room's floor at or below the doorways' level. A level also needs 2 m of headroom under the room's ceiling. Decks (overpasses) aren't held to this, only to the ceiling. Both 0 = every room flat, whatever its rules. Under a deck above, the ceiling there decides")]
         [SerializeField] private int _highestLevel;
         [Tooltip("How much of a room's floor should stand off the doorways' level, and what raises or sinks it where the room's own structure rules leave it short, so most rooms have a second level")]
         [SerializeField] private ElevationBudget _elevationBudget = new();
@@ -56,10 +56,23 @@ namespace CGD.Level
         [SerializeField] private GameObject _railingPrefab;
 
         [Header("Decks")]
-        [Tooltip("Metres from one deck's floor to the floor of the deck above, for maps whose rooms stand on several decks (Map Layout Settings › Decks). A stairwell between decks is a straight shaft climbing this much a metre a tile, so it is this many tiles long")]
+        [Tooltip("Metres from one deck's floor to the floor of the deck above, for maps whose rooms stand on several decks (Map Layout Settings › Decks). A stairwell between decks climbs this much a metre a tile: a straight shaft this many tiles long, a switchback half that plus its landing")]
         [SerializeField, Min(1f)] private float _deckHeight = LevelLayout.DefaultDeckHeight;
-        [Tooltip("Tiles across a stairwell's shaft")]
+        [Tooltip("Tiles across a stairwell's shaft: a straight flight's width, or a switchback's two lanes together")]
         [SerializeField, Range(1, 4)] private int _stairwellWidth = 2;
+        [Tooltip("Stairwells turn back on themselves where one fits: two flights side by side, each climbing half a deck, joined by a landing across the far end, a wall between them; about half as long as a straight shaft, so it fits beside rooms far more often. Off, or where none fits: one straight flight")]
+        [SerializeField] private bool _switchbackStairwells = true;
+        [Tooltip("The chance a turning stairwell has an open well between its flights instead of a wall: railed flights you can see across and hop over, dropping to the well's floor at the lower deck as a one-way way down, with the stairwell cache at the bottom where it can be seen from above. Its shaft is a tile wider. Tried first where it is drawn, the plain switchback after")]
+        [SerializeField, Range(0f, 1f)] private float _openWellChance = 0.35f;
+        [Tooltip("The chance two rooms a stairwell joins, one standing over the other, also get a ladder up through a hatch between them: a second, quicker way up and down for the player, beside the stairs. Placed only where both rooms share a clear tile")]
+        [SerializeField, Range(0f, 1f)] private float _ladderChance = 0.6f;
+        [Tooltip("The chance a link between decks whose lower room is one of Halls Spanning Decks runs through that room instead of a stairwell: the hall rises into the deck above, and the upper room's corridor arrives at a doorway a deck up its wall, onto a gallery with a long stair down (and the lift a gallery may have). Only where the hall's floor plan is clear on the deck above and a wall has room for the stair; a stairwell otherwise")]
+        [SerializeField, Range(0f, 1f)] private float _throughHallChance = 0.5f;
+        [Tooltip("The places a link between decks may run through (Through Hall Chance): tall halls with straight walls, an atrium, a hangar")]
+        [SerializeField] private List<RoomFunction> _hallsSpanningDecks = new();
+        [Tooltip("A light over each end of a stairwell's flights and over its landing, with a glowing fixture, so the way up reads from the corridor. Black = none")]
+        [SerializeField] private Color _stairwellLightColor = new(1f, 0.95f, 0.85f);
+        [SerializeField, Min(0f)] private float _stairwellLightIntensity = 2f;
 
         [Header("Wall Kit")]
         [Tooltip("Art placed along every wall (straight pieces, bevels, posts, door frames). The box walls stay as invisible collision. Empty = plain box walls")]
@@ -121,6 +134,8 @@ namespace CGD.Level
         [SerializeField] private bool _doorSignLabels = true;
         [Tooltip("Rooms at or above this intensity get a danger marker on their door signs (tier-3 rooms and the Boss always do)")]
         [SerializeField, Range(0f, 1f)] private float _dangerIntensity = 0.75f;
+        [Tooltip("A dim red light just inside each doorway of a room that gets the danger marker, so the threat shows from the corridor before the door is reached. 0 = none")]
+        [SerializeField, Min(0f)] private float _dangerGlowIntensity = 1.5f;
 
         [Header("Floor stripes")]
         [Tooltip("A glowing guide line down the middle of every corridor (its bends and 45° runs cut on the diagonal), and a stripe along the top of every open drop (a ledge with no railing or half wall, a cut corner's diagonal too)")]
@@ -168,6 +183,8 @@ namespace CGD.Level
         [SerializeField] private MapDirectorSettings _director;
         [Tooltip("Where the level's search finds lean: furniture off the main path, and more behind a gate, is likelier to hold one. The total stays what the searchable furniture adds")]
         [SerializeField] private SearchLootSettings _searchLoot = new();
+        [Tooltip("What corridors and stairwell corridors hold: searchable furniture against their walls, a cache by each stairwell, now and then a supply case, so the way between rooms has things to find. Hallway pieces share in the search finds above without adding to them. Empty = bare hallways")]
+        [SerializeField] private HallwayDressing _hallways;
         [Tooltip("How strongly a faction's design shows in a room, from how firmly the map's faction painter holds it: full in the core of a territory, thinner on its frontier")]
         [SerializeField] private TerritoryDepth _territoryDepth = new();
 
@@ -227,7 +244,19 @@ namespace CGD.Level
         public int HighestLevel => Mathf.Max(_highestLevel, 0);
         public ElevationBudget ElevationBudget => _elevationBudget;
         public float DeckHeight     => _deckHeight;
+        // The tallest a room may be with a deck's floor over it: its ceiling slab and that floor's both fit between.
+        public float MostHeightUnderADeck => _deckHeight - _floorThickness * 2f;
+        // A room's own height: its place's, else the build's.
+        public float WallHeightOf(RoomFunction function) => function != null && function.WallHeight > 0f ? function.WallHeight : _wallHeight;
         public int   StairwellWidth => _stairwellWidth;
+        public bool  SwitchbackStairwells => _switchbackStairwells;
+        public float OpenWellChance => _openWellChance;
+        public float LadderChance => _ladderChance;
+        public float ThroughHallChance => _throughHallChance;
+        // Whether a link between decks may run through a room of this place (ThroughHallChance).
+        public bool SpansDecks(RoomFunction function) => function != null && _hallsSpanningDecks.Contains(function);
+        public Color StairwellLightColor => _stairwellLightColor;
+        public float StairwellLightIntensity => _stairwellLightIntensity;
         public GameObject StairsPrefab  => _stairsPrefab;
         public GameObject RailingPrefab => _railingPrefab;
         public bool UsesIsovist(IsovistUse use) => (_isovistFor & use) != 0;
@@ -238,6 +267,7 @@ namespace CGD.Level
         public WallGapSettings WallGaps => _wallGaps;
         public MapDirectorSettings Director => _director;
         public SearchLootSettings SearchLoot => _searchLoot;
+        public HallwayDressing Hallways => _hallways;
         public TerritoryDepth TerritoryDepth => _territoryDepth;
 
         // What the director changes in this room for its beat; nothing without a director.
@@ -286,6 +316,7 @@ namespace CGD.Level
         public Material DoorSignMaterial => _doorSignMaterial != null ? _doorSignMaterial : _floorMaterial;
         public bool     DoorSignLabels   => _doorSignLabels;
         public float    DangerIntensity  => _dangerIntensity;
+        public float    DangerGlowIntensity => _dangerGlowIntensity;
 
         public RoomContentRule RuleFor(MapNodeType type) => _rooms.Find(r => r.Type == type);
 

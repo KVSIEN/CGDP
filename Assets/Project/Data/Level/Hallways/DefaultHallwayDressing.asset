@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b3767a6166284c849cb78e4026435797, type: 3}
+  m_Name: DefaultHallwayDressing
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Level.HallwayDressing
+  _pieces:
+  - {fileID: 6690596464837188276, guid: d4140baf9edee1b784a9a30b8ebff2c5, type: 3}
+  - {fileID: 6690596464837188276, guid: d4140baf9edee1b784a9a30b8ebff2c5, type: 3}
+  - {fileID: 81000000000000401, guid: 4334711278f674098c0ed5121f9d26e1, type: 3}
+  - {fileID: 81000000000000241, guid: 260a85d5b2aebf4186e0c18d10a8d8f9, type: 3}
+  _stairwellCaches:
+  - {fileID: 81000000000000401, guid: 4334711278f674098c0ed5121f9d26e1, type: 3}
+  - {fileID: 6690596464837188276, guid: d4140baf9edee1b784a9a30b8ebff2c5, type: 3}
+  _emergency:
+  - {fileID: 7400000000000000301, guid: 6aa22ee757ef4e3887517b9bc5b76190, type: 3}
+  _density:
+    _minCorridorTiles: 4
+    _tilesPerPiece: 8
+    _spacing: 3
+    _stairwellCacheChance: 0.75
+    _emergencyMinTiles: 10
+    _emergencyChance: 0.5

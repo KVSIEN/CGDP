@@ -19,8 +19,10 @@ namespace CGD.Tests
 
         private static LevelLayout TwoDecks(out MapGraph graph, out MapNode a, out MapNode b)
         {
-            var settings = AssetDatabase.LoadAssetAtPath<LevelBuildSettings>(SettingsPath);
-            Assert.IsNotNull(settings, $"Missing {SettingsPath}");
+            var asset = AssetDatabase.LoadAssetAtPath<LevelBuildSettings>(SettingsPath);
+            Assert.IsNotNull(asset, $"Missing {SettingsPath}");
+            // Every link between decks a stairwell: what these tests read the level through.
+            LevelBuildSettings settings = RoomTestKit.WithThroughHallChance(asset, 0f);
             graph = new MapGraph();
             MapNode start = graph.AddNode(MapNodeType.Start, new Vector2(0f, 0f));
             a = graph.AddNode(MapNodeType.Combat, new Vector2(100f, 0f));
@@ -31,6 +33,7 @@ namespace CGD.Tests
             graph.Connect(b.Id, exit.Id);
             b.Deck = exit.Deck = 1;
             LevelLayout layout = new LevelLayoutBuilder(settings).Build(graph, new Vector2(100f, 100f), new Seed(1UL));
+            Object.DestroyImmediate(settings);
             Assert.AreEqual(1, layout.Stairwells.Count, string.Join("; ", layout.Warnings));
             return layout;
         }

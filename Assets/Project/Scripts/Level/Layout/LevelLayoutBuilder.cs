@@ -46,10 +46,12 @@ namespace CGD.Level
             if (graph == null || graph.Nodes.Count == 0) return layout;
 
             var directLinks = new DirectRoomAligner(_settings.CellTiles).Align(graph, layout);
-            BuildCorridors(graph, layout, directLinks);
+            DeckClearance.LiftCeilings(layout, _settings);
+            BuildCorridors(graph, layout, directLinks, seed.Derive("stairwells"));
             PlanOutlines(layout);
             var climbs = new CorridorClimbs(layout);
-            PlanStructures(seed.Derive("structure"), graph, layout, climbs);
+            PlanStructures(seed.Derive("structure"), graph, layout, climbs, new DeckClearance(layout, _settings, climbs, _highestLevel));
+            LadderPlanner.Plan(layout, _settings.LadderChance, seed.Derive("ladders"));
             climbs.LayAll(layout);
             TagOutlineCorners(layout);
             BeatReview.ReviewStructures(graph, layout, _settings);
@@ -78,7 +80,7 @@ namespace CGD.Level
         // target's CoverAbove). Only one whose additions ran out first is built again from the
         // director's seeds (MapDirectorSettings.CoverRetries), keeping the try closest to its beat.
         // Seeds are per room, so the order moves no draw.
-        private void PlanStructures(Seed seed, MapGraph graph, LevelLayout layout, CorridorClimbs climbs)
+        private void PlanStructures(Seed seed, MapGraph graph, LevelLayout layout, CorridorClimbs climbs, DeckClearance clearance)
         {
             var planner = new RoomStructurePlanner(_settings.WallGaps);
             var rooms = new List<LevelRoom>(layout.Rooms.Values);
@@ -90,25 +92,34 @@ namespace CGD.Level
                 StructureTarget target = _settings.TuningFor(room).Structure;
                 if (MapDirector.IsSetPiece(room.Beat))
                     target = target.WithCoverAbove(BeatReview.CoverBar(graph, layout, room, _settings.StructureBudget));
-                RoomStructure structure = PlanRoom(planner, room, layout, roomSeed, target, climbs);
+                RoomStructure structure = PlanRoom(planner, room, layout, roomSeed, target, climbs, clearance);
                 if (MapDirector.IsSetPiece(room.Beat) && retries > 0)
                     structure = BeatReview.BestSetPiece(graph, layout, room, structure, _settings.StructureBudget, retries,
-                                                        attempt => PlanRoom(planner, room, layout, roomSeed.Derive("director").Derive(attempt), target, climbs));
+                                                        attempt => PlanRoom(planner, room, layout, roomSeed.Derive("director").Derive(attempt), target, climbs, clearance));
                 room.AttachStructure(structure);
+                WarnOfUnreachedDoorways(room, layout);
                 climbs.Settle(room, layout);
                 if (room.Beat != RoomBeat.None) room.AddTag($"{room.Beat} beat");
                 if (room.BreachFaction != null) room.AttachBreachEntrances(BreachEntrances(room, layout));
             }
         }
 
+        // A doorway a deck up a hall's wall whose gallery didn't fit leads nowhere: said, so it is seen.
+        private static void WarnOfUnreachedDoorways(LevelRoom room, LevelLayout layout)
+        {
+            foreach (LevelDoorway doorway in layout.Doorways)
+                if (doorway.Room == room && doorway.OpensOnDeckAbove && room.Structure.GalleryAbove(doorway.RoomTile) == null)
+                    layout.Warnings.Add($"The doorway a deck up {Describe(room)}'s wall has no gallery to open onto.");
+        }
+
         private RoomStructure PlanRoom(RoomStructurePlanner planner, LevelRoom room, LevelLayout layout, Seed seed, StructureTarget target,
-                                       CorridorClimbs climbs)
+                                       CorridorClimbs climbs, DeckClearance clearance)
         {
             FactionDesign design = _settings.DesignFor(room.Faction);
             RoomStructureRule divider = room.BreachFaction != null ? _settings.DesignFor(room.BreachFaction)?.BreachDivider : null;
             int tries = RoomTraitFit.TriesFor(room, _settings.RuleFor(room.Node.Type), design, _settings);
-            // Over the deck below, a sunken floor would hang into the rooms of the storey under it.
-            int lowest = layout.StandsOverTheDeckBelow(room) ? 0 : _lowestLevel;
+            // Over the deck below, a sunken floor may only go as deep as the ceilings under it leave room for.
+            int lowest = Mathf.Max(_lowestLevel, clearance.LowestLevelOver(room));
             return BestStructure(planner, room, layout, seed, design, divider, room.DesignStrength, tries,
                                  _settings.UsesIsovist(IsovistUse.Traits), lowest, _highestLevel, _settings.StructureBudget,
                                  _settings.ElevationBudget, RoomFurnisher.AnchorsOf(_settings, room), target, climbs.HighestFor);
@@ -187,7 +198,7 @@ namespace CGD.Level
 
         // --- Corridors -------------------------------------------------------------------
 
-        private void BuildCorridors(MapGraph graph, LevelLayout layout, Dictionary<MapConnection, DirectLink> directLinks)
+        private void BuildCorridors(MapGraph graph, LevelLayout layout, Dictionary<MapConnection, DirectLink> directLinks, Seed stairwellSeed)
         {
             var analysis = new MapGraphAnalysis(graph);
             // Per deck: rooms plus a one-tile ring around each, and corridors plus a one-tile ring around each.
@@ -199,10 +210,15 @@ namespace CGD.Level
             {
                 usedDoors[room.Node.Id] = new HashSet<Vector2Int>();
                 HashSet<Vector2Int> blockedHere = blockedOn.On(room.Deck);
+                // A room taller than the deck over it is kept clear on that deck too (DeckClearance).
+                HashSet<Vector2Int> blockedAbove = DeckClearance.ReachesIntoDeckAbove(layout, room, _settings) ? blockedOn.On(room.Deck + 1) : null;
                 foreach (Vector2Int tile in room.Footprint.Tiles)
                     for (int dx = -1; dx <= 1; dx++)
                         for (int dy = -1; dy <= 1; dy++)
+                        {
                             blockedHere.Add(tile + new Vector2Int(dx, dy));
+                            blockedAbove?.Add(tile + new Vector2Int(dx, dy));
+                        }
             }
 
             var router = new CorridorRouter(Expand(Bounds(layout), _settings.GapTiles));
@@ -231,7 +247,8 @@ namespace CGD.Level
 
                 if (a.Deck != b.Deck)
                 {
-                    BuildStairwell(router, layout, analysis, connection, a, b, usedDoors, blockedOn, reservedOn);
+                    if (TryBuildThroughHall(router, layout, analysis, connection, a, b, usedDoors, blockedOn, reservedOn, stairwellSeed)) continue;
+                    BuildStairwell(router, layout, analysis, connection, a, b, usedDoors, blockedOn, reservedOn, stairwellSeed);
                     continue;
                 }
 
@@ -281,13 +298,13 @@ namespace CGD.Level
         // Doorways tried on each room toward a shaft.
         private const int StairwellDoors = 4;
 
-        // A connection between neighbouring decks: a straight shaft, free on both decks, whose
-        // stairs climb its length (StairwellPlaces), the lower room's corridor running to the tile
-        // past its low end and the upper room's from the tile past its high end. Places are tried
-        // nearest the rooms first, each way round.
+        // A connection between neighbouring decks: a shaft free on both decks whose stairs climb a
+        // deck (StairwellPlaces, LevelStairwell: a switchback where the settings ask and one fits,
+        // else a straight flight), the lower room's corridor running to its lower entry and the
+        // upper room's from its upper entry. Places are tried nearest the rooms first, each way round.
         private void BuildStairwell(CorridorRouter router, LevelLayout layout, MapGraphAnalysis analysis, MapConnection connection,
                                     LevelRoom a, LevelRoom b, Dictionary<int, HashSet<Vector2Int>> usedDoors,
-                                    DeckTileSets blockedOn, DeckTileSets reservedOn)
+                                    DeckTileSets blockedOn, DeckTileSets reservedOn, Seed seed)
         {
             LevelRoom lower = a.Deck < b.Deck ? a : b, upper = lower == a ? b : a;
             if (upper.Deck - lower.Deck != 1)
@@ -303,15 +320,24 @@ namespace CGD.Level
 
             Vector2 middle = (lower.Center + upper.Center) * 0.5f;
             int length = StairwellPlaces.LengthFor(_settings.DeckHeight);
-            foreach (StairwellPlaces.Place place in StairwellPlaces.Nearest(middle, _settings.StairwellWidth, length))
+            // Its own draw, by its two rooms, so whether one stairwell has a well never moves another's.
+            bool openWell = seed.Derive(connection.A).Derive(connection.B).Stream().Chance(_settings.OpenWellChance);
+            foreach (StairwellPlaces.Place place in StairwellPlaces.Candidates(middle, _settings.StairwellWidth, length, _settings.SwitchbackStairwells, openWell))
             {
                 if (!StairwellPlaces.Fits(place, freeLow, freeUp)) continue;
 
                 RectInt shaftArea = place.Shaft;
-                System.Func<Vector2Int, bool> passLow = t => freeLow(t) && !shaftArea.Contains(t);
-                System.Func<Vector2Int, bool> passUp  = t => freeUp(t) && !shaftArea.Contains(t);
+                // Each corridor touches the shaft only at its own entry: shaft tiles are open floor on both
+                // decks, so a corridor running beside it would open onto the flights (on the upper deck, a
+                // drop down the shaft).
+                Vector2Int lowEntry = place.LowerEntry, upEntry = place.UpperEntry;
+                System.Func<Vector2Int, bool> passLow = t => freeLow(t) && !shaftArea.Contains(t) && (t == lowEntry || !Touches(shaftArea, t));
+                System.Func<Vector2Int, bool> passUp  = t => freeUp(t) && !shaftArea.Contains(t) && (t == upEntry || !Touches(shaftArea, t));
                 if (!TryRouteTo(router, lower, place.LowerEntry, usedDoors[lower.Node.Id], passLow, out Door lowDoor, out List<Vector2Int> lowPath)) continue;
                 if (!TryRouteTo(router, upper, place.UpperEntry, usedDoors[upper.Node.Id], passUp, out Door upDoor, out List<Vector2Int> upPath)) continue;
+                // The router doesn't hold a route's first tile, just outside its room, to the same rule.
+                if (lowPath[0] != lowEntry && Touches(shaftArea, lowPath[0])) continue;
+                if (upPath[0] != upEntry && Touches(shaftArea, upPath[0])) continue;
 
                 var shaft = new List<Vector2Int>();
                 foreach (Vector2Int tile in shaftArea.allPositionsWithin) shaft.Add(tile);
@@ -323,12 +349,74 @@ namespace CGD.Level
                 Reserve(shaft, reservedUp);
                 layout.AddCorridor(connection, lower.Deck, lowPath);
                 layout.AddCorridor(connection, upper.Deck, upPath);
-                layout.AddStairwell(new LevelStairwell(connection, lower.Deck, place.Shaft, place.LowerEntry, place.UpperEntry));
+                layout.AddStairwell(new LevelStairwell(connection, lower.Deck, place.Shaft, place.LowerEntry, place.UpperEntry, place.Shape));
                 AddDoorways(layout, analysis, connection, lowDoor, upDoor);
                 return;
             }
             layout.Warnings.Add($"No room for a stairwell between {Describe(a)} and {Describe(b)}.");
         }
+
+        // --- Through a tall hall ------------------------------------------------------------
+
+        // A connection between neighbouring decks run through its lower room instead of a stairwell,
+        // when that room is a hall that may span decks (LevelBuildSettings.SpansDecks), the chance
+        // falls, its floor plan and the ring round it are clear on the deck above, and a doorway
+        // on its wall has room for the gallery it opens onto (ThroughRoomEntrance): the hall's
+        // ceiling rises a deck, its tiles are kept clear on the deck above, and the upper room's
+        // corridor is routed on that deck to the doorway, which stands a deck up the wall
+        // (LevelDoorway.OpenOnDeckAbove). Its structure lays the gallery first (RoomStructurePlanner).
+        private bool TryBuildThroughHall(CorridorRouter router, LevelLayout layout, MapGraphAnalysis analysis, MapConnection connection,
+                                         LevelRoom a, LevelRoom b, Dictionary<int, HashSet<Vector2Int>> usedDoors,
+                                         DeckTileSets blockedOn, DeckTileSets reservedOn, Seed seed)
+        {
+            LevelRoom hall = a.Deck < b.Deck ? a : b, upper = hall == a ? b : a;
+            if (upper.Deck - hall.Deck != 1 || !_settings.SpansDecks(hall.Function)) return false;
+            // Outlines are planned after the corridors and would cut into the gallery's wall.
+            if (hall.Footprint.CurvedWalls || hall.Chamfer > 0 || hall.Landmark != null) return false;
+            if (!seed.Derive("through hall").Derive(connection.A).Derive(connection.B).Stream().Chance(_settings.ThroughHallChance)) return false;
+
+            HashSet<Vector2Int> blockedUp = blockedOn.On(upper.Deck), reservedUp = reservedOn.On(upper.Deck);
+            var above = new HashSet<Vector2Int>();
+            foreach (Vector2Int tile in hall.Footprint.Tiles)
+                foreach (Vector2Int step in GridNeighbours.Eight)
+                {
+                    above.Add(tile);
+                    above.Add(tile + step);
+                }
+            // No room, corridor or shaft of the deck above over it (a tall hall keeps those off already).
+            foreach (Vector2Int tile in above)
+                if (layout.RoomAt(upper.Deck, tile) != null || reservedUp.Contains(tile)) return false;
+
+            int levels = Mathf.RoundToInt(layout.DeckHeight / RoomElevation.StepHeight);
+            System.Func<Vector2Int, bool> passUp = t => !blockedUp.Contains(t) && !reservedUp.Contains(t) && !above.Contains(t);
+            int tried = 0;
+            foreach (Door door in EveryDoor(hall, upper.Center, usedDoors[hall.Node.Id], MaxDoorsAround))
+            {
+                if (door.Throat.Count != 1) continue;
+                List<Vector2Int> run = ThroughRoomEntrance.RunFor(hall.Footprint, door.Inside, door.Outside - door.Inside, levels, hall.Center);
+                if (run == null) continue;
+                if (++tried > StairwellDoors) break;
+                if (!TryRouteTo(router, upper, door.Outside, usedDoors[upper.Node.Id], passUp, out Door upDoor, out List<Vector2Int> path)) continue;
+
+                hall.LiftCeilingTo(Mathf.Min(layout.DeckHeight + _settings.WallHeightOf(hall.Function), layout.DeckHeight + _settings.MostHeightUnderADeck));
+                foreach (Vector2Int tile in above) blockedUp.Add(tile);
+                // No other doorway along the gallery's wall: its stair and deck stand against it.
+                Vector2Int outward = door.Outside - door.Inside;
+                foreach (Vector2Int tile in run) usedDoors[hall.Node.Id].Add(tile + outward);
+                usedDoors[upper.Node.Id].Add(upDoor.Outside);
+                Reserve(path, reservedUp);
+                layout.AddCorridor(connection, upper.Deck, path);
+                AddDoorways(layout, analysis, connection, door, upDoor);
+                LevelDoorway high = layout.Doorways.FindLast(d => d.Connection == connection && d.Room == hall);
+                high.OpenOnDeckAbove(upper.Deck, levels, run);
+                return true;
+            }
+            return false;
+        }
+
+        // Whether a tile shares an edge with the area.
+        private static bool Touches(RectInt area, Vector2Int tile) =>
+            area.Contains(tile + Vector2Int.up) || area.Contains(tile + Vector2Int.down) || area.Contains(tile + Vector2Int.left) || area.Contains(tile + Vector2Int.right);
 
         // The shortest route from one of the room's free doorways (straight ones; a slanted
         // doorway's throat is left to room-to-room corridors) to `goal`.

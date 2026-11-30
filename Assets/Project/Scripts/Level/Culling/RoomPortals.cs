@@ -81,7 +81,7 @@ namespace CGD.Level
             LevelRoom room = _layout.RoomAtLocal(local);
             var tile = new Vector2Int(Mathf.FloorToInt(local.x / _layout.TileSize), Mathf.FloorToInt(local.z / _layout.TileSize));
             if (room != null) Start(room.Node.Id);
-            else if (_corridorTiles.TryGetValue((_layout.DeckAt(local.y), tile), out MapConnection corridor))
+            else if (_corridorTiles.TryGetValue((_layout.DeckAtLocal(local), tile), out MapConnection corridor))
             {
                 Start(corridor.A);
                 Start(corridor.B);

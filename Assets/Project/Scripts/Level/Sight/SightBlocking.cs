@@ -84,6 +84,14 @@ namespace CGD.Level
                 foreach (Vector2Int tile in overpass.Deck) _decks[tile] = (top - RoomElevation.DeckThickness, top);
                 foreach (StairFlight flight in overpass.Stairs) _cornerTops[flight.Tile] = top;
             }
+            foreach (Gallery gallery in structure.Galleries)
+            {
+                float top = RoomElevation.HeightOf(gallery.Level);
+                foreach (Vector2Int tile in gallery.Deck) _decks[tile] = (top - RoomElevation.DeckThickness, top);
+                foreach (GalleryFlight flight in gallery.Stairs) _cornerTops[flight.Tile] = RoomElevation.HeightOf(flight.Step + 1);
+                // A lift's shaft is seen across over its fence; the cab, wherever it is, is open-sided.
+                if (gallery.HasLift) _cornerTops[gallery.LiftTile] = RoomElevation.GuardHeight;
+            }
         }
 
         // Nobody stands here: off the floor plan, or taken by a pillar or a prop.

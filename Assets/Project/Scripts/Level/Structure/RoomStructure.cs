@@ -842,6 +842,85 @@ namespace CGD.Level
             return true;
         }
 
+        // Lays a balcony along a wall (Gallery), if it fits:
+        //   - its level leaves standing room under it (GalleryClearance) and headroom over it (AllowsDeck);
+        //   - every tile of its run is free, flat floor against the wall (the tile toward Wall off the
+        //     floor plan), not in front of a doorway, over the centre spot or under another deck, and
+        //     nothing partitions the run;
+        //   - the floor at each stair's foot is flat and open to it;
+        //   - the room stays whole with the stairs' tiles and a lift's shaft taken, so it is never the only way.
+        // The stairs' tiles and the shaft become solid, the stairs' feet Landing, and the floor under
+        // the deck Overpass: walked under (the lift is boarded there), but nothing is put there.
+        // `entrance`: the gallery a tall hall's doorway onto the deck above opens onto (LevelDoorway.EntranceRun),
+        // laid before any rule: it may stand near the floor's doorways and the centre, never on a doorway's tile.
+        public bool TryAddGallery(Gallery gallery, bool entrance = false)
+        {
+            if (gallery == null || gallery.Deck.Count == 0 || gallery.Level < RoomElevation.GalleryClearance || !AllowsDeck(gallery.Level)) return false;
+
+            RoomTileTags notOnRun = entrance ? RoomTileTags.Overpass : RoomTileTags.NearDoor | RoomTileTags.Centre | RoomTileTags.Overpass;
+            for (int i = 0; i < gallery.Run.Count; i++)
+            {
+                Vector2Int tile = gallery.Run[i];
+                if (!IsFree(tile) || Has(tile, notOnRun) || LevelOf(tile) != 0 || Contains(tile + gallery.Wall)) return false;
+                if (entrance && _entrances.Contains(tile)) return false;
+                if (i > 0 && IsPartitioned(gallery.Run[i - 1], tile)) return false;
+            }
+            var stairs = new List<Vector2Int>();
+            foreach (GalleryFlight flight in gallery.Stairs)
+            {
+                stairs.Add(flight.Tile);
+                if (flight.Step != 0) continue;
+                Vector2Int foot = flight.Tile - flight.Up;
+                if (!Contains(foot) || LevelOf(foot) != 0 || Has(foot, RoomTileTags.Structure | RoomTileTags.Prop | RoomTileTags.Stairs)) return false;
+                if (IsPartitioned(foot, flight.Tile)) return false;
+            }
+            // The lift's shaft is solid floor-to-deck, as the stairs are: the cab stands in it.
+            if (gallery.HasLift) stairs.Add(gallery.LiftTile);
+            if (!StaysConnected(stairs)) return false;
+
+            foreach (Vector2Int tile in gallery.Deck) Tag(tile, RoomTileTags.Overpass);
+            foreach (Vector2Int tile in stairs) Tag(tile, RoomTileTags.Structure);
+            foreach (Vector2Int foot in gallery.Feet) Tag(foot, RoomTileTags.Landing);
+            _levels.AddGallery(gallery);
+            return true;
+        }
+
+        // Balconies along the room's walls (TryAddGallery).
+        public IReadOnlyList<Gallery> Galleries => _levels.Galleries;
+
+        // The gallery whose deck stands above a tile, if one does.
+        public Gallery GalleryAbove(Vector2Int tile) => Has(tile, RoomTileTags.Overpass) ? _levels.GalleryAbove(tile) : null;
+
+        // Sets a ladder up the side of a deck (LedgeLadder), if it fits: its top is a gallery's or an
+        // overpass's deck tile at its level, at least LeastRise over its foot; its foot, beside the
+        // top, is free floor (not under a deck, on stairs or kept clear for them) with no wall
+        // between the two; and that side of the deck has no ladder yet. The foot is kept clear
+        // (Landing). It takes no floor, so the room stays as whole as it was.
+        public bool TryAddLedgeLadder(LedgeLadder ladder)
+        {
+            if (ladder == null || !IsFree(ladder.Foot) || Mathf.Abs(ladder.Back.x) + Mathf.Abs(ladder.Back.y) != 1) return false;
+            if (ladder.Level - LevelOf(ladder.Foot) < LedgeLadder.LeastRise || IsPartitioned(ladder.Foot, ladder.Top)) return false;
+            int deck = GalleryAbove(ladder.Top)?.Level ?? OverpassAbove(ladder.Top)?.Level ?? int.MinValue;
+            if (deck != ladder.Level) return false;
+            foreach (LedgeLadder other in _levels.LedgeLadders)
+                if (other.Top == ladder.Top && other.Back == ladder.Back) return false;
+
+            Tag(ladder.Foot, RoomTileTags.Landing);
+            _levels.AddLedgeLadder(ladder);
+            return true;
+        }
+
+        // Ladders up the sides of decks (TryAddLedgeLadder).
+        public IReadOnlyList<LedgeLadder> LedgeLadders => _levels.LedgeLadders;
+
+        // The ladder climbing onto this deck tile from the side toward `from`, if one does.
+        public LedgeLadder LedgeLadderOnto(Vector2Int top, Vector2Int from)
+        {
+            foreach (LedgeLadder ladder in _levels.LedgeLadders)
+                if (ladder.Top == top && ladder.Back == -from) return ladder;
+            return null;
+        }
+
         // The overpass whose deck crosses above a tile, if one does.
         public Overpass OverpassAbove(Vector2Int tile)
         {

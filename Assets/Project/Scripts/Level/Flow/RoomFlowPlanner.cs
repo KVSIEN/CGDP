@@ -29,7 +29,8 @@ namespace CGD.Level
             Vector2Int? fallback = null;
             foreach (LevelDoorway doorway in doorways)
             {
-                if (doorway.Room != room || doorway.Direction != DoorwayDirection.Back) continue;
+                // One a deck up the wall opens onto a gallery, not the floor the room is played from.
+                if (doorway.Room != room || doorway.Direction != DoorwayDirection.Back || doorway.OpensOnDeckAbove) continue;
                 if (IsMainWay(doorway.Connection)) return doorway.RoomTile;
                 fallback ??= doorway.RoomTile;
             }

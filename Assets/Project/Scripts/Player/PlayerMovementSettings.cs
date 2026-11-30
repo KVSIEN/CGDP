@@ -66,5 +66,9 @@ namespace CGD.Player
         public AnimationCurve MantleSpeedByHeight = AnimationCurve.Linear(0f, 1.5f, 1f, 0.75f);
         [Tooltip("How far past the ledge edge the player is placed after mantling")]
         public float MantleStepOver = 0.4f;
+
+        [Header("Ladders")]
+        [Tooltip("How fast the player climbs a ladder up or down (m/s); getting on and off runs twice as fast")]
+        public float ClimbSpeed = 3f;
     }
 }

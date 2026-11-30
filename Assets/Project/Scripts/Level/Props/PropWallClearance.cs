@@ -21,6 +21,12 @@ namespace CGD.Level
         // Less than this into a wall, in tiles, is rounding.
         private const float Tolerance = 0.001f;
 
+        // How far a wall prop one tile deep sits from its tile's middle toward the wall, in tiles:
+        // up to `most`, less for a deep prop (`behindMetres` behind its origin) so its back stays
+        // inside the tile. Shared by rooms (RoomPropPlanner) and hallways (HallwayPopulator).
+        public static float SetBack(float behindMetres, float most) =>
+            Mathf.Clamp(0.5f - behindMetres / TileMetres - WallHalfThickness, 0f, most);
+
         // Moves the `count` props from `first` on, which stand on `tiles`.
         public static void KeepOut(RoomStructure structure, RectInt tiles, List<PlannedProp> planned, int first, int count)
         {

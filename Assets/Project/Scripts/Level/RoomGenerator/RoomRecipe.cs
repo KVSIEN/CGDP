@@ -31,6 +31,11 @@ namespace CGD.Level
         public bool DoorEast = true;
         public bool DoorSouth = true;
         public bool DoorWest;
+        // How each doorway's neighbour is joined (RoomRecipeGraph); Any is taken as Direct.
+        public RoomDoorwayLink LinkNorth = RoomDoorwayLink.Direct;
+        public RoomDoorwayLink LinkEast = RoomDoorwayLink.Direct;
+        public RoomDoorwayLink LinkSouth = RoomDoorwayLink.Direct;
+        public RoomDoorwayLink LinkWest = RoomDoorwayLink.Direct;
 
         // The layout builder for the room: its floor levels held to the recipe's.
         public LevelLayoutBuilder LayoutBuilder(LevelBuildSettings settings) => new(settings, LowestLevel, HighestLevel);

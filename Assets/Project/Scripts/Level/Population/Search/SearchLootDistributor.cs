@@ -11,11 +11,14 @@ namespace CGD.Level
     // across all of them (SearchFinds), weighted by the piece, by its room's place on the map and,
     // in a fight room, by whether it stands along the way round (SearchLootSettings), and tells
     // every piece whether it holds one (LootContainer.PlanSearch); behind a gate, what a piece
-    // holds runs rarer (SearchLootSettings.BehindGateLuck). `level`: the transform the rooms'
-    // tiles are laid out under.
+    // holds runs rarer (SearchLootSettings.BehindGateLuck). Hallway pieces (HallwayPopulator)
+    // share in the same finds, weighted by where their corridor leads, but add none to how many
+    // there are: they draw loot out onto the way between rooms rather than adding to it. `level`:
+    // the transform the rooms' tiles are laid out under.
     public static class SearchLootDistributor
     {
         public static void Distribute(LevelLayout layout, MapGraph graph, IReadOnlyDictionary<int, List<GameObject>> roomObjects,
+                                      IReadOnlyList<(MapConnection Connection, LevelRoom Room, GameObject Placed)> hallwayObjects,
                                       SearchLootSettings settings, Seed seed, Transform level)
         {
             var analysis = new MapGraphAnalysis(graph);
@@ -49,6 +52,27 @@ namespace CGD.Level
                 }
             }
 
+            if (hallwayObjects != null)
+                foreach ((MapConnection connection, LevelRoom room, GameObject placed) in hallwayObjects)
+                {
+                    if (placed == null || (connection == null && room == null)) continue;
+                    // A gallery's piece weighs as its room's furniture does.
+                    float weight = connection != null
+                        ? HallwayWeight(connection, graph, analysis, otherDeck, settings)
+                        : settings.RoomWeight(analysis.IsOnMainPath(room.Node.Id), analysis.IsBehindGate(room.Node.Id), otherDeck.Contains(room.Node.Id));
+                    bool gated = connection != null
+                        ? analysis.IsBehindGate(connection.A) && analysis.IsBehindGate(connection.B)
+                        : analysis.IsBehindGate(room.Node.Id);
+                    placed.GetComponentsInChildren(true, found);
+                    foreach (LootContainer container in found)
+                    {
+                        if (container.FindWeight <= 0f) continue;
+                        containers.Add(container);
+                        behindGate.Add(gated);
+                        spots.Add(new SearchSpot(container.FindWeight * weight, 0f));
+                    }
+                }
+
             bool[] holds = SearchFinds.Choose(spots, seed.Stream());
             for (int i = 0; i < containers.Count; i++)
             {
@@ -56,6 +80,18 @@ namespace CGD.Level
                 // After the choice: the luck would raise the odds each piece adds.
                 if (behindGate[i] && settings.BehindGateLuck > 0f) containers[i].Dropper.AddLuck(settings.BehindGateLuck);
             }
+        }
+
+        // A corridor weighs as the way it is on: the main path's when both its rooms are on it, behind
+        // a gate when both are, and up or down from the route when it is a stairwell off the path or
+        // leads to a room that is.
+        private static float HallwayWeight(MapConnection connection, MapGraph graph, MapGraphAnalysis analysis, HashSet<int> otherDeck,
+                                           SearchLootSettings settings)
+        {
+            bool onPath = analysis.IsOnMainPath(connection.A) && analysis.IsOnMainPath(connection.B);
+            bool gated  = analysis.IsBehindGate(connection.A) && analysis.IsBehindGate(connection.B);
+            bool across = graph.ChangesDeck(connection) || otherDeck.Contains(connection.A) || otherDeck.Contains(connection.B);
+            return settings.RoomWeight(onPath, gated, across);
         }
 
         // The floor tile under a world position (props stand at tile units times the tile size).

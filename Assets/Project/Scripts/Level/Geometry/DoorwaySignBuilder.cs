@@ -13,6 +13,9 @@ namespace CGD.Level
     // doorway onto a stairwell also says, labels on or off, which way the stairs go and to which
     // deck (LevelLayout.DeckName). Secret passages get none.
     //
+    // A dangerous room also glows red just inside each of its doorways (Danger Glow Intensity), so
+    // the threat shows from the corridor, before its sign over the door can be read.
+    //
     // One mesh per colour, no colliders: signs are decoration, not geometry.
     public class DoorwaySignBuilder
     {
@@ -23,6 +26,10 @@ namespace CGD.Level
         private const float BarDepth     = 0.08f;
         private const float BarWidth     = 0.7f;   // of a tile
         private const float MarkerSize   = 0.25f;
+        // The danger glow: how far into the room and how high it hangs, and how far it reaches, in tiles.
+        private const float GlowInside = 0.6f;
+        private const float GlowHeight = 2.2f;
+        private const float GlowRange  = 1.5f;
 
         // The label hangs under the bar (and its danger marker), as wide as the doorway.
         private const float LabelGap      = 0.08f;
@@ -57,6 +64,7 @@ namespace CGD.Level
             foreach (LevelDoorway doorway in layout.Doorways)
             {
                 if (doorway.Connection.Type == ConnectionType.Secret) continue;
+                if (IsDangerous(doorway.Room.Node)) AddDangerGlow(layout, doorway, parent);
                 if (!layout.Rooms.TryGetValue(doorway.Connection.Other(doorway.Room.Node.Id), out LevelRoom beyond)) continue;
 
                 bool dangerous = IsDangerous(beyond.Node);
@@ -70,6 +78,22 @@ namespace CGD.Level
 
             foreach (var (color, mesh) in meshes)
                 CreateSign(color, mesh, template, parent);
+        }
+
+        private void AddDangerGlow(LevelLayout layout, LevelDoorway doorway, Transform parent)
+        {
+            if (_settings.DangerGlowIntensity <= 0f) return;
+
+            var go = new GameObject($"DangerGlow_{doorway.Room.Node.Id}");
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = layout.DoorwayMiddle(doorway) - LevelLayout.DoorwayOutward(doorway) * (layout.TileSize * GlowInside)
+                                       + Vector3.up * GlowHeight;
+            var light = go.AddComponent<Light>();
+            light.type      = LightType.Point;
+            light.color     = DangerColor;
+            light.intensity = _settings.DangerGlowIntensity;
+            light.range     = layout.TileSize * GlowRange;
+            light.shadows   = LightShadows.None;
         }
 
         // An Ambush gives nothing away: it signs as the Treasure room it pretends to be.

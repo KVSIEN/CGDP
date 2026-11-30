@@ -31,7 +31,7 @@ namespace CGD.Level
             }
 
             foreach (LevelRoom room in layout.Rooms.Values)
-                Add(group[room.Node.Id], layout.RoomLocalRect(room), layout.StoreyOf(room.Deck));
+                Add(group[room.Node.Id], layout.RoomLocalRect(room), layout.StoreyOf(room));
 
             // A territory's own corridors are part of it, or its enemies couldn't cross to its next
             // room, and so is the shaft of a stairwell between two of its rooms, both storeys high.

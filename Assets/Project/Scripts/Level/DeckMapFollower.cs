@@ -30,7 +30,7 @@ namespace CGD.Level
         {
             if (_player == null || _map == null || _plans == null) return;
 
-            int deck = _layout.DeckAt(_level.InverseTransformPoint(_player.position).y);
+            int deck = _layout.DeckAtLocal(_level.InverseTransformPoint(_player.position));
             if (deck == _shown || !_plans.TryGetValue(deck, out Texture plan)) return;
             _map.SwapBackground(plan);
             _shown = deck;

@@ -26,6 +26,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: f8401b04b83f48d79df5409daa7c6e75, type: 2}
   - {fileID: 11400000, guid: 0779a8c9bfd943528d256e313c2460f9, type: 2}
   - {fileID: 11400000, guid: 654c446c93be40b7ad323d2625abfbcf, type: 2}
+  - {fileID: 11400000, guid: 9729edb167db4959a923532c175731ec, type: 2}
   _props:
   - Prefabs:
     - {fileID: 3592533658758260548, guid: aafafa6e6fc74289abd3c1cbf7a260c2, type: 3}

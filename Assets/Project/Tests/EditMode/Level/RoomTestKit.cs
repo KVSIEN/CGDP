@@ -32,6 +32,17 @@ namespace CGD.Tests
             return room;
         }
 
+        // A copy of `settings` whose links between decks run through a tall hall with this chance
+        // (0: always a stairwell). Destroy it after use.
+        public static LevelBuildSettings WithThroughHallChance(LevelBuildSettings settings, float chance)
+        {
+            LevelBuildSettings copy = UnityEngine.Object.Instantiate(settings);
+            var serialized = new UnityEditor.SerializedObject(copy);
+            serialized.FindProperty("_throughHallChance").floatValue = chance;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return copy;
+        }
+
         public static RoomPropPlanner Planner(RoomStructure structure, int seed, float fillShare = RoomPropPlanner.DefaultFillShare, float countScale = 1f) =>
             new(structure, structure.Footprint.Anchor, new RandomStream(new Seed((ulong)seed)), fillShare, countScale);
 

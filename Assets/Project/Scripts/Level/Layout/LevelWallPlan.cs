@@ -55,16 +55,22 @@ namespace CGD.Level
             var plan = new LevelWallPlan();
             var doorways = new HashSet<(Vector2Int, Vector2Int)>();
             var doorEnds = new List<Vector2>();
+            // Edges walled on neither side though one side is off this deck's floor: doorways between decks.
+            var openings = new HashSet<(Vector2Int, Vector2Int)>();
+            foreach (LevelDoorway doorway in layout.DoorwaysFromBelow) openings.Add((doorway.OutsideTile, doorway.RoomTile));
             foreach (LevelDoorway doorway in layout.Doorways)
             {
                 doorways.Add((doorway.OutsideTile, doorway.RoomTile));
+                // A hall's doorway a deck up its wall: open on its side, the corridor beyond being on the deck above.
+                if (doorway.OpensOnDeckAbove) openings.Add((doorway.RoomTile, doorway.OutsideTile));
                 if (!doorway.Slanted) continue;
                 var (from, to) = doorway.Ends;
                 doorEnds.Add(from);
                 doorEnds.Add(to);
             }
             bool Opens(Vector2Int tile, Vector2Int next) =>
-                layout.IsWalkable(next) && (!layout.IsCorridor(tile) || layout.RoomAt(next) == null || doorways.Contains((tile, next)));
+                openings.Contains((tile, next))
+                || (layout.IsWalkable(next) && (!layout.IsCorridor(tile) || layout.RoomAt(next) == null || doorways.Contains((tile, next))));
 
             var bends = settings.ChamferCorridorBends ? CorridorBends(layout, Opens) : new Dictionary<Vector2Int, (Vector2Int, Vector2Int)>();
             plan.AddTileEdgeRuns(layout, settings.WallHeight, bends, Opens);

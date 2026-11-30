@@ -26,6 +26,8 @@ namespace CGD.Level
         // A half wall: metres thick, its outer face flush with the ledge.
         private const float HalfWallThickness = 0.2f;
         private const float RailInset     = 0.15f;
+        // The gap left in a deck's railing over a ladder up its side (LedgeLadder).
+        private const float LadderGap     = 1.1f;
         // The kit's stairs and railing prefabs are made for this tile size (PlaceholderPropBuilder.TileMetres).
         private const float KitTileMetres = 3f;
 
@@ -58,6 +60,7 @@ namespace CGD.Level
             if (structure == null) return;
 
             foreach (Overpass overpass in structure.Overpasses) AddOverpass(structure, overpass, stairs, decks, railings, parent);
+            foreach (Gallery gallery in structure.Galleries) AddGallery(structure, gallery, stairs, decks, railings, parent);
             if (!structure.HasElevation) return;
 
             foreach (ElevatedArea area in structure.Elevations)
@@ -93,7 +96,7 @@ namespace CGD.Level
                 {
                     Vector3 inward = -across * side;
                     Vector3 foot = middle - inward * (tile * 0.5f - RailInset) + Vector3.up * top;
-                    AddRailing(foot, Quaternion.LookRotation(inward), railings, parent);
+                    AddDeckRailing(structure, deck, foot, inward, railings, parent);
                 }
             }
             foreach (StairFlight flight in overpass.Stairs)
@@ -114,6 +117,41 @@ namespace CGD.Level
             var size = new Vector3(RailThickness, RailHeight, Mathf.Sqrt(run * run + rise * rise));
             foreach (float sign in new[] { 1f, -1f })
                 boxes.AddBox(middle + side * (sign * (run * 0.5f - RailInset)), size, slope);
+        }
+
+        // A deck slab over each of its tiles, its top at the gallery's level, railed along its open
+        // side and across an end with no stair; under each stair tile a solid block up to its foot,
+        // the flight on it (FlightGeometry, as a corridor's), with a sloped rail along its open side.
+        private void AddGallery(RoomStructure structure, Gallery gallery, BoxMeshBuilder stairs, BoxMeshBuilder decks, BoxMeshBuilder railings, Transform parent)
+        {
+            float tile = _layout.TileSize, top = RoomElevation.HeightOf(gallery.Level), rise = RoomElevation.StepHeight;
+            var wall = new Vector3(gallery.Wall.x, 0f, gallery.Wall.y);
+            var along = new Vector3(gallery.Along.x, 0f, gallery.Along.y);
+            foreach (Vector2Int deck in gallery.Deck)
+            {
+                Vector3 middle = _layout.TileToLocal(deck);
+                decks.AddBox(middle + Vector3.up * (top - RoomElevation.DeckThickness * 0.5f), new Vector3(tile, RoomElevation.DeckThickness, tile));
+                AddDeckRailing(structure, deck, middle - wall * (tile * 0.5f - RailInset) + Vector3.up * top, wall, railings, parent);
+            }
+            // A lift's end is shut by its gate instead (LiftGeometryBuilder).
+            if (gallery.Deck.Count > 0 && !gallery.StairsBothEnds && !gallery.HasLift)
+            {
+                Vector3 end = _layout.TileToLocal(gallery.Deck[gallery.Deck.Count - 1]);
+                AddRailing(end + along * (tile * 0.5f - RailInset) + Vector3.up * top, Quaternion.LookRotation(-along), railings, parent);
+            }
+
+            foreach (GalleryFlight flight in gallery.Stairs)
+            {
+                Vector3 middle = _layout.TileToLocal(flight.Tile);
+                float foot = RoomElevation.HeightOf(flight.Step);
+                if (foot > 0.01f) stairs.AddBox(middle + Vector3.up * (foot * 0.5f), new Vector3(tile, foot, tile));
+                FlightGeometry.Add(_layout, _settings, flight.Tile, flight.Up, foot, rise, stairs, parent);
+
+                var up = new Vector3(flight.Up.x, 0f, flight.Up.y);
+                Quaternion slope = Quaternion.LookRotation(up) * Quaternion.Euler(-Mathf.Atan2(rise, tile) * Mathf.Rad2Deg, 0f, 0f);
+                Vector3 rail = middle - wall * (tile * 0.5f - RailInset) + Vector3.up * (foot + rise * 0.5f + RailHeight * 0.5f);
+                railings.AddBox(rail, new Vector3(RailThickness, RailHeight, Mathf.Sqrt(tile * tile + rise * rise)), slope);
+            }
         }
 
         // A slab climbing one level across a tile from its own floor toward `up` (a side, or a
@@ -207,6 +245,24 @@ namespace CGD.Level
                          new Vector3(length > 0f ? length : _layout.TileSize, RoomElevation.GuardHeight, HalfWallThickness), facing);
 
         // A railing `length` metres long (a tile's when 0) standing at `foot`, facing `facing` (its length runs across that).
+        // A deck tile's railing along one side (`inward`: from that side into the deck), with a gap
+        // in its middle where a ladder climbs onto the deck from that side (LedgeLadder).
+        private void AddDeckRailing(RoomStructure structure, Vector2Int deck, Vector3 foot, Vector3 inward, BoxMeshBuilder railings, Transform parent)
+        {
+            Quaternion facing = Quaternion.LookRotation(inward);
+            var from = new Vector2Int(-Mathf.RoundToInt(inward.x), -Mathf.RoundToInt(inward.z));
+            if (structure.LedgeLadderOnto(deck, from) == null)
+            {
+                AddRailing(foot, facing, railings, parent);
+                return;
+            }
+
+            float piece = (_layout.TileSize - LadderGap) * 0.5f;
+            var along = new Vector3(-inward.z, 0f, inward.x);
+            foreach (float side in new[] { -1f, 1f })
+                AddRailing(foot + along * (side * (LadderGap + piece) * 0.5f), facing, railings, parent, piece);
+        }
+
         private void AddRailing(Vector3 foot, Quaternion facing, BoxMeshBuilder boxes, Transform parent, float length = 0f)
         {
             float run = length > 0f ? length : _layout.TileSize;

@@ -69,9 +69,10 @@ namespace CGD.Level
                 connections.TryGetValue(node.Id, out int count);
                 RoomBeat beat = direction.BeatOf(node.Id);
 
-                float height = function != null && function.WallHeight > 0f ? function.WallHeight : _settings.WallHeight;
-                // Under a deck its ceiling keeps below the floor above.
-                if (decks.Contains(node.Deck + 1)) height = Mathf.Min(height, MostHeightUnderADeck);
+                float height = _settings.WallHeightOf(function);
+                // Under a deck its ceiling keeps below the floor above; one with nothing of that deck over
+                // it gets its own height back once every room is in place (DeckClearance.LiftCeilings).
+                if (decks.Contains(node.Deck + 1)) height = Mathf.Min(height, _settings.MostHeightUnderADeck);
                 FactionDefinition faction = content != null && node.HasFaction ? content.GetFaction(node.Faction) : null;
                 FactionDefinition breach  = content != null && node.HasBreachFaction ? content.GetFaction(node.BreachFaction) : null;
                 ShipSide side = function != null ? function.SideIn(section) : section != null ? section.Side : ShipSide.None;
@@ -135,10 +136,6 @@ namespace CGD.Level
             }
             return matching;
         }
-
-        // The tallest a room may be on a deck with another above it: its ceiling slab and the
-        // upper deck's floor slab both fit between its wall top and the upper floor.
-        private float MostHeightUnderADeck => _settings.DeckHeight - _settings.FloorThickness * 2f;
 
         // --- Cells ---------------------------------------------------------------------
 

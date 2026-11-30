@@ -16,7 +16,13 @@ namespace CGD.Tests
         private const string SettingsPath = "Assets/Project/Data/Level/DefaultLevelBuildSettings.asset";
         private static readonly Vector2 Spacing = new(100f, 100f);
 
-        private static LevelBuildSettings Settings
+        private static LevelBuildSettings _stairwellsOnly;
+
+        // The default settings with every link between decks a stairwell (what these tests are about);
+        // ALinkBetweenDecksCanRunThroughATallHall tests the other way.
+        private static LevelBuildSettings Settings => _stairwellsOnly ??= RoomTestKit.WithThroughHallChance(Asset, 0f);
+
+        private static LevelBuildSettings Asset
         {
             get
             {
@@ -24,6 +30,13 @@ namespace CGD.Tests
                 Assert.IsNotNull(settings, $"Missing {SettingsPath}");
                 return settings;
             }
+        }
+
+        [OneTimeTearDown]
+        public void DestroySettings()
+        {
+            if (_stairwellsOnly != null) Object.DestroyImmediate(_stairwellsOnly);
+            _stairwellsOnly = null;
         }
 
         // Start, A on deck 0, then B and the Boss on deck `upper`, a row of cells eastward.
@@ -114,20 +127,79 @@ namespace CGD.Tests
             Assert.IsTrue(lower.Footprint.Bounds.Overlaps(upper.Footprint.Bounds), "B is laid over A, not beside it");
         }
 
+        // Sinking is held by what stands below (DeckClearance), not forbidden outright.
         [Test]
-        public void AFloorOverTheDeckBelowNeverSinks()
+        public void AFloorOverTheDeckBelowNeverSinksIntoTheStoreyUnderIt()
         {
+            LevelBuildSettings settings = Settings;
             for (int seed = 1; seed <= 6; seed++)
             {
-                (MapGraph graph, _, MapNode b) = TwoDecks();
-                LevelLayout layout = new LevelLayoutBuilder(Settings).Build(graph, Spacing, new Seed((ulong)seed));
-                LevelRoom upper = layout.Rooms[b.Id];
+                (MapGraph graph, MapNode a, MapNode b) = TwoDecks();
+                LevelLayout layout = new LevelLayoutBuilder(settings).Build(graph, Spacing, new Seed((ulong)seed));
+                LevelRoom lower = layout.Rooms[a.Id], upper = layout.Rooms[b.Id];
 
                 Assert.IsTrue(layout.StandsOverTheDeckBelow(upper), $"seed {seed}: B is laid over A");
-                Assert.AreEqual(0, upper.Structure.LowestLevel, $"seed {seed}");
+                float ceilingBelow = layout.DeckBase(lower.Deck) + lower.WallHeight + settings.FloorThickness;
                 foreach (Vector2Int tile in upper.Footprint.Tiles)
-                    Assert.GreaterOrEqual(upper.Structure.LevelOf(tile), 0, $"seed {seed}: {tile} is sunk into the storey below");
+                {
+                    if (!lower.Footprint.Contains(tile)) continue;
+                    float slabUnder = layout.FloorHeight(upper.Deck, tile) - settings.FloorThickness;
+                    Assert.GreaterOrEqual(slabUnder, ceilingBelow - 1e-3f, $"seed {seed}: {tile} is sunk into A's ceiling");
+                }
             }
+        }
+
+        // The room generator scene's room is laid out by the same builder as a map: a doorway set to
+        // stairs gets a stairwell to a neighbour on the next deck, a corridor one a hallway.
+        [Test]
+        public void TheRoomGeneratorsDoorwaysGetStairwellsAndCorridorsAsAMapsLinksDo([Values(RoomDoorwayLink.StairsUp, RoomDoorwayLink.StairsDown)] RoomDoorwayLink stairs)
+        {
+            for (int seed = 1; seed <= 4; seed++)
+            {
+                var recipe = new RoomRecipe { DoorNorth = true, DoorEast = true, DoorSouth = false, LinkNorth = RoomDoorwayLink.Corridor, LinkEast = stairs };
+                MapGraph graph = RoomRecipeGraph.Build(recipe, new Seed((ulong)seed).Stream());
+                LevelLayout layout = recipe.LayoutBuilder(Settings).Build(graph, Vector2.one, new Seed((ulong)seed));
+                string at = $"seed {seed}: " + string.Join("; ", layout.Warnings);
+
+                Assert.IsTrue(layout.HasSeveralDecks, at);
+                Assert.AreEqual(1, layout.Stairwells.Count, at);
+                Assert.AreSame(graph.GetConnection(RoomRecipeGraph.RoomId, graph.Nodes[2].Id), layout.Stairwells[0].Connection, at);
+                MapConnection hallway = graph.GetConnection(RoomRecipeGraph.RoomId, graph.Nodes[1].Id);
+                int longest = 0;
+                foreach (LevelCorridor corridor in layout.CorridorsOf(hallway)) longest = Mathf.Max(longest, corridor.Tiles.Count);
+                Assert.Greater(longest, 1, $"{at}: the corridor doorway has a hallway, not one shared doorway tile");
+            }
+        }
+
+        // A hatch ladder joins a room to the one stacked over it, on a tile both share and keep clear.
+        [Test]
+        public void AHatchLadderStandsOnATileBothStackedRoomsShareAndKeepClear()
+        {
+            int placed = 0;
+            for (int seed = 1; seed <= 6; seed++)
+            {
+                (MapGraph graph, MapNode a, MapNode b) = TwoDecks();
+                LevelLayout layout = new LevelLayoutBuilder(Settings).Build(graph, Spacing, new Seed((ulong)seed));
+                layout.Ladders.Clear();
+                LadderPlanner.Plan(layout, 1f, new Seed((ulong)seed));
+                if (layout.Ladders.Count == 0) continue;
+                placed++;
+
+                LevelLadder ladder = layout.Ladders[0];
+                LevelRoom lower = layout.Rooms[a.Id], upper = layout.Rooms[b.Id];
+                string at = $"seed {seed}: {ladder.Tile} back {ladder.Back}";
+                Assert.AreSame(graph.GetConnection(a.Id, b.Id), ladder.Connection, at);
+                Assert.IsTrue(lower.Footprint.Contains(ladder.Tile) && upper.Footprint.Contains(ladder.Tile), $"{at}: under and over the hatch");
+                Assert.IsTrue(upper.Footprint.Contains(ladder.Exit), $"{at}: stepped off onto the upper room's floor");
+                foreach ((LevelRoom room, Vector2Int tile) in new[] { (lower, ladder.Tile), (upper, ladder.Tile), (upper, ladder.Exit) })
+                {
+                    Assert.AreEqual(0, room.Structure.LevelOf(tile), $"{at}: flat floor at {tile}");
+                    Assert.IsTrue(room.Structure.Has(tile, RoomTileTags.Stairs) && room.Structure.Has(tile, RoomTileTags.Access), $"{at}: {tile} kept clear");
+                }
+                Assert.AreSame(ladder, layout.LadderAt(lower.Deck, ladder.Tile), at);
+                Assert.AreSame(ladder, layout.LadderAt(upper.Deck, ladder.Tile), at);
+            }
+            Assert.Greater(placed, 0, "rooms stacked one over the other share a clear tile on some seed");
         }
 
         [Test]
@@ -161,6 +233,9 @@ namespace CGD.Tests
 
                 int doorways = layout.Doorways.FindAll(d => d.Connection == stairwell.Connection).Count;
                 Assert.AreEqual(2, doorways, $"{at}: a doorway in each room");
+                Assert.IsTrue(stairwell.Switchback, $"{at}: a switchback fits beside two rooms");
+                AssertTouchesShaftOnlyAtItsEntry(low, stairwell, stairwell.LowerEntry, at);
+                AssertTouchesShaftOnlyAtItsEntry(high, stairwell, stairwell.UpperEntry, at);
             }
         }
 
@@ -196,6 +271,72 @@ namespace CGD.Tests
             Assert.AreEqual(own, layout.Rooms[b.Id].WallHeight, "the top deck keeps its rooms' own height");
         }
 
+        // A link up a deck from a tall hall runs through it: the hall rises into the deck above,
+        // the upper room's corridor runs on that deck to a doorway a deck up the hall's wall, and the
+        // hall's gallery opens under that doorway, its stair down to the floor; no stairwell. Built,
+        // both decks' geometry goes up without a hitch. Where the hall has no wall for it, a stairwell.
+        [Test]
+        public void ALinkBetweenDecksCanRunThroughATallHall()
+        {
+            LevelBuildSettings settings = RoomTestKit.WithThroughHallChance(Asset, 1f);
+            var atrium = AssetDatabase.LoadAssetAtPath<RoomFunction>("Assets/Project/Data/Level/Functions/GrandAtriumRoomFunction.asset");
+            var galleria = AssetDatabase.LoadAssetAtPath<RoomLayout>("Assets/Project/Data/Level/Functions/Layouts/GrandAtrium/GalleriaRoomLayout.asset");
+            Assert.IsNotNull(atrium);
+            Assert.IsNotNull(galleria);
+            int through = 0;
+            try
+            {
+                for (int seed = 1; seed <= 6; seed++)
+                {
+                    var recipe = new RoomRecipe { Place = atrium, Layout = galleria, DoorNorth = false, DoorEast = true, DoorSouth = false, LinkEast = RoomDoorwayLink.StairsUp };
+                    MapGraph graph = RoomRecipeGraph.Build(recipe, new Seed((ulong)seed).Stream());
+                    LevelLayout layout = recipe.LayoutBuilder(settings).Build(graph, Vector2.one, new Seed((ulong)seed));
+                    string at = $"seed {seed}: " + string.Join("; ", layout.Warnings);
+                    LevelRoom hall = layout.Rooms[RoomRecipeGraph.RoomId];
+                    LevelDoorway high = layout.Doorways.Find(d => d.Room == hall && d.OpensOnDeckAbove);
+                    if (high == null)
+                    {
+                        Assert.AreEqual(1, layout.Stairwells.Count, $"{at}: not through the hall, so a stairwell");
+                        continue;
+                    }
+                    through++;
+
+                    Assert.IsEmpty(layout.Stairwells, at);
+                    Assert.Greater(hall.WallHeight, layout.DeckHeight, $"{at}: the hall rises into the deck above");
+                    Assert.AreEqual(Mathf.RoundToInt(layout.DeckHeight / RoomElevation.StepHeight), high.Level, at);
+                    Assert.AreEqual(hall.Deck + 1, high.CorridorDeck, at);
+                    Gallery gallery = hall.Structure.GalleryAbove(high.RoomTile);
+                    Assert.IsNotNull(gallery, $"{at}: the doorway opens onto a gallery");
+                    Assert.AreEqual(high.Level, gallery.Level, at);
+                    Assert.IsNull(layout.RoomAt(hall.Deck + 1, high.RoomTile), $"{at}: nothing over the hall on the deck above");
+                    foreach (LevelCorridor corridor in layout.CorridorsOf(high.Connection))
+                        Assert.AreEqual(hall.Deck + 1, corridor.Deck, $"{at}: the corridor runs on the deck above");
+                    CollectionAssert.DoesNotContain(layout.Warnings, $"The doorway a deck up {hall.Node.Type} #{hall.Node.Id}'s wall has no gallery to open onto.");
+
+                    var assets = new GeneratedAssets();
+                    var lower = new GameObject("Lower");
+                    var upper = new GameObject("Upper");
+                    try
+                    {
+                        var geometry = new LevelGeometryBuilder(settings, assets);
+                        geometry.Build(layout.ViewOf(hall.Deck), lower.transform);
+                        geometry.Build(layout.ViewOf(hall.Deck + 1), upper.transform);
+                    }
+                    finally
+                    {
+                        Object.DestroyImmediate(lower);
+                        Object.DestroyImmediate(upper);
+                        assets.DestroyAll();
+                    }
+                }
+                Assert.Greater(through, 0, "a galleria has a wall for it at least once in six");
+            }
+            finally
+            {
+                Object.DestroyImmediate(settings);
+            }
+        }
+
         [Test]
         public void TheDeckAtAStairwellsFootBuildsItsFlightsAndLeavesItOpen()
         {
@@ -215,8 +356,8 @@ namespace CGD.Tests
 
                 LevelStairwell stairwell = layout.Stairwells[0];
                 if (settings.StairsPrefab != null)
-                    Assert.GreaterOrEqual(CountNamed(lower.transform, settings.StairsPrefab.name), stairwell.Shaft.width * stairwell.Shaft.height,
-                                          "a flight on every shaft tile, built with the lower deck");
+                    Assert.GreaterOrEqual(CountNamed(lower.transform, settings.StairsPrefab.name), FlightTiles(stairwell),
+                                          "a flight on every shaft tile but a landing's, built with the lower deck");
                 else
                     Assert.IsNotNull(lower.transform.Find("Stairs"), "the lower deck builds the shaft's flights");
             }
@@ -226,6 +367,25 @@ namespace CGD.Tests
                 Object.DestroyImmediate(upper);
                 assets.DestroyAll();
             }
+        }
+
+        // Shaft tiles are open floor on both decks, so a corridor beside the shaft would open onto it.
+        private static void AssertTouchesShaftOnlyAtItsEntry(LevelCorridor corridor, LevelStairwell stairwell, Vector2Int entry, string at)
+        {
+            foreach (Vector2Int tile in corridor.Tiles)
+            {
+                if (tile == entry) continue;
+                foreach (Vector2Int step in new[] { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right })
+                    Assert.IsFalse(stairwell.Shaft.Contains(tile + step), $"{at}: {tile} of the deck {corridor.Deck} corridor opens onto the shaft");
+            }
+        }
+
+        private static int FlightTiles(LevelStairwell stairwell)
+        {
+            int count = 0;
+            foreach (Vector2Int tile in stairwell.Shaft.allPositionsWithin)
+                if (stairwell.TryGetFlight(tile, out _, out _)) count++;
+            return count;
         }
 
         private static int CountNamed(Transform root, string prefabName)
