@@ -109,7 +109,7 @@ Assets/
       Level/                map graph → level: LevelBuilder (scene entry point), Sources/ (where its graph comes from: LevelSource — a saved graph, a generated map, the gallery, the room generator), LevelSeeds (the seed branches every part and the editor previews draw from), LevelBuildSettings, LevelExit,
                             RoomLabel (room names), RoomArrivalAnnouncer;
                             Layout/ — the level as tiles: LevelLayoutBuilder, RoomPlacer (cells, multi-cell rooms), CorridorRouter,
-                            DirectRoomAligner, LevelLayout/LevelRoom/LevelDoorway, RoomWindowPlanner (windows between rooms one tile apart), LevelWallPlan, LevelBlueprint (floor-plan drawing);
+                            DirectRoomAligner, RoomCompactor (pulls rooms a hallway joins together), LevelLayout/LevelRoom/LevelDoorway, RoomWindowPlanner (windows between rooms one tile apart), LevelWallPlan, LevelBlueprint (floor-plan drawing);
                             Geometry/ — tiles → meshes: LevelGeometryBuilder, LevelWallBuilder, BoxMeshBuilder, DoorwaySignBuilder,
                             RuntimeNavMesh, GeneratedAssets; Population/ — RoomPopulator, RoomContentRule, RoomRoster, EnemyTierOdds, Posts/ (RoomPostMap, RoomEnemyPlanner: where enemies start, who guards and who patrols);
                             Shapes/ — RoomShape assets, RoomShapeRasterizer, RoomFootprint (tiles + door sockets)

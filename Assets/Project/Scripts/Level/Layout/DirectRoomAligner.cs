@@ -151,10 +151,15 @@ namespace CGD.Level
 
             var movingLinks = new HashSet<Vector2Int>();
             var fixedLinks  = new HashSet<Vector2Int>();
+            // The rooms the mover already opens into: fitted round it, they may sit close to the room it now joins.
+            var besideMover = new HashSet<int>();
             // Only the links on this pair's deck can come in its way (a direct door never changes deck).
             foreach (var (connection, link) in links)
+            {
+                if (connection.Connects(mover.Node.Id)) besideMover.Add(connection.Other(mover.Node.Id));
                 if (layout.Rooms.TryGetValue(connection.A, out LevelRoom end) && end.Deck == fixedRoom.Deck)
                     (moving.Contains(connection.A) ? movingLinks : fixedLinks).UnionWith(link.Tiles);
+            }
 
             // Many socket pairs share an offset, and whether the rooms fit there depends on it alone.
             var clearAt = new Dictionary<Vector2Int, bool>();
@@ -165,7 +170,7 @@ namespace CGD.Level
                 if (!IsRunClear(layout, moving, fixedRoom, mover, offset, tiles, movingLinks, fixedLinks)) continue;
 
                 if (!clearAt.TryGetValue(offset, out bool clear))
-                    clearAt[offset] = clear = IsClear(layout, moving, fixedRoom, offset, movingLinks, fixedLinks);
+                    clearAt[offset] = clear = IsClear(layout, moving, fixedRoom, mover, besideMover, offset, movingLinks, fixedLinks);
                 if (!clear) continue;
 
                 best = new Fit(offset, tiles, f.Inside, m.Inside + offset);
@@ -208,10 +213,14 @@ namespace CGD.Level
             fixedLinks.Contains(tile) || movingLinks.Contains(tile - offset);
 
         // The shifted rooms keep Clearance from the room they are joined to and a corridor's width
-        // from every other room outside them, so the hallways still to be routed can pass. Neither
-        // they nor the links moving with them may come up against a link or room left behind.
-        private static bool IsClear(LevelLayout layout, HashSet<int> moving, LevelRoom fixedRoom, Vector2Int offset,
-                                    HashSet<Vector2Int> movingLinks, HashSet<Vector2Int> fixedLinks)
+        // from every other room outside them, so the hallways still to be routed can pass. Of the
+        // mover's group, only the mover may face the joined room from closer than a corridor's width,
+        // and the rooms it already opens into only right beside it, as rooms fitted round one room
+        // meet at its corners: anywhere else, two rooms no door joins would close up to a tile or two
+        // and wall the hallways off into a long way round. Neither the rooms nor the links moving
+        // with them may come up against a link or room left behind.
+        private static bool IsClear(LevelLayout layout, HashSet<int> moving, LevelRoom fixedRoom, LevelRoom mover, HashSet<int> besideMover,
+                                    Vector2Int offset, HashSet<Vector2Int> movingLinks, HashSet<Vector2Int> fixedLinks)
         {
             foreach (int id in moving)
             {
@@ -228,7 +237,10 @@ namespace CGD.Level
 
                             LevelRoom other = layout.RoomAt(fixedRoom.Deck, near);
                             if (other == null || moving.Contains(other.Node.Id)) continue;
-                            if (distance <= (other.Node.Id == fixedRoom.Node.Id ? Clearance : CorridorClearance)) return false;
+                            if (distance <= Clearance) return false;
+                            if (other.Node.Id != fixedRoom.Node.Id) return false;
+                            bool mayCome = id == mover.Node.Id || (besideMover.Contains(id) && IsWithin(mover.Footprint, tile, CorridorClearance));
+                            if (!mayCome) return false;
                         }
                 }
             }
@@ -242,6 +254,15 @@ namespace CGD.Level
                     if (!GridNeighbours.IsDiagonal(step) && fixedLinks.Contains(near)) return false;
                 }
             return true;
+        }
+
+        // Whether a tile of the footprint is within `reach` steps of `tile`, corners counting as one.
+        private static bool IsWithin(RoomFootprint footprint, Vector2Int tile, int reach)
+        {
+            for (int dx = -reach; dx <= reach; dx++)
+                for (int dy = -reach; dy <= reach; dy++)
+                    if (footprint.Contains(tile + new Vector2Int(dx, dy))) return true;
+            return false;
         }
 
         // A tile with a neighbour, corners included, outside the room: only these can come near another.

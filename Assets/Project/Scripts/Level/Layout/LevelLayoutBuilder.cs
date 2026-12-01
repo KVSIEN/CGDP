@@ -7,7 +7,9 @@ using CGD.Map;
 namespace CGD.Level
 {
     // Turns a MapGraph into a LevelLayout:
-    //   1. RoomPlacer gives each node a room: cells, function, size and floor plan.
+    //   1. RoomPlacer gives each node a room: cells, function, size and floor plan. Rooms joined
+    //      by a direct door are fitted door to door (DirectRoomAligner), then rooms joined by a
+    //      hallway are drawn together so it is short (RoomCompactor).
     //   2. Each connection becomes a corridor from a door socket facing one room to one
     //      facing the other, routed around every room (CorridorPlan holds what they are routed
     //      against). One between decks climbs a stairwell (DeckLinkBuilder): a stair core inside
@@ -46,6 +48,7 @@ namespace CGD.Level
             if (graph == null || graph.Nodes.Count == 0) return layout;
 
             var directLinks = new DirectRoomAligner(_settings.CellTiles).Align(graph, layout);
+            RoomCompactor.Compact(graph, layout, directLinks);
             DeckClearance.LiftCeilings(layout, _settings);
             BuildCorridors(graph, layout, directLinks, seed.Derive("stairwells"));
             PlanOutlines(layout);
