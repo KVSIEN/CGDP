@@ -8,7 +8,8 @@ using CGD.Map;
 namespace CGD.Tests
 {
     // Maps over several decks: the main path changes deck now and then, branches may lead a deck
-    // up or down, linked rooms are never two decks apart and a direct door never joins two decks.
+    // up or down, linked rooms are never two decks apart and a direct door never joins two decks
+    // (one picked to change deck becomes a stairwell).
     public class MapDeckPlannerTests
     {
         private const int Seeds = 40;
@@ -124,6 +125,29 @@ namespace CGD.Tests
                 foreach (MapConnection link in graph.Connections) link.Direct = (link.A + link.B) % 3 == 0;
                 Assert.That(new MapDeckPlanner(settings, new RandomStream(Seed.From(seed))).Plan(graph, path), Is.True);
                 AssertLinksHold(graph, $"seed {seed}");
+            }
+        }
+
+        // Layouts join every neighbour through a direct door; the route still climbs, each change
+        // of deck turning its door into a stairwell, and every other door stays a door.
+        [Test]
+        public void ARouteOfDirectDoorsChangesDeckThroughStairwells()
+        {
+            var settings = new MapDeckSettings(1, 1, new IntRange(2, 2), 0.5f);
+            for (int seed = 0; seed < Seeds; seed++)
+            {
+                (MapGraph graph, List<int> path) = Map(10, branches: true);
+                foreach (MapConnection link in graph.Connections) link.Direct = true;
+                Assert.That(new MapDeckPlanner(settings, new RandomStream(Seed.From(seed))).Plan(graph, path), Is.True);
+
+                string at = $"seed {seed}";
+                int changes = 0;
+                for (int i = 1; i < path.Count; i++)
+                    if (DeckOf(graph, path[i]) != DeckOf(graph, path[i - 1])) changes++;
+                Assert.That(changes, Is.EqualTo(2), at);
+                foreach (MapConnection link in graph.Connections)
+                    Assert.That(link.Direct, Is.EqualTo(!graph.ChangesDeck(link)), $"{at}: {link.A}-{link.B}");
+                AssertLinksHold(graph, at);
             }
         }
 
