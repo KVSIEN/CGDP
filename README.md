@@ -126,7 +126,7 @@ Assets/
                             Navigation/ — VaultLinkPlanner, VaultLinkBuilder, VaultLinks (NavMesh links over low cover);
                             Culling/ — RoomPortals, RoomCuller (drawing only the rooms the camera can see into);
                             Gallery/ — RoomGallerySettings and RoomGalleryGraph (the RoomGallery scene's walk-through of every place),
-                            RoomGenerator/ — RoomRecipe and RoomRecipeGraph (one made-up room as a map graph, shared with the Room Lab), RoomChoice, RoomGenerator and RoomGeneratorView (the RoomGenerator scene, set up in RoomGenerator's Inspector — Editor/Rooms/RoomGeneratorEditor)
+                            RoomGenerator/ — RoomChoice (one made-up room's settings, each pinned or Any), RoomRecipe and RoomRecipeGraph (what it rolls to, as a map graph with its neighbours), RoomGenerator and RoomGeneratorView (the RoomGenerator scene); the scene and the Room Lab share all of these, and draw RoomChoice with Editor/Rooms/RoomChoiceFields
                             Objectives/ — map objectives: templates, MapObjectivePlanner, MapObjectiveRunner;
                             Encounters/ — encounter rooms: Core/ (RoomEncounter, RoomEncounterBuilder, EncounterContext/Settings,
                             RoomShutter/RoomSeal, EncounterSpawner, rules: RoomArea, EnemyGroup, WaveSchedule); one folder per kind:

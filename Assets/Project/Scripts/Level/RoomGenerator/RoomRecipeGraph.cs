@@ -11,14 +11,13 @@ namespace CGD.Level
     // node spacing of one). Each neighbour is joined as the recipe's link for that side says, in
     // the map graph's own terms, so the level builder lays it out as it would a map's: a direct
     // door, a corridor between the two, or a neighbour a deck up or down with a stairwell to it.
-    // The room is node RoomId; the Room Lab and the room generator scene both build their rooms
-    // this way.
+    // The room is node RoomId.
     //
-    // Given a random stream (the room generator) the neighbours are rooms of their own to look
-    // at, held by the room's faction: the first is the Start the room is entered from (as in a
-    // map: its doorway there leads back toward Start, the room's way in, RoomFlowPlanner), the
-    // others are rolled rooms. Without one (the Room Lab) they are small Junctions and a Start
-    // past the first.
+    // The neighbours are rooms of their own, held by the room's faction: the first is the Start
+    // the room is entered from (as in a map: its doorway there leads back toward Start, the
+    // room's way in, RoomFlowPlanner), the others are rolled rooms. The room generator scene and
+    // the Room Lab both build their rooms with Build(recipe, seed), so one seed lays out the
+    // same room, neighbours included, in both.
     public static class RoomRecipeGraph
     {
         public const int RoomId = 0;
@@ -32,9 +31,12 @@ namespace CGD.Level
         private static readonly MapNodeType[] NeighbourTypes = Array.FindAll(
             RoomChoice.RollableTypes, type => !type.HasSecondFaction());
 
-        // The recipe's room at the origin and one neighbour per doorway side; the corridor to
-        // each is on the wall facing it.
-        public static MapGraph Build(RoomRecipe recipe, RandomStream neighbourRolls = null)
+        // The recipe's room at the origin and one neighbour per doorway side, rolled from the
+        // room's seed as the room generator scene and the Room Lab both roll them.
+        public static MapGraph Build(RoomRecipe recipe, Seed seed) => Build(recipe, seed.Derive("neighbours").Stream());
+
+        // The same, with the neighbours rolled from `neighbourRolls`.
+        public static MapGraph Build(RoomRecipe recipe, RandomStream neighbourRolls)
         {
             var graph = new MapGraph();
             MapNode room = graph.AddNode(recipe.Type, Vector2.zero);
@@ -52,18 +54,7 @@ namespace CGD.Level
             if (recipe.DoorEast)  AddNeighbour(graph, room, recipe, new Vector2(NeighbourCells, 0f), recipe.LinkEast, neighbourRolls);
             if (recipe.DoorSouth) AddNeighbour(graph, room, recipe, new Vector2(0f, NeighbourCells), recipe.LinkSouth, neighbourRolls);
             if (recipe.DoorWest)  AddNeighbour(graph, room, recipe, new Vector2(-NeighbourCells, 0f), recipe.LinkWest, neighbourRolls);
-            if (neighbourRolls == null) AddStartBeyondFirst(graph, room);
             return graph;
-        }
-
-        // A Start past the first neighbour, on its deck, so the room is entered from that side.
-        private static void AddStartBeyondFirst(MapGraph graph, MapNode room)
-        {
-            if (graph.Nodes.Count < 2) return;
-            MapNode first = graph.Nodes[1];
-            MapNode start = graph.AddNode(MapNodeType.Start, first.Position + (first.Position - room.Position));
-            start.Deck = first.Deck;
-            Join(graph, first.Id, start.Id, direct: true);
         }
 
         // A Breach room's first neighbour belongs to the breaching faction, so the breach
@@ -72,18 +63,13 @@ namespace CGD.Level
                                          RoomDoorwayLink link, RandomStream rolls)
         {
             bool first = graph.Nodes.Count == 1;
-            MapNodeType type = rolls == null ? MapNodeType.Junction
-                             : first ? MapNodeType.Start
-                             : rolls.Pick(NeighbourTypes);
+            MapNodeType type = first ? MapNodeType.Start : rolls.Pick(NeighbourTypes);
             MapNode neighbour = graph.AddNode(type, position);
-            neighbour.Deck = room.Deck + link.DeckStep();
-            if (rolls != null)
-            {
-                neighbour.Tier      = recipe.Tier;
-                neighbour.Intensity = recipe.Intensity;
-                neighbour.Section   = recipe.Section;
-                neighbour.SetFaction(recipe.Faction, recipe.Influence);
-            }
+            neighbour.Deck      = room.Deck + link.DeckStep();
+            neighbour.Tier      = recipe.Tier;
+            neighbour.Intensity = recipe.Intensity;
+            neighbour.Section   = recipe.Section;
+            neighbour.SetFaction(recipe.Faction, recipe.Influence);
             if (first && room.HasBreachFaction) neighbour.SetFaction(room.BreachFaction, 1f);
             Join(graph, room.Id, neighbour.Id, direct: link is RoomDoorwayLink.Direct or RoomDoorwayLink.Any, StairwellOf(link));
         }

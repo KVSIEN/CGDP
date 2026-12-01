@@ -33,26 +33,35 @@ namespace CGD.Editor
 
         private RoomSample _sample;
         private bool _dirty = true;
+        // The window itself, so the recipe's room is drawn by the same serialized fields as the
+        // room generator's Inspector (RoomChoiceFields).
+        private SerializedObject _serialized;
 
         [MenuItem("Window/CGD/Room Lab")]
         public static void Open() => GetWindow<RoomLabWindow>();
 
-        // The Room Lab on a room function: a fight in that place with three doorways.
-        public static void OpenFunction(RoomFunction function)
+        // The Room Lab on a room function: that place, the rest of the room as it was set.
+        public static void OpenFunction(RoomFunction function) => OpenLayout(function, null);
+
+        // The Room Lab on one layout of the place that lists it (null: picked by weight).
+        public static void OpenLayout(RoomFunction function, RoomLayout layout)
         {
             RoomLabWindow window = GetWindow<RoomLabWindow>();
-            window._recipe.Source   = RoomLabRecipe.SourceKind.Recipe;
-            window._recipe.Room.Place    = function;
-            window._recipe.Room.Layout   = null;
-            window._recipe.Room.Category = function.Category;
+            window._recipe.Source = RoomLabRecipe.SourceKind.Recipe;
+            window._recipe.Room.PinPlace(function, layout);
             window.MarkDirty();
         }
 
-        // The Room Lab on one layout of the place that lists it.
-        public static void OpenLayout(RoomFunction function, RoomLayout layout)
+        // The Room Lab on the room generator scene's room: its choices, built from `seed`.
+        public static void OpenChoice(RoomChoice choice, string seed, LevelBuildSettings settings, MapContentSettings content)
         {
-            OpenFunction(function);
-            GetWindow<RoomLabWindow>()._recipe.Room.Layout = layout;
+            RoomLabWindow window = GetWindow<RoomLabWindow>();
+            window._recipe.Source = RoomLabRecipe.SourceKind.Recipe;
+            window._recipe.Room   = choice.Clone();
+            window._recipe.Seed   = seed;
+            if (settings != null) window._recipe.BuildSettings = settings;
+            if (content != null)  window._recipe.Content       = content;
+            window.MarkDirty();
         }
 
         // The Room Lab on the room a map graph node becomes.
@@ -71,6 +80,7 @@ namespace CGD.Editor
             titleContent   = new GUIContent("Room Lab");
             wantsMouseMove = true;   // the tile readout follows the mouse
             _recipe ??= new RoomLabRecipe();
+            _serialized = new SerializedObject(this);
             if (_recipe.BuildSettings == null) _recipe.BuildSettings = MapEditorAssets.FindFirst<LevelBuildSettings>();
             if (_recipe.Content == null)       _recipe.Content       = MapEditorAssets.FindFirst<MapContentSettings>();
 
@@ -87,6 +97,8 @@ namespace CGD.Editor
             EditorApplication.update      -= BuildVariations;
             _planView.Release();
             _variations.Release();
+            _serialized?.Dispose();
+            _serialized = null;
         }
 
         // Any edit in the Inspector may be to something the room is built from.
@@ -119,7 +131,7 @@ namespace CGD.Editor
             float height = position.height - top;
             float middle = position.width - RecipeWidth - ReportWidth;
 
-            if (_recipePanel.Draw(new Rect(4f, top + 4f, RecipeWidth - 8f, height - 8f), ref _recipe)) MarkDirty();
+            if (_recipePanel.Draw(new Rect(4f, top + 4f, RecipeWidth - 8f, height - 8f), ref _recipe, _serialized)) MarkDirty();
 
             _planView.Layer     = _layer;
             _planView.Fill      = _fill;

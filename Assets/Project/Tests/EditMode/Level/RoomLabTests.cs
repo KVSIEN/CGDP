@@ -1,5 +1,7 @@
 using NUnit.Framework;
 using UnityEditor;
+using UnityEngine;
+using CGD.Core;
 using CGD.Editor;
 using CGD.Level;
 using CGD.Factions;
@@ -8,7 +10,8 @@ using CGD.Map;
 namespace CGD.Tests
 {
     // The Room Lab builds one room through the level's own pipeline: the doorways asked for,
-    // the same room from the same seed, and never floor that can't be walked to.
+    // the same room from the same seed (and the same room the room generator scene builds from
+    // it), and never floor that can't be walked to.
     public class RoomLabTests
     {
         private const string SettingsPath = "Assets/Project/Data/Level/DefaultLevelBuildSettings.asset";
@@ -18,7 +21,14 @@ namespace CGD.Tests
         {
             var settings = AssetDatabase.LoadAssetAtPath<LevelBuildSettings>(SettingsPath);
             Assert.IsNotNull(settings, $"Missing {SettingsPath}");
-            return new RoomLabRecipe { BuildSettings = settings, Room = new RoomRecipe { Type = type } };
+            // As the old fixed recipe: one type, no faction or section, tier 1, direct doorways.
+            var room = new RoomChoice
+            {
+                AnyType = false, Type = type, Faction = RoomChoice.None, Section = RoomChoice.None, Tier = 1,
+                LinkNorth = RoomDoorwayLink.Direct, LinkEast = RoomDoorwayLink.Direct,
+                LinkSouth = RoomDoorwayLink.Direct, LinkWest = RoomDoorwayLink.Direct,
+            };
+            return new RoomLabRecipe { BuildSettings = settings, Room = room };
         }
 
         // One seed of every place for every faction: everything builds, and the report covers it.
@@ -70,6 +80,38 @@ namespace CGD.Tests
                 Assert.AreEqual(a.Furnishing.Props[i].Position, b.Furnishing.Props[i].Position);
         }
 
+        // The Lab's made-up room and the room generator scene's are one room: the same choice and
+        // seed lay out the same room, neighbours included, through either.
+        [Test]
+        public void ARoomBuildsAsTheRoomGeneratorSceneBuildsIt()
+        {
+            RoomLabRecipe recipe = Recipe();
+            recipe.Room = new RoomChoice { DoorWest = true };   // everything Any, links included
+            recipe.Content = AssetDatabase.LoadAssetAtPath<MapContentSettings>("Assets/Project/Data/Map/Content/StandardMapContentSettings.asset");
+
+            for (int seed = 0; seed < 6; seed++)
+            {
+                string text = seed.ToString();
+                RoomSample lab = RoomSampleBuilder.Build(recipe, text);
+                Assert.IsTrue(lab.IsValid, lab.Message);
+
+                // What the scene does in Play (RoomGenerator.BuildGraph and LayoutBuilder, then LevelBuilder's layout).
+                Seed parsed = Seed.Parse(text);
+                RoomRecipe room = recipe.Room.ToRecipe(parsed, recipe.BuildSettings, recipe.Content);
+                MapGraph graph = RoomRecipeGraph.Build(room, parsed);
+                LevelLayout scene = room.LayoutBuilder(recipe.BuildSettings).Build(graph, Vector2.one, parsed, recipe.Content);
+
+                Assert.AreEqual(graph.Nodes.Count, lab.Layout.Rooms.Count, $"seed {seed}: neighbours");
+                foreach (MapNode node in graph.Nodes)
+                {
+                    LevelRoom ours = lab.Layout.Rooms[node.Id], theirs = scene.Rooms[node.Id];
+                    Assert.AreEqual(theirs.Node.Type, ours.Node.Type, $"seed {seed}: room {node.Id}'s type");
+                    Assert.AreEqual(theirs.Function, ours.Function, $"seed {seed}: room {node.Id}'s place");
+                    Assert.AreEqual(theirs.Footprint.Bounds, ours.Footprint.Bounds, $"seed {seed}: room {node.Id}'s floor");
+                }
+            }
+        }
+
         [Test]
         public void NoFloorIsCutOffFromTheDoorways()
         {
@@ -96,8 +138,7 @@ namespace CGD.Tests
             foreach (RoomFunction function in recipe.BuildSettings.Functions)
             {
                 if (function == null || function.Landmark != null) continue;
-                recipe.Room.Place = function;
-                recipe.Room.Category = function.Category;
+                recipe.Room.PinPlace(function);
                 for (int faction = 0; faction < recipe.Content.Factions.Count; faction++)
                     for (int seed = 1; seed <= 2; seed++)
                     {
@@ -117,7 +158,7 @@ namespace CGD.Tests
             foreach (RoomFunction function in recipe.BuildSettings.Functions)
             {
                 if (function == null || function.Landmark != null) continue;
-                recipe.Room.Place = function;
+                recipe.Room.PinPlace(function);
                 RoomSample sample = RoomSampleBuilder.Build(recipe, "7");
                 Assert.IsTrue(sample.IsValid, sample.Message);
                 Assert.AreEqual(function, sample.Room.Function);

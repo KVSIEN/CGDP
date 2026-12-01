@@ -78,12 +78,12 @@ namespace CGD.Tests
             foreach (RoomFunction place in PlacesWithLayouts())
                 foreach (RoomLayout layout in place.Layouts)
                 {
-                    var recipe = new RoomLabRecipe { BuildSettings = Settings, Room = new RoomRecipe { Type = MapNodeType.Quiet, Place = place, Layout = layout } };
+                    var room = new RoomRecipe { Type = MapNodeType.Quiet, Place = place, Layout = layout };
                     int setPieces = 0;
                     for (int seed = 0; seed < Seeds; seed++)
                     {
                         string what = $"{place.DisplayName}: {layout.DisplayName}, seed {seed}";
-                        RoomSample sample = RoomSampleBuilder.Build(recipe, seed.ToString());
+                        RoomSample sample = RoomSampleBuilder.Build(room, Settings, null, seed.ToString());
                         Assert.IsTrue(sample.IsValid, $"{what}: {sample.Message}");
                         Assert.AreSame(layout, sample.Room.RoomLayout, what);
                         Assert.AreEqual($"{place.DisplayName}: {layout.DisplayName}", sample.Room.LayoutName, what);
@@ -110,8 +110,8 @@ namespace CGD.Tests
             foreach (RoomFunction function in Settings.Functions)
             {
                 if (function == null || function.Layouts.Count > 0 || function.Landmark != null) continue;
-                var recipe = new RoomLabRecipe { BuildSettings = Settings, Room = new RoomRecipe { Type = MapNodeType.Quiet, Place = function } };
-                RoomSample sample = RoomSampleBuilder.Build(recipe, "5");
+                var room = new RoomRecipe { Type = MapNodeType.Quiet, Place = function };
+                RoomSample sample = RoomSampleBuilder.Build(room, Settings, null, "5");
                 Assert.IsTrue(sample.IsValid, sample.Message);
                 Assert.IsNull(sample.Room.RoomLayout, function.DisplayName);
                 Assert.AreEqual(function.DisplayName, sample.Room.LayoutName);

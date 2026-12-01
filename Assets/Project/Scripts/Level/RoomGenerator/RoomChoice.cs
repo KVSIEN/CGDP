@@ -6,10 +6,11 @@ using UnityEngine;
 
 namespace CGD.Level
 {
-    // What the room generator is set to build, as set in its Inspector: each part is either
+    // What one made-up room is set to be, as the room generator scene's Inspector and the Room
+    // Lab both set it up (Editor/Rooms/RoomChoiceFields draws it for both): each part is either
     // pinned or left to the seed (Any), so one seed always makes the same room from the same
-    // choices. Places and layouts are kept by asset name so the Inspector can list what the
-    // build settings offer.
+    // choices, in either. Places and layouts are kept by asset name so the Inspector can list
+    // what the build settings offer.
     [Serializable]
     public sealed class RoomChoice
     {
@@ -73,6 +74,19 @@ namespace CGD.Level
         // Whether a second faction is chosen for the room: always when Mixed, and for the room
         // types that are held by two at once.
         public bool HasSecondFaction => Faction == Mixed || (!AnyType && Type.HasSecondFaction());
+
+        public int DoorCount => (DoorNorth ? 1 : 0) + (DoorEast ? 1 : 0) + (DoorSouth ? 1 : 0) + (DoorWest ? 1 : 0);
+
+        // A copy to change without touching this one.
+        public RoomChoice Clone() => (RoomChoice)MemberwiseClone();
+
+        // Pins the place (and one of its layouts, or none: picked by weight), with its room type.
+        public void PinPlace(RoomFunction place, RoomLayout layout = null)
+        {
+            Place    = place != null ? place.name : string.Empty;
+            Layout   = place != null && layout != null ? layout.name : string.Empty;
+            Category = place != null ? place.Category : RoomCategory.None;
+        }
 
         // The seed to build with: the one typed, or a fresh, short one when the field is empty.
         public Seed ResolveSeed() => Seed.Parse(string.IsNullOrWhiteSpace(SeedText) ? NewSeedText() : SeedText);

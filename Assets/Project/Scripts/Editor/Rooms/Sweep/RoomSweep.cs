@@ -50,6 +50,15 @@ namespace CGD.Editor
         }
 
         public RoomLabRecipe Recipe => _recipe;
+
+        // What every room is built as, e.g. "Combat · tier any · 3 doorway(s) · seeds from "1"".
+        public static string Describe(RoomLabRecipe recipe)
+        {
+            RoomChoice room = recipe.Room;
+            string type = room.AnyType ? "any encounter" : room.Type.ToString();
+            string tier = room.Tier > 0 ? room.Tier.ToString() : "any";
+            return $"{type} · tier {tier} · {room.DoorCount} doorway(s) · seeds from \"{recipe.Seed}\"";
+        }
         public IReadOnlyList<RoomSweepResult> Results => _results;
         public int Total => _jobs.Count;
         public int Done => _next;
@@ -69,16 +78,10 @@ namespace CGD.Editor
 
         private void Build(Job job)
         {
-            RoomLabRecipe recipe = _recipe.Clone();
-            recipe.Room.Place         = job.Place;
-            recipe.Room.Category      = job.Place.Category;
-            recipe.Room.Faction       = job.Faction;
-            recipe.Room.BreachFaction = recipe.Room.Type.HasSecondFaction() ? (job.Faction + 1) % recipe.Content.Factions.Count : MapNode.NoFaction;
-
             RoomSample sample;
             try
             {
-                sample = RoomSampleBuilder.Build(recipe, job.Seed);
+                sample = RoomSampleBuilder.Build(RoomFor(job), _recipe.BuildSettings, _recipe.Content, job.Seed);
             }
             catch (System.Exception)
             {
@@ -103,6 +106,18 @@ namespace CGD.Editor
                                              RoomSightReading.Of(structure, visibility),
                                              RoomTraitMeasure.Measure(structure, props, sample.Sight),
                                              RoomTraitMeasure.Measure(structure, props, sample.Sight, visibility)));
+        }
+
+        // The recipe's room as its seed rolls it, in the job's place and faction.
+        private RoomRecipe RoomFor(Job job)
+        {
+            RoomRecipe room = _recipe.Resolve(job.Seed);
+            room.Place         = job.Place;
+            room.Layout        = null;
+            room.Category      = job.Place.Category;
+            room.Faction       = job.Faction;
+            room.BreachFaction = room.Type.HasSecondFaction() ? (job.Faction + 1) % _recipe.Content.Factions.Count : MapNode.NoFaction;
+            return room;
         }
 
         // Any prop of a Showcase placement that went down and is in view of the way in.

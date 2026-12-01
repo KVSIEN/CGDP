@@ -5,10 +5,10 @@ using UnityEngine;
 
 namespace CGD.Editor
 {
-    // What the Room Lab builds. Either a room made up here (Recipe: a node type, place,
-    // faction, tier and which walls get doorways, left blank to let the generator pick as it
-    // would) or a room of a saved map graph (MapRoom: exactly the room that node becomes in
-    // the level, corridors and neighbours included).
+    // What the Room Lab builds. Either a room made up here (Recipe: set up exactly as the
+    // room generator scene's room is, a RoomChoice with its Any rolls, so one seed builds the
+    // same room in both) or a room of a saved map graph (MapRoom: exactly the room that node
+    // becomes in the level, corridors and neighbours included).
     [Serializable]
     public class RoomLabRecipe
     {
@@ -16,13 +16,14 @@ namespace CGD.Editor
 
         public SourceKind Source = SourceKind.Recipe;
         public LevelBuildSettings BuildSettings;
+        // The seed the made-up room is built from; the choice's own seed field is the scene's.
         public string Seed = "1";
 
         // --- Recipe ---------------------------------------------------------------------
-        // The made-up room (type, place, layout, faction, tier, levels, doorways…), as the
-        // room generator scene resolves its own to.
-        public RoomRecipe Room = new();
-        [Tooltip("Factions come from this content's list")]
+        // The made-up room (type, place, layout, faction, tier, levels, doorways and their links),
+        // each part pinned or left to the seed, as the room generator scene's Inspector sets it.
+        public RoomChoice Room = new();
+        [Tooltip("Factions and ship sections come from this content's lists")]
         public MapContentSettings Content;
 
         // --- Map room -------------------------------------------------------------------
@@ -36,51 +37,65 @@ namespace CGD.Editor
             return copy;
         }
 
-        // The made-up room alone, for RoomRecipeGraph: a second faction only where the type has one.
-        public RoomRecipe ToRoomRecipe()
-        {
-            RoomRecipe room = Room.Clone();
-            if (!room.Type.HasSecondFaction()) room.BreachFaction = MapNode.NoFaction;
-            return room;
-        }
+        // What the made-up room comes out as from `seedText`, every Any rolled as the room
+        // generator scene rolls it.
+        public RoomRecipe Resolve(string seedText) => Room.ToRecipe(CGD.Core.Seed.Parse(seedText), BuildSettings, Content);
 
         // A recipe for the room a map graph node becomes, so it can be tried on its own with
-        // other doorways, places or seeds. Doorways keep the sides the node's neighbours lie on.
+        // other doorways, places or seeds. Doorways keep the sides the node's neighbours lie on,
+        // each joined as the map joins it (a direct door, a corridor, or stairs a deck up or down).
         public static RoomLabRecipe FromMapNode(MapGraphAsset graph, MapNode node, LevelBuildSettings settings)
         {
-            var recipe = new RoomLabRecipe
+            var room = new RoomChoice
+            {
+                AnyType       = false,
+                Type          = node.Type,
+                Category      = node.Category,
+                Faction       = node.Faction >= 0 ? node.Faction : RoomChoice.None,
+                SecondFaction = node.BreachFaction >= 0 ? node.BreachFaction : RoomChoice.Any,
+                Section       = node.Section >= 0 ? node.Section : RoomChoice.None,
+                Tier          = Mathf.Clamp(node.Tier, 1, 3),
+                Influence     = node.FactionInfluence,
+                Intensity     = node.Intensity,
+                DoorNorth = false, DoorEast = false, DoorSouth = false, DoorWest = false,
+            };
+            if (node.Place is RoomFunction place) room.PinPlace(place, node.Layout as RoomLayout);
+
+            foreach (MapConnection connection in graph.Graph.Connections)
+            {
+                if (!connection.Connects(node.Id) || !graph.Graph.TryGetNode(connection.Other(node.Id), out MapNode other)) continue;
+                SetDoorway(room, other.Position - node.Position, LinkOf(connection, other.Deck - node.Deck));
+            }
+
+            return new RoomLabRecipe
             {
                 Source        = SourceKind.Recipe,
                 BuildSettings = settings,
                 Seed          = graph.SeedText,
                 Content       = graph.Content,
-                Room = new RoomRecipe
-                {
-                    Type          = node.Type,
-                    Place         = node.Place as RoomFunction,
-                    Layout        = node.Layout as RoomLayout,
-                    Category      = node.Category,
-                    Faction       = node.Faction,
-                    BreachFaction = node.BreachFaction,
-                    Influence     = node.FactionInfluence,
-                    Section       = node.Section,
-                    Tier          = node.Tier,
-                    Intensity     = node.Intensity,
-                    DoorNorth = false, DoorEast = false, DoorSouth = false, DoorWest = false,
-                },
+                Room          = room,
             };
+        }
 
-            foreach (MapConnection connection in graph.Graph.Connections)
+        // The editor's y grows downward, so a neighbour drawn above lies north.
+        private static void SetDoorway(RoomChoice room, Vector2 to, RoomDoorwayLink link)
+        {
+            if (Mathf.Abs(to.x) >= Mathf.Abs(to.y))
             {
-                if (!connection.Connects(node.Id) || !graph.Graph.TryGetNode(connection.Other(node.Id), out MapNode other)) continue;
-
-                // The editor's y grows downward, so a neighbour drawn above lies north.
-                Vector2 to = other.Position - node.Position;
-                if (Mathf.Abs(to.x) >= Mathf.Abs(to.y)) { if (to.x >= 0f) recipe.Room.DoorEast = true; else recipe.Room.DoorWest = true; }
-                else if (to.y <= 0f) recipe.Room.DoorNorth = true;
-                else recipe.Room.DoorSouth = true;
+                if (to.x >= 0f) { room.DoorEast = true; room.LinkEast = link; }
+                else            { room.DoorWest = true; room.LinkWest = link; }
             }
-            return recipe;
+            else if (to.y <= 0f) { room.DoorNorth = true; room.LinkNorth = link; }
+            else                 { room.DoorSouth = true; room.LinkSouth = link; }
+        }
+
+        // How the map joins the two rooms, in the doorway link's terms.
+        private static RoomDoorwayLink LinkOf(MapConnection connection, int deckStep)
+        {
+            bool core = connection.Stairwell == StairwellPlacement.InsideRooms;
+            if (deckStep > 0) return core ? RoomDoorwayLink.StairCoreUp : RoomDoorwayLink.StairsUp;
+            if (deckStep < 0) return core ? RoomDoorwayLink.StairCoreDown : RoomDoorwayLink.StairsDown;
+            return connection.Direct ? RoomDoorwayLink.Direct : RoomDoorwayLink.Corridor;
         }
     }
 }

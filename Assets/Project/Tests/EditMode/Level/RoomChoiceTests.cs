@@ -6,9 +6,10 @@ using CGD.Map;
 
 namespace CGD.Tests
 {
-    // The room generator scene's choices: a seed always makes the same room, one pinned choice
-    // never changes what the others roll to, a room shared by two factions never has the same one
-    // twice, and a recipe becomes a one-room graph with a way in.
+    // The made-up room's choices (the room generator scene's and the Room Lab's): a seed always
+    // makes the same room, one pinned choice never changes what the others roll to, a room shared
+    // by two factions never has the same one twice, and a recipe becomes a graph of the room and
+    // its neighbours, the first the way in.
     public class RoomChoiceTests
     {
         private const string ContentPath = "Assets/Project/Data/Map/Content/StandardMapContentSettings.asset";
@@ -137,16 +138,16 @@ namespace CGD.Tests
         }
 
         [Test]
-        public void TheGraphHasTheRoomAJunctionPerDoorwayAndAStart()
+        public void ASeedRollsTheSameNeighbours()
         {
-            var recipe = new RoomRecipe { Type = MapNodeType.Combat, DoorNorth = true, DoorEast = true, DoorSouth = false, DoorWest = true };
+            var recipe = new RoomRecipe { Type = MapNodeType.Combat, DoorNorth = true, DoorEast = true, DoorSouth = true, DoorWest = true };
 
-            MapGraph graph = RoomRecipeGraph.Build(recipe);
+            MapGraph first = RoomRecipeGraph.Build(recipe, new Seed(11));
+            MapGraph second = RoomRecipeGraph.Build(recipe, new Seed(11));
 
-            Assert.IsTrue(graph.TryGetNode(RoomRecipeGraph.RoomId, out MapNode room));
-            Assert.AreEqual(MapNodeType.Combat, room.Type);
-            Assert.AreEqual(1 + recipe.DoorCount + 1, graph.Nodes.Count);
-            Assert.IsNotNull(graph.FindFirst(MapNodeType.Start));
+            Assert.AreEqual(1 + recipe.DoorCount, first.Nodes.Count);
+            for (int i = 0; i < first.Nodes.Count; i++)
+                Assert.AreEqual(first.Nodes[i].Type, second.Nodes[i].Type, $"node {i}");
         }
 
         [Test]
@@ -190,11 +191,11 @@ namespace CGD.Tests
         }
 
         [Test]
-        public void TheRoomLabsStartStandsOnItsFirstNeighboursDeck()
+        public void TheStartIsTheFirstNeighbourOnItsDeck()
         {
             var recipe = new RoomRecipe { DoorNorth = true, DoorEast = false, DoorSouth = false, LinkNorth = RoomDoorwayLink.StairsDown };
 
-            MapGraph graph = RoomRecipeGraph.Build(recipe);
+            MapGraph graph = RoomRecipeGraph.Build(recipe, new Seed(1));
 
             Assert.AreEqual(-1, graph.FindFirst(MapNodeType.Start).Deck);
         }
@@ -222,7 +223,7 @@ namespace CGD.Tests
         {
             var recipe = new RoomRecipe { Type = MapNodeType.Combat, Faction = 0, BreachFaction = 1 };
 
-            MapGraph graph = RoomRecipeGraph.Build(recipe);
+            MapGraph graph = RoomRecipeGraph.Build(recipe, new Seed(1));
 
             Assert.IsTrue(graph.TryGetNode(RoomRecipeGraph.RoomId, out MapNode room));
             Assert.AreEqual(1, room.BreachFaction);

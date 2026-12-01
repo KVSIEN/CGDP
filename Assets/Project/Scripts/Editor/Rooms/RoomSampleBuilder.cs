@@ -8,12 +8,12 @@ namespace CGD.Editor
 {
     // Builds a RoomLabRecipe into a RoomSample through the level's own pipeline, so what the
     // Room Lab shows is what a level gets:
-    //   - Recipe: a one-room map graph (RoomRecipeGraph) laid out by LevelLayoutBuilder.
-    //     Only the room is furnished.
+    //   - Recipe: the choice resolved and built exactly as the room generator scene builds its
+    //     room — RoomChoice.ToRecipe, the room and its rolled neighbours (RoomRecipeGraph) laid
+    //     out by the recipe's LevelLayoutBuilder — from the same seed. Only the room is furnished.
     //   - MapRoom: the whole saved graph laid out with its own seed, as LevelBuilder does when
     //     its seed is left empty, then the chosen node's room.
-    // Furnishing uses LevelBuilder's seed layers (LevelSeeds.Contents → RoomFurnisher), and a
-    // recipe's floor levels limit the room as the room generator scene's do (RoomRecipe.LayoutBuilder).
+    // Furnishing uses LevelBuilder's seed layers (LevelSeeds.Contents → RoomFurnisher).
     public static class RoomSampleBuilder
     {
         private const int RoomId = RoomRecipeGraph.RoomId;
@@ -23,17 +23,23 @@ namespace CGD.Editor
         // `seedText` overrides the recipe's seed (the variations strip).
         public static RoomSample Build(RoomLabRecipe recipe, string seedText)
         {
-            if (recipe.BuildSettings == null) return new RoomSample("Pick the Level Build Settings to build rooms with.");
-            return recipe.Source == RoomLabRecipe.SourceKind.MapRoom ? BuildMapRoom(recipe) : BuildRecipe(recipe, seedText);
+            if (recipe.BuildSettings == null) return new RoomSample(MissingSettings);
+            if (recipe.Source == RoomLabRecipe.SourceKind.MapRoom) return BuildMapRoom(recipe);
+            return Build(recipe.Resolve(seedText), recipe.BuildSettings, recipe.Content, seedText);
         }
 
-        private static RoomSample BuildRecipe(RoomLabRecipe recipe, string seedText)
+        // A room already resolved (the sweep and the layout check pin its place on top of the
+        // choice's rolls), built the same way.
+        public static RoomSample Build(RoomRecipe room, LevelBuildSettings settings, MapContentSettings content, string seedText)
         {
-            RoomRecipe room = recipe.ToRoomRecipe();
+            if (settings == null) return new RoomSample(MissingSettings);
+
             Seed seed = Seed.Parse(seedText);
-            LevelLayout layout = room.LayoutBuilder(recipe.BuildSettings).Build(RoomRecipeGraph.Build(room), Vector2.one, seed, recipe.Content);
-            return Finish(layout, RoomId, recipe.BuildSettings, seed, seedText, recipe.Room.DoorCount);
+            LevelLayout layout = room.LayoutBuilder(settings).Build(RoomRecipeGraph.Build(room, seed), Vector2.one, seed, content);
+            return Finish(layout, RoomId, settings, seed, seedText, room.DoorCount);
         }
+
+        private const string MissingSettings = "Pick the Level Build Settings to build rooms with.";
 
         private static RoomSample BuildMapRoom(RoomLabRecipe recipe)
         {

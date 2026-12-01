@@ -78,20 +78,16 @@ namespace CGD.Editor
             var check = new RoomLayoutCheck(place, layout);
             check.Index();
 
-            var recipe = new RoomLabRecipe
-            {
-                BuildSettings = settings,
-                Room          = new RoomRecipe { Type = MapNodeType.Quiet, Place = place, Layout = layout, Category = place.Category },
-            };
-            foreach (string seed in SeedSequence.CountingFrom("1", seeds)) check.Add(Build(recipe, seed));
+            var room = new RoomRecipe { Type = MapNodeType.Quiet, Place = place, Layout = layout, Category = place.Category };
+            foreach (string seed in SeedSequence.CountingFrom("1", seeds)) check.Add(Build(room, settings, seed));
             return check;
         }
 
-        private static RoomSample Build(RoomLabRecipe recipe, string seed)
+        private static RoomSample Build(RoomRecipe room, LevelBuildSettings settings, string seed)
         {
             try
             {
-                return RoomSampleBuilder.Build(recipe, seed);
+                return RoomSampleBuilder.Build(room, settings, null, seed);
             }
             catch (System.Exception exception)
             {

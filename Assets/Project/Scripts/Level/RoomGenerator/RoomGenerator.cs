@@ -75,7 +75,7 @@ namespace CGD.Level
         public MapGraph BuildGraph(LevelBuildSettings settings)
         {
             Recipe = _room.ToRecipe(Seed, settings, _content);
-            return RoomRecipeGraph.Build(Recipe, Seed.Derive("neighbours").Stream());
+            return RoomRecipeGraph.Build(Recipe, Seed);
         }
 
         // The layout builder for the room: its floor levels held to the ones chosen.
