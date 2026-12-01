@@ -41,23 +41,22 @@ namespace CGD.Level
 
         // The deck the corridor beyond runs on: the room's own, unless the room is a tall hall a
         // link between decks runs through (LevelLayoutBuilder): its doorway onto the deck above then
-        // stands Level (a deck's height) up its wall, onto the gallery EntranceRun lays (the run
-        // along the wall, its stair first, the doorway's tile last but one or last), and that
-        // deck's corridor meets it on its own floor.
+        // stands Level (a deck's height) up its wall, onto EntranceGallery (straight or turning,
+        // ThroughRoomEntrance), and that deck's corridor meets it on its own floor.
         public int CorridorDeck => _corridorDeck ?? Room.Deck;
         public bool OpensOnDeckAbove => CorridorDeck != Room.Deck;
-        public IReadOnlyList<Vector2Int> EntranceRun { get; private set; }
+        public Gallery EntranceGallery { get; private set; }
 
         // The level of the corridor's floor where it meets this doorway, over its own deck's.
         public int CorridorLevel => OpensOnDeckAbove ? 0 : Level;
 
         private int? _corridorDeck;
 
-        internal void OpenOnDeckAbove(int corridorDeck, int level, IReadOnlyList<Vector2Int> entranceRun)
+        internal void OpenOnDeckAbove(int corridorDeck, int level, Gallery entrance)
         {
             _corridorDeck = corridorDeck;
             Level = level;
-            EntranceRun = entranceRun;
+            EntranceGallery = entrance;
         }
 
         // Set into a 45° wall (DoorSocket.Slant): the wall's way out, a diagonal step; zero on a

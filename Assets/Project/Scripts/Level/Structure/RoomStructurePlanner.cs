@@ -60,8 +60,8 @@ namespace CGD.Level
                     if (doorway.Room == room && !doorway.OpensOnDeckAbove) structure.AllowRaisedEntrance(doorway.RoomTile, doorway.Outward, entranceClimb(doorway));
             // A doorway a deck up the wall opens onto its gallery, laid before anything can stand in its way.
             foreach (LevelDoorway doorway in doorways)
-                if (doorway.Room == room && doorway.OpensOnDeckAbove && doorway.EntranceRun != null)
-                    structure.TryAddGallery(new Gallery(doorway.Level, doorway.Outward, doorway.EntranceRun, stairsBothEnds: false), entrance: true);
+                if (doorway.Room == room && doorway.OpensOnDeckAbove && doorway.EntranceGallery != null)
+                    structure.TryAddGallery(doorway.EntranceGallery, entrance: true);
             // The floor a chamfered or curved wall cuts off, before anything is planned on it.
             if (room.Outline != null)
             {

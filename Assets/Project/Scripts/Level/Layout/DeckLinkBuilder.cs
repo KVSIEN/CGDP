@@ -358,7 +358,8 @@ namespace CGD.Level
         // (ThroughRoomEntrance), clear of the corners its outline will cut: the hall's ceiling rises a
         // deck, its tiles are kept clear on the deck above, and the upper room's corridor is routed on
         // that deck to the doorway, which stands a deck up the wall (LevelDoorway.OpenOnDeckAbove). Its
-        // structure lays the gallery first (RoomStructurePlanner).
+        // structure lays the gallery first (RoomStructurePlanner): a straight stair along the wall
+        // where it is long enough, else one turning on a landing half way up.
         private bool TryBuildThroughHall(MapConnection connection, LevelRoom hall, LevelRoom upper)
         {
             if (TryRunThroughHall(connection, hall, upper)) return true;
@@ -382,28 +383,31 @@ namespace CGD.Level
                 if (Layout.RoomAt(upper.Deck, tile) != null || reservedUp.Contains(tile)) return false;
 
             int levels = ThroughHalls.Levels(Layout);
-            HashSet<Vector2Int> cut = ThroughHalls.CutTiles(hall);
+            HashSet<Vector2Int> cut = ThroughHalls.CutTiles(hall), doorways = new();
+            foreach (LevelDoorway doorway in Layout.Doorways)
+                if (doorway.Room == hall) doorways.Add(doorway.RoomTile);
             System.Func<Vector2Int, bool> passUp = t => !blockedUp.Contains(t) && !reservedUp.Contains(t) && !above.Contains(t);
             int tried = 0;
             foreach (CorridorDoor door in _plan.EveryDoor(hall, upper.Center, CorridorPlan.MaxDoorsAround))
             {
                 if (!door.Straight) continue;
-                List<Vector2Int> run = ThroughRoomEntrance.RunFor(hall.Footprint, door.Inside, door.Outside - door.Inside, levels, hall.Center);
-                if (run == null || !ThroughHalls.KeepsOff(run, cut)) continue;
+                Gallery entrance = ThroughRoomEntrance.GalleryFor(hall.Footprint, door.Inside, door.Outside - door.Inside, levels, hall.Center);
+                if (entrance == null || !ThroughHalls.KeepsOff(entrance, cut) || !ThroughHalls.KeepsOff(entrance, doorways)) continue;
                 if (++tried > CorridorPlan.GoalDoors) break;
                 if (!_plan.TryRouteTo(upper, door.Outside, passUp, out CorridorDoor upDoor, out List<Vector2Int> path)) continue;
 
                 hall.LiftCeilingTo(Mathf.Min(Layout.DeckHeight + _settings.WallHeightOf(hall.Function), Layout.DeckHeight + _settings.MostHeightUnderADeck));
                 foreach (Vector2Int tile in above) blockedUp.Add(tile);
-                // No other doorway along the gallery's wall: its stair and deck stand against it.
-                Vector2Int outward = door.Outside - door.Inside;
-                foreach (Vector2Int tile in run) _plan.UseDoor(hall, tile + outward);
+                // No other doorway onto any tile of the gallery: its stairs and deck stand there.
+                foreach (Vector2Int tile in ThroughRoomEntrance.TilesOf(entrance))
+                    foreach (Vector2Int step in GridNeighbours.Four)
+                        if (!hall.Footprint.Contains(tile + step)) _plan.UseDoor(hall, tile + step);
                 _plan.UseDoor(upper, upDoor.Outside);
                 _plan.Reserve(path, upper.Deck);
                 Layout.AddCorridor(connection, upper.Deck, path);
                 _plan.AddDoorways(connection, door, upDoor);
                 LevelDoorway high = Layout.Doorways.FindLast(d => d.Connection == connection && d.Room == hall);
-                high.OpenOnDeckAbove(upper.Deck, levels, run);
+                high.OpenOnDeckAbove(upper.Deck, levels, entrance);
                 return true;
             }
             return false;

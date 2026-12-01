@@ -121,7 +121,9 @@ namespace CGD.Level
 
         // A deck slab over each of its tiles, its top at the gallery's level, railed along its open
         // side and across an end with no stair; under each stair tile a solid block up to its foot,
-        // the flight on it (FlightGeometry, as a corridor's), with a sloped rail along its open side.
+        // the flight on it (FlightGeometry, as a corridor's), with a sloped rail along its open side
+        // (on the upper flight of a turning gallery, the side over the lower one); and a turning
+        // gallery's landing, solid up to its level, railed where it isn't met by a flight or the wall.
         private void AddGallery(RoomStructure structure, Gallery gallery, BoxMeshBuilder stairs, BoxMeshBuilder decks, BoxMeshBuilder railings, Transform parent)
         {
             float tile = _layout.TileSize, top = RoomElevation.HeightOf(gallery.Level), rise = RoomElevation.StepHeight;
@@ -152,6 +154,25 @@ namespace CGD.Level
                 Vector3 rail = middle - wall * (tile * 0.5f - RailInset) + Vector3.up * (foot + rise * 0.5f + RailHeight * 0.5f);
                 railings.AddBox(rail, new Vector3(RailThickness, RailHeight, Mathf.Sqrt(tile * tile + rise * rise)), slope);
             }
+            AddLanding(gallery, stairs, railings, parent);
+        }
+
+        // A turning gallery's landing: both tiles solid up to its level, railed across the end past
+        // them and along the side of the one off the wall; the flights meet it on the other sides.
+        private void AddLanding(Gallery gallery, BoxMeshBuilder stairs, BoxMeshBuilder railings, Transform parent)
+        {
+            if (!gallery.Turns) return;
+            float tile = _layout.TileSize, top = RoomElevation.HeightOf(gallery.LandingLevel);
+            var wall = new Vector3(gallery.Wall.x, 0f, gallery.Wall.y);
+            var along = new Vector3(gallery.Along.x, 0f, gallery.Along.y);
+            foreach (Vector2Int landing in gallery.Landings)
+            {
+                Vector3 middle = _layout.TileToLocal(landing);
+                stairs.AddBox(middle + Vector3.up * (top * 0.5f), new Vector3(tile, top, tile));
+                AddRailing(middle - along * (tile * 0.5f - RailInset) + Vector3.up * top, Quaternion.LookRotation(along), railings, parent);
+            }
+            Vector3 open = _layout.TileToLocal(gallery.Landings[1]) - wall * (tile * 0.5f - RailInset) + Vector3.up * top;
+            AddRailing(open, Quaternion.LookRotation(wall), railings, parent);
         }
 
         // A slab climbing one level across a tile from its own floor toward `up` (a side, or a

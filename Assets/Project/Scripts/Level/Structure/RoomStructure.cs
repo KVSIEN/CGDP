@@ -848,10 +848,11 @@ namespace CGD.Level
         //     floor plan), not in front of a doorway, over the centre spot or under another deck, and
         //     nothing partitions the run;
         //   - the floor at each stair's foot is flat and open to it;
+        //   - a turning gallery's lower flight and landing off the wall are free, flat floor too;
         //   - the room stays whole with the stairs' tiles and a lift's shaft taken, so it is never the only way.
-        // The stairs' tiles and the shaft become solid, the stairs' feet Landing, and the floor under
+        // The stairs' tiles, a landing's and the shaft become solid, the stairs' feet Landing, and the floor under
         // the deck Overpass: walked under (the lift is boarded there), but nothing is put there.
-        // `entrance`: the gallery a tall hall's doorway onto the deck above opens onto (LevelDoorway.EntranceRun),
+        // `entrance`: the gallery a tall hall's doorway onto the deck above opens onto (LevelDoorway.EntranceGallery),
         // laid before any rule: it may stand near the floor's doorways and the centre, never on a doorway's tile.
         public bool TryAddGallery(Gallery gallery, bool entrance = false)
         {
@@ -865,7 +866,8 @@ namespace CGD.Level
                 if (entrance && _entrances.Contains(tile)) return false;
                 if (i > 0 && IsPartitioned(gallery.Run[i - 1], tile)) return false;
             }
-            var stairs = new List<Vector2Int>();
+            var stairs = new List<Vector2Int>(gallery.Landings);
+            var onRun = new HashSet<Vector2Int>(gallery.Run);
             foreach (GalleryFlight flight in gallery.Stairs)
             {
                 stairs.Add(flight.Tile);
@@ -873,6 +875,13 @@ namespace CGD.Level
                 Vector2Int foot = flight.Tile - flight.Up;
                 if (!Contains(foot) || LevelOf(foot) != 0 || Has(foot, RoomTileTags.Structure | RoomTileTags.Prop | RoomTileTags.Stairs)) return false;
                 if (IsPartitioned(foot, flight.Tile)) return false;
+            }
+            // A turning gallery's lower flight and landing stand off the wall, on the floor as its run does.
+            foreach (Vector2Int tile in stairs)
+            {
+                if (onRun.Contains(tile)) continue;
+                if (!IsFree(tile) || Has(tile, notOnRun) || LevelOf(tile) != 0) return false;
+                if (entrance && _entrances.Contains(tile)) return false;
             }
             // The lift's shaft is solid floor-to-deck, as the stairs are: the cab stands in it.
             if (gallery.HasLift) stairs.Add(gallery.LiftTile);

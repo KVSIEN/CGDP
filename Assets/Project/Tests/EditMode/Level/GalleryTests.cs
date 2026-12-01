@@ -48,6 +48,53 @@ namespace CGD.Tests
             Assert.That(room.Copy().Galleries, Has.Count.EqualTo(1));
         }
 
+        // A tall hall's entrance a deck (8 levels) up a wall too short for the straight stair: a
+        // flight up the floor beside the wall to a landing half way, then back along the wall onto
+        // the deck at the doorway, each step meeting the next.
+        [Test]
+        public void ATurningGalleryClimbsHalfWayToALandingThenBackAlongTheWall()
+        {
+            const int levels = 8;
+            var footprint = RoomFootprint.Rectangle(new RectInt(0, 0, 9, 9));
+            var doorway = new Vector2Int(1, 0);
+            Assert.IsNull(ThroughRoomEntrance.RunFor(footprint, doorway, Vector2Int.down, levels), "nine tiles of wall are too few for the straight stair");
+            Gallery gallery = ThroughRoomEntrance.GalleryFor(footprint, doorway, Vector2Int.down, levels);
+            Assert.IsNotNull(gallery);
+            Assert.IsTrue(gallery.Turns);
+
+            Assert.AreEqual(levels, gallery.Stairs.Count, "a level a tile");
+            Assert.AreEqual(levels / 2, gallery.LandingLevel);
+            CollectionAssert.Contains(gallery.Deck, doorway, "the doorway's tile is on the deck");
+            var flights = new Dictionary<Vector2Int, GalleryFlight>();
+            foreach (GalleryFlight flight in gallery.Stairs) flights[flight.Tile] = flight;
+            foreach (GalleryFlight flight in gallery.Stairs)
+            {
+                Vector2Int head = flight.Tile + flight.Up;
+                if (flight.Step == levels - 1) CollectionAssert.Contains(gallery.Deck, head, "the top step meets the deck");
+                else if (flight.Step == gallery.LandingLevel - 1) CollectionAssert.Contains(gallery.Landings, head, "the lower flight meets the landing");
+                else Assert.AreEqual(flight.Step + 1, flights[head].Step, $"step {flight.Step} meets the next");
+                if (flight.Step == gallery.LandingLevel) CollectionAssert.Contains(gallery.Landings, flight.Tile - flight.Up, "the upper flight starts at the landing");
+            }
+            foreach (Vector2Int tile in gallery.Run) Assert.IsFalse(footprint.Contains(tile + gallery.Wall), $"{tile} stands against the wall");
+            Assert.That(gallery.Feet, Is.EquivalentTo(new[] { doorway + Vector2Int.up }), "the climb starts on the floor beside the doorway");
+
+            RoomStructure room = new RoomStructurePlanner().Prepare(footprint, 17f, new[] { new Vector2Int(8, 4) });
+            room.AssignZones();
+            room.AllowLevels(RoomElevation.AnyLowest, RoomElevation.AnyHighest);
+            Assert.That(room.TryAddGallery(gallery, entrance: true), Is.True);
+            foreach (Vector2Int landing in gallery.Landings) Assert.That(room.Has(landing, RoomTileTags.Structure), Is.True, "the landing is solid");
+            foreach (GalleryFlight flight in gallery.Stairs) Assert.That(room.Has(flight.Tile, RoomTileTags.Structure), Is.True, "the stairs are solid");
+            Assert.That(room.Has(doorway + Vector2Int.up, RoomTileTags.Landing), Is.True, "its foot is kept clear");
+            Assert.That(room.GalleryAbove(doorway), Is.SameAs(gallery));
+        }
+
+        [Test]
+        public void AWallTooShortForATurningGalleryTakesNone()
+        {
+            var footprint = RoomFootprint.Rectangle(new RectInt(0, 0, 5, 9));
+            Assert.IsNull(ThroughRoomEntrance.GalleryFor(footprint, new Vector2Int(0, 0), Vector2Int.down, 8));
+        }
+
         [Test]
         public void ADoubleStairClimbsOntoBothEnds()
         {

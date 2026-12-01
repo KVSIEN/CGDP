@@ -222,8 +222,9 @@ namespace CGD.Level
         private int OverHalls(List<Group> moving, Vector2Int offset)
         {
             int cost = 0;
-            foreach (LevelRoom hall in _halls.Halls)
+            foreach (int id in _halls.Halls)
             {
+                LevelRoom hall = _layout.Rooms[id];
                 bool hallMoves = moving.Contains(_groupOf[hall.Node.Id]);
                 RectInt reach = hall.Footprint.Bounds;
                 reach.min -= Vector2Int.one;

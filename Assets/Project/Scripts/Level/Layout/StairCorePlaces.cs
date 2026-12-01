@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using UnityEngine;
-using CGD.Algorithms;
 
 namespace CGD.Level
 {
@@ -69,7 +68,7 @@ namespace CGD.Level
                 ranked.Sort((x, y) => x.cost != y.cost ? x.cost.CompareTo(y.cost) : x.order.CompareTo(y.order));
                 foreach (var (_, _, candidate) in ranked)
                 {
-                    if (!StaysWhole(lower, candidate.LowerCut) || !StaysWhole(upper, candidate.UpperCut)) continue;
+                    if (!lower.StaysWholeWithout(candidate.LowerCut) || !upper.StaysWholeWithout(candidate.UpperCut)) continue;
                     core = candidate;
                     return true;
                 }
@@ -114,37 +113,6 @@ namespace CGD.Level
         {
             Vector2 toMiddle = footprint.Anchor - (entry + Vector2.one * 0.5f);
             return Vector2.Dot(place.OutwardAt(entry), toMiddle) > 0f ? 0 : FacingAwayCost;
-        }
-
-        // Whether the floor left once `cut` is taken out is still one piece.
-        private static bool StaysWhole(RoomFootprint footprint, List<Vector2Int> cut)
-        {
-            var removed = new HashSet<Vector2Int>(cut);
-            int left = footprint.Count - removed.Count;
-            Vector2Int start = default;
-            bool found = false;
-            foreach (Vector2Int tile in footprint.Tiles)
-                if (!removed.Contains(tile))
-                {
-                    start = tile;
-                    found = true;
-                    break;
-                }
-            if (!found) return false;
-
-            var seen = new HashSet<Vector2Int> { start };
-            var open = new Queue<Vector2Int>();
-            open.Enqueue(start);
-            while (open.Count > 0)
-            {
-                Vector2Int tile = open.Dequeue();
-                foreach (Vector2Int step in GridNeighbours.Four)
-                {
-                    Vector2Int next = tile + step;
-                    if (footprint.Contains(next) && !removed.Contains(next) && seen.Add(next)) open.Enqueue(next);
-                }
-            }
-            return seen.Count == left;
         }
 
         private static RectInt Overlap(RectInt a, RectInt b)

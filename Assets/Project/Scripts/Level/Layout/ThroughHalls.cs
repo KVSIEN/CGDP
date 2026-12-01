@@ -14,12 +14,13 @@ namespace CGD.Level
     // A link is chosen when its placement asks for it (StairwellPlacement.ThroughLowerRoom) or,
     // left to the settings (Any), its ThroughHallChance falls; and only when its lower room may rise
     // (LevelBuildSettings.SpansDecks; no curved walls, whose smoothing would bend the gallery's wall,
-    // and no landmark) and has a straight wall with room for the stair (ThroughRoomEntrance), clear
-    // of the corners its outline cuts at 45°. A hall takes one such link, the first in the graph.
+    // and no landmark) and has a straight wall with room for the stair, straight or turning
+    // (ThroughRoomEntrance), clear of the corners its outline cuts at 45°. A hall takes one such link, the first in the graph.
     internal sealed class ThroughHalls
     {
         private readonly HashSet<MapConnection> _links = new();
-        private readonly List<LevelRoom> _halls = new();
+        // Node ids: rooms are replaced as they move (LevelLayout.MoveRooms).
+        private readonly List<int> _halls = new();
 
         private ThroughHalls() { }
 
@@ -39,7 +40,7 @@ namespace CGD.Level
 
                 LevelRoom hall = a.Deck < b.Deck ? a : b;
                 // One way up through a hall: a second gallery could take the first one's wall.
-                if (plan._halls.Contains(hall)) continue;
+                if (plan._halls.Contains(hall.Node.Id)) continue;
                 if (!CanRise(hall, settings) || !HasWallForTheStair(hall, levels))
                 {
                     if (connection.Stairwell == StairwellPlacement.ThroughLowerRoom)
@@ -47,28 +48,26 @@ namespace CGD.Level
                     continue;
                 }
                 plan._links.Add(connection);
-                if (!plan._halls.Contains(hall)) plan._halls.Add(hall);
+                plan._halls.Add(hall.Node.Id);
             }
             return plan;
         }
 
         public bool Has(MapConnection connection) => _links.Contains(connection);
 
-        // The rooms that rise into the deck above, each once.
-        public IReadOnlyList<LevelRoom> Halls => _halls;
+        // The node ids of the rooms that rise into the deck above, each once.
+        public IReadOnlyList<int> Halls => _halls;
 
         // Steps a hall's stair climbs: a deck.
         public static int Levels(LevelLayout layout) => Mathf.RoundToInt(layout.DeckHeight / RoomElevation.StepHeight);
 
-        // A gallery's run (ThroughRoomEntrance.RunFor) that keeps off the tiles the hall's outline
-        // cuts (CutTiles), its stair's foot included.
-        public static bool KeepsOff(List<Vector2Int> run, HashSet<Vector2Int> cut)
+        // Whether an entrance gallery (ThroughRoomEntrance.GalleryFor) keeps off `tiles`, its stairs'
+        // feet included: those the hall's outline cuts (CutTiles), or the hall's doorways.
+        public static bool KeepsOff(Gallery gallery, HashSet<Vector2Int> tiles)
         {
-            if (cut.Count == 0) return true;
-            Vector2Int foot = run[0] - (run[1] - run[0]);
-            if (cut.Contains(foot)) return false;
-            foreach (Vector2Int tile in run)
-                if (cut.Contains(tile)) return false;
+            if (tiles.Count == 0) return true;
+            foreach (Vector2Int tile in ThroughRoomEntrance.TilesOf(gallery))
+                if (tiles.Contains(tile)) return false;
             return true;
         }
 
@@ -93,8 +92,8 @@ namespace CGD.Level
             foreach (DoorSocket socket in hall.Footprint.Sockets)
             {
                 if (socket.Slanted) continue;
-                List<Vector2Int> run = ThroughRoomEntrance.RunFor(hall.Footprint, socket.Inside, socket.Outward, levels, hall.Center);
-                if (run != null && KeepsOff(run, cut)) return true;
+                Gallery entrance = ThroughRoomEntrance.GalleryFor(hall.Footprint, socket.Inside, socket.Outward, levels, hall.Center);
+                if (entrance != null && KeepsOff(entrance, cut)) return true;
             }
             return false;
         }

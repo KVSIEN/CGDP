@@ -76,6 +76,37 @@ namespace CGD.Level
                                     : new RoomFootprint(tiles, CurvedWalls, SharpDiagonals);
         }
 
+        // Whether the floor left once `taken` is out of it is still one piece (and not none).
+        public bool StaysWholeWithout(IEnumerable<Vector2Int> taken)
+        {
+            var removed = new HashSet<Vector2Int>();
+            foreach (Vector2Int tile in taken)
+                if (_lookup.Contains(tile)) removed.Add(tile);
+            int left = _tiles.Count - removed.Count;
+            if (left <= 0) return false;
+
+            Vector2Int start = default;
+            foreach (Vector2Int tile in _tiles)
+                if (!removed.Contains(tile))
+                {
+                    start = tile;
+                    break;
+                }
+            var seen = new HashSet<Vector2Int> { start };
+            var open = new Queue<Vector2Int>();
+            open.Enqueue(start);
+            while (open.Count > 0)
+            {
+                Vector2Int tile = open.Dequeue();
+                foreach (Vector2Int step in GridNeighbours.Four)
+                {
+                    Vector2Int next = tile + step;
+                    if (_lookup.Contains(next) && !removed.Contains(next) && seen.Add(next)) open.Enqueue(next);
+                }
+            }
+            return seen.Count == left;
+        }
+
         public IReadOnlyList<Vector2Int> Tiles   => _tiles;
         public IReadOnlyList<DoorSocket> Sockets => _sockets;
         public int     Count  => _tiles.Count;
