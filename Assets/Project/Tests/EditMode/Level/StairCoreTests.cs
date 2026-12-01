@@ -82,6 +82,25 @@ namespace CGD.Tests
             Assert.AreEqual(room.Bounds, cut.Bounds);
         }
 
+        // The build settings cut every room's outside corners at 45°: a core still fits, and keeps out
+        // of the square each cut reaches, so the cut never closes the walk round it.
+        [Test]
+        public void ARoomWithCutCornersTakesACoreClearOfThem()
+        {
+            const int cornerCut = 1;
+            var bounds = new RectInt(0, 0, 14, 12);
+            RoomFootprint room = RoomFootprint.Rectangle(bounds);
+            Assert.IsTrue(StairCorePlaces.TryFind(room, room, Turning, Width, Length, out StairCorePlaces.Core core, cornerCut));
+
+            int reach = cornerCut + 1;
+            foreach (Vector2Int tile in core.LowerCut)
+            {
+                bool nearX = tile.x < bounds.xMin + reach || tile.x >= bounds.xMax - reach;
+                bool nearY = tile.y < bounds.yMin + reach || tile.y >= bounds.yMax - reach;
+                Assert.IsFalse(nearX && nearY, $"{tile} is in a cut corner");
+            }
+        }
+
         private static void AssertCut(RoomFootprint room, List<Vector2Int> cut, Vector2Int door, Vector2Int entry, string which)
         {
             CollectionAssert.Contains(cut, entry, $"the {which} lobby is cut");

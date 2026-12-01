@@ -295,15 +295,17 @@ namespace CGD.Level
         // chance falls: a stair core (StairCorePlaces) cut out of both rooms' floors. The shaft and each
         // deck's lobby are the connection's own tiles, like an outside stairwell's shaft and corridors,
         // so the walls, doors, signs, culling and everything else that follows a connection treat it as
-        // one; its doorways open from each room onto its lobby. Rooms with a landmark or a wall line of
-        // their own (curved or chamfered: their outline would follow the cut) don't take one.
+        // one; its doorways open from each room onto its lobby. Rooms with a landmark or curved walls
+        // (their smoothing would round the core's short walls) don't take one. A room with its corners
+        // cut at 45° does: the core is a hole in its floor, whose corners the cut leaves square, and
+        // it keeps out of the cut corners (StairCorePlaces).
         private bool TryBuildStairCore(MapConnection connection, LevelRoom lower, LevelRoom upper)
         {
             if (!WantsStairCore(connection)) return false;
 
             if (!HoldsStairCore(lower) || !HoldsStairCore(upper)
                 || !StairCorePlaces.TryFind(lower.Footprint, upper.Footprint, Shapes(connection), _settings.StairwellWidth, Length,
-                                            out StairCorePlaces.Core core))
+                                            out StairCorePlaces.Core core, cornerCut: Mathf.Max(lower.Chamfer, upper.Chamfer)))
             {
                 if (connection.Stairwell == StairwellPlacement.InsideRooms)
                     Layout.Warnings.Add($"No room for stairs inside {Describe(lower)} and {Describe(upper)}: a stairwell beside them instead.");
@@ -328,7 +330,7 @@ namespace CGD.Level
         };
 
         private static bool HoldsStairCore(LevelRoom room) =>
-            room.Landmark == null && !room.Footprint.CurvedWalls && room.Chamfer <= 0;
+            room.Landmark == null && !room.Footprint.CurvedWalls;
 
         // --- Through a tall hall --------------------------------------------------------------
 

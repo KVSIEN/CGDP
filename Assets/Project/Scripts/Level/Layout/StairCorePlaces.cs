@@ -8,7 +8,8 @@ namespace CGD.Level
     // StairwellPlaces makes) whose shaft is cut out of both rooms' floor, with its lower entry cut
     // out of the lower room as a small lobby and its upper entry out of the upper room, each opening
     // through a doorway onto the room beyond it (LevelLayoutBuilder). The core keeps a tile of floor
-    // all round it in both rooms (a walk round it, and the room stays in one piece), stays off the
+    // all round it in both rooms (a walk round it, and the room stays in one piece), stays out of
+    // the rooms' corners where they are cut at 45° (so the cut never closes the walk), stays off the
     // floor round each room's middle (its centrepiece, where the player may start), and of the
     // places left, stands nearest the rooms' walls with its doorways facing into the rooms.
     // The most wanted shape that fits wins (StairwellPlaces.ShapesFor). Pure, from floor plans.
@@ -46,8 +47,9 @@ namespace CGD.Level
             }
         }
 
+        // `cornerCut`: tiles the rooms' corners are cut back at 45° (RoomOutline's chamfer), 0 for square corners.
         public static bool TryFind(RoomFootprint lower, RoomFootprint upper, IReadOnlyList<StairwellShape> shapes, int width, int length,
-                                   out Core core)
+                                   out Core core, int cornerCut = 0)
         {
             core = default;
             RectInt shared = Overlap(lower.Bounds, upper.Bounds);
@@ -61,7 +63,7 @@ namespace CGD.Level
                 ranked.Clear();
                 StairwellPlaces.AddWithin(places, shared, shape, width, length);
                 foreach (StairwellPlaces.Place place in places)
-                    if (Fits(lower, upper, place))
+                    if (Fits(lower, upper, place, cornerCut))
                         ranked.Add((Cost(lower, upper, shared, place), ranked.Count, new Core(place)));
                 ranked.Sort((x, y) => x.cost != y.cost ? x.cost.CompareTo(y.cost) : x.order.CompareTo(y.order));
                 foreach (var (_, _, candidate) in ranked)
@@ -74,16 +76,28 @@ namespace CGD.Level
             return false;
         }
 
-        // Every tile it cuts has floor all round it in its room, clear of the room's middle.
-        private static bool Fits(RoomFootprint lower, RoomFootprint upper, StairwellPlaces.Place place)
+        // Every tile it cuts has floor all round it in its room, clear of the room's middle and its cut corners.
+        private static bool Fits(RoomFootprint lower, RoomFootprint upper, StairwellPlaces.Place place, int cornerCut)
         {
             foreach (Vector2Int tile in place.Shaft.allPositionsWithin)
-                if (!Cuttable(lower, tile) || !Cuttable(upper, tile)) return false;
-            return Cuttable(lower, place.LowerEntry) && Cuttable(upper, place.UpperEntry);
+                if (!Cuttable(lower, tile, cornerCut) || !Cuttable(upper, tile, cornerCut)) return false;
+            return Cuttable(lower, place.LowerEntry, cornerCut) && Cuttable(upper, place.UpperEntry, cornerCut);
         }
 
-        private static bool Cuttable(RoomFootprint footprint, Vector2Int tile) =>
-            footprint.IsInterior(tile, 1) && Vector2.Distance(tile + Vector2.one * 0.5f, footprint.Anchor) >= KeepFromMiddle;
+        private static bool Cuttable(RoomFootprint footprint, Vector2Int tile, int cornerCut) =>
+            footprint.IsInterior(tile, 1) && !InCutCorner(footprint.Bounds, tile, cornerCut)
+            && Vector2.Distance(tile + Vector2.one * 0.5f, footprint.Anchor) >= KeepFromMiddle;
+
+        // Whether the tile is in the square at a corner of the room's bounds that a 45° cut `cornerCut`
+        // tiles deep reaches, with the walk beside it: a core there would have the cut close its walk.
+        private static bool InCutCorner(RectInt bounds, Vector2Int tile, int cornerCut)
+        {
+            if (cornerCut <= 0) return false;
+            int reach = cornerCut + 1;
+            bool nearX = tile.x < bounds.xMin + reach || tile.x >= bounds.xMax - reach;
+            bool nearY = tile.y < bounds.yMin + reach || tile.y >= bounds.yMax - reach;
+            return nearX && nearY;
+        }
 
         // Tiles between the shaft and the nearest edge of the rooms' shared bounds, and a cost for each
         // doorway that opens away from its room's middle.
