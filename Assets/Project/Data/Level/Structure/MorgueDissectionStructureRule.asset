@@ -25,4 +25,4 @@ MonoBehaviour:
   _tilesEach: 40
   _margin: 1
   _placement: 0
-    _wallHeight: 1.1
+  _wallHeight: 1.1
