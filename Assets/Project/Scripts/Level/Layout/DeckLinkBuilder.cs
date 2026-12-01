@@ -12,7 +12,10 @@ namespace CGD.Level
     //   2. up through its lower room, a tall hall (ThroughRoomEntrance);
     //   3. a stairwell beside the rooms: a shaft of its own (StairwellSites), or one already built
     //      between the same decks that it shares, its corridors joining that stairwell's, when that
-    //      is no more than a few tiles longer (LevelBuildSettings.SharedStairwellReach).
+    //      is no more than a few tiles longer (LevelBuildSettings.SharedStairwellReach). Where its
+    //      corridors would come out longer than MostStairwellCorridorTiles, or no stairwell fits,
+    //      a stair core is built instead where one fits, whatever its chance drew: corridors are
+    //      only as long as the link needs.
     // Corridors are claimed in the CorridorPlan the layout's other corridors are planned against.
     internal sealed class DeckLinkBuilder
     {
@@ -23,6 +26,10 @@ namespace CGD.Level
         private const int MostTriedShafts = 48;
         // Tiles of a stairwell's corridors tried as the meeting point from each doorway, nearest first.
         private const int JoinGoals = 4;
+        // Corridor tiles, both decks together, past which a stair core is built instead of the
+        // stairwell where the rooms have room for one: a stairwell beside two stacked rooms needs a
+        // few tiles, so more means its corridors wind round other rooms to reach it.
+        private const int MostStairwellCorridorTiles = 12;
 
         private readonly LevelBuildSettings _settings;
         private readonly CorridorPlan _plan;
@@ -47,7 +54,7 @@ namespace CGD.Level
                 Layout.Warnings.Add($"{Describe(a)} and {Describe(b)} are more than a deck apart: no stairwell joins them.");
                 return;
             }
-            if (TryBuildStairCore(connection, lower, upper)) return;
+            if (WantsStairCore(connection) && TryBuildStairCore(connection, lower, upper)) return;
             if (TryBuildThroughHall(connection, lower, upper)) return;
             BuildStairwell(connection, lower, upper);
         }
@@ -64,7 +71,11 @@ namespace CGD.Level
         {
             bool own = TryBestShaft(connection, lower, upper, out ShaftRoute shaft);
             int most = own ? shaft.Tiles + _settings.SharedStairwellReach : int.MaxValue;
-            if (TryShare(connection, lower, upper, most, out JoinRoute join))
+            bool shared = TryShare(connection, lower, upper, most, out JoinRoute join);
+            int tiles = shared ? join.Tiles : own ? shaft.Tiles : int.MaxValue;
+            if (tiles > MostStairwellCorridorTiles && connection.Stairwell == StairwellPlacement.Any
+                && !WantsStairCore(connection) && TryBuildStairCore(connection, lower, upper)) return;
+            if (shared)
             {
                 Commit(connection, join);
                 return;
@@ -82,7 +93,10 @@ namespace CGD.Level
             best = default;
             System.Func<Vector2Int, bool> freeLow = _plan.FreeOn(lower.Deck), freeUp = _plan.FreeOn(upper.Deck);
             int bestCost = int.MaxValue, routed = 0, tried = 0;
-            foreach (StairwellSites.Site site in StairwellSites.Ranked(lower.Footprint.Bounds, upper.Footprint.Bounds, Shapes(connection),
+            RectInt low = lower.Footprint.Bounds, up = upper.Footprint.Bounds;
+            System.Func<Vector2Int, int> toLower = DoorSteps(lower) ?? (t => StairwellSites.StepsFrom(low, t)),
+                                         toUpper = DoorSteps(upper) ?? (t => StairwellSites.StepsFrom(up, t));
+            foreach (StairwellSites.Site site in StairwellSites.Ranked(low, up, toLower, toUpper, Shapes(connection),
                                                                         _settings.StairwellWidth, Length, freeLow, freeUp))
             {
                 if (site.Rank >= bestCost || routed >= MostRoutedShafts || ++tried > MostTriedShafts) break;
@@ -95,6 +109,15 @@ namespace CGD.Level
                 bestCost = cost;
             }
             return routed > 0;
+        }
+
+        // Steps from the room's floor to a tile through the nearest doorway a corridor can leave by.
+        private System.Func<Vector2Int, int> DoorSteps(LevelRoom room)
+        {
+            var outsides = new List<Vector2Int>();
+            foreach (CorridorDoor door in _plan.EveryDoor(room, room.Center, int.MaxValue))
+                if (door.Straight) outsides.Add(door.Outside);
+            return StairwellSites.StepsToDoors(outsides);
         }
 
         // The corridors from each room to its entry of a shaft at `place`. Each touches the shaft only at
@@ -246,12 +269,7 @@ namespace CGD.Level
         private static int StepsTo(RectInt bounds, HashSet<Vector2Int> tiles)
         {
             int nearest = int.MaxValue;
-            foreach (Vector2Int tile in tiles)
-            {
-                int dx = Mathf.Max(0, Mathf.Max(bounds.xMin - tile.x, tile.x - (bounds.xMax - 1)));
-                int dy = Mathf.Max(0, Mathf.Max(bounds.yMin - tile.y, tile.y - (bounds.yMax - 1)));
-                nearest = Mathf.Min(nearest, dx + dy);
-            }
+            foreach (Vector2Int tile in tiles) nearest = Mathf.Min(nearest, StairwellSites.StepsFrom(bounds, tile));
             return nearest;
         }
 
@@ -291,18 +309,17 @@ namespace CGD.Level
 
         // --- Stair cores --------------------------------------------------------------------
 
-        // Built inside its two rooms when its placement asks (MapConnection.Stairwell) or the settings'
-        // chance falls: a stair core (StairCorePlaces) cut out of both rooms' floors. The shaft and each
+        // Built inside its two rooms when its placement asks (MapConnection.Stairwell), the settings'
+        // chance falls, or a stairwell beside them would need long corridors (BuildStairwell): a
+        // stair core (StairCorePlaces) cut out of both rooms' floors. The shaft and each
         // deck's lobby are the connection's own tiles, like an outside stairwell's shaft and corridors,
         // so the walls, doors, signs, culling and everything else that follows a connection treat it as
-        // one; its doorways open from each room onto its lobby. Rooms with a landmark or curved walls
-        // (their smoothing would round the core's short walls) don't take one. A room with its corners
-        // cut at 45° does: the core is a hole in its floor, whose corners the cut leaves square, and
-        // it keeps out of the cut corners (StairCorePlaces).
+        // one; its doorways open from each room onto its lobby. Rooms with a landmark don't take one.
+        // A room with curved walls or its corners cut at 45° does: the core is a hole in its floor,
+        // which its outline walls square on the tiles' edges (RoomOutline), and it keeps out of the
+        // cut corners and clear of the curve (StairCorePlaces).
         private bool TryBuildStairCore(MapConnection connection, LevelRoom lower, LevelRoom upper)
         {
-            if (!WantsStairCore(connection)) return false;
-
             if (!HoldsStairCore(lower) || !HoldsStairCore(upper)
                 || !StairCorePlaces.TryFind(lower.Footprint, upper.Footprint, Shapes(connection), _settings.StairwellWidth, Length,
                                             out StairCorePlaces.Core core, cornerCut: Mathf.Max(lower.Chamfer, upper.Chamfer)))
@@ -329,8 +346,7 @@ namespace CGD.Level
             _ => _seed.Derive("stair core").Derive(connection.A).Derive(connection.B).Stream().Chance(_settings.StairCoreChance),
         };
 
-        private static bool HoldsStairCore(LevelRoom room) =>
-            room.Landmark == null && !room.Footprint.CurvedWalls;
+        private static bool HoldsStairCore(LevelRoom room) => room.Landmark == null;
 
         // --- Through a tall hall --------------------------------------------------------------
 

@@ -11,8 +11,11 @@ namespace CGD.Level
     // with them. A group moves a tile at a time, the way that shortens its hallways most, for as
     // long as that shortens them at all, and only where it keeps a corridor's width (and the wall on
     // each side) from every other room and link on its deck, so the hallways still to be routed can
-    // pass between them. A room linked to another deck is held over (or under) it: moving off it
-    // counts against the move, so the decks still stack and a stairwell stays beside both rooms.
+    // pass between them. The groups that hang off it alone move with it, so a room it will draw
+    // after it never holds it back. A room linked to another deck is drawn to it as a hallway's room is, by
+    // the tiles between the two (the corridors to their stairwell are about that long), and held
+    // over (or under) it where it can be, so the decks still stack and a stairwell stays beside
+    // both rooms.
     internal sealed class RoomCompactor
     {
         // Tiles between two rooms joined by a hallway that count as short enough: pulling them closer
@@ -24,6 +27,10 @@ namespace CGD.Level
         private const int LinkClearance = 1;
         // Passes over every group at most; each pass moves a group a tile at most.
         private const int MostPasses = 200;
+        // What a tile between two rooms costs, against a tile between the middles of two rooms on
+        // different decks: the gap comes first, so two links pulling a group opposite ways never
+        // hold it in place while one of them could shorten without lengthening the other.
+        private const int GapTileCost = 4;
 
         private static readonly Vector2Int[] Steps = { Vector2Int.right, Vector2Int.left, Vector2Int.up, Vector2Int.down };
 
@@ -124,41 +131,80 @@ namespace CGD.Level
             }
         }
 
-        // Moves the group a tile the way that shortens its hallways most, if any way does and is clear.
+        // Moves the group a tile the way that shortens its hallways most, if any way does and is
+        // clear, taking along the groups that hang off it alone (Followers).
         private bool TryStep(Group group)
         {
-            int now = Cost(group, Vector2Int.zero);
+            List<Group> moving = Followers(group);
+            moving.Insert(0, group);
+            int now = Cost(moving, Vector2Int.zero);
             Vector2Int best = Vector2Int.zero;
             int bestCost = now;
             foreach (Vector2Int step in Steps)
             {
-                int cost = Cost(group, step);
-                if (cost >= bestCost || !IsClear(group, step)) continue;
+                int cost = Cost(moving, step);
+                if (cost >= bestCost || !IsClear(moving, step)) continue;
                 best     = step;
                 bestCost = cost;
             }
             if (best == Vector2Int.zero) return false;
 
-            Move(group, best);
+            foreach (Group member in moving) Move(member, best);
             return true;
         }
 
-        // How long the group's hallways are once it has moved by `offset`: the tiles between the
-        // two rooms of each (never under ShortestHallway), and for a room on another deck how far
-        // apart the two rooms' middles are.
-        private int Cost(Group group, Vector2Int offset)
+        // The groups whose every hallway leads to `group`: they follow wherever it goes, so it is
+        // moved with them rather than held back by hallways they would shorten again (or by their
+        // rooms, which may stand where it is going). None when `group` has no hallway leading
+        // anywhere else, so two groups joined only to each other still close in.
+        private List<Group> Followers(Group group)
         {
-            int cost = 0;
+            var followers = new List<Group>();
+            bool leadsElsewhere = false;
             foreach (MapConnection connection in group.Pulls)
             {
-                LevelRoom a = _layout.Rooms[connection.A], b = _layout.Rooms[connection.B];
-                RectInt first = a.Footprint.Bounds, second = b.Footprint.Bounds;
-                if (_groupOf[a.Node.Id] == group) first.position += offset;
-                else second.position += offset;
-
-                if (a.Deck != b.Deck) cost += Mathf.RoundToInt(Mathf.Abs(first.center.x - second.center.x) + Mathf.Abs(first.center.y - second.center.y));
-                else cost += Mathf.Max(ShortestHallway, Gap(first, second));
+                Group other = OtherEnd(connection, group);
+                if (followers.Contains(other)) continue;
+                if (HangsOff(other, group)) followers.Add(other);
+                else leadsElsewhere = true;
             }
+            if (!leadsElsewhere) followers.Clear();
+            return followers;
+        }
+
+        private bool HangsOff(Group follower, Group group)
+        {
+            foreach (MapConnection connection in follower.Pulls)
+                if (OtherEnd(connection, follower) != group) return false;
+            return true;
+        }
+
+        private Group OtherEnd(MapConnection connection, Group group) =>
+            _groupOf[connection.A] == group ? _groupOf[connection.B] : _groupOf[connection.A];
+
+        // How long the hallways out of `moving` are once it has moved by `offset`: the tiles between
+        // the two rooms of each (never under ShortestHallway), and for a room on another deck the
+        // tiles between them (none when one stands over the other) and, for a quarter as much, how
+        // far apart their middles are. Hallways between two of the moving groups keep their length.
+        private int Cost(List<Group> moving, Vector2Int offset)
+        {
+            int cost = 0;
+            foreach (Group group in moving)
+                foreach (MapConnection connection in group.Pulls)
+                {
+                    bool movesA = moving.Contains(_groupOf[connection.A]), movesB = moving.Contains(_groupOf[connection.B]);
+                    if (movesA && movesB) continue;
+
+                    LevelRoom a = _layout.Rooms[connection.A], b = _layout.Rooms[connection.B];
+                    RectInt first = a.Footprint.Bounds, second = b.Footprint.Bounds;
+                    if (movesA) first.position += offset;
+                    else second.position += offset;
+
+                    if (a.Deck != b.Deck)
+                        cost += GapTileCost * Gap(first, second)
+                              + Mathf.RoundToInt(Mathf.Abs(first.center.x - second.center.x) + Mathf.Abs(first.center.y - second.center.y));
+                    else cost += GapTileCost * Mathf.Max(ShortestHallway, Gap(first, second));
+                }
             return cost;
         }
 
@@ -166,9 +212,17 @@ namespace CGD.Level
         private static int Gap(RectInt a, RectInt b) =>
             Mathf.Max(0, a.xMin - b.xMax, b.xMin - a.xMax) + Mathf.Max(0, a.yMin - b.yMax, b.yMin - a.yMax);
 
-        // Whether the group, moved by `offset`, keeps RoomClearance from every other room on its deck
-        // and LinkClearance from every other link, and its own links keep off other rooms and links.
-        private bool IsClear(Group group, Vector2Int offset)
+        // Whether each of the moving groups, moved by `offset`, keeps RoomClearance from every room
+        // on its deck that stays, and LinkClearance from every link that stays, and its own links
+        // keep off rooms and links that stay.
+        private bool IsClear(List<Group> moving, Vector2Int offset)
+        {
+            foreach (Group group in moving)
+                if (!IsClear(group, offset, moving)) return false;
+            return true;
+        }
+
+        private bool IsClear(Group group, Vector2Int offset, List<Group> moving)
         {
             Dictionary<Vector2Int, Group> linkTiles = LinkTilesOn(group.Deck);
             foreach (int id in group.Rooms)
@@ -181,9 +235,9 @@ namespace CGD.Level
                         for (int dy = -RoomClearance; dy <= RoomClearance; dy++)
                         {
                             Vector2Int near = tile + offset + new Vector2Int(dx, dy);
-                            if (IsOther(_layout.RoomAt(group.Deck, near), group)) return false;
+                            if (Stays(_layout.RoomAt(group.Deck, near), moving)) return false;
                             if (Mathf.Max(Mathf.Abs(dx), Mathf.Abs(dy)) <= LinkClearance
-                                && linkTiles.TryGetValue(near, out Group owner) && owner != group) return false;
+                                && linkTiles.TryGetValue(near, out Group owner) && !moving.Contains(owner)) return false;
                         }
                 }
             }
@@ -193,13 +247,14 @@ namespace CGD.Level
                     foreach (Vector2Int step in GridNeighbours.Eight)
                     {
                         Vector2Int near = tile + offset + step;
-                        if (IsOther(_layout.RoomAt(group.Deck, near), group)) return false;
-                        if (!GridNeighbours.IsDiagonal(step) && linkTiles.TryGetValue(near, out Group owner) && owner != group) return false;
+                        if (Stays(_layout.RoomAt(group.Deck, near), moving)) return false;
+                        if (!GridNeighbours.IsDiagonal(step) && linkTiles.TryGetValue(near, out Group owner) && !moving.Contains(owner)) return false;
                     }
             return true;
         }
 
-        private bool IsOther(LevelRoom room, Group group) => room != null && _groupOf[room.Node.Id] != group;
+        // A room of a group that isn't moving.
+        private bool Stays(LevelRoom room, List<Group> moving) => room != null && !moving.Contains(_groupOf[room.Node.Id]);
 
         // A tile with a neighbour, corners included, outside the room: only these can come near another.
         private static bool IsEdge(RoomFootprint footprint, Vector2Int tile)

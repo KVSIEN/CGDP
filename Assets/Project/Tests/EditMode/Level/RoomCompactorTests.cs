@@ -101,6 +101,40 @@ namespace CGD.Tests
             Assert.AreEqual(BoundsOf(below).center, BoundsOf(above).center);
         }
 
+        // A room upstairs with a stairwell to a room at each end of the deck below: pulled both ways,
+        // it still closes on the nearer, as the other is stacked under its own room upstairs.
+        [Test]
+        public void TwoStairwellsPullingOppositeWaysDontHoldARoomApartFromBoth()
+        {
+            int left = Add(0, 0), right = Add(60, 0), upstairs = Add(20, 0, deck: 1), farUpstairs = Add(60, 0, deck: 1);
+            Connect(left, upstairs);
+            Connect(upstairs, right);
+            Connect(right, farUpstairs);
+
+            RoomCompactor.Compact(_graph, _layout, _links);
+
+            Assert.LessOrEqual(Gap(BoundsOf(left), BoundsOf(upstairs)) + Gap(BoundsOf(upstairs), BoundsOf(right)), RoomCompactor.ShortestHallway,
+                               "the stairs' corridors are short at both ends");
+        }
+
+        // Rooms whose only hallway leads to one room move with it, so they never hold it back: here
+        // each of the middle pair has one at its far side, already a short hallway away, which a step
+        // toward the other would lengthen as much as it shortens theirs.
+        [Test]
+        public void RoomsHangingOffARoomMoveWithIt()
+        {
+            int leftTail = Add(-10, 0), left = Add(0, 0), right = Add(40, 0), rightTail = Add(50, 0);
+            Connect(leftTail, left);
+            Connect(left, right);
+            Connect(right, rightTail);
+
+            RoomCompactor.Compact(_graph, _layout, _links);
+
+            Assert.AreEqual(RoomCompactor.ShortestHallway, Gap(BoundsOf(left), BoundsOf(right)));
+            Assert.AreEqual(RoomCompactor.ShortestHallway, Gap(BoundsOf(leftTail), BoundsOf(left)));
+            Assert.AreEqual(RoomCompactor.ShortestHallway, Gap(BoundsOf(right), BoundsOf(rightTail)));
+        }
+
         [Test]
         public void RoomsOnOtherDecksDontKeepEachOtherApart()
         {

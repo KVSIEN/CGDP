@@ -101,6 +101,51 @@ namespace CGD.Tests
             }
         }
 
+        // A room whose walls follow an outline (corners cut, or curved) walls the core's hole on its
+        // tiles' edges: its two-tile ends and its lobby's one-tile sides are no curve's steps.
+        [Test]
+        public void ACoresHoleIsWalledSquareInARoomWithAnOutline([Values(false, true)] bool curved)
+        {
+            var bounds = new RectInt(0, 0, 16, 14);
+            var tiles = new List<Vector2Int>();
+            foreach (Vector2Int tile in bounds.allPositionsWithin) tiles.Add(tile);
+            var room = new RoomFootprint(tiles, curvedWalls: curved);
+            Assert.IsTrue(StairCorePlaces.TryFind(room, room, Turning, Width, Length, out StairCorePlaces.Core core, cornerCut: 1));
+            RoomFootprint cut = room.Without(core.LowerCut);
+
+            RoomOutlinePlan outline = RoomOutline.Plan(cut, (_, _) => false, chamfer: 1, smoothing: curved ? 2 : 0);
+            RectInt hole = core.Place.Shaft;
+            hole.min -= Vector2Int.one;
+            hole.max += Vector2Int.one;
+            int walls = 0;
+            foreach ((Vector2 from, Vector2 to) in outline.Segments)
+            {
+                if (!Near(hole, from) || !Near(hole, to)) continue;
+                walls++;
+                Assert.IsTrue(Mathf.Approximately(from.x, to.x) || Mathf.Approximately(from.y, to.y), $"{from}-{to} runs on a tile edge");
+                Assert.AreEqual(from, new Vector2(Mathf.Round(from.x), Mathf.Round(from.y)), $"{from} is a tile corner");
+            }
+            Assert.Greater(walls, 0, "the hole is walled");
+            foreach (Vector2Int tile in outline.CutTiles)
+                Assert.IsFalse(core.Place.Shaft.Contains(tile), $"{tile}: no corner of the hole is cut");
+        }
+
+        private static bool Near(RectInt area, Vector2 point) =>
+            point.x >= area.xMin - 0.01f && point.x <= area.xMax + 0.01f && point.y >= area.yMin - 0.01f && point.y <= area.yMax + 0.01f;
+
+        // A curved room keeps two tiles of floor round a core: its diagonals take half of the tiles along them.
+        [Test]
+        public void ARoomWithCurvedWallsTakesACoreTwoTilesInFromItsWalls()
+        {
+            var tiles = new List<Vector2Int>();
+            foreach (Vector2Int tile in new RectInt(0, 0, 16, 14).allPositionsWithin) tiles.Add(tile);
+            var room = new RoomFootprint(tiles, curvedWalls: true);
+            Assert.IsTrue(StairCorePlaces.TryFind(room, room, Turning, Width, Length, out StairCorePlaces.Core core));
+
+            foreach (Vector2Int tile in core.LowerCut)
+                Assert.IsTrue(room.IsInterior(tile, 2), $"{tile} has two tiles of floor all round it");
+        }
+
         private static void AssertCut(RoomFootprint room, List<Vector2Int> cut, Vector2Int door, Vector2Int entry, string which)
         {
             CollectionAssert.Contains(cut, entry, $"the {which} lobby is cut");

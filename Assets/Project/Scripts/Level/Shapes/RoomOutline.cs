@@ -15,6 +15,8 @@ namespace CGD.Level
     //   `chamfer` tiles back along both — unless a doorway is that close to it.
     // Angled rooms (RoomFootprint.SharpDiagonals) are traced the same way but never smoothed,
     // so their slanted edges stay straight 45° walls with sharp corners.
+    // A hole in the floor (a stair core cut out of it) is walled on its tile edges whatever the
+    // room's walls do: its short sides are no curve's steps, and its corners are never cut.
     // Long runs otherwise stay on the tile edges (that's where doorways sit), minus the
     // openings `isOpening` reports. A doorway on a slanted wall's step (DoorSocket.Slanted) opens
     // the diagonal itself: the two pieces either side of that step's midpoint are left out, a gap
@@ -52,13 +54,25 @@ namespace CGD.Level
             var plan = new RoomOutlinePlan();
             foreach (List<Run> loop in TraceLoops(footprint))
             {
-                var cuts = CornerCuts(loop, chamfer, isOpening, plan);
+                bool hole = IsHole(loop);
+                var cuts = hole ? new int[loop.Count] : CornerCuts(loop, chamfer, isOpening, plan);
                 var loopSegments = new List<(Vector2, Vector2)>();
-                AddLoop(loop, cuts, isOpening, loopSegments);
+                AddLoop(loop, cuts, isOpening, loopSegments, squareSteps: hole);
                 List<(Vector2, Vector2)> merged = MergeCollinear(loopSegments);
-                plan.Segments.AddRange(smoothing > 0 ? Smooth(merged, smoothing) : merged);
+                plan.Segments.AddRange(smoothing > 0 && !hole ? Smooth(merged, smoothing) : merged);
             }
             return plan;
+        }
+
+        // A loop round a hole in the floor runs clockwise (the floor is on its left, outside it):
+        // its area, by the shoelace formula, comes out negative.
+        private static bool IsHole(List<Run> loop)
+        {
+            long twiceArea = 0;
+            foreach (Run run in loop)
+                foreach (Edge edge in run.Edges)
+                    twiceArea += (long)edge.Start.x * edge.End.y - (long)edge.End.x * edge.Start.y;
+            return twiceArea < 0;
         }
 
         // Corner cutting over each joined chain of a loop's segments. A loop broken
@@ -193,22 +207,26 @@ namespace CGD.Level
             public bool IsLong   => Edges.Count >= LongRun;
         }
 
-        private static void AddLoop(List<Run> runs, int[] cuts, Func<Vector2Int, Vector2Int, bool> isOpening, List<(Vector2, Vector2)> segments)
+        // `squareSteps`: every run stays on the tile edges, however short (a hole's sides).
+        private static void AddLoop(List<Run> runs, int[] cuts, Func<Vector2Int, Vector2Int, bool> isOpening, List<(Vector2, Vector2)> segments,
+                                    bool squareSteps = false)
         {
+            bool Long(Run run) => squareSteps || run.IsLong;
+
             int count = runs.Count;
             for (int i = 0; i < count; i++)
             {
                 Run run = runs[i], next = runs[(i + 1) % count], previous = runs[(i + count - 1) % count];
                 int cutBefore = cuts[(i + count - 1) % count], cutAfter = cuts[i];
 
-                float trimStart = (run.IsLong && !previous.IsLong ? 0.5f : 0f) + cutBefore;
-                float trimEnd   = (run.IsLong && !next.IsLong     ? 0.5f : 0f) + cutAfter;
-                if (run.IsLong) AddStraight(run, trimStart, trimEnd, isOpening, segments);
+                float trimStart = (Long(run) && !Long(previous) ? 0.5f : 0f) + cutBefore;
+                float trimEnd   = (Long(run) && !Long(next)     ? 0.5f : 0f) + cutAfter;
+                if (Long(run)) AddStraight(run, trimStart, trimEnd, isOpening, segments);
 
                 // A step with a doorway on it: the diagonal is open either side of its midpoint.
-                if (IsOpenStep(run, isOpening) || IsOpenStep(next, isOpening)) continue;
-                Vector2 end   = run.IsLong  ? run.End - (Vector2)run.Dir * trimEnd : run.Mid;
-                Vector2 start = next.IsLong ? next.Start + (Vector2)next.Dir * ((!run.IsLong ? 0.5f : 0f) + cutAfter) : next.Mid;
+                if (!squareSteps && (IsOpenStep(run, isOpening) || IsOpenStep(next, isOpening))) continue;
+                Vector2 end   = Long(run)  ? run.End - (Vector2)run.Dir * trimEnd : run.Mid;
+                Vector2 start = Long(next) ? next.Start + (Vector2)next.Dir * ((!Long(run) ? 0.5f : 0f) + cutAfter) : next.Mid;
                 if (end != start) segments.Add((end, start));
             }
         }

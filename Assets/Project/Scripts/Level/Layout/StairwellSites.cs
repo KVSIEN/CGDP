@@ -9,7 +9,9 @@ namespace CGD.Level
     // tiles it would at least need. A corridor reaches an entry straight out from the shaft (it may
     // not run along it), so an entry turned away from its room costs the way round the shaft, and
     // the shaft ends up beside the rooms with its entries facing them, wherever the rooms are, even
-    // stacked one right over the other. The builder routes the best few and keeps the shortest.
+    // stacked one right over the other. A room's corridor leaves from one of its doorway spots, so
+    // where it has few (a curved room's straight stretches), the walk is counted from those. The
+    // builder routes the best few and keeps the shortest.
     internal static class StairwellSites
     {
         // How far round the two rooms a shaft may stand, past its own size.
@@ -41,7 +43,14 @@ namespace CGD.Level
         // The free places round `lower` and `upper` (their floor plans' bounds), the fewest corridor
         // tiles first. Freedom is checked as the list is read: the caller stops after a few.
         public static IEnumerable<Site> Ranked(RectInt lower, RectInt upper, IReadOnlyList<StairwellShape> shapes, int width, int length,
-                                        Func<Vector2Int, bool> freeLow, Func<Vector2Int, bool> freeUp)
+                                        Func<Vector2Int, bool> freeLow, Func<Vector2Int, bool> freeUp) =>
+            Ranked(lower, upper, tile => StepsFrom(lower, tile), tile => StepsFrom(upper, tile), shapes, width, length, freeLow, freeUp);
+
+        // The same, with the walk from each room to a tile counted by `toLower` and `toUpper` (its
+        // steps from the room's floor, through one of its doorways: StepsToDoors).
+        public static IEnumerable<Site> Ranked(RectInt lower, RectInt upper, Func<Vector2Int, int> toLower, Func<Vector2Int, int> toUpper,
+                                               IReadOnlyList<StairwellShape> shapes, int width, int length,
+                                               Func<Vector2Int, bool> freeLow, Func<Vector2Int, bool> freeUp)
         {
             int longest = Mathf.Max(width, length) + Reach;
             Vector2Int min = Vector2Int.Min(lower.min, upper.min) - Vector2Int.one * longest;
@@ -56,7 +65,7 @@ namespace CGD.Level
                 StairwellPlaces.AddWithin(places, centres, shapes[tier], width, length);
                 foreach (StairwellPlaces.Place place in places)
                 {
-                    int tiles = LeastTiles(lower, place, place.LowerEntry) + LeastTiles(upper, place, place.UpperEntry);
+                    int tiles = LeastTiles(toLower, place, place.LowerEntry) + LeastTiles(toUpper, place, place.UpperEntry);
                     ranked.Add((ranked.Count, new Site(place, tiles, tier * ShapeTiles)));
                 }
             }
@@ -68,14 +77,31 @@ namespace CGD.Level
 
         // The corridor from a doorway of a room in `bounds` to `entry`: from the tile outside the
         // room's wall to the tile the corridor comes from, straight out of the shaft, and the entry.
-        public static int LeastTiles(RectInt bounds, StairwellPlaces.Place place, Vector2Int entry)
+        public static int LeastTiles(RectInt bounds, StairwellPlaces.Place place, Vector2Int entry) =>
+            LeastTiles(tile => StepsFrom(bounds, tile), place, entry);
+
+        private static int LeastTiles(Func<Vector2Int, int> toRoom, StairwellPlaces.Place place, Vector2Int entry)
         {
             Vector2Int from = entry + place.OutwardAt(entry);
-            return Mathf.Max(1, StepsFrom(bounds, from)) + 1;
+            return Mathf.Max(1, toRoom(from)) + 1;
+        }
+
+        // Steps from a room's floor to `tile` through the nearest of the doorways whose outside tiles
+        // are `outsides` (the doorway's own step counted); null when there are none.
+        public static Func<Vector2Int, int> StepsToDoors(IReadOnlyList<Vector2Int> outsides)
+        {
+            if (outsides.Count == 0) return null;
+            return tile =>
+            {
+                int nearest = int.MaxValue;
+                foreach (Vector2Int outside in outsides)
+                    nearest = Mathf.Min(nearest, Mathf.Abs(outside.x - tile.x) + Mathf.Abs(outside.y - tile.y));
+                return nearest + 1;
+            };
         }
 
         // Steps from a tile to the nearest tile of `bounds` (0 inside it).
-        private static int StepsFrom(RectInt bounds, Vector2Int tile)
+        public static int StepsFrom(RectInt bounds, Vector2Int tile)
         {
             int dx = Mathf.Max(0, Mathf.Max(bounds.xMin - tile.x, tile.x - (bounds.xMax - 1)));
             int dy = Mathf.Max(0, Mathf.Max(bounds.yMin - tile.y, tile.y - (bounds.yMax - 1)));

@@ -8,7 +8,8 @@ namespace CGD.Level
     // StairwellPlaces makes) whose shaft is cut out of both rooms' floor, with its lower entry cut
     // out of the lower room as a small lobby and its upper entry out of the upper room, each opening
     // through a doorway onto the room beyond it (LevelLayoutBuilder). The core keeps a tile of floor
-    // all round it in both rooms (a walk round it, and the room stays in one piece), stays out of
+    // all round it in both rooms (a walk round it, and the room stays in one piece; two in a room
+    // with curved walls, whose diagonals take half of the tiles along them), stays out of
     // the rooms' corners where they are cut at 45° (so the cut never closes the walk), stays off the
     // floor round each room's middle (its centrepiece, where the player may start), and of the
     // places left, stands nearest the rooms' walls with its doorways facing into the rooms.
@@ -85,7 +86,7 @@ namespace CGD.Level
         }
 
         private static bool Cuttable(RoomFootprint footprint, Vector2Int tile, int cornerCut) =>
-            footprint.IsInterior(tile, 1) && !InCutCorner(footprint.Bounds, tile, cornerCut)
+            footprint.IsInterior(tile, footprint.CurvedWalls ? 2 : 1) && !InCutCorner(footprint.Bounds, tile, cornerCut)
             && Vector2.Distance(tile + Vector2.one * 0.5f, footprint.Anchor) >= KeepFromMiddle;
 
         // Whether the tile is in the square at a corner of the room's bounds that a 45° cut `cornerCut`
