@@ -21,6 +21,7 @@ namespace CGD.Editor
         private static readonly string[] LinkLabels =
         {
             AnyLabel, "Direct", "Corridor", "Stairs up (outside)", "Stairs down (outside)", "Stairs up (inside)", "Stairs down (inside)",
+            "Stairs up (this room)", "Stairs down (room below)",
         };
 
         private readonly List<RoomFunction> _places = new();

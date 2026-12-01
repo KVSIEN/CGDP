@@ -15,7 +15,9 @@ namespace CGD.Level
     // after it never holds it back. A room linked to another deck is drawn to it as a hallway's room is, by
     // the tiles between the two (the corridors to their stairwell are about that long), and held
     // over (or under) it where it can be, so the decks still stack and a stairwell stays beside
-    // both rooms.
+    // both rooms. A link that climbs through its lower room (ThroughHalls) is drawn together as a
+    // hallway is, its corridor running on the deck above from the hall's wall, and every room of
+    // the deck above is pushed off the hall (and the ring round it), which rises into that deck.
     internal sealed class RoomCompactor
     {
         // Tiles between two rooms joined by a hallway that count as short enough: pulling them closer
@@ -31,28 +33,34 @@ namespace CGD.Level
         // different decks: the gap comes first, so two links pulling a group opposite ways never
         // hold it in place while one of them could shorten without lengthening the other.
         private const int GapTileCost = 4;
+        // What each step a room would still have to take to clear a hall rising into its deck costs:
+        // more than a step can lengthen a few hallways, so it steps off wherever it is free to.
+        private const int OverHallStepCost = 8 * GapTileCost;
 
         private static readonly Vector2Int[] Steps = { Vector2Int.right, Vector2Int.left, Vector2Int.up, Vector2Int.down };
 
         private readonly LevelLayout _layout;
         private readonly Dictionary<MapConnection, DirectLink> _links;
+        private readonly ThroughHalls _halls;
         private readonly List<Group> _groups = new();
         private readonly Dictionary<int, Group> _groupOf = new();
         // Per deck, each link tile and the group it belongs to.
         private readonly Dictionary<int, Dictionary<Vector2Int, Group>> _linkTiles = new();
 
-        private RoomCompactor(MapGraph graph, LevelLayout layout, Dictionary<MapConnection, DirectLink> links)
+        private RoomCompactor(MapGraph graph, LevelLayout layout, Dictionary<MapConnection, DirectLink> links, ThroughHalls halls)
         {
             _layout = layout;
             _links  = links;
+            _halls  = halls ?? ThroughHalls.None;
             BuildGroups(graph);
         }
 
-        // Moves the rooms of `layout` and the `links` between them (updated in place).
-        public static void Compact(MapGraph graph, LevelLayout layout, Dictionary<MapConnection, DirectLink> links)
+        // Moves the rooms of `layout` and the `links` between them (updated in place). `halls`: the
+        // links between decks that climb through their lower room; none when null.
+        public static void Compact(MapGraph graph, LevelLayout layout, Dictionary<MapConnection, DirectLink> links, ThroughHalls halls = null)
         {
             if (layout.Rooms.Count < 2) return;
-            new RoomCompactor(graph, layout, links).Run();
+            new RoomCompactor(graph, layout, links, halls).Run();
         }
 
         private sealed class Group
@@ -200,12 +208,44 @@ namespace CGD.Level
                     if (movesA) first.position += offset;
                     else second.position += offset;
 
-                    if (a.Deck != b.Deck)
+                    if (a.Deck != b.Deck && !_halls.Has(connection))
                         cost += GapTileCost * Gap(first, second)
                               + Mathf.RoundToInt(Mathf.Abs(first.center.x - second.center.x) + Mathf.Abs(first.center.y - second.center.y));
                     else cost += GapTileCost * Mathf.Max(ShortestHallway, Gap(first, second));
                 }
+            return cost + OverHalls(moving, offset);
+        }
+
+        // What the rooms of the deck above standing over a hall (or the ring round it) cost, by the
+        // steps each would take to clear it, counted for each hall and room of which one moves and
+        // the other doesn't.
+        private int OverHalls(List<Group> moving, Vector2Int offset)
+        {
+            int cost = 0;
+            foreach (LevelRoom hall in _halls.Halls)
+            {
+                bool hallMoves = moving.Contains(_groupOf[hall.Node.Id]);
+                RectInt reach = hall.Footprint.Bounds;
+                reach.min -= Vector2Int.one;
+                reach.max += Vector2Int.one;
+                if (hallMoves) reach.position += offset;
+                foreach (LevelRoom room in _layout.Rooms.Values)
+                {
+                    if (room.Deck != hall.Deck + 1 || moving.Contains(_groupOf[room.Node.Id]) == hallMoves) continue;
+                    RectInt bounds = room.Footprint.Bounds;
+                    if (!hallMoves) bounds.position += offset;
+                    cost += OverHallStepCost * StepsToClear(reach, bounds);
+                }
+            }
             return cost;
+        }
+
+        // The fewest steps, along either axis, that move `b` off `a`; 0 when they don't overlap.
+        private static int StepsToClear(RectInt a, RectInt b)
+        {
+            int left = b.xMax - a.xMin, right = a.xMax - b.xMin, down = b.yMax - a.yMin, up = a.yMax - b.yMin;
+            if (left <= 0 || right <= 0 || down <= 0 || up <= 0) return 0;
+            return Mathf.Min(Mathf.Min(left, right), Mathf.Min(down, up));
         }
 
         // Tiles between two rooms' bounds, both axes together.

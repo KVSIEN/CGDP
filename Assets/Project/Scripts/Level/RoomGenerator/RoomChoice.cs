@@ -61,7 +61,7 @@ namespace CGD.Level
         private static readonly RoomDoorwayLink[] RollableLinks =
         {
             RoomDoorwayLink.Direct, RoomDoorwayLink.Corridor, RoomDoorwayLink.StairsUp, RoomDoorwayLink.StairsDown,
-            RoomDoorwayLink.StairCoreUp, RoomDoorwayLink.StairCoreDown,
+            RoomDoorwayLink.StairCoreUp, RoomDoorwayLink.StairCoreDown, RoomDoorwayLink.HallUp, RoomDoorwayLink.HallDown,
         };
 
         // Types that can be pinned: those plus the Boss and Junction (Start, Exit and the legacy

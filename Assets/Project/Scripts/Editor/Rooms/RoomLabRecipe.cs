@@ -92,9 +92,16 @@ namespace CGD.Editor
         // How the map joins the two rooms, in the doorway link's terms.
         private static RoomDoorwayLink LinkOf(MapConnection connection, int deckStep)
         {
-            bool core = connection.Stairwell == StairwellPlacement.InsideRooms;
-            if (deckStep > 0) return core ? RoomDoorwayLink.StairCoreUp : RoomDoorwayLink.StairsUp;
-            if (deckStep < 0) return core ? RoomDoorwayLink.StairCoreDown : RoomDoorwayLink.StairsDown;
+            if (deckStep != 0)
+            {
+                bool up = deckStep > 0;
+                return connection.Stairwell switch
+                {
+                    StairwellPlacement.InsideRooms      => up ? RoomDoorwayLink.StairCoreUp : RoomDoorwayLink.StairCoreDown,
+                    StairwellPlacement.ThroughLowerRoom => up ? RoomDoorwayLink.HallUp : RoomDoorwayLink.HallDown,
+                    _                                   => up ? RoomDoorwayLink.StairsUp : RoomDoorwayLink.StairsDown,
+                };
+            }
             return connection.Direct ? RoomDoorwayLink.Direct : RoomDoorwayLink.Corridor;
         }
     }

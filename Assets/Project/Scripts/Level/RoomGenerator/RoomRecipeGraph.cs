@@ -71,15 +71,9 @@ namespace CGD.Level
             neighbour.Section   = recipe.Section;
             neighbour.SetFaction(recipe.Faction, recipe.Influence);
             if (first && room.HasBreachFaction) neighbour.SetFaction(room.BreachFaction, 1f);
-            Join(graph, room.Id, neighbour.Id, direct: link is RoomDoorwayLink.Direct or RoomDoorwayLink.Any, StairwellOf(link));
-        }
-
-        // A neighbour a deck up or down is stacked over or under the room (DeckStacking): its stairs
-        // stand inside the two rooms or beside them, as the link says.
-        private static StairwellPlacement StairwellOf(RoomDoorwayLink link)
-        {
-            if (link.DeckStep() == 0) return StairwellPlacement.Any;
-            return link.IsStairCore() ? StairwellPlacement.InsideRooms : StairwellPlacement.Outside;
+            // A neighbour a deck up or down is stacked over or under the room (DeckStacking), or laid
+            // beside it when the lower of the two is a hall it climbs through: its stairs stand as the link says.
+            Join(graph, room.Id, neighbour.Id, direct: link is RoomDoorwayLink.Direct or RoomDoorwayLink.Any, link.Stairwell());
         }
 
         // A direct pair is pulled together by the level builder, so they meet as a map's

@@ -8,12 +8,14 @@ namespace CGD.Level
 {
     // Turns a MapGraph into a LevelLayout:
     //   1. RoomPlacer gives each node a room: cells, function, size and floor plan. Rooms joined
-    //      by a direct door are fitted door to door (DirectRoomAligner), then rooms joined by a
-    //      hallway are drawn together so it is short (RoomCompactor).
+    //      by a direct door are fitted door to door (DirectRoomAligner), the links between decks
+    //      that will climb through their lower room are chosen (ThroughHalls), then rooms joined by
+    //      a hallway or stairs are drawn together so it is short (RoomCompactor), each upper room
+    //      of a hall beside it.
     //   2. Each connection becomes a corridor from a door socket facing one room to one
     //      facing the other, routed around every room (CorridorPlan holds what they are routed
-    //      against). One between decks climbs a stairwell (DeckLinkBuilder): a stair core inside
-    //      its two rooms where they stand one over the other, up through a tall hall, or a shaft
+    //      against). One between decks climbs a stairwell (DeckLinkBuilder): up through a tall
+    //      hall, a stair core inside its two rooms where they stand one over the other, or a shaft
     //      beside them with a corridor to each, its own or one it shares.
     //   3. With the doorways fixed, each room's structure (walkways, pillars, dividers) is
     //      planned by RoomStructurePlanner — for a faction's fight room, the best of a few
@@ -48,9 +50,10 @@ namespace CGD.Level
             if (graph == null || graph.Nodes.Count == 0) return layout;
 
             var directLinks = new DirectRoomAligner(_settings.CellTiles).Align(graph, layout);
-            RoomCompactor.Compact(graph, layout, directLinks);
+            ThroughHalls halls = ThroughHalls.Plan(graph, layout, _settings, seed.Derive("stairwells"));
+            RoomCompactor.Compact(graph, layout, directLinks, halls);
             DeckClearance.LiftCeilings(layout, _settings);
-            BuildCorridors(graph, layout, directLinks, seed.Derive("stairwells"));
+            BuildCorridors(graph, layout, directLinks, seed.Derive("stairwells"), halls);
             PlanOutlines(layout);
             var climbs = new CorridorClimbs(layout);
             PlanStructures(seed.Derive("structure"), graph, layout, climbs, new DeckClearance(layout, _settings, climbs, _highestLevel));
@@ -203,10 +206,11 @@ namespace CGD.Level
 
         // Direct doors first, then every other connection, shortest first: on one deck a routed
         // hallway, between decks whatever DeckLinkBuilder finds fits.
-        private void BuildCorridors(MapGraph graph, LevelLayout layout, Dictionary<MapConnection, DirectLink> directLinks, Seed stairwellSeed)
+        private void BuildCorridors(MapGraph graph, LevelLayout layout, Dictionary<MapConnection, DirectLink> directLinks, Seed stairwellSeed,
+                                    ThroughHalls halls)
         {
             var plan = new CorridorPlan(graph, layout, _settings);
-            var deckLinks = new DeckLinkBuilder(_settings, plan, graph, stairwellSeed);
+            var deckLinks = new DeckLinkBuilder(_settings, plan, graph, stairwellSeed, halls);
 
             // Direct doors first: they claim their doorways before any hallway is routed past.
             foreach (var (connection, link) in directLinks)

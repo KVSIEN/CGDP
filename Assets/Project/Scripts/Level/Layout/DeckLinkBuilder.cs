@@ -8,8 +8,8 @@ namespace CGD.Level
 {
     // Lays one connection between neighbouring decks (LevelLayoutBuilder hands each over), the
     // first way that fits:
-    //   1. a stair core inside its two rooms, where they stand one over the other (StairCorePlaces);
-    //   2. up through its lower room, a tall hall (ThroughRoomEntrance);
+    //   1. up through its lower room, a tall hall, where the link was chosen to (ThroughHalls);
+    //   2. a stair core inside its two rooms, where they stand one over the other (StairCorePlaces);
     //   3. a stairwell beside the rooms: a shaft of its own (StairwellSites), or one already built
     //      between the same decks that it shares, its corridors joining that stairwell's, when that
     //      is no more than a few tiles longer (LevelBuildSettings.SharedStairwellReach). Where its
@@ -35,13 +35,15 @@ namespace CGD.Level
         private readonly CorridorPlan _plan;
         private readonly Seed _seed;
         private readonly GateRegions _regions;
+        private readonly ThroughHalls _halls;
 
-        public DeckLinkBuilder(LevelBuildSettings settings, CorridorPlan plan, MapGraph graph, Seed seed)
+        public DeckLinkBuilder(LevelBuildSettings settings, CorridorPlan plan, MapGraph graph, Seed seed, ThroughHalls halls)
         {
             _settings = settings;
             _plan     = plan;
             _seed     = seed;
             _regions  = new GateRegions(graph);
+            _halls    = halls;
         }
 
         private LevelLayout Layout => _plan.Layout;
@@ -54,8 +56,8 @@ namespace CGD.Level
                 Layout.Warnings.Add($"{Describe(a)} and {Describe(b)} are more than a deck apart: no stairwell joins them.");
                 return;
             }
+            if (_halls.Has(connection) && TryBuildThroughHall(connection, lower, upper)) return;
             if (WantsStairCore(connection) && TryBuildStairCore(connection, lower, upper)) return;
-            if (TryBuildThroughHall(connection, lower, upper)) return;
             BuildStairwell(connection, lower, upper);
         }
 
@@ -350,20 +352,23 @@ namespace CGD.Level
 
         // --- Through a tall hall --------------------------------------------------------------
 
-        // Run through its lower room instead of a stairwell, when that room is a hall that may span
-        // decks (LevelBuildSettings.SpansDecks), the chance falls, its floor plan and the ring round it
-        // are clear on the deck above, and a doorway on its wall has room for the gallery it opens onto
-        // (ThroughRoomEntrance): the hall's ceiling rises a deck, its tiles are kept clear on the deck
-        // above, and the upper room's corridor is routed on that deck to the doorway, which stands a
-        // deck up the wall (LevelDoorway.OpenOnDeckAbove). Its structure lays the gallery first
-        // (RoomStructurePlanner).
+        // Run through its lower room instead of a stairwell, when the link was chosen to (ThroughHalls),
+        // the room's floor plan and the ring round it are clear on the deck above (RoomCompactor laid
+        // the deck above off it), and a doorway on its wall has room for the gallery it opens onto
+        // (ThroughRoomEntrance), clear of the corners its outline will cut: the hall's ceiling rises a
+        // deck, its tiles are kept clear on the deck above, and the upper room's corridor is routed on
+        // that deck to the doorway, which stands a deck up the wall (LevelDoorway.OpenOnDeckAbove). Its
+        // structure lays the gallery first (RoomStructurePlanner).
         private bool TryBuildThroughHall(MapConnection connection, LevelRoom hall, LevelRoom upper)
         {
-            if (!_settings.SpansDecks(hall.Function)) return false;
-            // Outlines are planned after the corridors and would cut into the gallery's wall.
-            if (hall.Footprint.CurvedWalls || hall.Chamfer > 0 || hall.Landmark != null) return false;
-            if (!_seed.Derive("through hall").Derive(connection.A).Derive(connection.B).Stream().Chance(_settings.ThroughHallChance)) return false;
+            if (TryRunThroughHall(connection, hall, upper)) return true;
+            if (connection.Stairwell == StairwellPlacement.ThroughLowerRoom)
+                Layout.Warnings.Add($"No way up through {Describe(hall)} to {Describe(upper)}: other stairs instead.");
+            return false;
+        }
 
+        private bool TryRunThroughHall(MapConnection connection, LevelRoom hall, LevelRoom upper)
+        {
             HashSet<Vector2Int> blockedUp = _plan.BlockedOn(upper.Deck), reservedUp = _plan.ReservedOn(upper.Deck);
             var above = new HashSet<Vector2Int>();
             foreach (Vector2Int tile in hall.Footprint.Tiles)
@@ -376,14 +381,15 @@ namespace CGD.Level
             foreach (Vector2Int tile in above)
                 if (Layout.RoomAt(upper.Deck, tile) != null || reservedUp.Contains(tile)) return false;
 
-            int levels = Mathf.RoundToInt(Layout.DeckHeight / RoomElevation.StepHeight);
+            int levels = ThroughHalls.Levels(Layout);
+            HashSet<Vector2Int> cut = ThroughHalls.CutTiles(hall);
             System.Func<Vector2Int, bool> passUp = t => !blockedUp.Contains(t) && !reservedUp.Contains(t) && !above.Contains(t);
             int tried = 0;
             foreach (CorridorDoor door in _plan.EveryDoor(hall, upper.Center, CorridorPlan.MaxDoorsAround))
             {
                 if (!door.Straight) continue;
                 List<Vector2Int> run = ThroughRoomEntrance.RunFor(hall.Footprint, door.Inside, door.Outside - door.Inside, levels, hall.Center);
-                if (run == null) continue;
+                if (run == null || !ThroughHalls.KeepsOff(run, cut)) continue;
                 if (++tried > CorridorPlan.GoalDoors) break;
                 if (!_plan.TryRouteTo(upper, door.Outside, passUp, out CorridorDoor upDoor, out List<Vector2Int> path)) continue;
 

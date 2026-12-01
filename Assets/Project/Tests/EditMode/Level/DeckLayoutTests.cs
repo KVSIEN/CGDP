@@ -288,7 +288,7 @@ namespace CGD.Tests
             {
                 for (int seed = 1; seed <= 6; seed++)
                 {
-                    var recipe = new RoomRecipe { Place = atrium, Layout = galleria, DoorNorth = false, DoorEast = true, DoorSouth = false, LinkEast = RoomDoorwayLink.StairsUp };
+                    var recipe = new RoomRecipe { Place = atrium, Layout = galleria, DoorNorth = false, DoorEast = true, DoorSouth = false, LinkEast = RoomDoorwayLink.HallUp };
                     MapGraph graph = RoomRecipeGraph.Build(recipe, new Seed((ulong)seed).Stream());
                     LevelLayout layout = recipe.LayoutBuilder(settings).Build(graph, Vector2.one, new Seed((ulong)seed));
                     string at = $"seed {seed}: " + string.Join("; ", layout.Warnings);

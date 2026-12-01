@@ -72,10 +72,10 @@ namespace CGD.Level
         [SerializeField, Range(0f, 1f)] private float _stairCoreChance = 0.5f;
         [Tooltip("The chance two rooms a stairwell joins, one standing over the other, also get a ladder up through a hatch between them: a second, quicker way up and down for the player, beside the stairs. Placed only where both rooms share a clear tile")]
         [SerializeField, Range(0f, 1f)] private float _ladderChance = 0.6f;
-        [Tooltip("The chance a link between decks whose lower room is one of Halls Spanning Decks runs through that room instead of a stairwell: the hall rises into the deck above, and the upper room's corridor arrives at a doorway a deck up its wall, onto a gallery with a long stair down (and the lift a gallery may have). Only where the hall's floor plan is clear on the deck above and a wall has room for the stair; a stairwell otherwise")]
+        [Tooltip("The chance a link between decks has its stairs inside its lower room, whatever the place (but Places On One Deck): the room rises into the deck above as one tall hall, a stair climbs its wall to a gallery a deck up, and the upper room's corridor arrives at a doorway there, so you see the room from above before you go down into it. The upper room is laid beside the hall rather than over it. Only where a straight wall has room for the stair (rooms with curved walls or a landmark keep to one deck); a stair core or stairwell otherwise")]
         [SerializeField, Range(0f, 1f)] private float _throughHallChance = 0.5f;
-        [Tooltip("The places a link between decks may run through (Through Hall Chance): tall halls with straight walls, an atrium, a hangar")]
-        [SerializeField] private List<RoomFunction> _hallsSpanningDecks = new();
+        [Tooltip("Places a link between decks never runs through (Through Hall Chance): they keep to their own deck")]
+        [SerializeField] private List<RoomFunction> _placesOnOneDeck = new();
         [Tooltip("A light over each end of a stairwell's flights and over its landing, with a glowing fixture, so the way up reads from the corridor. Black = none")]
         [SerializeField] private Color _stairwellLightColor = new(1f, 0.95f, 0.85f);
         [SerializeField, Min(0f)] private float _stairwellLightIntensity = 2f;
@@ -263,7 +263,7 @@ namespace CGD.Level
         public float LadderChance => _ladderChance;
         public float ThroughHallChance => _throughHallChance;
         // Whether a link between decks may run through a room of this place (ThroughHallChance).
-        public bool SpansDecks(RoomFunction function) => function != null && _hallsSpanningDecks.Contains(function);
+        public bool SpansDecks(RoomFunction function) => function != null && !_placesOnOneDeck.Contains(function);
         public Color StairwellLightColor => _stairwellLightColor;
         public float StairwellLightIntensity => _stairwellLightIntensity;
         public GameObject StairsPrefab  => _stairsPrefab;

@@ -429,11 +429,4 @@ MonoBehaviour:
     _frontierInfluence: 0.35
     _frontierStrength: 0.4
   _throughHallChance: 0.5
-  _hallsSpanningDecks:
-  - {fileID: 11400000, guid: 1887c786dd76484486fe11f74ae49b7d, type: 2}
-  - {fileID: 11400000, guid: 24e76ed6dbe744a9a18b11b80a4dcded, type: 2}
-  - {fileID: 11400000, guid: 6059f6977ad340e6a6ff765cfa6b9a64, type: 2}
-  - {fileID: 11400000, guid: 43722ffee1914002a2d8a7614c7b5fad, type: 2}
-  - {fileID: 11400000, guid: 06347f07dead4b7a9438a1ad3943a419, type: 2}
-  - {fileID: 11400000, guid: 78e94437fb0b468ba1e4ee209af9794e, type: 2}
-  - {fileID: 11400000, guid: f0736e858ed446dd83190f73a1fa73bb, type: 2}
+  _placesOnOneDeck: []

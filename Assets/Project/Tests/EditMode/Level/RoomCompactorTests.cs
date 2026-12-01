@@ -135,6 +135,39 @@ namespace CGD.Tests
             Assert.AreEqual(RoomCompactor.ShortestHallway, Gap(BoundsOf(right), BoundsOf(rightTail)));
         }
 
+        // A link climbing through its lower room: the room rises into the deck above, so the room it
+        // leads to steps off it, to a hallway's distance, and so does any other room up there.
+        [Test]
+        public void RoomsUpstairsStepOffAHallALinkClimbsThrough()
+        {
+            var settings = UnityEditor.AssetDatabase.LoadAssetAtPath<LevelBuildSettings>("Assets/Project/Data/Level/DefaultLevelBuildSettings.asset");
+            var place = ScriptableObject.CreateInstance<RoomFunction>();
+            try
+            {
+                MapNode hallNode = _graph.AddNode(MapNodeType.Combat, Vector2.zero);
+                _layout.AddRoom(new LevelRoom(hallNode, RoomFootprint.Rectangle(new RectInt(0, 0, 16, 14)), place, 4f));
+                int hall = hallNode.Id, upstairs = Add(2, 2, deck: 1), other = Add(12, 4, deck: 1);
+                MapConnection climb = Connect(hall, upstairs);
+                climb.Stairwell = StairwellPlacement.ThroughLowerRoom;
+                Connect(upstairs, other);
+
+                ThroughHalls halls = ThroughHalls.Plan(_graph, _layout, settings, new CGD.Core.Seed(1));
+                Assert.IsTrue(halls.Has(climb), "a long straight wall takes the stair");
+                RoomCompactor.Compact(_graph, _layout, _links, halls);
+
+                RectInt reach = BoundsOf(hall);
+                reach.min -= Vector2Int.one;
+                reach.max += Vector2Int.one;
+                foreach (int id in new[] { upstairs, other })
+                    Assert.IsFalse(reach.Overlaps(BoundsOf(id)), $"room {id} stands off the hall and the ring round it");
+                Assert.LessOrEqual(Gap(BoundsOf(hall), BoundsOf(upstairs)), RoomCompactor.ShortestHallway + Clearance, "beside it, a short corridor away");
+            }
+            finally
+            {
+                Object.DestroyImmediate(place);
+            }
+        }
+
         [Test]
         public void RoomsOnOtherDecksDontKeepEachOtherApart()
         {
