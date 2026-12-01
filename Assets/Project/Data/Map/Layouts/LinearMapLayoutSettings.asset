@@ -66,11 +66,7 @@ MonoBehaviour:
       Max: 2
       Bias: 0
   _decks:
-    _decksAbove: 1
-    _decksBelow: 1
-    _routeChanges:
-      Min: 1
-      Max: 2
-      Bias: 0
-    _branchChance: 0.3
+    _decksAbove: 2
+    _decksBelow: 2
+    _linkChance: 0.6666667
   _directDoorChance: 1

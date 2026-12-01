@@ -7,9 +7,10 @@ using CGD.Map;
 
 namespace CGD.Tests
 {
-    // Maps over several decks: the main path changes deck now and then, branches may lead a deck
-    // up or down, linked rooms are never two decks apart and a direct door never joins two decks
-    // (one picked to change deck becomes a stairwell).
+    // Maps over several decks: each link the map is grown along may change deck, as the
+    // RoomGenerator scene's doorways may, but never out of Start or into the route's last room;
+    // linked rooms are never two decks apart and a direct door never joins two decks (one picked
+    // to change deck becomes a stairwell).
     public class MapDeckPlannerTests
     {
         private const int Seeds = 40;
@@ -40,6 +41,14 @@ namespace CGD.Tests
 
         private static int DeckOf(MapGraph graph, int id) => graph.TryGetNode(id, out MapNode node) ? node.Deck : int.MinValue;
 
+        private static int Changes(MapGraph graph, List<int> path)
+        {
+            int changes = 0;
+            for (int i = 1; i < path.Count; i++)
+                if (DeckOf(graph, path[i]) != DeckOf(graph, path[i - 1])) changes++;
+            return changes;
+        }
+
         private static void AssertLinksHold(MapGraph graph, string at)
         {
             foreach (MapConnection link in graph.Connections)
@@ -63,19 +72,25 @@ namespace CGD.Tests
         }
 
         [Test]
-        public void TheRouteChangesDeckAsOftenAsAskedAndNeverAtItsEnds()
+        public void NoLinkChangesDeckAtNoChance()
         {
-            var settings = new MapDeckSettings(2, 2, new IntRange(3, 3), 0f);
+            (MapGraph graph, List<int> path) = Map(10, branches: true);
+            Assert.That(new MapDeckPlanner(new MapDeckSettings(2, 2, 0f), new RandomStream(Seed.From(4))).Plan(graph, path), Is.True);
+
+            foreach (MapNode node in graph.Nodes) Assert.That(node.Deck, Is.Zero);
+        }
+
+        [Test]
+        public void TheRouteChangesDeckAtEveryLinkWhenAlwaysAskedButNeverAtItsEnds()
+        {
+            var settings = new MapDeckSettings(2, 2, 1f);
             for (int seed = 0; seed < Seeds; seed++)
             {
                 (MapGraph graph, List<int> path) = Map(10);
                 Assert.That(new MapDeckPlanner(settings, new RandomStream(Seed.From(seed))).Plan(graph, path), Is.True);
 
                 string at = $"seed {seed}";
-                int changes = 0;
-                for (int i = 1; i < path.Count; i++)
-                    if (DeckOf(graph, path[i]) != DeckOf(graph, path[i - 1])) changes++;
-                Assert.That(changes, Is.EqualTo(3), at);
+                Assert.That(Changes(graph, path), Is.EqualTo(path.Count - 3), at);
                 Assert.That(DeckOf(graph, path[0]), Is.Zero, $"{at}: Start on deck 0");
                 Assert.That(DeckOf(graph, path[1]), Is.Zero, $"{at}: no stairwell straight out of Start");
                 Assert.That(DeckOf(graph, path[^1]), Is.EqualTo(DeckOf(graph, path[^2])), $"{at}: none into the last room");
@@ -87,38 +102,40 @@ namespace CGD.Tests
         [Test]
         public void TheRouteStaysWithinOneDeckAbove()
         {
-            var settings = new MapDeckSettings(1, 0, new IntRange(4, 4), 0f);
+            var settings = new MapDeckSettings(1, 0, 1f);
             (MapGraph graph, List<int> path) = Map(12);
             new MapDeckPlanner(settings, new RandomStream(Seed.From(1))).Plan(graph, path);
 
             foreach (int id in path) Assert.That(DeckOf(graph, id), Is.InRange(0, 1));
         }
 
+        // As the RoomGenerator scene's neighbours, each up or down its doorway's stairs.
         [Test]
-        public void EveryBranchLeadsToAnotherDeckWhenAlwaysAsked()
+        public void EveryRoomOffTheRouteIsADeckFromTheRoomItIsReachedFromWhenAlwaysAsked()
         {
-            var settings = new MapDeckSettings(1, 1, new IntRange(0, 0), 1f);
-            (MapGraph graph, List<int> path) = Map(9, branches: true);
-            new MapDeckPlanner(settings, new RandomStream(Seed.From(5))).Plan(graph, path);
-
-            foreach (int id in path) Assert.That(DeckOf(graph, id), Is.Zero, "the route keeps to deck 0");
+            var settings = new MapDeckSettings(2, 2, 1f);
             var neighbours = new List<int>();
-            foreach (MapNode node in graph.Nodes)
+            for (int seed = 0; seed < Seeds; seed++)
             {
-                if (path.Contains(node.Id)) continue;
-                graph.GetNeighbors(node.Id, neighbours);
-                if (neighbours.Exists(path.Contains))
-                    Assert.That(Mathf.Abs(node.Deck), Is.EqualTo(1), $"{node.Id}: a branch's first room is a deck away");
-                else
-                    Assert.That(node.Deck, Is.EqualTo(DeckOf(graph, neighbours[0])), $"{node.Id}: the rest of the branch keeps its deck");
+                (MapGraph graph, List<int> path) = Map(9, branches: true);
+                Assert.That(new MapDeckPlanner(settings, new RandomStream(Seed.From(seed))).Plan(graph, path), Is.True);
+
+                foreach (MapNode node in graph.Nodes)
+                {
+                    if (path.Contains(node.Id)) continue;
+                    graph.GetNeighbors(node.Id, neighbours);
+                    // Branch rooms are added after the path, the first before the second, so the lower id is the way in.
+                    int from = Mathf.Min(neighbours.ToArray());
+                    Assert.That(Mathf.Abs(node.Deck - DeckOf(graph, from)), Is.EqualTo(1), $"seed {seed}: {node.Id} from {from}");
+                }
+                AssertLinksHold(graph, $"seed {seed}");
             }
-            AssertLinksHold(graph, "branches");
         }
 
         [Test]
         public void ADirectDoorNeverChangesDeck()
         {
-            var settings = new MapDeckSettings(2, 2, new IntRange(6, 6), 1f);
+            var settings = new MapDeckSettings(2, 2, 1f);
             for (int seed = 0; seed < Seeds; seed++)
             {
                 (MapGraph graph, List<int> path) = Map(10, branches: true);
@@ -128,12 +145,13 @@ namespace CGD.Tests
             }
         }
 
-        // Layouts join every neighbour through a direct door; the route still climbs, each change
+        // Layouts join every neighbour through a direct door; the map still climbs, each change
         // of deck turning its door into a stairwell, and every other door stays a door.
         [Test]
-        public void ARouteOfDirectDoorsChangesDeckThroughStairwells()
+        public void DirectDoorsChangeDeckThroughStairwells()
         {
-            var settings = new MapDeckSettings(1, 1, new IntRange(2, 2), 0.5f);
+            var settings = new MapDeckSettings(1, 1, 0.5f);
+            int climbed = 0;
             for (int seed = 0; seed < Seeds; seed++)
             {
                 (MapGraph graph, List<int> path) = Map(10, branches: true);
@@ -141,20 +159,18 @@ namespace CGD.Tests
                 Assert.That(new MapDeckPlanner(settings, new RandomStream(Seed.From(seed))).Plan(graph, path), Is.True);
 
                 string at = $"seed {seed}";
-                int changes = 0;
-                for (int i = 1; i < path.Count; i++)
-                    if (DeckOf(graph, path[i]) != DeckOf(graph, path[i - 1])) changes++;
-                Assert.That(changes, Is.EqualTo(2), at);
+                if (Changes(graph, path) > 0) climbed++;
                 foreach (MapConnection link in graph.Connections)
                     Assert.That(link.Direct, Is.EqualTo(!graph.ChangesDeck(link)), $"{at}: {link.A}-{link.B}");
                 AssertLinksHold(graph, at);
             }
+            Assert.That(climbed, Is.GreaterThan(Seeds / 2), "most routes change deck");
         }
 
         [Test]
         public void ALoopOffTheRouteIsBroughtWithinADeck()
         {
-            var settings = new MapDeckSettings(2, 2, new IntRange(0, 0), 1f);
+            var settings = new MapDeckSettings(2, 2, 1f);
             for (int seed = 0; seed < Seeds; seed++)
             {
                 (MapGraph graph, List<int> path) = Map(9, branches: true);
@@ -169,18 +185,45 @@ namespace CGD.Tests
             }
         }
 
+        // A direct door whose rooms end up a deck apart is a stairwell, even one the plan didn't pick.
         [Test]
-        public void ADirectDoorAcrossARouteChangeKeepsTheMapOnOneDeck()
+        public void ADirectDoorAcrossARouteChangeBecomesAStairwell()
         {
-            // The one change falls between path rooms 1 and 3 whichever link it takes, and a direct
-            // door between them can't be moved: both are on the route.
-            var settings = new MapDeckSettings(1, 0, new IntRange(1, 1), 0f);
-            (MapGraph graph, List<int> path) = Map(5);
+            // The one link that may change deck, path 1 → 2, always does on the first plan.
+            var settings = new MapDeckSettings(1, 0, 1f);
+            (MapGraph graph, List<int> path) = Map(4);
             graph.Connect(path[1], path[3]);
-            graph.GetConnection(path[1], path[3]).Direct = true;
+            MapConnection shortcut = graph.GetConnection(path[1], path[3]);
+            shortcut.Direct = true;
 
-            Assert.That(new MapDeckPlanner(settings, new RandomStream(Seed.From(1))).Plan(graph, path), Is.False);
-            foreach (MapNode node in graph.Nodes) Assert.That(node.Deck, Is.Zero);
+            Assert.That(new MapDeckPlanner(settings, new RandomStream(Seed.From(1))).Plan(graph, path), Is.True);
+            Assert.That(DeckOf(graph, path[3]), Is.EqualTo(1));
+            Assert.That(shortcut.Direct, Is.False);
+            AssertLinksHold(graph, "shortcut");
+        }
+
+        // A shortcut between route rooms can't be mended by moving a room: the route is drawn again,
+        // with fewer changes each time, until the shortcut spans a deck at most.
+        [Test]
+        public void AShortcutAcrossTheRouteIsKeptWithinADeck()
+        {
+            var settings = new MapDeckSettings(2, 2, 1f);
+            int climbed = 0;
+            for (int seed = 0; seed < Seeds; seed++)
+            {
+                (MapGraph graph, List<int> path) = Map(8);
+                graph.Connect(path[1], path[6]);
+
+                bool planned = new MapDeckPlanner(settings, new RandomStream(Seed.From(seed))).Plan(graph, path);
+                if (!planned)
+                {
+                    foreach (MapNode node in graph.Nodes) Assert.That(node.Deck, Is.Zero, $"seed {seed}: left on one deck");
+                    continue;
+                }
+                if (Changes(graph, path) > 0) climbed++;
+                AssertLinksHold(graph, $"seed {seed}");
+            }
+            Assert.That(climbed, Is.GreaterThan(Seeds / 2), "most such maps still climb");
         }
 
         [Test]
@@ -194,28 +237,35 @@ namespace CGD.Tests
             Assert.That(graph.ChangesDeck(graph.GetConnection(path[0], path[1])), Is.False);
         }
 
+        // As vertical as the RoomGenerator scene, whose doorways mostly lead up or down a deck.
         [Test]
-        public void BalancedMapsSpreadOverThreeDecks()
+        public void BalancedMapsSpreadOverSeveralDecks()
         {
             const string path = "Assets/Project/Data/Map/BalancedMapGenerationSettings.asset";
             var settings = AssetDatabase.LoadAssetAtPath<MapGenerationSettings>(path);
             Assert.IsNotNull(settings, $"Missing {path}");
             var generator = new MapGenerator(settings);
 
-            int spread = 0;
+            int spread = 0, links = 0, changing = 0;
             for (int seed = 0; seed < Seeds; seed++)
             {
                 MapGraph graph = generator.Generate(Seed.From(seed)).Graph;
                 var decks = new HashSet<int>();
                 foreach (MapNode node in graph.Nodes)
                 {
-                    Assert.That(node.Deck, Is.InRange(-1, 1), $"seed {seed}");
+                    Assert.That(node.Deck, Is.InRange(-2, 2), $"seed {seed}");
                     decks.Add(node.Deck);
                 }
-                if (decks.Count > 1) spread++;
+                foreach (MapConnection link in graph.Connections)
+                {
+                    links++;
+                    if (graph.ChangesDeck(link)) changing++;
+                }
+                if (decks.Count > 2) spread++;
                 AssertLinksHold(graph, $"seed {seed}");
             }
-            Assert.Greater(spread, Seeds / 4, "a good share of Balanced maps take more than one deck");
+            Assert.Greater(spread, Seeds * 3 / 4, "most Balanced maps take three decks or more");
+            Assert.Greater(changing, links * 2 / 5, "a good share of links change deck");
         }
     }
 }
