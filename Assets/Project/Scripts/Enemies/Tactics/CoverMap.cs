@@ -16,6 +16,9 @@ namespace CGD.Enemies
     {
         private const float CellSize    = 4f;
         private const float WallMargin  = 0.6f;    // extra probe length past the agent's radius
+        // At most this tall a slice of the NavMesh is probed at once: under an agent's height, so
+        // two floors one over the other always fall in different bands.
+        private const float BandHeight  = 1.8f;
 
         [Tooltip("Metres between sampled spots along the walls")]
         [SerializeField, Min(0.5f)] private float _spacing = 1.25f;
@@ -113,10 +116,19 @@ namespace CGD.Enemies
             var bounds = new Bounds(mesh.vertices[0], Vector3.zero);
             foreach (Vector3 vertex in mesh.vertices) bounds.Encapsulate(vertex);
 
-            float sampleReach = bounds.extents.y + 1f;
-            for (float x = bounds.min.x; x <= bounds.max.x; x += _spacing)
-            for (float z = bounds.min.z; z <= bounds.max.z; z += _spacing)
-                TrySample(new Vector3(x, bounds.center.y, z), sampleReach);
+            // Probed in height bands: one probe per column only finds the floor nearest its height,
+            // so a stacked deck, an overpass or the floor under either would go unscanned. A flat
+            // level is one band, probed as before.
+            int bands = Mathf.Max(1, Mathf.CeilToInt(bounds.size.y / BandHeight));
+            float band = bounds.size.y / bands;
+            float sampleReach = band * 0.5f + 1f;
+            for (int b = 0; b < bands; b++)
+            {
+                float y = bounds.min.y + band * (b + 0.5f);
+                for (float x = bounds.min.x; x <= bounds.max.x; x += _spacing)
+                for (float z = bounds.min.z; z <= bounds.max.z; z += _spacing)
+                    TrySample(new Vector3(x, y, z), sampleReach);
+            }
         }
 
         private void TrySample(Vector3 probe, float reach)

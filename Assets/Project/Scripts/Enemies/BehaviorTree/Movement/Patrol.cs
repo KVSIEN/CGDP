@@ -18,7 +18,8 @@ namespace CGD.Enemies
     public sealed class Patrol : EnemyAction
     {
         private const float ArrivalDistance = 0.4f;
-        // A stop it cannot reach in this long is struck off as seen, so it does not pick it again.
+        // A stop it cannot reach in this long is struck off as seen, so it does not pick it again;
+        // a waypoint it cannot reach is skipped.
         private const float GiveUpAfter     = 45f;
         private const float RetryAfter      = 1f;
 
@@ -44,7 +45,7 @@ namespace CGD.Enemies
             Ai.Idle.Cancel();
             _heading = Heading.None;
             _retryAt = 0f;
-            if (Ai.Waypoints.Length > 0) HeadForWaypoint();
+            if (Ai.Waypoints.Length > 0) HeadForWaypoint(Time.time);
         }
 
         protected override BtStatus OnTick(BtContext context)
@@ -82,6 +83,12 @@ namespace CGD.Enemies
             else if (_heading == Heading.None && time >= _retryAt)
             {
                 ChooseNext(time, mayDiverge: true);
+            }
+            else if (_heading == Heading.Waypoint && time >= _giveUpAt && Ai.Waypoints.Length > 0)
+            {
+                // A waypoint it can't get to (no path there, or stuck on the way): on to the next.
+                _waypointIndex = (_waypointIndex + 1) % Ai.Waypoints.Length;
+                HeadForWaypoint(time);
             }
 
             if (_heading == Heading.None)
@@ -134,13 +141,14 @@ namespace CGD.Enemies
                 return;
             }
             if (mayDiverge && Ai.Exploration.WantsDetour() && TryHeadForStop(time)) return;
-            HeadForWaypoint();
+            HeadForWaypoint(time);
         }
 
-        private void HeadForWaypoint()
+        private void HeadForWaypoint(float time)
         {
             Transform[] waypoints = Ai.Waypoints;
-            _heading = Heading.Waypoint;
+            _heading  = Heading.Waypoint;
+            _giveUpAt = time + GiveUpAfter;
             Ai.Routing.SetDestination(waypoints[_waypointIndex % waypoints.Length].position, Ai.Doctrine.Patrol.Walk);
         }
 

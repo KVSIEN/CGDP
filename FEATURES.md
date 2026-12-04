@@ -472,7 +472,7 @@
 - **Enemy tiers**: only tier 1 is defined for now — the everyday roster (~100 effective health). Tier 2 and 3 enemies (and how they scale) come later in development; until then every room, whatever its tier, spawns its faction's tier 1 enemies
 - Once higher tiers exist, how often they turn up depends on the room's tier (see Map Graph Generation): tier-1 rooms are almost all tier 1 enemies (10% tier 2), tier-2 rooms mix in tier 2s (45%) and a few tier 3s (10%), and tier-3 rooms are mostly tier 2 and 3 (45% each). Encounter waves (Holdout, Rift, Lockdown) follow the same odds
 - **Random affixes** (for when higher tiers exist): tier 2 enemies roll one random affix and tier 3 two (tier 1 none), named in front of them ("Brutal Warded Void Tier 3"): **Armored** (+40 armour), **Warded** (+40 shield, even on factions that normally have none), **Vital** (+60% health), **Brutal** (+40% damage) and **Swift** (+30% speed). Each spawn rolls afresh
-- Patrol follows an ordered list of waypoints, looping continuously; idles in place if no waypoints are assigned
+- Patrol follows an ordered list of waypoints, looping continuously; idles in place if no waypoints are assigned; a waypoint it can't get to within 45 seconds is skipped for the next
 - Investigate / Hunt: the enemy looks into what it noticed — see *Enemy Senses & Memory* — and heads back to its post once the search turns up nothing
 - Two combat types per enemy: Melee or Ranged, selectable on the EnemyData asset
 - **Melee** enemies close the gap and attack at melee range: stop, turn to face the target, wind up, then strike everything hostile in front; configurable wind-up and cooldown
@@ -535,7 +535,7 @@
 
 ## Enemy Tactics: Cover & Flanking
 - Levels are scanned for cover when they load: every spot along a wall, crate or pillar an enemy could stand behind, marked low (waist-high — it can shoot over) or high (hides it completely)
-- An enemy only uses cover it knows: the area around where it spawned and along its patrol route, plus spots it has seen since. In unfamiliar rooms it has to look around first
+- An enemy only uses cover it knows: the area around where it spawned and along its patrol route, plus spots it has seen since. In unfamiliar rooms it has to look around first. Cover is found on every floor of a level, decks and overpasses included
 - **Cover against you**: an enemy picks cover whose obstacle stands between it and where it *believes* you are, near the range it likes to fight at, and checks the line from you before committing, taking the best of its few favourite spots that passes. Two enemies don't crowd behind the same spot
 - **Ranged enemies** run to cover and shoot from it while it still screens them, and move to new cover every 6–10 seconds or as soon as you've worked round it. With no cover around they keep their distance and strafe as before. Badly hurt, they duck behind cover rather than just running
 - **Enemies crouch behind low cover**: at a waist-high spot an enemy ducks down between bursts and stands up to shoot, so shots over the top miss it while it's down — catch it as it rises, or flank it. Hiding, it stays crouched the whole time, so badly hurt enemies can now hide behind counters and crates as well as walls. Crouched, it still peeks over the top and keeps watching you. Other enemies see the duck too. Animals and anything with *Can Crouch* off still stand
