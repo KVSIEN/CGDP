@@ -9,8 +9,9 @@ namespace CGD.Enemies
     // after a short walk, maybe saying something — worked through while it stands watch and at
     // stops along its route; how it walks; and how it spends the quiet after a fight. The
     // post, the Patrol node and the return step ask it; it never decides anything about a
-    // fight. Without beats it does what a plain enemy does: random glances, a steady walk. Every
-    // look is kept to the open part of its arc (OpenView), so it never stares into a nearby wall.
+    // fight. Without beats it does what a plain enemy does: random glances, a steady walk. A beat
+    // begun at a stop is centred on the most open way from where it stands (EnemyGround.OpenFacing),
+    // and every look is kept to the open part of its arc (OpenView), so it never stares into a nearby wall.
     internal sealed class EnemyIdleLife
     {
         private const float RoamArrival     = 0.6f;
@@ -100,7 +101,7 @@ namespace CGD.Enemies
             IdleBeat beat = ChooseBeat(allowWalk: false);
             if (beat == null) return;
 
-            StartBeat(beat, _ai.transform.rotation, time);
+            StartBeat(beat, OpenFacing(), time);
             _stopping = true;
             _ai.Agent.isStopped = true;
         }
@@ -136,7 +137,7 @@ namespace CGD.Enemies
                 case Walk.Going:
                     if (agent.pathPending || (agent.hasPath && agent.remainingDistance > RoamArrival)) return true;
                     _walk = Walk.Performing;
-                    StartBeat(_walkBeat, _ai.transform.rotation, time);
+                    StartBeat(_walkBeat, OpenFacing(), time);
                     agent.isStopped = true;
                     return true;
 
@@ -269,6 +270,9 @@ namespace CGD.Enemies
             }
             _ai.Motion.FaceTowards(PointAt(_beatFacing, angle), deltaTime);
         }
+
+        // A beat begun where it stands looks out over the open ground there, not the way it happened to walk in.
+        private Quaternion OpenFacing() => _ai.Ground.OpenFacing(_ai.transform.position, _ai.transform.rotation);
 
         private float HalfArc(IdleBeat beat) => Mathf.Min(180f, _ai.Perception.Profile.GuardLookAngle * beat.ArcScale);
 

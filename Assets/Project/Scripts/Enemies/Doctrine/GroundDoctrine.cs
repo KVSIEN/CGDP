@@ -15,6 +15,8 @@ namespace CGD.Enemies
         [SerializeField, Min(0f)] private float _vantage = 1f;
         [Tooltip("What a corridor or aisle is worth")]
         [SerializeField, Min(0f)] private float _tight = 1f;
+        [Tooltip("What the end of a wall with open ground past it is worth: somewhere to peek round")]
+        [SerializeField, Min(0f)] private float _corner = 1f;
         [Tooltip("How strongly a place where it was hurt, or saw an ally fall, puts it off while the memory is fresh")]
         [SerializeField, Min(0f)] private float _dangerAversion = 1f;
         [Tooltip("When its nerve breaks, run to the best place it knows (falling back to cover, kin or its post when it knows none)")]
@@ -24,11 +26,13 @@ namespace CGD.Enemies
 
         public GroundDoctrine() { }
 
-        public GroundDoctrine(float hidden, float vantage, float tight, float dangerAversion, bool fallBack, bool share)
+        public GroundDoctrine(float hidden, float vantage, float tight, float dangerAversion, bool fallBack, bool share,
+                              float corner = 1f)
         {
             _hidden = hidden;
             _vantage = vantage;
             _tight = tight;
+            _corner = corner;
             _dangerAversion = dangerAversion;
             _fallBackToKnownGround = fallBack;
             _shareWithKin = share;
@@ -45,6 +49,7 @@ namespace CGD.Enemies
             if ((traits & PlaceTraits.Hidden)  != 0) value = Mathf.Max(value, _hidden);
             if ((traits & PlaceTraits.Vantage) != 0) value = Mathf.Max(value, _vantage);
             if ((traits & PlaceTraits.Tight)   != 0) value = Mathf.Max(value, _tight);
+            if ((traits & PlaceTraits.Corner)  != 0) value = Mathf.Max(value, _corner);
             return value;
         }
     }

@@ -22,13 +22,14 @@ namespace CGD.Enemies
         private const float ExpandHopCost = 0.6f;
         public const float ExpandStart    = 8f;
         private const float ExpandLead    = 1.3f;
+        private const float ExpandFrontier = 0.5f;
         private const float OutskirtsEdge = 0.5f;
         private const float OutskirtsWall = 0.4f;
+        private const float OutskirtsCorner = 0.5f;
         public const float WallReach      = 2.5f;
-        private const float InsideMiddle  = 0.35f;
-        private const float InsideOpen    = 0.3f;
-        private const float OpenGround    = 4f;
-        private const float InsideCover   = 0.45f;
+        public const float CornerReach    = 4f;
+        private const float InsideMiddle  = 0.2f;
+        private const float InsideCover   = 0.8f;
         public const float CoverReach     = 6f;
 
         // appeal: 0–1, what the place is worth to the faction times how familiar it is (0 for ground it knows nothing of).
@@ -42,12 +43,16 @@ namespace CGD.Enemies
         // anchorShare: 0 at its post, 1 at the edge of its range. hopShare: how far the stop is from
         // where it stands, as a share of its range. wallDistance: metres to the nearest wall (NavMesh
         // edge). coverDistance: metres to the nearest concealment it knows (infinity for none).
-        public static float StyleBonus(ExploreStyle style, float anchorShare, float hopShare, float wallDistance, float coverDistance) => style switch
+        // frontierShare: for ground it has not covered, the share of the ground round it that it has
+        // (0 deep in the unknown or on ground it knows, 1 hemmed in by what it knows).
+        // cornerDistance: metres to the nearest corner it knows to peek round (infinity for none).
+        public static float StyleBonus(ExploreStyle style, float anchorShare, float hopShare, float wallDistance, float coverDistance,
+                                       float frontierShare = 0f, float cornerDistance = float.PositiveInfinity) => style switch
         {
-            ExploreStyle.Expand    => -ExpandHopCost * Mathf.Clamp01(hopShare),
-            ExploreStyle.Outskirts => OutskirtsEdge * Mathf.Clamp01(anchorShare) + OutskirtsWall * Near(wallDistance, WallReach),
-            ExploreStyle.Inside    => InsideMiddle * (1f - Mathf.Clamp01(anchorShare)) + InsideOpen * Mathf.Clamp01(wallDistance / OpenGround)
-                                      + InsideCover * Near(coverDistance, CoverReach),
+            ExploreStyle.Expand    => -ExpandHopCost * Mathf.Clamp01(hopShare) + ExpandFrontier * Mathf.Clamp01(frontierShare),
+            ExploreStyle.Outskirts => OutskirtsEdge * Mathf.Clamp01(anchorShare) + OutskirtsWall * Near(wallDistance, WallReach)
+                                      + OutskirtsCorner * Near(cornerDistance, CornerReach),
+            ExploreStyle.Inside    => InsideMiddle * (1f - Mathf.Clamp01(anchorShare)) + InsideCover * Near(coverDistance, CoverReach),
             _                      => 0f
         };
 

@@ -6,7 +6,7 @@ using CGD.Stealth;
 namespace CGD.DevTools
 {
     // The ground the inspected agent has learned (EnemyGround): a square on every place it
-    // knows (a bush it knows is outlined as the whole patch it remembers), green for hidden, red for a vantage, orange for a tight spot, larger and brighter
+    // knows (a bush it knows is outlined as the whole patch it remembers), green for hidden, red for a vantage, violet for a corner, orange for a tight spot, larger and brighter
     // the more familiar it is; a cross where something happened that still puts it off. Under them,
     // faint cells for the ground it has walked, fading as they go stale (what draws it back, see PatrolScoring).
     internal static class GroundOverlay
@@ -69,6 +69,7 @@ namespace CGD.DevTools
         private static Color ColourOf(PlaceTraits traits) =>
             (traits & PlaceTraits.Hidden)  != 0 ? OverlayPalette.Concealed :
             (traits & PlaceTraits.Vantage) != 0 ? OverlayPalette.Vantage :
+            (traits & PlaceTraits.Corner)  != 0 ? OverlayPalette.Corner :
             OverlayPalette.Tight;
     }
 }

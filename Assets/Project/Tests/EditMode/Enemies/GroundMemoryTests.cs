@@ -52,6 +52,31 @@ namespace CGD.Tests
         }
 
         [Test]
+        public void TheEndOfAWallWithOpenGroundPastItIsACorner()
+        {
+            // A wall a metre to the right (ray 2) that ends: the ray 45° ahead of it runs on.
+            PlaceTraits traits = GroundReading.Classify(Rays(10, 10, 1f, 1.4f, 6, 6, 6, 6), false, out _);
+            Assert.IsTrue((traits & PlaceTraits.Corner) != 0);
+        }
+
+        [Test]
+        public void AStraightWallOrARoomsCornerIsNoCorner()
+        {
+            // Along a wall a metre to the right; then tucked into a room's inside corner.
+            Assert.IsTrue((GroundReading.Classify(Rays(10, 1.4f, 1f, 1.4f, 10, 10, 10, 10), false, out _) & PlaceTraits.Corner) == 0);
+            Assert.IsTrue((GroundReading.Classify(Rays(1f, 1.4f, 1f, 5, 5, 5, 5, 5), false, out _) & PlaceTraits.Corner) == 0);
+        }
+
+        [Test]
+        public void TheOpenestRayLooksOverOpenFloorRatherThanThroughAGap()
+        {
+            // A wall ahead (ray 0); a narrow gap far away to the right (ray 2); open floor behind (rays 3–5).
+            int ray = GroundReading.OpenestRay(Rays(1, 2, 20, 2, 12, 12, 12, 2), OpenView.MinReach);
+            Assert.AreEqual(5, ray);
+            Assert.AreEqual(-1, GroundReading.OpenestRay(Rays(1, 1, 1, 1, 1, 1, 1, 1), OpenView.MinReach), "boxed in");
+        }
+
+        [Test]
         public void StandingInConcealmentIsHidden()
         {
             Assert.AreEqual(PlaceTraits.Hidden, GroundReading.Classify(Rays(8, 8, 8, 8, 8, 8, 8, 8), true, out _));

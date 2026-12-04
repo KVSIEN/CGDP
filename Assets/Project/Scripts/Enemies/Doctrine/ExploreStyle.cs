@@ -5,8 +5,8 @@ namespace CGD.Enemies
     public enum ExploreStyle
     {
         Roam,       // anywhere in range, nearer first
-        Expand,     // a little at a time: short hops round what it already knows, its range growing as it learns (TECH)
-        Outskirts,  // the edges of its range, along walls (VOID)
-        Inside,     // the open middle of its ground and round the concealment it knows (BIO)
+        Expand,     // methodically, a little at a time: short hops to the edge of what it already knows, its range growing as it learns (TECH)
+        Outskirts,  // the edges of its range, along walls and round the ends of them, learning where to peek from (VOID)
+        Inside,     // from concealment to concealment, keeping near the middle of its ground (BIO)
     }
 }

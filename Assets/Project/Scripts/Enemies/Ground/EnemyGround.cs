@@ -24,6 +24,10 @@ namespace CGD.Enemies
         private const float ShareInterval    = 4f;
         private const float ShareRange       = 6f;
         private const int   Glimpses         = 5;   // the middle of a bush and each of its sides
+        // A post this close to the one its open facing was measured at keeps that facing.
+        private const float SamePost         = 0.5f;
+        // A guard keeps the facing it was set if it sees at least this far that way.
+        private const float OpenEnough       = 8f;
 
         private readonly EnemyAI     _ai;
         private readonly LayerMask   _obstacleMask;
@@ -34,6 +38,10 @@ namespace CGD.Enemies
         private float   _lastSample = float.NegativeInfinity;
         private Vector3 _lastSpot;
         private float   _nextShare;
+        // The way that looks out over the most open ground from the post it last stood watch at.
+        private bool       _hasPostView;
+        private Vector3    _postViewAt;
+        private Quaternion _postView;
 
         public EnemyGround(EnemyAI ai, LayerMask obstacleMask)
         {
@@ -83,7 +91,8 @@ namespace CGD.Enemies
         {
             _memory.Forget();
             _bushes.Forget();
-            _lastSample = float.NegativeInfinity;
+            _lastSample  = float.NegativeInfinity;
+            _hasPostView = false;
         }
 
         // Where to fall back to when its nerve breaks, if its doctrine says to and it knows a place worth it.
@@ -101,9 +110,31 @@ namespace CGD.Enemies
             return true;
         }
 
-        // A guard faces down the lane it knows from its post; otherwise the way it was set.
-        public Quaternion WatchFacing(Vector3 post, Quaternion postFacing) =>
-            _memory.TryLaneAt(post, out Vector3 lane) ? Quaternion.LookRotation(lane, Vector3.up) : postFacing;
+        // A guard faces down the lane it knows from its post; otherwise the way it was set, if that
+        // looks out over open ground, or else the most open way from there (measured once per post),
+        // never at the wall it happened to be set facing.
+        public Quaternion WatchFacing(Vector3 post, Quaternion postFacing)
+        {
+            if (_memory.TryLaneAt(post, out Vector3 lane)) return Quaternion.LookRotation(lane, Vector3.up);
+            if (!_hasPostView || (post - _postViewAt).sqrMagnitude > SamePost * SamePost)
+            {
+                Vector3 eye = post + Vector3.up * EnemyEyes.Height;
+                bool setFacingOpen = !Physics.Raycast(eye, postFacing * Vector3.forward, OpenEnough, _obstacleMask, QueryTriggerInteraction.Ignore);
+                _postView    = setFacingOpen ? postFacing : OpenFacing(post, postFacing);
+                _postViewAt  = post;
+                _hasPostView = true;
+            }
+            return _postView;
+        }
+
+        // The way from `at` that looks out over the most open ground (GroundReading.OpenestRay);
+        // `fallback` when it is boxed in on every side.
+        public Quaternion OpenFacing(Vector3 at, Quaternion fallback)
+        {
+            CastRays(at + Vector3.up * EnemyEyes.Height);
+            int ray = GroundReading.OpenestRay(_reach, OpenView.MinReach);
+            return ray < 0 ? fallback : Quaternion.LookRotation(GroundReading.Direction(ray), Vector3.up);
+        }
 
         // Every spot it knows, and each bush as the patch it covers.
         public void CopyPlaces(List<GroundPlace> results)
@@ -121,9 +152,7 @@ namespace CGD.Enemies
             _ai.Exploration.Visit(spot, time);
 
             Vector3 eye = spot + Vector3.up * EnemyEyes.Height;
-            for (int i = 0; i < GroundReading.Rays; i++)
-                _reach[i] = Physics.Raycast(eye, GroundReading.Direction(i), out RaycastHit hit, RayReach, _obstacleMask, QueryTriggerInteraction.Ignore)
-                    ? hit.distance : RayReach;
+            CastRays(eye);
 
             ConcealmentZone inside = ConcealmentAt(spot);
             if (inside != null) _bushes.Learn(inside, BushMemory.VisitGain);
@@ -131,6 +160,13 @@ namespace CGD.Enemies
             PlaceTraits traits = GroundReading.Classify(_reach, inside != null, out int lane);
             if (traits != PlaceTraits.None) _memory.Visit(spot, traits, GroundReading.Direction(lane));
             SightConcealment(eye);
+        }
+
+        private void CastRays(Vector3 eye)
+        {
+            for (int i = 0; i < GroundReading.Rays; i++)
+                _reach[i] = Physics.Raycast(eye, GroundReading.Direction(i), out RaycastHit hit, RayReach, _obstacleMask, QueryTriggerInteraction.Ignore)
+                    ? hit.distance : RayReach;
         }
 
         private static ConcealmentZone ConcealmentAt(Vector3 spot)

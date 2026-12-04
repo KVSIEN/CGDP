@@ -9,8 +9,9 @@ namespace CGD.Enemies
     // has learned (EnemyGround) and a few random walkable spots — by how long since it saw them,
     // what they are worth to its faction and whether blood was spilt there (PatrolScoring), and
     // by its faction's taste in where to look (ExploreStyle): TECH works outward from its post a
-    // little at a time, its range growing with what it has covered; VOID keeps to the edges of
-    // its range and the walls; BIO keeps to the open middle and the concealment it knows. It
+    // little at a time, pushing the edge of the ground it has covered, its range growing with it;
+    // VOID keeps to the edges of its range, the walls and the corners it can peek round; BIO
+    // goes from one patch of concealment it knows to the next. It
     // only ranges round its post (or nearest waypoint) and, when its faction is held to a
     // territory, inside that. Hurt or seeing an ally fall asks Patrol to choose again.
     internal sealed class EnemyExploration
@@ -107,7 +108,8 @@ namespace CGD.Enemies
             {
                 from = OutskirtsFrom;
             }
-            else if (style == ExploreStyle.Inside && alternate && TryKnownCover(index, out Vector3 cover))
+            // Most of a concealment-lover's candidates are round concealment it knows.
+            else if (style == ExploreStyle.Inside && index % 4 != 0 && TryKnownCover(index, out Vector3 cover))
             {
                 centre = cover;
                 radius = AroundCover;
@@ -154,7 +156,9 @@ namespace CGD.Enemies
                                               PatrolScoring.DangerNear(point, _places), anchorShare, patrol, ground);
             if (patrol.Style != ExploreStyle.Roam)
                 score += PatrolScoring.StyleBonus(patrol.Style, anchorShare, Flat(point - self).magnitude / range,
-                                                  WallDistance(point), CoverDistance(point));
+                                                  WallDistance(point), CoverDistance(point),
+                                                  patrol.Style == ExploreStyle.Expand ? _coverage.FrontierShare(point, time, patrol.ForgetAfter) : 0f,
+                                                  patrol.Style == ExploreStyle.Outskirts ? NearestKnown(point, PlaceTraits.Corner) : float.PositiveInfinity);
             // A little noise, so two with the same experience do not walk the same tour.
             score += Random.value * 0.05f;
             if (score <= best) return;
@@ -167,11 +171,14 @@ namespace CGD.Enemies
             NavMesh.FindClosestEdge(point, out NavMeshHit edge, NavMesh.AllAreas) ? edge.distance : float.PositiveInfinity;
 
         // Metres to the nearest concealment it knows of.
-        private float CoverDistance(Vector3 point)
+        private float CoverDistance(Vector3 point) => NearestKnown(point, PlaceTraits.Hidden);
+
+        // Metres to the nearest place it knows with any of `traits`.
+        private float NearestKnown(Vector3 point, PlaceTraits traits)
         {
             float nearest = float.PositiveInfinity;
             foreach (GroundPlace place in _places)
-                if ((place.Traits & PlaceTraits.Hidden) != 0) nearest = Mathf.Min(nearest, Flat(place.Position - point).magnitude);
+                if ((place.Traits & traits) != 0) nearest = Mathf.Min(nearest, Flat(place.Position - point).magnitude);
             return nearest;
         }
 

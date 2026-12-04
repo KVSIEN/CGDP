@@ -32,6 +32,23 @@ namespace CGD.Enemies
             return Mathf.Clamp01((time - last) / Mathf.Max(1f, forgetAfter));
         }
 
+        // For ground it has not covered lately: the share of the eight cells round it that it has
+        // (the frontier of what it knows). 0 for ground it covered lately.
+        public float FrontierShare(Vector3 position, float time, float forgetAfter)
+        {
+            Vector2Int cell = CellOf(position);
+            if (IsFresh(cell, time, forgetAfter)) return 0f;
+
+            int known = 0;
+            for (int x = -1; x <= 1; x++)
+            for (int y = -1; y <= 1; y++)
+                if ((x != 0 || y != 0) && IsFresh(cell + new Vector2Int(x, y), time, forgetAfter)) known++;
+            return known / 8f;
+        }
+
+        private bool IsFresh(Vector2Int cell, float time, float forgetAfter) =>
+            _visited.TryGetValue(cell, out float last) && time - last < forgetAfter;
+
         // Tells `other` what this one has covered; it keeps whichever visit was later.
         public void ShareWith(PatrolCoverage other)
         {

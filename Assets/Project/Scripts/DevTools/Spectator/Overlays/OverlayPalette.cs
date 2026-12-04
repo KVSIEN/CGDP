@@ -19,6 +19,7 @@ namespace CGD.DevTools
         public static readonly Color Bystander  = new(0.7f, 0.7f, 0.72f, 0.9f);
         public static readonly Color Vantage    = new(1f, 0.35f, 0.3f, 0.9f);
         public static readonly Color Tight      = new(1f, 0.65f, 0.2f, 0.9f);
+        public static readonly Color Corner     = new(0.75f, 0.4f, 1f, 0.9f);
 
         public static Color ForTeam(Team team) => team switch
         {

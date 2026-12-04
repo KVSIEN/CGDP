@@ -457,8 +457,10 @@ concealment and BIO enemies wait in it.
   puts enemies in the same places.
 - **Breach rooms split by zone** (section 6) put each faction's enemies on its own side, with
   its own preference.
-- **Patrols.** Enemies that don't hold their post patrol a loop through the outermost walkable
-  tiles of their side. These are never a pillar or a prop, as the old corners could be.
+- **Patrols.** No enemy placed at build time is given a route: each explores from its post as
+  its faction does (`PatrolDoctrine`), learning the room as it goes. The plan still draws a loop
+  through the outermost walkable tiles of each side (never a pillar or a prop); an encounter's
+  reinforcements walk the holder's.
 - **Fallback.** A room without a design, or with no tile of the favoured kinds, spreads its
   enemies over plain floor as before.
 

@@ -45,8 +45,8 @@ namespace CGD.Level
         private readonly Dictionary<int, List<GameObject>> _roomObjects = new();
         // Enemies placed in each room at build time, for the room's encounter.
         private readonly Dictionary<int, List<HealthManager>> _roomEnemies = new();
-        // Patrol loops per room and side (a Breach room's second faction walks its own).
-        private readonly Dictionary<(int, bool), Transform[]> _routes = new();
+        // Each room's patrol loop, for its encounter's reinforcements.
+        private readonly Dictionary<int, Transform[]> _routes = new();
         // Things placed in each room so far, numbering their seeds.
         private readonly Dictionary<int, int> _placedCount = new();
 
@@ -194,7 +194,9 @@ namespace CGD.Level
         }
 
         // Each enemy starts on the post RoomEnemyPlanner gave it (its faction's favoured kind of
-        // tile, on its own side of a Breach room) and either holds it or patrols its side's loop.
+        // tile, on its own side of a Breach room) and is given no route: it finds its own way round
+        // from there as its faction does (PatrolDoctrine: exploring, or guarding the post for a
+        // faction that doesn't explore). The planned loops are for an encounter's reinforcements.
         public void SpawnEnemies()
         {
             foreach (LevelRoom room in _layout.Rooms.Values)
@@ -225,10 +227,10 @@ namespace CGD.Level
                     Vector3 position = OnNavMesh(_parent.TransformPoint(_layout.SpotToFloor(room.Deck, spawn.Spot)));
                     GameObject enemy = PrefabPool.Spawn(prefab, position, RandomYaw());
                     ISeedable.SeedAll(enemy, _seed.Derive("enemies").Derive(room.Node.Id).Derive(i));
-                    // A pooled enemy keeps its last route unless told otherwise: guards get none.
+                    // A pooled enemy keeps its last route unless told otherwise.
                     if (enemy.TryGetComponent(out EnemyAI ai))
                     {
-                        ai.SetWaypoints(spawn.Holds ? System.Array.Empty<Transform>() : RouteOf(room, plan, spawn.Breach));
+                        ai.SetWaypoints(System.Array.Empty<Transform>());
                         ai.SetHome(home);
                     }
                     if (enemy.TryGetComponent(out HealthManager health)) placed.Add(health);
@@ -297,22 +299,12 @@ namespace CGD.Level
         public IReadOnlyList<HealthManager> EnemiesIn(LevelRoom room) =>
             _roomEnemies.TryGetValue(room.Node.Id, out List<HealthManager> enemies) ? enemies : System.Array.Empty<HealthManager>();
 
-        // The holding faction's patrol loop, shared by everything patrolling the room (an
-        // encounter's reinforcements too), built once.
+        // The holding faction's patrol loop, for an encounter's reinforcements, built once.
         public Transform[] PatrolRouteFor(LevelRoom room)
         {
-            if (_routes.TryGetValue((room.Node.Id, false), out Transform[] route)) return route;
+            if (_routes.TryGetValue(room.Node.Id, out Transform[] route)) return route;
             RoomEnemyPlan plan = _enemyPlanner.Plan(room, System.Array.Empty<PlannedProp>(), 0, RoomEnemyPlanner.SeedFor(_seed, room).Stream());
-            return RouteOf(room, plan, breach: false);
-        }
-
-        private Transform[] RouteOf(LevelRoom room, RoomEnemyPlan plan, bool breach)
-        {
-            // An unsplit room has one loop, whichever faction walks it.
-            breach &= plan.Split != null;
-            if (_routes.TryGetValue((room.Node.Id, breach), out Transform[] route)) return route;
-            _routes[(room.Node.Id, breach)] = route = CreatePatrolRoute(room, plan.PatrolOf(breach), breach);
-            return route;
+            return _routes[room.Node.Id] = CreatePatrolRoute(room, plan.PatrolOf(breach: false));
         }
 
         // A free floor spot for a console or cache: off walkways, columns and doorways.
@@ -328,9 +320,9 @@ namespace CGD.Level
 
         public Vector3 RoomCenter(LevelRoom room) => _parent.TransformPoint(_layout.RoomCenterLocal(room));
 
-        private Transform[] CreatePatrolRoute(LevelRoom room, IReadOnlyList<StandSpot> loop, bool breach)
+        private Transform[] CreatePatrolRoute(LevelRoom room, IReadOnlyList<StandSpot> loop)
         {
-            var holder = new GameObject(breach ? $"PatrolRoute_{room.Node.Id}_Breach" : $"PatrolRoute_{room.Node.Id}").transform;
+            var holder = new GameObject($"PatrolRoute_{room.Node.Id}").transform;
             holder.SetParent(_parent, false);
 
             var route = new Transform[loop.Count];

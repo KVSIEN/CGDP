@@ -156,6 +156,7 @@ MonoBehaviour:
     _hidden: 3
     _vantage: 0.5
     _tight: 1
+    _corner: 0.5
     _dangerAversion: 1
     _fallBackToKnownGround: 1
     _shareWithKin: 1
