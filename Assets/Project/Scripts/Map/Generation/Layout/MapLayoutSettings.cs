@@ -27,7 +27,7 @@ namespace CGD.Map
         [SerializeField, Min(2)] private int _maxConnectionsPerNode = 4;
 
         [Header("Structure")]
-        [Tooltip("Path First: a main path from Start to the Boss with branches and loops added (tight pacing). Organic: rooms spread out from Start and link wherever they meet; the Boss goes last, at the far side (a web, no visible spine). Organic uses the room counts, Min Boss Depth, Max Connections, gates and loops, not the path's direction or winding, branches or Max Spread")]
+        [Tooltip("Path First: a main path from Start to the Boss with branches and loops added (tight pacing). Organic: rooms spread out from Start and link wherever they meet; the Boss goes last, at the far side or anywhere far enough (Boss Placement) (a web, no visible spine). Organic uses the room counts, Min Boss Depth, Max Connections, gates and loops, not the path's direction or winding, branches or Max Spread")]
         [SerializeField] private MapGrowth _growth = MapGrowth.PathFirst;
         [SerializeField] private MapOrganicSettings _organic = new();
         [SerializeField] private MapPathSettings   _mainPath = new();

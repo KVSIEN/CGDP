@@ -7,12 +7,13 @@ namespace CGD.Map
     // Organic growth: rooms spread out from Start one at a time, each on a free cell beside
     // a room already placed (Compactness decides whether they fill gaps or push outward),
     // and link to that room — and, by Intersection Chance, to every other room they land
-    // beside, so the map grows as a web. When it's full, the Boss goes beside the room
-    // farthest from Start (counting every link) that is at least Min Boss Depth away, with
-    // the Exit behind it, so the Boss keeps a single entrance and the route to it emerges
-    // rather than being laid down first; when no room is that far, a chain of rooms leads on
-    // from the farthest until the Boss is. The passes after this read the main path and
-    // branches from the finished graph, so they work unchanged.
+    // beside, so the map grows as a web. When it's full, the Boss goes beside a room with the
+    // Exit behind it, so the Boss keeps a single entrance and the route to it emerges rather
+    // than being laid down first. Boss Placement picks that room: the one farthest from Start
+    // (counting every link), or any room far enough for the Boss to be Min Boss Depth away.
+    // When no room is that far, a chain of rooms leads on from the farthest until the Boss
+    // is. The passes after this read the main path and branches from the finished graph, so
+    // they work unchanged.
     internal class MapOrganicLayoutBuilder
     {
         private const int PlacementAttempts = 64;
@@ -25,6 +26,8 @@ namespace CGD.Map
         private readonly List<int>            _rooms     = new();
         private readonly List<Vector2Int>     _openCells = new();
         private readonly List<int>            _neighbors = new();
+        // This run's Compactness, rolled once from the settings.
+        private float                         _compactness;
 
         public MapOrganicLayoutBuilder(MapGenerationContext context, RandomStream random)
         {
@@ -44,6 +47,7 @@ namespace CGD.Map
             int pathRooms = Layout.MainPathLength(Layout.MainPath.Length.Evaluate(_random));
             int optional  = Mathf.Max(0, Layout.OptionalRooms.Evaluate(_random) + _context.Tuning.ExtraOptionalRooms);
             int target    = 1 + pathRooms + optional;
+            _compactness  = RollCompactness();
 
             _rooms.Add(_context.AddRoom(MapNodeType.Start, Vector2Int.zero, NoRoom));
             int failures = 0;
@@ -58,7 +62,7 @@ namespace CGD.Map
 
         private bool TryGrow()
         {
-            bool wantCrowded = _random.Chance(Organic.Compactness);
+            bool wantCrowded = _random.Chance(_compactness);
             int parent = NoRoom, bestCrowd = 0;
             Vector2Int cell = default;
 
@@ -86,6 +90,14 @@ namespace CGD.Map
             return true;
         }
 
+        // Only draws when the settings vary it, so maps without variation keep their seeds' output.
+        private float RollCompactness()
+        {
+            float variation = Organic.CompactnessVariation;
+            if (variation <= 0f) return Organic.Compactness;
+            return Mathf.Clamp01(Organic.Compactness + _random.Range(-variation, variation));
+        }
+
         // Rooms already beside a cell.
         private int Crowd(Vector2Int cell)
         {
@@ -104,21 +116,45 @@ namespace CGD.Map
             }
         }
 
-        // The farthest room with space beside it for the Boss and, beyond that, the Exit.
         private void PlaceBossAndExit()
         {
             int start = _rooms[0];
             Dictionary<int, int> depth = MapGraphSearch.Distances(Graph, start, includeShortcuts: true);
 
             var order = new List<int>(_rooms);
-            _random.Shuffle(order);   // ties between equally far rooms fall at random
+            _random.Shuffle(order);
 
+            // With no room far enough, the Boss falls back to the farthest room, which draws a
+            // chain out until it is.
+            if (Organic.BossPlacement == MapBossPlacement.AnyFarEnough && TryPlaceBossFarEnough(order, depth))
+                return;
+            PlaceBossFarthest(order, depth);
+        }
+
+        // The first room in the shuffled order that fits, so a random one of all that do.
+        private bool TryPlaceBossFarEnough(List<int> order, Dictionary<int, int> depth)
+        {
+            foreach (int id in order)
+            {
+                if (_context.IsFull(id) || DepthOf(depth, id) + 1 < Layout.MinBossDepth) continue;
+                if (!TryFindBossCells(id, out Vector2Int boss, out Vector2Int exit)) continue;
+
+                AddBossAndExit(id, boss, exit);
+                return true;
+            }
+            return false;
+        }
+
+        // The farthest room with space beside it for the Boss and, beyond that, the Exit.
+        // Ties between equally far rooms fall at random through the shuffled order.
+        private void PlaceBossFarthest(List<int> order, Dictionary<int, int> depth)
+        {
             int anchor = NoRoom, anchorDepth = -1;
             Vector2Int bossCell = default, exitCell = default;
             foreach (int id in order)
             {
                 if (_context.IsFull(id)) continue;
-                int steps = depth.TryGetValue(id, out int known) ? known : 0;
+                int steps = DepthOf(depth, id);
                 if (steps <= anchorDepth || !TryFindBossCells(id, out Vector2Int boss, out Vector2Int exit)) continue;
 
                 anchor      = id;
@@ -146,9 +182,16 @@ namespace CGD.Map
             if (anchorDepth + 1 < Layout.MinBossDepth)
                 _context.Warnings.Add($"The Boss is only {anchorDepth + 1} rooms from Start (Min Boss Depth {Layout.MinBossDepth}) — lower Intersection Chance or add rooms.");
 
+            AddBossAndExit(anchor, bossCell, exitCell);
+        }
+
+        private void AddBossAndExit(int anchor, Vector2Int bossCell, Vector2Int exitCell)
+        {
             int bossId = _context.AddRoom(MapNodeType.Boss, bossCell, anchor);
             _context.AddRoom(MapNodeType.Exit, exitCell, bossId);
         }
+
+        private static int DepthOf(Dictionary<int, int> depth, int id) => depth.TryGetValue(id, out int steps) ? steps : 0;
 
         // From a free cell the chain is about to take: a free cell beside it for the Boss, other
         // than `from`, with a free cell beyond that for the Exit.
