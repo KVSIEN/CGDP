@@ -5,7 +5,7 @@ using CGD.Core;
 namespace CGD.Level
 {
     // Plans what a room is furnished with, most important first, as each placement takes floor
-    // the next can't have: what a player comes for (offerings, and the supplies the map director
+    // the next can't have: what a player comes for (offerings and fixtures, and the supplies the map director
     // puts down for the room's beat), the function's furniture (its
     // layout's set pieces first), then
     // its side's dressing (a crew room's staff door), a fight room's foothold just inside the way
@@ -48,6 +48,7 @@ namespace CGD.Level
             var anchors = new List<RoomPropPlacement>();
             RoomContentRule rule = settings.RuleFor(room.Node.Type);
             if (rule != null && rule.Offerings.Length > 0) anchors.Add(RoomPropPlacement.Nook(rule.Offerings));
+            foreach (GameObject[] fixture in FixturesOf(rule)) anchors.Add(RoomPropPlacement.Nook(fixture));
             BeatTuning beat = settings.TuningFor(room);
             if (beat.HasSupplies) anchors.Add(RoomPropPlacement.Nook(Supplies(beat)));
             if (room.Landmark != null) return anchors;
@@ -56,6 +57,14 @@ namespace CGD.Level
             ShipSideDesign side = settings.DesignFor(room.Side);
             if (side != null && side.Dressing != null) AddRequired(anchors, side.Dressing.Props);
             return anchors;
+        }
+
+        // Each of a room type's fixtures as a nook of its own, so every one is placed.
+        private static IEnumerable<GameObject[]> FixturesOf(RoomContentRule rule)
+        {
+            if (rule == null) yield break;
+            foreach (GameObject fixture in rule.Fixtures)
+                if (fixture != null) yield return new[] { fixture };
         }
 
         private static GameObject[] Supplies(BeatTuning beat) => new List<GameObject>(beat.Supplies).FindAll(s => s != null).ToArray();
@@ -131,6 +140,7 @@ namespace CGD.Level
             // Huts and kiosks standing in the room hold only their own furniture.
             ICollection<int> floor = structure.ZonesOutsideAnnexes();
             if (rule != null && rule.Offerings.Length > 0) planner.Add(RoomPropPlacement.Nook(rule.Offerings), zones: floor);
+            foreach (GameObject[] fixture in FixturesOf(rule)) planner.Add(RoomPropPlacement.Nook(fixture), zones: floor);
             BeatTuning beat = _settings.TuningFor(room);
             if (beat.HasSupplies) planner.Add(RoomPropPlacement.Nook(Supplies(beat)), zones: floor);
             if (room.Landmark == null)

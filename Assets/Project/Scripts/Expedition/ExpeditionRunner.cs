@@ -3,10 +3,12 @@ using System.Collections.Generic;
 using UnityEngine;
 using CGD.Combat;
 using CGD.Core;
+using CGD.Feedback;
 using CGD.Flow;
 using CGD.Input;
 using CGD.Items;
 using CGD.Level;
+using CGD.Map;
 using CGD.Player;
 using CGD.Stats;
 using CGD.Weapons;
@@ -14,9 +16,9 @@ using CGD.Weapons;
 namespace CGD.Expedition
 {
     // Runs one expedition in a level scene, between the ship (ExpeditionSession) and the
-    // player: at the start it hands over what was packed on the ship plus the starting
-    // room's random loadout; when GameFlow reaches Victory (the player extracted at the
-    // Exit) or GameOver (the player died) it settles the run — everything carried goes to
+    // player: at the start it hands over what was packed on the ship and stocks the starting
+    // room with the run's random loadout (lockers and a supply table); when GameFlow reaches
+    // Victory (the player extracted at the Exit) or GameOver (the player died) it settles the run — everything carried goes to
     // the ship's hold, or is lost; through an Emergency Exit's escape pod only part of it
     // makes it (ExpeditionLedger.ExtractEmergency). Without a session (no GameFlow in the scene) it keeps a
     // ledger of its own so the scene still plays.
@@ -164,42 +166,86 @@ namespace CGD.Expedition
             return false;
         }
 
-        // Its own seed layer, so adding the offhand didn't shift the gear and supply rolls of a kept seed.
-        // With no free offhand it falls back to a weapon slot of its own, like any other weapon.
-        private void GiveStartingOffhand(Seed seed)
-        {
-            RandomStream random = seed.Derive("starter offhand").Stream();
-            WeaponCategory category = _starterKit.PickStartingOffhand(random);
-            if (category == null) return;
-
-            WeaponItem offhand = category.Generate(category.Tier, random.NextSeed());
-            _inventory.Inventory.Add(offhand);
-            if (_weapons == null || !_weapons.AssignOffhandToFreeSlot(offhand))
-            {
-                _inventory.Inventory.Remove(offhand);
-                GiveItem(offhand);
-            }
-        }
-
+        // Each part of the kit waits in the Start room: the weapon and the gear in their lockers,
+        // the supplies laid out on their table. A part whose fixture the room doesn't have (a
+        // level without the Start room's fixtures, a scene without a level) is handed straight over.
         private void GiveStarterKit()
         {
             if (_starterKit == null) return;
 
             Seed seed = _level != null && _level.Graph != null ? _level.Seed.Derive("starter kit") : Seed.Random();
-            RandomStream random = seed.Stream();
+            StarterKitRoll kit = _starterKit.Roll(seed);
+            IReadOnlyList<GameObject> startRoom = _level != null ? _level.ObjectsInRoom(MapNodeType.Start) : Array.Empty<GameObject>();
 
-            WeaponCategory weapon = _starterKit.StartingWeapon;
-            if (weapon != null) GiveItem(weapon.Generate(weapon.Tier, random.NextSeed()));
-            GiveStartingOffhand(seed);
+            StockOrGive(startRoom, kit, StarterKitPart.Weapon, () => GiveWeapon(kit));
+            StockOrGive(startRoom, kit, StarterKitPart.Gear,   () => Give(kit.Part(StarterKitPart.Gear)));
 
-            foreach (GearDefinition gear in _starterKit.PickGear(random))
-                GiveItem(gear.CreateInstance(gear.Roll(gear.Tier, random.NextSeed())));
+            Inventory supplies = kit.Part(StarterKitPart.Supplies);
+            if (TryFind(startRoom, out StarterSupplyTable table)) table.Lay(supplies);
+            else Give(supplies);
+        }
 
-            foreach (StarterSupply supply in _starterKit.Supplies)
+        private void StockOrGive(IReadOnlyList<GameObject> startRoom, StarterKitRoll kit, StarterKitPart part, Action give)
+        {
+            if (kit.IsEmpty(part)) return;
+
+            if (TryFindCache(startRoom, part, out StarterCache cache))
+                cache.Stock(Contents(kit, part), () =>
+                {
+                    give();
+                    FeedbackBus.Notify($"Took {Contents(kit, part)}", NotificationStyle.Reward);
+                });
+            else give();
+        }
+
+        // The starting weapon into a slot, then its offhand beside it. With no free offhand the
+        // melee weapon falls back to a weapon slot of its own, like any other weapon.
+        private void GiveWeapon(StarterKitRoll kit)
+        {
+            Give(kit.Part(StarterKitPart.Weapon));
+            ItemInstance offhand = kit.Offhand;
+            if (offhand == null) return;
+
+            _inventory.Inventory.Add(offhand);
+            if (_weapons != null && _weapons.AssignOffhandToFreeSlot(offhand)) return;
+            _inventory.Inventory.Remove(offhand);
+            GiveItem(offhand);
+        }
+
+        // The weapons and gear a locker holds, for its prompt: "Modular Pistol, Dagger".
+        private static string Contents(StarterKitRoll kit, StarterKitPart part)
+        {
+            var names = new List<string>();
+            foreach (ItemInstance item in kit.Part(part).Items) names.Add(item.DisplayName);
+            if (part == StarterKitPart.Weapon && kit.Offhand != null) names.Add(kit.Offhand.DisplayName);
+            return string.Join(", ", names);
+        }
+
+        private static bool TryFindCache(IReadOnlyList<GameObject> objects, StarterKitPart part, out StarterCache cache)
+        {
+            foreach (GameObject placed in objects)
+                if (placed != null)
+                    foreach (StarterCache candidate in placed.GetComponentsInChildren<StarterCache>())
+                        if (candidate.Part == part)
+                        {
+                            cache = candidate;
+                            return true;
+                        }
+
+            cache = null;
+            return false;
+        }
+
+        private static bool TryFind<T>(IReadOnlyList<GameObject> objects, out T found) where T : Component
+        {
+            foreach (GameObject placed in objects)
             {
-                int count = supply.Count.Evaluate(random);
-                if (supply.Item != null && count > 0) _inventory.Inventory.Add(supply.Item, count);
+                found = placed != null ? placed.GetComponentInChildren<T>() : null;
+                if (found != null) return true;
             }
+
+            found = null;
+            return false;
         }
     }
 }

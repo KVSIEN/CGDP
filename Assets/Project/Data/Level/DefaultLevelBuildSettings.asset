@@ -164,6 +164,11 @@ MonoBehaviour:
       Bias: 0
     Centerpiece: {fileID: 6402871195536214001, guid: 3b8e51c07d2a4f9e96c4a1d25e7f0b63, type: 3}
     Dressing: {fileID: 0}
+    Fixtures:
+    - {fileID: 8100821836516222001, guid: a14c36f140e449528d0a71985f07fbb1, type: 3}
+    - {fileID: 8100322663221877001, guid: afdc84c26d224207b9b9d62a94154aa4, type: 3}
+    - {fileID: 8100240588366226001, guid: 036d9396b6904a4db03ce7bd740a466d, type: 3}
+    - {fileID: 8100496697989142001, guid: 18b7dd7aeab043f39469a133ad629f12, type: 3}
   - Type: 1
     Enemies: []
     EnemyCount:

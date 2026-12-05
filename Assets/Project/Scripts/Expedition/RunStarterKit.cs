@@ -7,9 +7,9 @@ using CGD.Weapons;
 
 namespace CGD.Expedition
 {
-    // What the starting room hands the player each run (GDD › Starting Room): always the same
-    // kind of starting weapon and a random one-handed melee weapon for its offhand, freshly
-    // rolled, plus random gear and supplies.
+    // What the starting room holds for the player each run (GDD › Starting Room): always the
+    // same kind of starting weapon and a random one-handed melee weapon for its offhand,
+    // freshly rolled, plus random gear and supplies (ammunition, healing, materials, cash).
     // Random, not tailored to the map: every run starts blind.
     [CreateAssetMenu(fileName = "RunStarterKit", menuName = "CGD/Expedition/Run Starter Kit")]
     public class RunStarterKit : ScriptableObject
@@ -24,11 +24,37 @@ namespace CGD.Expedition
         [Tooltip("Consumables, ammunition and crafting materials, each rolled within its count")]
         [SerializeField] private List<StarterSupply> _supplies = new();
 
-        public WeaponCategory StartingWeapon => _startingWeapon;
-        public IReadOnlyList<StarterSupply> Supplies => _supplies;
+        // This run's kit, sorted by where it waits in the starting room. The same seed rolls
+        // the same kit; the offhand has a seed layer of its own, so adding it didn't shift the
+        // gear and supply rolls of a kept seed.
+        public StarterKitRoll Roll(Seed seed)
+        {
+            var kit = new StarterKitRoll();
+            RandomStream random = seed.Stream();
+
+            if (_startingWeapon != null)
+                kit.Part(StarterKitPart.Weapon).Add(_startingWeapon.Generate(_startingWeapon.Tier, random.NextSeed()));
+            kit.Offhand = RollOffhand(seed.Derive("starter offhand").Stream());
+
+            foreach (GearDefinition gear in PickGear(random))
+                kit.Part(StarterKitPart.Gear).Add(gear.CreateInstance(gear.Roll(gear.Tier, random.NextSeed())));
+
+            foreach (StarterSupply supply in _supplies)
+            {
+                int count = supply.Count.Evaluate(random);
+                if (supply.Item != null && count > 0) kit.Part(supply.Part).Add(supply.Item, count);
+            }
+            return kit;
+        }
+
+        private WeaponItem RollOffhand(RandomStream random)
+        {
+            WeaponCategory category = PickStartingOffhand(random);
+            return category != null ? category.Generate(category.Tier, random.NextSeed()) : null;
+        }
 
         // One of the starting offhand categories, or null when none is listed.
-        public WeaponCategory PickStartingOffhand(RandomStream random)
+        private WeaponCategory PickStartingOffhand(RandomStream random)
         {
             var pool = new List<WeaponCategory>();
             foreach (WeaponCategory category in _startingOffhands)
@@ -38,7 +64,7 @@ namespace CGD.Expedition
         }
 
         // GearCount distinct pieces of gear, in random order.
-        public List<GearDefinition> PickGear(RandomStream random)
+        private List<GearDefinition> PickGear(RandomStream random)
         {
             var pool = new List<GearDefinition>();
             foreach (GearDefinition gear in _gear)

@@ -12,7 +12,8 @@ namespace CGD.Loot
     // request via Drop() (chests, quest rewards, scripted events).
     //
     // Stackables and non-weapon gear spawn as ItemPickups, weapons as WeaponPickups, and
-    // prefab entries as themselves — all through PrefabPool.
+    // prefab entries as themselves — all through PrefabPool. Spill lays out drops that were
+    // decided elsewhere the same way.
     //
     // Given a seed (a generated level hands one to everything it places or spawns), each
     // drop rolls from it — the same seed drops the same loot in the same spots. Without
@@ -138,6 +139,15 @@ namespace CGD.Loot
         // A drop that is never empty (LootTable.RollFound): the level chose this container to
         // hold one of its finds.
         public void DropFound() => Drop(1f, found: true);
+
+        // Lays out drops decided elsewhere (the starting room's supplies) the way a roll of its
+        // table would come out: scattered round this object and settled where they land.
+        public void Spill(IReadOnlyList<LootDrop> drops)
+        {
+            RandomStream placement = (_seed?.Derive(_dropCount++) ?? Seed.Random()).Derive("placement").Stream();
+            foreach (LootDrop drop in drops)
+                Spawn(drop, DropPosition(placement), placement);
+        }
 
         private void DropOnDeath() => Drop(KillCredit());
 

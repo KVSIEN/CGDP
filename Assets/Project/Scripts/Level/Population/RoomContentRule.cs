@@ -26,5 +26,7 @@ namespace CGD.Level
 
         [Tooltip("One of these is always placed in every room of this type, picked at random (a Quiet room's resource, ammo cache or loot), in a nook against a wall with floor in front")]
         public GameObject[] Offerings = Array.Empty<GameObject>();
+        [Tooltip("Every one of these is placed in every room of this type, each in a nook like an Offering (the Start room's vendor, weapon and gear lockers and supply table)")]
+        public GameObject[] Fixtures = Array.Empty<GameObject>();
     }
 }

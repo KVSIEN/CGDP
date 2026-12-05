@@ -24,7 +24,7 @@ Assets/
       Abilities/  Artifacts/  Audio/  CameraEffects/  Combat/  Crafting/  DevTools/  Dialogue/  Difficulty/  Director/  Economy/  Enemies/  Expedition/  Factions/  Feedback/  Flow/
       Impacts/  Input/  Items/  Level/  Loot/  Map/  Meters/  Perks/  Player/  Quests/  Stats/  Stealth/  Targeting/  Timing/  UI/  Weapons/
       (generic starting points are named Default<Type>, e.g. DefaultEnemyData)
-    Prefabs/                Characters (+ Enemies/ — tier-1 capsule enemies), Environment (Props/, Landmarks/, Level/ — doors (keycard, terminal, puzzle), secret wall, keycard, terminal, hub workbench, encounter pieces (shutter, reward cache, loot pickups, puzzle switch, rift core, gamble station, escape pod); WallKit/ — placeholder wall art), Pickups, Systems (GameFlow, GameManager, EventSystem, Global Volume), UI, VFX, Weapons
+    Prefabs/                Characters (Gunsmith, Quartermaster — the starting room's vendor; + Enemies/ — tier-1 capsule enemies), Environment (Props/, Landmarks/, Level/ — doors (keycard, terminal, puzzle), secret wall, keycard, terminal, hub workbench, the starting room's weapon and gear lockers and supply table, encounter pieces (shutter, reward cache, loot pickups, puzzle switch, rift core, gamble station, escape pod); WallKit/ — placeholder wall art), Pickups, Systems (GameFlow, GameManager, EventSystem, Global Volume), UI, VFX, Weapons
     Scenes/                 ShootingRange.unity, MapGenerator.unity (generated level), RoomGallery.unity (every room place and prop), RoomGenerator.unity (one room from chosen or random settings), AISimulator.unity (behavior tree arena)
     Scripts/                runtime code, one folder per feature (CGD.Runtime assembly)
       Abilities/            Core/ (Ability base, AbilityContext, cooldowns and charges, Surge, resource costs, PlayerAbilities — the player's slots,
@@ -93,7 +93,8 @@ Assets/
                             Affixes/ (EnemyAffix, EnemyAffixPool, EnemyAffixes: rolled modifiers), Spawning/ (EnemyRespawner, TerritorySpawn, EnemyRestart),
                             Bosses/ (BossDefinition, BossPhase; BossPhases: which phase a fight is in)
       Expedition/           the extraction loop: ExpeditionLedger (ship hold, packed kit, extract/die rules),
-                            ExpeditionSession (keeps it across loads), ExpeditionRunner (a run in a level), RunStarterKit,
+                            ExpeditionSession (keeps it across loads), ExpeditionRunner (a run in a level), RunStarterKit (+ StarterKitRoll: one run's kit by where it waits),
+                            StarterCache + StarterSupplyTable (the starting room's lockers and supply table),
                             ShipPersistence + ShipSave (the hold, kit and upgrades on disk);
                             Upgrades/ (ShipUpgrade + levels, ShipUpgradeCatalog; ShipUpgrades: owned levels and buying rules)
       Factions/             FactionDefinition (name, colour, enemy roster) — used by the map graph and generated levels

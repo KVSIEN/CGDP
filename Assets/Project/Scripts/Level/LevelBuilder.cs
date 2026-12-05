@@ -80,6 +80,19 @@ namespace CGD.Level
         public MapGraph    Graph  { get; private set; }
         public LevelLayout Layout { get; private set; }
 
+        // What was placed in each room, by node id (RoomPopulator.RoomObjects).
+        private IReadOnlyDictionary<int, List<GameObject>> _roomObjects = new Dictionary<int, List<GameObject>>();
+
+        // What was placed in the first room of this type (furniture, fixtures, its centrepiece);
+        // empty when the level has none.
+        public IReadOnlyList<GameObject> ObjectsInRoom(MapNodeType type)
+        {
+            MapNode node = Graph?.FindFirst(type);
+            return node != null && _roomObjects.TryGetValue(node.Id, out List<GameObject> objects)
+                ? objects
+                : Array.Empty<GameObject>();
+        }
+
         // Where the graph came from (PickSource).
         private LevelSource _source;
         // Meshes, materials and the map texture made for this level, freed with it.
@@ -127,6 +140,7 @@ namespace CGD.Level
             });
 
             populator.PlaceProps();
+            _roomObjects = populator.RoomObjects;
             var hallwayObjects = HallwayPopulator.Place(_settings.Hallways, Layout, _settings, transform, LevelSeeds.Hallways(Seed));
             populator.PlaceKeys(Graph, geometry.Gates);
             PlaceExit(populator);
