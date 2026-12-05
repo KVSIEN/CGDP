@@ -6,9 +6,9 @@ namespace CGD.Map
 {
     // Adds the links that make a map more than a tree: loops between neighbouring rooms,
     // then shortcuts from shallow rooms to deeper ones nearby — some one-way, opened from
-    // the deep end as a way back. Neither touches the Boss
-    // or Exit, so the boss keeps a single entrance, and each is only kept when the Boss
-    // stays at least MinBossDepth from Start.
+    // the deep end as a way back. Neither touches the Boss or Exit; last, rooms beside the
+    // Boss may open into it as further entrances. Each link is only kept when the Boss stays
+    // at least MinBossDepth from Start.
     internal class MapLinkBuilder
     {
         private readonly MapGenerationContext _context;
@@ -27,6 +27,23 @@ namespace CGD.Map
         {
             AddLinks(Loops.LoopCount.Evaluate(_random) + _context.Tuning.ExtraLoops, ConnectionType.Normal, "loops");
             AddLinks(Loops.ShortcutCount.Evaluate(_random), ConnectionType.Shortcut, "shortcuts");
+            AddBossEntrances();
+        }
+
+        // Runs after the progression locks have split the map into zones (TryLink keeps links
+        // inside one) and only adds links, so every room beside the Boss keeps its own way in:
+        // the Boss gains entrances but never leads on to rooms reachable through it alone.
+        private void AddBossEntrances()
+        {
+            if (Loops.BossEntranceChance <= 0f) return;   // no draws, so single-entrance maps keep their seeds' output
+            MapNode boss = Graph.FindFirst(MapNodeType.Boss);
+            if (boss == null) return;
+
+            var neighbors = new List<int>();
+            _context.Grid.CollectNeighborRooms(_context.Grid.CellOf(boss.Id), neighbors);
+            foreach (int other in neighbors)
+                if (!_context.IsBossOrExit(other) && !Graph.AreConnected(boss.Id, other) && _random.Chance(Loops.BossEntranceChance))
+                    _context.TryLink(boss.Id, other);
         }
 
         private void AddLinks(int target, ConnectionType type, string label)

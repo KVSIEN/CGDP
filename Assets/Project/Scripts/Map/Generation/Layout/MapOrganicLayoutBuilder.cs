@@ -8,7 +8,7 @@ namespace CGD.Map
     // a room already placed (Compactness decides whether they fill gaps or push outward),
     // and link to that room — and, by Intersection Chance, to every other room they land
     // beside, so the map grows as a web. When it's full, the Boss goes beside a room with the
-    // Exit behind it, so the Boss keeps a single entrance and the route to it emerges rather
+    // Exit behind it, so nothing lies beyond the Boss and the route to it emerges rather
     // than being laid down first. Boss Placement picks that room: the one farthest from Start
     // (counting every link), or any room far enough for the Boss to be Min Boss Depth away.
     // When no room is that far, a chain of rooms leads on from the farthest until the Boss

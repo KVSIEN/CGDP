@@ -63,7 +63,8 @@ namespace CGD.Map
 
         public bool IsFull(int nodeId) => Graph.Degree(nodeId) >= Layout.MaxConnectionsPerNode;
 
-        // Boss and Exit keep only their main path links, so the boss has a single entrance.
+        // Boss and Exit keep only their main path links, so the boss has a single entrance
+        // unless the layout's Boss Entrance Chance adds more (MapLinkBuilder).
         public bool IsBossOrExit(int nodeId) =>
             Graph.TryGetNode(nodeId, out MapNode node) && (node.Type == MapNodeType.Boss || node.Type == MapNodeType.Exit);
 
