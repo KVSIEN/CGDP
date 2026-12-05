@@ -4,9 +4,9 @@ using UnityEngine;
 
 namespace CGD.Map
 {
-    // Extra links that turn the map from a tree into a web. Only Boss Entrance Chance ever
-    // touches the Boss, none the Exit, and none brings the Boss closer to Start than Min
-    // Boss Depth.
+    // Extra links that turn the map from a tree into a web. Only Multiple Boss Entrances ever
+    // touches the Boss, none the Exit (the Boss always has one way out), and none brings the
+    // Boss closer to Start than Min Boss Depth.
     [Serializable]
     public class MapLoopSettings
     {
@@ -20,14 +20,17 @@ namespace CGD.Map
         [SerializeField, Min(1)] private int _shortcutMinSkip = 1;
         [Tooltip("Chance a shortcut is one-way: barred until opened from its deep end, so it's a way back rather than a way ahead")]
         [SerializeField, Range(0f, 1f)] private float _oneWayShortcutChance = 0.5f;
-        [Tooltip("Chance each room beside the Boss room also opens into it, giving it more than one entrance. Never past Min Boss Depth, and only rooms with a way of their own, so nothing lies beyond the Boss. 0 = a single entrance")]
-        [SerializeField, Range(0f, 1f)] private float _bossEntranceChance;
+        [Tooltip("Off: the Boss room has a single entrance. On: rooms beside it may also open into it (Boss Entrance Chance each), never past Min Boss Depth and only rooms with a way of their own, so nothing lies beyond the Boss. Either way the Boss has one exit, to the Exit")]
+        [SerializeField] private bool _multipleBossEntrances;
+        [Tooltip("With Multiple Boss Entrances on: chance each room beside the Boss room also opens into it")]
+        [SerializeField, Range(0f, 1f)] private float _bossEntranceChance = 0.5f;
 
         public IntRange LoopCount       => _loopCount;
         public IntRange ShortcutCount   => _shortcutCount;
         public int      ShortcutReach   => _shortcutReach;
         public int      ShortcutMinSkip => _shortcutMinSkip;
         public float    OneWayShortcutChance => _oneWayShortcutChance;
+        public bool     MultipleBossEntrances => _multipleBossEntrances;
         public float    BossEntranceChance   => _bossEntranceChance;
     }
 }

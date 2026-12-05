@@ -2,7 +2,7 @@ namespace CGD.Map
 {
     // Where Organic growth puts the Boss once the rooms have grown. Either way the Boss goes
     // on a free cell beside a room, with the Exit behind it, so nothing lies beyond the Boss
-    // (Boss Entrance Chance may later open neighbouring rooms into it as more ways in).
+    // (Multiple Boss Entrances may later open neighbouring rooms into it as more ways in).
     public enum MapBossPlacement
     {
         // Beside the room farthest from Start: the Boss is always at the far side of the map.

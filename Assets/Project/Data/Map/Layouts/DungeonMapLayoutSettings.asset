@@ -55,6 +55,7 @@ MonoBehaviour:
     _shortcutReach: 2
     _shortcutMinSkip: 2
     _oneWayShortcutChance: 0.5
+    _multipleBossEntrances: 0
     _bossEntranceChance: 0.5
   _gates:
     _lockedChance: 0.1

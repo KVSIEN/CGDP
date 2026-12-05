@@ -6,8 +6,8 @@ namespace CGD.Map
 {
     // Adds the links that make a map more than a tree: loops between neighbouring rooms,
     // then shortcuts from shallow rooms to deeper ones nearby — some one-way, opened from
-    // the deep end as a way back. Neither touches the Boss or Exit; last, rooms beside the
-    // Boss may open into it as further entrances. Each link is only kept when the Boss stays
+    // the deep end as a way back. Neither touches the Boss or Exit; last, with Multiple Boss
+    // Entrances on, rooms beside the Boss may open into it as further entrances. Each link is only kept when the Boss stays
     // at least MinBossDepth from Start.
     internal class MapLinkBuilder
     {
@@ -35,7 +35,8 @@ namespace CGD.Map
         // the Boss gains entrances but never leads on to rooms reachable through it alone.
         private void AddBossEntrances()
         {
-            if (Loops.BossEntranceChance <= 0f) return;   // no draws, so single-entrance maps keep their seeds' output
+            // No draws when off, so single-entrance maps keep their seeds' output.
+            if (!Loops.MultipleBossEntrances || Loops.BossEntranceChance <= 0f) return;
             MapNode boss = Graph.FindFirst(MapNodeType.Boss);
             if (boss == null) return;
 
