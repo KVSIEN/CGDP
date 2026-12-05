@@ -544,22 +544,23 @@ namespace CGD.Level
         }
 
         // Adds the edges only if the room stays whole: every free tile (pillars and props counted
-        // as in the way) still reachable from every doorway. An edge keeps one wall: where one
-        // already stands, the taller of the two is kept, so a half wall never stands inside a
-        // full one.
+        // as in the way) still reachable from every doorway. An edge holds one thing: where a
+        // wall already stands, the taller of the two is kept, so a half wall never stands inside
+        // a full one; where a doorway stands, it is left open and the rest of the walls go up.
         public bool TryAddPartition(IReadOnlyList<PartitionEdge> edges)
         {
             // Only edges that weren't walled already are taken back if the room would split.
             var added = new List<PartitionEdge>(edges.Count);
             foreach (PartitionEdge edge in edges)
             {
-                if (IsPartitioned(edge.Tile, edge.Other)) continue;
+                if (IsPartitioned(edge.Tile, edge.Other) || HasOpening(edge.Tile, edge.Other)) continue;
                 SetPartitioned(edge.Tile, edge.Other, true);
                 added.Add(edge);
             }
             if (StaysConnected(System.Array.Empty<Vector2Int>()))
             {
-                foreach (PartitionEdge edge in edges) KeepTallerWall(edge);
+                foreach (PartitionEdge edge in edges)
+                    if (!HasOpening(edge.Tile, edge.Other)) KeepTallerWall(edge);
                 return true;
             }
             foreach (PartitionEdge edge in added) SetPartitioned(edge.Tile, edge.Other, false);
@@ -626,10 +627,21 @@ namespace CGD.Level
 
         // `separatesZones`: the doorway joins two places that stay separate zones (a classroom and
         // its hall), unlike a gap in a divider, which keeps the room's two halves one space.
+        // Nothing is opened where a wall or a doorway already stands: the room was found whole
+        // with that wall in place, so the doorway isn't needed to reach anything.
         public void AddOpening(PartitionEdge opening, bool separatesZones = false)
         {
+            if (IsPartitioned(opening.Tile, opening.Other) || HasOpening(opening.Tile, opening.Other)) return;
             _openings.Add(opening);
             if (separatesZones) _sealedOpenings.Add(Key(opening.Tile, opening.Other));
+        }
+
+        // Whether a doorway (Openings) stands on the edge between two tiles.
+        private bool HasOpening(Vector2Int a, Vector2Int b)
+        {
+            foreach (PartitionEdge opening in _openings)
+                if (SameEdge(opening, a, b)) return true;
+            return false;
         }
 
         // Marks the zone holding `tile` as a place of its own, to be furnished by `function`.

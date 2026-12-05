@@ -80,6 +80,26 @@ namespace CGD.Tests
         }
 
         [Test]
+        public void ADoorwayAndAWallNeverShareAnEdge()
+        {
+            RoomStructure room = Room(6, 6);
+            var a = new Vector2Int(2, 2);
+            var b = new Vector2Int(3, 2);
+            var c = new Vector2Int(2, 3);
+
+            // A doorway first: a wall run across it goes up round it and leaves it open.
+            room.AddOpening(new PartitionEdge(a, b, 2.5f));
+            Assert.IsTrue(room.TryAddPartition(new[] { new PartitionEdge(a, b, 0f), new PartitionEdge(a, c, 0f) }));
+            Assert.IsFalse(room.IsPartitioned(a, b), "a wall went up in the doorway");
+            Assert.IsTrue(room.IsPartitioned(a, c));
+
+            // A wall first: no doorway is opened through it.
+            room.AddOpening(new PartitionEdge(a, c, 2.5f));
+            Assert.AreEqual(1, room.Openings.Count, "a doorway was opened through a wall");
+            Assert.AreEqual(1, room.Partitions.Count);
+        }
+
+        [Test]
         public void TilesOutsideTheRoomCarryNothing()
         {
             RoomStructure room = Room(4, 4);
