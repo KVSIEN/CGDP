@@ -60,6 +60,26 @@ namespace CGD.Tests
         }
 
         [Test]
+        public void AnEdgeKeepsOnlyItsTallerWall()
+        {
+            RoomStructure room = Room(6, 6);
+            var a = new Vector2Int(2, 2);
+            var b = new Vector2Int(3, 2);
+            var c = new Vector2Int(2, 3);
+
+            // A half wall then a full one on the same edge: the full one replaces it.
+            Assert.IsTrue(room.TryAddPartition(new[] { new PartitionEdge(a, b, 1f) }));
+            Assert.IsTrue(room.TryAddPartition(new[] { new PartitionEdge(a, b, 0f) }));
+            // A full wall then a half one: the full one stays.
+            Assert.IsTrue(room.TryAddPartition(new[] { new PartitionEdge(a, c, 0f) }));
+            Assert.IsTrue(room.TryAddPartition(new[] { new PartitionEdge(a, c, 1f) }));
+
+            Assert.AreEqual(2, room.Partitions.Count, "a second wall was stacked on an edge");
+            foreach (PartitionEdge edge in room.Partitions)
+                Assert.AreEqual(0f, edge.Height, "the half wall was kept over the full one");
+        }
+
+        [Test]
         public void TilesOutsideTheRoomCarryNothing()
         {
             RoomStructure room = Room(4, 4);

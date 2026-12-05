@@ -544,7 +544,9 @@ namespace CGD.Level
         }
 
         // Adds the edges only if the room stays whole: every free tile (pillars and props counted
-        // as in the way) still reachable from every doorway.
+        // as in the way) still reachable from every doorway. An edge keeps one wall: where one
+        // already stands, the taller of the two is kept, so a half wall never stands inside a
+        // full one.
         public bool TryAddPartition(IReadOnlyList<PartitionEdge> edges)
         {
             // Only edges that weren't walled already are taken back if the room would split.
@@ -557,12 +559,34 @@ namespace CGD.Level
             }
             if (StaysConnected(System.Array.Empty<Vector2Int>()))
             {
-                _partitions.AddRange(edges);
+                foreach (PartitionEdge edge in edges) KeepTallerWall(edge);
                 return true;
             }
             foreach (PartitionEdge edge in added) SetPartitioned(edge.Tile, edge.Other, false);
             return false;
         }
+
+        // Puts `edge` on its tile edge, or, where a wall already stands there, keeps the taller
+        // one: it divides zones if either did, and keeps the standing wall's gap while that
+        // still fits.
+        private void KeepTallerWall(PartitionEdge edge)
+        {
+            int index = _partitions.FindIndex(standing => SameEdge(standing, edge.Tile, edge.Other));
+            if (index < 0)
+            {
+                _partitions.Add(edge);
+                return;
+            }
+
+            PartitionEdge standing = _partitions[index];
+            PartitionEdge taller = WallTop(edge) > WallTop(standing) ? edge : standing;
+            WallGap gap = WallGaps.Fits(standing.Gap, taller.Height, WallHeight) ? standing.Gap : WallGap.None;
+            _partitions[index] = new PartitionEdge(taller.Tile, taller.Other, taller.Height,
+                                                   edge.DividesZones || standing.DividesZones, taller.HasDoor, gap);
+        }
+
+        // How tall an inner wall stands (a full-height one, Height 0, the room's wall height).
+        private float WallTop(PartitionEdge edge) => edge.Height > 0f ? Mathf.Min(edge.Height, WallHeight) : WallHeight;
 
         // Cuts a window or a crawlspace through the inner wall between two neighbouring tiles. Only
         // through a wall tall enough to keep a lintel over it, between two floor tiles on the same
