@@ -571,7 +571,7 @@ namespace CGD.Level
         // still fits.
         private void KeepTallerWall(PartitionEdge edge)
         {
-            int index = _partitions.FindIndex(standing => SameEdge(standing, edge.Tile, edge.Other));
+            int index = WallIndex(edge.Tile, edge.Other);
             if (index < 0)
             {
                 _partitions.Add(edge);
@@ -596,18 +596,12 @@ namespace CGD.Level
         {
             if (gap == WallGap.None || !Contains(a) || !Contains(b) || !IsPartitioned(a, b) || LevelOf(a) != LevelOf(b)) return false;
 
-            int found = 0;
-            for (int i = 0; i < _partitions.Count; i++)
-            {
-                PartitionEdge edge = _partitions[i];
-                if (!SameEdge(edge, a, b)) continue;
-                if (edge.Gap != WallGap.None || !WallGaps.Fits(gap, edge.Height, WallHeight)) return false;
-                found++;
-            }
-            if (found == 0) return false;
+            int index = WallIndex(a, b);
+            if (index < 0) return false;
+            PartitionEdge edge = _partitions[index];
+            if (edge.Gap != WallGap.None || !WallGaps.Fits(gap, edge.Height, WallHeight)) return false;
 
-            for (int i = 0; i < _partitions.Count; i++)
-                if (SameEdge(_partitions[i], a, b)) _partitions[i] = _partitions[i].WithGap(gap);
+            _partitions[index] = edge.WithGap(gap);
             return true;
         }
 
@@ -615,9 +609,16 @@ namespace CGD.Level
         public WallGap GapOn(Vector2Int a, Vector2Int b)
         {
             if (!IsPartitioned(a, b)) return WallGap.None;
-            foreach (PartitionEdge edge in _partitions)
-                if (edge.Gap != WallGap.None && SameEdge(edge, a, b)) return edge.Gap;
-            return WallGap.None;
+            int index = WallIndex(a, b);
+            return index < 0 ? WallGap.None : _partitions[index].Gap;
+        }
+
+        // Where in Partitions the inner wall between two tiles is (-1 for none): an edge holds one.
+        private int WallIndex(Vector2Int a, Vector2Int b)
+        {
+            for (int i = 0; i < _partitions.Count; i++)
+                if (SameEdge(_partitions[i], a, b)) return i;
+            return -1;
         }
 
         private static bool SameEdge(PartitionEdge edge, Vector2Int a, Vector2Int b) =>
