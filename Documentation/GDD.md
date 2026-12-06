@@ -720,6 +720,22 @@ Every item also has a 25% chance of one extra perk.
 * Because gunpowder needs chemical and organic ingredients and bullets add metal, no faction supplies the whole chain on its own. This keeps bullets scarce (see Weapon Types by Reality) without a separate limit.
 * Quantities per craft, and how bullets map to calibers, are TBD.
 
+#### Firearm Parts
+
+A crafted firearm is built from parts, and each part calls for a kind of material:
+
+| Part | Material | Material group |
+|------|----------|----------------|
+| **Frame** | Metal | Metal |
+| **Barrel** | Metal | Metal |
+| **Grip** | Wood or Rubber | Organic |
+| **Stock** | Wood or Rubber | Organic |
+| **Sights** | Ceramic | Chemical |
+
+* Where a part takes either material, the choice is the player's. Wood suits the hand made BIO guns and the old VOID firearms, rubber the TECH ones.
+* As with all crafted gear, the quality of the materials raises the chance of a higher tier (see Crafting).
+* Which metals count for frames and barrels, which parts each weapon family needs (a pistol has no stock), and whether the material choice changes stats are TBD.
+
 ## Damage Calculation
 
 ### Formula
@@ -1926,6 +1942,7 @@ Unresolved decisions, grouped by area.
 * Can resources from different realities be combined?
 * How many bullets does one craft make, and does one bullet recipe cover every caliber or is there one per caliber?
 * Should Copper and Lead bullets differ (for example lead heavier and cheaper, copper more armor piercing), or stay interchangeable?
+* Should a wood or rubber grip and stock change a firearm's stats (for example recoil or handling), or only its look?
 
 ### Starting Room and Docked Ship
 
