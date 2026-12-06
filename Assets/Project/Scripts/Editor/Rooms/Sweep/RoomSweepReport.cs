@@ -15,7 +15,7 @@ namespace CGD.Editor
     public static class RoomSweepReport
     {
         private const int WorstShown = 15;
-        private static readonly RoomTrait[] Traits = { RoomTrait.Concealment, RoomTrait.Walls, RoomTrait.LinesOfFire };
+        private static readonly RoomTrait[] Traits = { RoomTrait.Concealment, RoomTrait.Cover, RoomTrait.Hazards };
 
         // The two plots the report draws: a faction's trade between hiding and shooting, and
         // between walls and what the doorway gives away.
@@ -35,8 +35,8 @@ namespace CGD.Editor
             text.AppendLine($"{results.Count} rooms built, {sweep.Failed} failed, {sweep.Total - sweep.Done} still to build. " +
                             $"Priority Tries {recipe.BuildSettings.PriorityTries}.");
             text.AppendLine($"Bands: concealment > 0 = Medium, ≥ {Percent(RoomTraitMeasure.ConcealmentHighShare)} = High · " +
-                            $"walls ≥ {Percent(RoomTraitMeasure.WallsMediumShare)} / ≥ {Percent(RoomTraitMeasure.WallsHighShare)} narrow floor · " +
-                            $"lane ≥ {RoomTraitMeasure.LaneMediumTiles} / ≥ {RoomTraitMeasure.LaneHighTiles} tiles (a level lower with no cover beside it)");
+                            $"cover ≥ {Percent(RoomTraitMeasure.CoverMediumShare)} / ≥ {Percent(RoomTraitMeasure.CoverHighShare)} of the floor with cover beside it · " +
+                            $"hazards > 0 = Medium, ≥ {Percent(RoomTraitMeasure.HazardHighShare)} = High. Narrow % and lanes set no level.");
             text.AppendLine();
 
             WriteFactions(text, results);
@@ -52,8 +52,8 @@ namespace CGD.Editor
             text.AppendLine("## By faction");
             text.AppendLine("Levels are the share of rooms reading Low / Medium / High; raw scores are the 25th / 50th / 75th percentiles.");
             text.AppendLine();
-            text.AppendLine("| Faction | Wants C / W / L | Fit | Mean miss | Concealment L/M/H | Concealed % | Walls L/M/H | Narrow % | Lines L/M/H | Lane tiles | Lane covered | Kept try |");
-            text.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|");
+            text.AppendLine("| Faction | Wants C / Co / H | Fit | Mean miss | Concealment L/M/H | Concealed % | Cover L/M/H | Covered % | Hazards L/M/H | Hazard % | Narrow % | Lane tiles | Lane covered | Kept try |");
+            text.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
             foreach (IGrouping<string, RoomSweepResult> faction in results.GroupBy(r => r.Faction))
             {
                 List<RoomSweepResult> rooms = faction.ToList();
@@ -63,8 +63,9 @@ namespace CGD.Editor
                 text.Append($"| {faction.Key} | {Wants(design)} | ");
                 text.Append(judged.Count > 0 ? $"{Percent(judged.Count(r => r.Miss == 0) / (float)judged.Count)} | {judged.Average(r => r.Miss):0.00} | " : "— | — | ");
                 text.Append($"{Levels(rooms, RoomTrait.Concealment)} | {Quartiles(rooms.Select(r => r.Traits.ConcealedShare * 100f))} | ");
-                text.Append($"{Levels(rooms, RoomTrait.Walls)} | {Quartiles(rooms.Select(r => r.Traits.NarrowShare * 100f))} | ");
-                text.Append($"{Levels(rooms, RoomTrait.LinesOfFire)} | {Quartiles(rooms.Select(r => (float)r.Traits.LongestLane))} | ");
+                text.Append($"{Levels(rooms, RoomTrait.Cover)} | {Quartiles(rooms.Select(r => r.Traits.CoveredShare * 100f))} | ");
+                text.Append($"{Levels(rooms, RoomTrait.Hazards)} | {Quartiles(rooms.Select(r => r.Traits.HazardShare * 100f))} | ");
+                text.Append($"{Quartiles(rooms.Select(r => r.Traits.NarrowShare * 100f))} | {Quartiles(rooms.Select(r => (float)r.Traits.LongestLane))} | ");
                 text.Append($"{Percent(rooms.Count(r => r.Traits.LaneHasCover) / (float)rooms.Count)} | {KeptTries(rooms)} |");
                 text.AppendLine();
             }
@@ -82,10 +83,10 @@ namespace CGD.Editor
             text.AppendLine($"Generation steered by {(((inForce & IsovistUse.Traits) != 0) ? "the every-direction reading" : "rows and columns")} " +
                             "(Isovist For › Traits); both readings below are of the same finished rooms. Narrow % is the floor at most 2 tiles across, " +
                             $"enclosed % the floor that sees {Percent(RoomSightReading.EnclosedShare)} of the room or less; lane is the longest open row or column, " +
-                            "sightline the longest line at any angle (both in tiles). Bands are the same for both.");
+                            "sightline the longest line at any angle (both in tiles). Neither sets a level; the fit is of both readings' traits.");
             text.AppendLine();
-            text.AppendLine("| Faction | Reading | Walls L/M/H | Narrow or enclosed % | Lines L/M/H | Lane or sightline | Covered | Fit | Mean miss |");
-            text.AppendLine("|---|---|---|---|---|---|---|---|---|");
+            text.AppendLine("| Faction | Reading | Narrow or enclosed % | Lane or sightline | Lane covered | Fit | Mean miss |");
+            text.AppendLine("|---|---|---|---|---|---|---|");
             foreach (IGrouping<string, RoomSweepResult> faction in results.GroupBy(r => r.Faction))
             {
                 List<RoomSweepResult> rooms = faction.ToList();
@@ -98,8 +99,8 @@ namespace CGD.Editor
             text.AppendLine();
             text.AppendLine("| Trait | Rows and columns | Every direction |");
             text.AppendLine("|---|---|---|");
-            text.AppendLine($"| Walls | {Separated(Separation(results, r => r.Rows.NarrowShare))} | {Separated(Separation(results, r => r.EveryDirection.NarrowShare))} |");
-            text.AppendLine($"| Lines of fire | {Separated(Separation(results, r => r.Rows.LongestLane))} | {Separated(Separation(results, r => r.EveryDirection.LongestLane))} |");
+            text.AppendLine($"| Narrow | {Separated(Separation(results, r => r.Rows.NarrowShare))} | {Separated(Separation(results, r => r.EveryDirection.NarrowShare))} |");
+            text.AppendLine($"| Lanes | {Separated(Separation(results, r => r.Rows.LongestLane))} | {Separated(Separation(results, r => r.EveryDirection.LongestLane))} |");
             text.AppendLine();
         }
 
@@ -107,11 +108,8 @@ namespace CGD.Editor
                                          System.Func<RoomSweepResult, RoomTraitReading> read, System.Func<RoomSweepResult, int> missOf)
         {
             List<RoomSweepResult> judged = rooms.Where(r => missOf(r) >= 0).ToList();
-            float level(RoomTrait trait, TraitPriority at) => rooms.Count(r => read(r).LevelOf(trait) == at) / (float)rooms.Count;
-            string levels(RoomTrait trait) => $"{Whole(level(trait, TraitPriority.Low))}/{Whole(level(trait, TraitPriority.Medium))}/{Whole(level(trait, TraitPriority.High))}";
-
-            text.Append($"| {faction} | {reading} | {levels(RoomTrait.Walls)} | {Quartiles(rooms.Select(r => read(r).NarrowShare * 100f))} | ");
-            text.Append($"{levels(RoomTrait.LinesOfFire)} | {Quartiles(rooms.Select(r => (float)read(r).LongestLane))} | ");
+            text.Append($"| {faction} | {reading} | {Quartiles(rooms.Select(r => read(r).NarrowShare * 100f))} | ");
+            text.Append($"{Quartiles(rooms.Select(r => (float)read(r).LongestLane))} | ");
             text.Append($"{Percent(rooms.Count(r => read(r).LaneHasCover) / (float)rooms.Count)} | ");
             text.AppendLine(judged.Count > 0 ? $"{Percent(judged.Count(r => missOf(r) == 0) / (float)judged.Count)} | {judged.Average(missOf):0.00} |" : "— | — |");
         }
@@ -208,7 +206,7 @@ namespace CGD.Editor
         {
             text.AppendLine("## By place (medians over the seeds)");
             text.AppendLine();
-            text.AppendLine("| Place | Faction | Concealed % | Narrow % | Lane | Covered | Exposure % | Enclosed % | Sightline | Levels C/W/L (most common) | Mean miss |");
+            text.AppendLine("| Place | Faction | Concealed % | Narrow % | Lane | Covered | Exposure % | Enclosed % | Sightline | Levels C/Co/H (most common) | Mean miss |");
             text.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|");
             foreach (IGrouping<(string, string), RoomSweepResult> group in results.GroupBy(r => (r.Place, r.Faction)))
             {
@@ -240,7 +238,7 @@ namespace CGD.Editor
 
         private static string Reads(RoomTraitReading traits) =>
             string.Join(" / ", Traits.Select(trait => Initial(traits.LevelOf(trait)))) +
-            $" ({Number(traits.ConcealedShare * 100f)}% concealed, {Number(traits.NarrowShare * 100f)}% narrow, lane {traits.LongestLane}{(traits.LaneHasCover ? " covered" : "")})";
+            $" ({Number(traits.ConcealedShare * 100f)}% concealed, {Number(traits.CoveredShare * 100f)}% covered, {Number(traits.HazardShare * 100f)}% hazard, {Number(traits.NarrowShare * 100f)}% narrow, lane {traits.LongestLane}{(traits.LaneHasCover ? " covered" : "")})";
 
         private static string Levels(List<RoomSweepResult> rooms, RoomTrait trait)
         {

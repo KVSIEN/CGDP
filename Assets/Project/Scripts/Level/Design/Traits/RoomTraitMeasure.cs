@@ -1,31 +1,37 @@
 using System.Collections.Generic;
 using CGD.Algorithms;
 using UnityEngine;
+using CGD.Combat;
 using CGD.Stealth;
 
 namespace CGD.Level
 {
     // Scores a furnished room on each RoomTrait, from its floor alone:
     //   - Concealment: the share of walkable floor under concealment (props with a ConcealmentZone)
-    //   - Walls: the share of walkable floor that is narrow — at most NarrowTiles of open floor
-    //     across it one way or the other, like a corridor, an aisle or a gap between pillars
-    //   - Lines of fire: the longest unbroken row or column of see-through floor, and whether
-    //     hard cover (a pillar or furniture) stands beside it to shoot from. An open lane with
-    //     nothing beside it counts a level lower: it is a killing field, not a firing line
+    //   - Cover: the share of walkable floor with hard cover right beside it (RoomCover: an inner
+    //     wall full or half height, a pillar, solid furniture, the face of raised floor), so
+    //     walls and half walls are one trait: somewhere to fight from
+    //   - Hazards: the share of walkable floor under a hazard (props with a RoomHazard: ice,
+    //     traps, curses)
     // The bands below turn each score into Low / Medium / High, to compare with what the
-    // holding faction's design asks for (RoomTraitPriorities).
+    // holding faction's design asks for (RoomTraitPriorities). The cover bands were set without a
+    // sweep and want retuning from one (Room Lab › Sweep).
     //
-    // With IsovistUse.Traits the same traits are read from what can be seen from each tile in
-    // every direction (RoomVisibility) instead of along its row and column: walls are the share of
-    // floor that sees little (RoomSightReading.EnclosedShare of the open floor or less), and lines of
-    // fire the longest line of sight at any angle, with cover beside it. They keep these bands, which
-    // were set for the row-and-column reading and want retuning from a sweep.
+    // It also reads how narrow the room is (the share of walkable floor at most NarrowTiles
+    // across) and its longest lane of see-through floor, with whether cover stands beside it.
+    // They set no level now, but the Room Lab warns of an open lane with nothing beside it, and
+    // the sweeps chart both. With IsovistUse.Traits those two are read from what can be seen from
+    // each tile in every direction (RoomVisibility) instead of along its row and column: narrow is
+    // the share of floor that sees little (RoomSightReading.EnclosedShare), the lane the longest
+    // line of sight at any angle.
     public static class RoomTraitMeasure
     {
         public const int   NarrowTiles          = 2;
         public const float ConcealmentHighShare = 0.06f;   // above none = Medium
-        public const float WallsMediumShare     = 0.15f;
-        public const float WallsHighShare       = 0.35f;
+        public const float HazardHighShare      = 0.06f;   // above none = Medium
+        public const float CoverMediumShare     = 0.3f;
+        public const float CoverHighShare       = 0.55f;
+        // Lanes set no level; posts take an overwatch lane at this length, and the sweeps chart them.
         public const int   LaneMediumTiles      = 6;
         public const int   LaneHighTiles        = 9;
 
@@ -34,6 +40,7 @@ namespace CGD.Level
         private const float SightlineTie = 1e-3f;
 
         private static readonly Dictionary<GameObject, bool> ConcealsCache = new();
+        private static readonly Dictionary<GameObject, bool> HazardCache = new();
 
         public static RoomTraitReading Measure(RoomStructure structure, IReadOnlyList<PlannedProp> props, bool isovist = false) =>
             Measure(structure, props, new SightlineMap(structure), isovist ? new RoomVisibility(structure) : null);
@@ -56,7 +63,8 @@ namespace CGD.Level
 
             RectInt lane = LongestLane(structure, sight, out int length);
             float share = walkable > 0 ? 1f / walkable : 0f;
-            return new RoomTraitReading(ConcealedFloor(structure, props).Count * share, narrow * share, length, lane, HasCoverBeside(structure, lane));
+            return new RoomTraitReading(ConcealedFloor(structure, props).Count * share, narrow * share, length, lane, HasCoverBeside(structure, lane),
+                                        CoveredFloor(structure) * share, HazardFloor(structure, props).Count * share);
         }
 
         private static RoomTraitReading MeasureIsovist(RoomStructure structure, IReadOnlyList<PlannedProp> props, RoomVisibility visibility)
@@ -70,7 +78,8 @@ namespace CGD.Level
             float enclosed = RoomSightReading.Of(structure, visibility).Enclosed;
             // A lane of n tiles runs n - 1 tiles from middle to middle, so a straight one reads as long as before.
             int tiles = Mathf.RoundToInt(length) + 1;
-            return new RoomTraitReading(ConcealedFloor(structure, props).Count / (float)open, enclosed, tiles, SpanOf(from, to), HasCoverAlong(structure, from, to));
+            return new RoomTraitReading(ConcealedFloor(structure, props).Count / (float)open, enclosed, tiles, SpanOf(from, to), HasCoverAlong(structure, from, to),
+                                        CoveredFloor(structure) / (float)open, HazardFloor(structure, props).Count / (float)open);
         }
 
         // The longest line of sight in the room, and of equally long ones, one with cover beside it.
@@ -125,17 +134,41 @@ namespace CGD.Level
         }
 
         // Walkable tiles some concealment prop lies on (patches are decorations: they take no floor).
-        internal static HashSet<Vector2Int> ConcealedFloor(RoomStructure structure, IReadOnlyList<PlannedProp> props)
+        internal static HashSet<Vector2Int> ConcealedFloor(RoomStructure structure, IReadOnlyList<PlannedProp> props) =>
+            FloorUnder(structure, props, Conceals);
+
+        // Walkable tiles some hazard lies on (an ice patch or a trap is walked over: it takes no floor).
+        internal static HashSet<Vector2Int> HazardFloor(RoomStructure structure, IReadOnlyList<PlannedProp> props) =>
+            FloorUnder(structure, props, IsHazard);
+
+        private static HashSet<Vector2Int> FloorUnder(RoomStructure structure, IReadOnlyList<PlannedProp> props, System.Func<GameObject, bool> counts)
         {
             var tiles = new HashSet<Vector2Int>();
             foreach (PlannedProp prop in props)
             {
-                if (!Conceals(prop.Prefab)) continue;
+                if (!counts(prop.Prefab)) continue;
 
                 foreach (Vector2Int tile in prop.Tiles.allPositionsWithin)
                     if (structure.Contains(tile) && !structure.Has(tile, Solid)) tiles.Add(tile);
             }
             return tiles;
+        }
+
+        // Walkable tiles with hard cover on at least one side (RoomCover).
+        private static int CoveredFloor(RoomStructure structure)
+        {
+            int covered = 0;
+            foreach (Vector2Int tile in structure.Footprint.Tiles)
+            {
+                if (structure.Has(tile, Solid)) continue;
+                foreach (Vector2Int side in GridNeighbours.Four)
+                {
+                    if (!RoomCover.Shelters(structure, tile, tile + side)) continue;
+                    covered++;
+                    break;
+                }
+            }
+            return covered;
         }
 
         // Whether a prop hides whoever stands in it. Asked many times for the same few prefabs
@@ -153,8 +186,25 @@ namespace CGD.Level
 
         private static bool HasZone(GameObject prefab) => prefab.GetComponentInChildren<ConcealmentZone>(true) != null;
 
+        // Whether a prop is a hazard (a RoomHazard): cached while playing, as Conceals.
+        public static bool IsHazard(GameObject prefab)
+        {
+            if (prefab == null) return false;
+            if (!Application.isPlaying) return HasHazard(prefab);
+
+            if (!HazardCache.TryGetValue(prefab, out bool hazard))
+                HazardCache[prefab] = hazard = HasHazard(prefab);
+            return hazard;
+        }
+
+        private static bool HasHazard(GameObject prefab) => prefab.GetComponentInChildren<RoomHazard>(true) != null;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => ConcealsCache.Clear();
+        private static void ResetStatics()
+        {
+            ConcealsCache.Clear();
+            HazardCache.Clear();
+        }
 
         // The longest unbroken row or column of see-through floor, as a strip of tiles — of
         // several as long, one with cover beside it.

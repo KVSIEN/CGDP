@@ -3,8 +3,8 @@ using CGD.Core;
 
 namespace CGD.Level
 {
-    // How generation follows a faction's priorities in its fight rooms: concealment props are
-    // scaled by the concealment priority, and the structure and the furnishing are each tried
+    // How generation follows a faction's priorities in its fight rooms: concealment props and the
+    // faction's hazards are scaled by their priorities, and the structure and the furnishing are each tried
     // from a few seeds, keeping the try whose measured traits miss the priorities least. A
     // furnishing that misses is then refined (RoomPlanRefiner): its cover moved about until it fits.
     // Try 0 is the room's own seed and only a strictly better try replaces it, so a room that
@@ -26,30 +26,35 @@ namespace CGD.Level
         // The seed of one try: the room's own seed first, then seeds derived from it.
         public static Seed Try(Seed seed, int attempt) => attempt == 0 ? seed : seed.Derive("try").Derive(attempt);
 
-        // Levels off target, summed over the traits: 0 is a perfect fit. Without concealment,
-        // for a bare structure, whose concealment only its props will bring.
-        public static int Miss(RoomTraitReading reading, RoomTraitPriorities wanted, bool countConcealment = true)
+        // Levels off target, summed over the traits: 0 is a perfect fit. `countProps` false, for a
+        // bare structure, leaves out concealment and hazards, which only its props will bring;
+        // `countHazards` false leaves out hazards alone, for a design that places none.
+        public static int Miss(RoomTraitReading reading, RoomTraitPriorities wanted, bool countProps = true, bool countHazards = true)
         {
-            int miss = Off(reading, wanted, RoomTrait.Walls) + Off(reading, wanted, RoomTrait.LinesOfFire);
-            return countConcealment ? miss + Off(reading, wanted, RoomTrait.Concealment) : miss;
+            int miss = Off(reading, wanted, RoomTrait.Cover);
+            if (!countProps) return miss;
+            miss += Off(reading, wanted, RoomTrait.Concealment);
+            return countHazards ? miss + Off(reading, wanted, RoomTrait.Hazards) : miss;
         }
 
         // How far a room is from its priorities, as Miss but smooth: a trait off by a level counts
         // between 0 and 1 for how close it is to the wanted level, then 1 more for each further
         // level. It is 0 exactly when Miss is 0, so a search can follow it where Miss, which only
         // changes when a trait crosses a band, gives it nothing to follow.
-        public static float Gap(RoomTraitReading reading, RoomTraitPriorities wanted, bool countConcealment = true)
+        public static float Gap(RoomTraitReading reading, RoomTraitPriorities wanted, bool countProps = true, bool countHazards = true)
         {
-            float gap = TraitGap(reading, wanted, RoomTrait.Walls) + TraitGap(reading, wanted, RoomTrait.LinesOfFire);
-            return countConcealment ? gap + TraitGap(reading, wanted, RoomTrait.Concealment) : gap;
+            float gap = TraitGap(reading, wanted, RoomTrait.Cover);
+            if (!countProps) return gap;
+            gap += TraitGap(reading, wanted, RoomTrait.Concealment);
+            return countHazards ? gap + TraitGap(reading, wanted, RoomTrait.Hazards) : gap;
         }
 
         // The stream a try's furnishing is refined with (RoomPlanRefiner): its own, so refining
         // draws nothing from the one the furnishing was planned with.
         public static RandomStream Refinement(Seed attemptSeed) => attemptSeed.Derive("refine").Stream();
 
-        // What concealment placements' counts are multiplied by.
-        public static float ConcealmentScale(TraitPriority priority) => priority switch
+        // What the counts of placements that bring a trait (concealment patches, hazards) are multiplied by.
+        public static float PlacementScale(TraitPriority priority) => priority switch
         {
             TraitPriority.Low  => 0.5f,
             TraitPriority.High => 1.5f,

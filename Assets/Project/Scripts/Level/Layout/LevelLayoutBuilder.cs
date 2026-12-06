@@ -164,7 +164,7 @@ namespace CGD.Level
                 if (tries == 1) return structure;
 
                 int miss = RoomTraitFit.Miss(RoomTraitMeasure.Measure(structure, System.Array.Empty<PlannedProp>(), isovist), design.Priorities,
-                                             countConcealment: false) + RoomFlank.Miss(structure);
+                                             countProps: false) + RoomFlank.Miss(structure);
                 if (miss >= bestMiss) continue;
                 best     = structure;
                 bestMiss = miss;

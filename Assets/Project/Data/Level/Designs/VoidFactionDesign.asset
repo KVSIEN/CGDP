@@ -36,6 +36,7 @@ MonoBehaviour:
   _breachDivider: {fileID: 11400000, guid: 520fd6474fb24733a767cb2ca9b463b9, type: 2}
   _entranceBarrier: {fileID: 11400000, guid: 88399041fefc442a94100d5449ff52f9, type: 2}
   _dressing: {fileID: 11400000, guid: 228054c834044feb801d8142f77da82a, type: 2}
+  _hazards: {fileID: 11400000, guid: 0c9c8e1f3cf14f0cacf83dbe3f29a5b5, type: 2}
   _swaps:
   - Original: {fileID: 11400000, guid: 46883336bfad4b398d9a19cd4b93004e, type: 2}
     Replacement: {fileID: 11400000, guid: 3b5de309888848f088a7b36996cf84b1, type: 2}
@@ -48,9 +49,9 @@ MonoBehaviour:
   _fillShare: 0.55
   _propScale: 1.4
   _priorities:
-    _concealment: 1
-    _walls: 2
-    _linesOfFire: 0
+    _concealment: 0
+    _cover: 1
+    _hazards: 2
   _leanings:
     _highGround: 1
     _fortification: 1

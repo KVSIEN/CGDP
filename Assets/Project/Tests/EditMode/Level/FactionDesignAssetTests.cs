@@ -122,22 +122,37 @@ namespace CGD.Tests
                 if (!checkedPrefabs.Add(prefab)) continue;
 
                 bool solid = prefab.GetComponentInChildren<Collider>() != null;
+                // A trap is walked over, but has a body to shoot.
+                if (placement.Decor && RoomTraitMeasure.IsHazard(prefab)) continue;
                 if (placement.Decor) Assert.IsFalse(solid, $"{prefab.name} is ground cover but has a collider");
                 else Assert.IsTrue(solid, $"{prefab.name} is furniture but has no collider");
             }
         }
 
-        // Each faction leans on its own trait: BIO hides, VOID breaks sight with walls, TECH
-        // holds lines of fire — and each is low on another's strength.
-        [TestCase("Bio",  TraitPriority.High,   TraitPriority.Medium, TraitPriority.Low)]
-        [TestCase("Void", TraitPriority.Medium, TraitPriority.High,   TraitPriority.Low)]
-        [TestCase("Tech", TraitPriority.Low,    TraitPriority.Medium, TraitPriority.High)]
-        public void EachFactionHasItsPriorities(string faction, TraitPriority concealment, TraitPriority walls, TraitPriority linesOfFire)
+        // Each faction leans on its own trait: BIO hides, TECH fights from hard cover, VOID makes
+        // the floor itself dangerous. Each is High in one, Medium in one and Low in one, and each
+        // trait is High for one faction, Medium for one and Low for one.
+        [TestCase("Bio",  TraitPriority.High,   TraitPriority.Low,    TraitPriority.Medium)]
+        [TestCase("Void", TraitPriority.Low,    TraitPriority.Medium, TraitPriority.High)]
+        [TestCase("Tech", TraitPriority.Medium, TraitPriority.High,   TraitPriority.Low)]
+        public void EachFactionHasItsPriorities(string faction, TraitPriority concealment, TraitPriority cover, TraitPriority hazards)
         {
             var design = Load<FactionDesign>($"Assets/Project/Data/Level/Designs/{faction}FactionDesign.asset");
             Assert.AreEqual(concealment, design.Priorities.Of(RoomTrait.Concealment));
-            Assert.AreEqual(walls,       design.Priorities.Of(RoomTrait.Walls));
-            Assert.AreEqual(linesOfFire, design.Priorities.Of(RoomTrait.LinesOfFire));
+            Assert.AreEqual(cover,       design.Priorities.Of(RoomTrait.Cover));
+            Assert.AreEqual(hazards,     design.Priorities.Of(RoomTrait.Hazards));
+        }
+
+        // VOID's hazards: every one a RoomHazard, so its rooms read them; it places only those.
+        [Test]
+        public void VoidPlacesItsHazards()
+        {
+            var design = Load<FactionDesign>("Assets/Project/Data/Level/Designs/VoidFactionDesign.asset");
+            Assert.IsNotNull(design.Hazards, "VOID has no hazards");
+            Assert.Greater(design.Hazards.Props.Count, 0);
+            foreach (RoomPropPlacement placement in design.Hazards.Props)
+                foreach (GameObject prefab in placement.Prefabs)
+                    Assert.IsTrue(RoomTraitMeasure.IsHazard(prefab), $"{prefab.name} in VOID's hazards is no hazard");
         }
 
         // What still marks a room with its own layout as this faction's: BIO's wall stubs,

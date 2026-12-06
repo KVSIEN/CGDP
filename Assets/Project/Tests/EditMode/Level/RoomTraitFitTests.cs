@@ -8,19 +8,19 @@ using Object = UnityEngine.Object;
 
 namespace CGD.Tests
 {
-    // Generation follows a faction's priorities: concealment props scale with the concealment
-    // priority, and the try that misses the priorities least is kept.
+    // Generation follows a faction's priorities: concealment props and hazards scale with their
+    // priorities, and the try that misses the priorities least is kept.
     public class RoomTraitFitTests
     {
-        // No concealment, all narrow floor, a long covered lane: Low / High / High.
-        private static readonly RoomTraitReading CoveredCorridor = new(0f, 1f, 12, new RectInt(0, 0, 1, 12), true);
+        // No concealment, cover beside all of its floor, no hazards: Low / High / Low.
+        private static readonly RoomTraitReading CoveredCorridor = new(0f, 1f, 12, new RectInt(0, 0, 1, 12), true, coveredShare: 1f);
 
         [Test]
         public void MissCountsLevelsOffTarget()
         {
-            Assert.AreEqual(0, RoomTraitFit.Miss(CoveredCorridor, new RoomTraitPriorities(TraitPriority.Low, TraitPriority.High, TraitPriority.High)));
-            Assert.AreEqual(6, RoomTraitFit.Miss(CoveredCorridor, new RoomTraitPriorities(TraitPriority.High, TraitPriority.Low, TraitPriority.Low)));
-            Assert.AreEqual(1, RoomTraitFit.Miss(CoveredCorridor, new RoomTraitPriorities(TraitPriority.Medium, TraitPriority.High, TraitPriority.High)));
+            Assert.AreEqual(0, RoomTraitFit.Miss(CoveredCorridor, new RoomTraitPriorities(TraitPriority.Low, TraitPriority.High, TraitPriority.Low)));
+            Assert.AreEqual(6, RoomTraitFit.Miss(CoveredCorridor, new RoomTraitPriorities(TraitPriority.High, TraitPriority.Low, TraitPriority.High)));
+            Assert.AreEqual(1, RoomTraitFit.Miss(CoveredCorridor, new RoomTraitPriorities(TraitPriority.Medium, TraitPriority.High, TraitPriority.Low)));
         }
 
         [Test]
@@ -28,15 +28,15 @@ namespace CGD.Tests
         {
             RoomTraitPriorities[] wants =
             {
-                new(TraitPriority.Low, TraitPriority.High, TraitPriority.High),
-                new(TraitPriority.High, TraitPriority.Low, TraitPriority.Low),
+                new(TraitPriority.Low, TraitPriority.High, TraitPriority.Low),
+                new(TraitPriority.High, TraitPriority.Low, TraitPriority.High),
                 new(TraitPriority.Medium, TraitPriority.Medium, TraitPriority.Medium),
             };
             RoomTraitReading[] readings =
             {
                 CoveredCorridor,
-                new(0.06f, 0.15f, 6, default, false),     // each trait exactly on the edge of its level
-                new(0.05f, 0.34f, 8, new RectInt(0, 0, 8, 1), true),
+                new(0.06f, 0f, 0, default, false, coveredShare: 0.3f, hazardShare: 0.06f),     // each trait exactly on the edge of its level
+                new(0.05f, 0f, 8, default, true, coveredShare: 0.54f, hazardShare: 0.01f),
                 new(0f, 0f, 0, default, false),
             };
             foreach (RoomTraitReading reading in readings)
@@ -48,27 +48,25 @@ namespace CGD.Tests
         [Test]
         public void AGapShrinksAsATraitNearsItsWantedLevel()
         {
-            var wantsLanes = new RoomTraitPriorities(TraitPriority.Low, TraitPriority.Low, TraitPriority.High);
+            var wantsCover = new RoomTraitPriorities(TraitPriority.Low, TraitPriority.High, TraitPriority.Low);
             float previous = float.MaxValue;
-            foreach (int lane in new[] { 0, 3, 5, 6, 8, 9 })   // Low, Low, Low, Medium, Medium, High: always with cover
+            foreach (float covered in new[] { 0f, 0.1f, 0.2f, 0.3f, 0.45f, 0.55f })   // Low, Low, Low, Medium, Medium, High
             {
-                var reading = new RoomTraitReading(0f, 0f, lane, new RectInt(0, 0, lane, 1), true);
-                float gap = RoomTraitFit.Gap(reading, wantsLanes);
-                Assert.Less(gap, previous, $"a lane of {lane}");
+                var reading = new RoomTraitReading(0f, 0f, 0, default, false, coveredShare: covered);
+                float gap = RoomTraitFit.Gap(reading, wantsCover);
+                Assert.Less(gap, previous, $"{covered:0%} covered");
                 previous = gap;
             }
             Assert.AreEqual(0f, previous);
         }
 
         [Test]
-        public void CoverBesideALongLaneClosesTheGapToAFiringLine()
+        public void HazardsAreLeftOutForADesignThatPlacesNone()
         {
-            var wanted = new RoomTraitPriorities(TraitPriority.Low, TraitPriority.Low, TraitPriority.High);
-            var killingField = new RoomTraitReading(0f, 0f, 12, new RectInt(0, 0, 12, 1), false);
-            var firingLine = new RoomTraitReading(0f, 0f, 12, new RectInt(0, 0, 12, 1), true);
-
-            Assert.Greater(RoomTraitFit.Gap(killingField, wanted), RoomTraitFit.Gap(firingLine, wanted));
-            Assert.AreEqual(0f, RoomTraitFit.Gap(firingLine, wanted));
+            var wanted = new RoomTraitPriorities(TraitPriority.Low, TraitPriority.High, TraitPriority.High);
+            Assert.AreEqual(2, RoomTraitFit.Miss(CoveredCorridor, wanted));
+            Assert.AreEqual(0, RoomTraitFit.Miss(CoveredCorridor, wanted, countHazards: false));
+            Assert.AreEqual(0f, RoomTraitFit.Gap(CoveredCorridor, wanted, countHazards: false));
         }
 
         [Test]
@@ -77,13 +75,13 @@ namespace CGD.Tests
             RoomTraitReading[] readings =
             {
                 CoveredCorridor,
-                new(0.06f, 0.15f, 6, default, false),
-                new(0.03f, 0.2f, 7, default, true),
-                new(1f, 1f, 40, default, true),
+                new(0.06f, 0f, 0, default, false, coveredShare: 0.3f, hazardShare: 0.06f),
+                new(0.03f, 0.2f, 7, default, true, coveredShare: 0.4f, hazardShare: 0.02f),
+                new(1f, 1f, 40, default, true, coveredShare: 1f, hazardShare: 1f),
                 new(0f, 0f, 0, default, false),
             };
             foreach (RoomTraitReading reading in readings)
-                foreach (RoomTrait trait in new[] { RoomTrait.Concealment, RoomTrait.Walls, RoomTrait.LinesOfFire })
+                foreach (RoomTrait trait in new[] { RoomTrait.Concealment, RoomTrait.Cover, RoomTrait.Hazards })
                 {
                     float position = reading.PositionOf(trait);
                     Assert.GreaterOrEqual(position, 0f);
@@ -93,10 +91,10 @@ namespace CGD.Tests
         }
 
         [Test]
-        public void ABareStructureIsNotScoredOnConcealment()
+        public void ABareStructureIsScoredOnCoverAlone()
         {
             var wanted = new RoomTraitPriorities(TraitPriority.High, TraitPriority.High, TraitPriority.High);
-            Assert.AreEqual(0, RoomTraitFit.Miss(CoveredCorridor, wanted, countConcealment: false));
+            Assert.AreEqual(0, RoomTraitFit.Miss(CoveredCorridor, wanted, countProps: false));
         }
 
         [Test]
@@ -139,7 +137,7 @@ namespace CGD.Tests
             {
                 RoomStructure room = Room(12, 12, new Vector2Int(11, 6));
                 var planner = new RoomPropPlanner(room, room.Footprint.Anchor, Seed.From(1).Stream(),
-                                                  concealmentScale: RoomTraitFit.ConcealmentScale(priority));
+                                                  concealmentScale: RoomTraitFit.PlacementScale(priority));
                 planner.Add(new RoomPropPlacement { Prefabs = new[] { patch }, Count = new IntRange(4, 4), Decor = true });
 
                 Assert.AreEqual(wanted, planner.Outcomes[0].Wanted);

@@ -33,7 +33,11 @@ namespace CGD.Level
             return weight <= 0f ? 0f : Toward(1f, weight);
         }
 
-        public float ConcealmentScale(TraitPriority priority) => Toward(1f, RoomTraitFit.ConcealmentScale(priority));
+        public float ConcealmentScale(TraitPriority priority) => Toward(1f, RoomTraitFit.PlacementScale(priority));
+
+        // What its hazards' counts are multiplied by: its Hazards priority, at the room's strength
+        // (as its own props come in), so the frontier has fewer.
+        public float HazardScale => Design == null ? 0f : RoomTraitFit.PlacementScale(Design.Priorities.Of(RoomTrait.Hazards)) * Strength;
 
         // Which way the floor it tops up leans (its high ground), moved toward neutral.
         public ElevationLean ElevationLean => Design == null ? ElevationLean.Neutral : ElevationLean.For(Design.Leanings.HighGround, Strength);

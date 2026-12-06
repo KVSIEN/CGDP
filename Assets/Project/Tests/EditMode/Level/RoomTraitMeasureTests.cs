@@ -8,19 +8,20 @@ using Object = UnityEngine.Object;
 
 namespace CGD.Tests
 {
-    // A room's concealment, walls and lines of fire are read off its floor: narrow floor for
-    // walls, long lanes with cover beside them for lines of fire, concealment patches for
-    // concealment.
+    // A room's concealment, cover and hazards are read off its floor: concealment patches for
+    // concealment, floor with hard cover beside it for cover, hazard props for hazards. How narrow
+    // it is and its longest lane are read too, for the Room Lab, but set no level.
     public class RoomTraitMeasureTests
     {
         [Test]
-        public void ACorridorIsAllWalls()
+        public void ACorridorIsAllNarrowButItsOwnWallsAreNoCover()
         {
             RoomStructure room = Room(2, 12, new Vector2Int(0, 0));
             RoomTraitReading reading = RoomTraitMeasure.Measure(room, Array.Empty<PlannedProp>());
 
             Assert.AreEqual(1f, reading.NarrowShare, 0.001f);
-            Assert.AreEqual(TraitPriority.High, reading.LevelOf(RoomTrait.Walls));
+            Assert.AreEqual(0f, reading.CoveredShare, "the room's own walls count as cover");
+            Assert.AreEqual(TraitPriority.Low, reading.LevelOf(RoomTrait.Cover));
         }
 
         [Test]
@@ -31,22 +32,55 @@ namespace CGD.Tests
 
             Assert.AreEqual(12, reading.LongestLane);
             Assert.IsFalse(reading.LaneHasCover);
-            Assert.AreEqual(TraitPriority.Medium, reading.LevelOf(RoomTrait.LinesOfFire), "an uncovered lane counts a level lower");
-            Assert.AreEqual(TraitPriority.Low, reading.LevelOf(RoomTrait.Walls));
+            Assert.AreEqual(TraitPriority.Low, reading.LevelOf(RoomTrait.Cover));
             Assert.AreEqual(TraitPriority.Low, reading.LevelOf(RoomTrait.Concealment));
+            Assert.AreEqual(TraitPriority.Low, reading.LevelOf(RoomTrait.Hazards));
         }
 
         [Test]
-        public void APillarBesideALongLaneMakesItALineOfFire()
+        public void APillarCoversTheFloorRoundIt()
         {
             RoomStructure room = Room(12, 12, new Vector2Int(11, 6));
             Assert.IsTrue(room.TryAddPillar(new Vector2(2.5f, 2.5f), 0.8f, null));   // off the walkway along row 6
 
             RoomTraitReading reading = RoomTraitMeasure.Measure(room, Array.Empty<PlannedProp>());
 
-            Assert.AreEqual(12, reading.LongestLane);
+            Assert.AreEqual(4f / 143f, reading.CoveredShare, 0.0001f, "the four tiles beside the pillar, of the floor left");
             Assert.IsTrue(reading.LaneHasCover);
-            Assert.AreEqual(TraitPriority.High, reading.LevelOf(RoomTrait.LinesOfFire));
+        }
+
+        [Test]
+        public void AWallAcrossTheRoomCoversBothSidesOfIt()
+        {
+            RoomStructure room = Room(12, 12, new Vector2Int(11, 6));
+            var edges = new System.Collections.Generic.List<PartitionEdge>();
+            for (int y = 0; y < 4; y++) edges.Add(new PartitionEdge(new Vector2Int(5, y), new Vector2Int(6, y), 1.1f, dividesZones: false));
+            Assert.IsTrue(room.TryAddPartition(edges));
+
+            RoomTraitReading reading = RoomTraitMeasure.Measure(room, Array.Empty<PlannedProp>());
+
+            Assert.AreEqual(8f / 144f, reading.CoveredShare, 0.0001f, "a half wall is cover for both sides, as a full one is");
+        }
+
+        [Test]
+        public void HazardsCountAsHazardFloor()
+        {
+            var ice = new GameObject("Ice", typeof(MeshRenderer), typeof(CGD.Combat.DamageZone), typeof(CGD.Combat.HazardPatch));
+            try
+            {
+                RoomStructure room = Room(10, 10, new Vector2Int(9, 5));
+                var props = new[] { new PlannedProp(ice, new Vector2(1f, 1f), 0f, new RectInt(0, 0, 2, 2), decor: true) };
+
+                RoomTraitReading reading = RoomTraitMeasure.Measure(room, props);
+
+                Assert.AreEqual(0.04f, reading.HazardShare, 0.001f);
+                Assert.AreEqual(TraitPriority.Medium, reading.LevelOf(RoomTrait.Hazards));
+                Assert.AreEqual(0f, reading.ConcealedShare, "ice hides nobody");
+            }
+            finally
+            {
+                Object.DestroyImmediate(ice);
+            }
         }
 
         [Test]

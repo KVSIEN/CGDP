@@ -37,6 +37,7 @@ MonoBehaviour:
   _entranceBarrier: {fileID: 0}
   _overgrowth: {fileID: 11400000, guid: c26d74a54b9245839a8b1b0d3dd2f53d, type: 2}
   _dressing: {fileID: 11400000, guid: 3c91c86dbd2e4ce18bbf70a9516d276a, type: 2}
+  _hazards: {fileID: 0}
   _swaps:
   - Original: {fileID: 11400000, guid: 46883336bfad4b398d9a19cd4b93004e, type: 2}
     Replacement: {fileID: 11400000, guid: 8a46c7a36c7745a794c67aaec60012b5, type: 2}
@@ -50,8 +51,8 @@ MonoBehaviour:
   _propScale: 1.0
   _priorities:
     _concealment: 2
-    _walls: 1
-    _linesOfFire: 0
+    _cover: 0
+    _hazards: 1
   _leanings:
     _highGround: 0
     _fortification: 0

@@ -123,7 +123,7 @@ namespace CGD.Level
         // close a flank the structure left open, so a lost flank counts as one level off, and so
         // does a sneak route with an open stretch too long to dash across.
         private static float Cost(RoomPropPlanner planner, RoomStructure furnished, FactionDesign design) =>
-            RoomTraitFit.Gap(planner.Traits, design.Priorities) + RoomFlank.Miss(furnished)
+            RoomTraitFit.Gap(planner.Traits, design.Priorities, countHazards: design.Hazards != null) + RoomFlank.Miss(furnished)
             + RoomStealthRoute.Miss(furnished, RoomTraitMeasure.ConcealedFloor(furnished, planner.Planned));
 
         // `style`: the holder's design at the room's strength. `swaps`: whether the room type's
@@ -152,6 +152,7 @@ namespace CGD.Level
                 if (side != null && side.Dressing != null) planner.Add(side.Dressing.Props, zones: floor);
                 AddFoothold(planner, room, structure, rule, style, swaps, floor);
                 AddRoomTypeDressing(planner, room, structure, rule, style, swaps, floor);
+                AddHazards(planner, room, structure, rule, style, floor);
                 if (_settings.GapDressing != null) planner.Add(_settings.GapDressing.Props, zones: floor);
                 AddStealth(planner, room, structure, rule, style, swaps, floor);
             }
@@ -190,6 +191,23 @@ namespace CGD.Level
                 return;
             }
             planner.Add(Dressed(swaps ? style.Design : null, foothold).Props, zones: Within(split?.Zones(breachSide: false), floor));
+        }
+
+        // A fight room's hazards: the holder's on its side, scaled by its Hazards priority and the
+        // room's strength, and in a split Breach room the breaching faction's on its side, at full.
+        private void AddHazards(RoomPropPlanner planner, LevelRoom room, RoomStructure structure, RoomContentRule rule,
+                                FactionStyle style, ICollection<int> floor)
+        {
+            if (!RoomTraitFit.IsFightRoom(rule)) return;
+
+            BreachSplit split = room.BreachFaction != null ? BreachSplit.Of(structure, room.BreachEntrances) : null;
+            if (style.Design != null && style.Design.Hazards != null)
+                planner.Add(style.Design.Hazards.Props, zones: Within(split?.Zones(breachSide: false), floor), countScale: style.HazardScale);
+            if (split == null) return;
+
+            var breach = new FactionStyle(_settings.DesignFor(room.BreachFaction));
+            if (breach.Design != null && breach.Design.Hazards != null)
+                planner.Add(breach.Design.Hazards.Props, zones: Within(split.Zones(breachSide: true), floor), countScale: breach.HazardScale);
         }
 
         // A fight room's last pieces bridge the open stretches its sneak route has left, in the

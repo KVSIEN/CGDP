@@ -169,12 +169,11 @@ namespace CGD.Editor
 
                 string faction = sample.Room.Faction != null ? sample.Room.Faction.DisplayName : sample.Design.name;
                 issues.Add(new RoomIssue(off >= 2 ? RoomIssue.Severity.Warning : RoomIssue.Severity.Info,
-                    $"{faction} wants {Lower(wanted)} {Name(trait)}; this room's is {Lower(got)} ({Describe(trait, sample)}){(sample.Furnishing.Tries > 1 ? $", the closest of {sample.Furnishing.Tries} tries" : "")}. {Hint(trait, got < wanted)}",
-                    trait == RoomTrait.LinesOfFire ? traits.Lane : (RectInt?)null));
+                    $"{faction} wants {Lower(wanted)} {Name(trait)}; this room's is {Lower(got)} ({Describe(trait, sample)}){(sample.Furnishing.Tries > 1 ? $", the closest of {sample.Furnishing.Tries} tries" : "")}. {Hint(trait, got < wanted)}"));
             }
         }
 
-        public static readonly RoomTrait[] Traits = { RoomTrait.Concealment, RoomTrait.Walls, RoomTrait.LinesOfFire };
+        public static readonly RoomTrait[] Traits = { RoomTrait.Concealment, RoomTrait.Cover, RoomTrait.Hazards };
 
         // Rooms that hold enemies: the ones a faction's priorities are about.
         public static bool IsFightRoom(RoomSample sample) => RoomTraitFit.IsFightRoom(sample.Settings.RuleFor(sample.Room.Node.Type));
@@ -182,8 +181,8 @@ namespace CGD.Editor
         public static string Name(RoomTrait trait) => trait switch
         {
             RoomTrait.Concealment => "concealment",
-            RoomTrait.Walls       => "walls",
-            _                     => "lines of fire",
+            RoomTrait.Cover       => "cover",
+            _                     => "hazards",
         };
 
         // The measurement behind a trait's level, in a designer's words.
@@ -194,8 +193,8 @@ namespace CGD.Editor
             return trait switch
             {
                 RoomTrait.Concealment => $"{traits.ConcealedShare:0%} of the floor under concealment",
-                RoomTrait.Walls       => $"{traits.NarrowShare:0%} of the floor at most {RoomTraitMeasure.NarrowTiles * tile:0} m across",
-                _                     => $"longest lane {traits.LongestLane * tile:0} m, {(traits.LaneHasCover ? "with" : "no")} cover beside it",
+                RoomTrait.Cover       => $"{traits.CoveredShare:0%} of the floor with cover beside it (longest lane {traits.LongestLane * tile:0} m, {traits.NarrowShare:0%} of the floor at most {RoomTraitMeasure.NarrowTiles * tile:0} m across)",
+                _                     => $"{traits.HazardShare:0%} of the floor under a hazard",
             };
         }
 
@@ -214,10 +213,10 @@ namespace CGD.Editor
         {
             (RoomTrait.Concealment, true)  => "Add concealment patches to the faction's or room type's dressing.",
             (RoomTrait.Concealment, false) => "Fewer concealment patches in its dressing.",
-            (RoomTrait.Walls, true)        => "More dividers or pillars, a higher fill share or smaller rooms in the faction design.",
-            (RoomTrait.Walls, false)       => "Fewer dividers, a lower fill share or larger rooms.",
-            (RoomTrait.LinesOfFire, true)  => "Longer rooms (Rect, Cross), cover set along the lanes rather than across them, a lower fill share.",
-            _                              => "Break the long lane with cover across it, or a divider.",
+            (RoomTrait.Cover, true)        => "More dividers, half walls or pillars, or a higher fill share in the faction design.",
+            (RoomTrait.Cover, false)       => "Fewer dividers and pillars, or a lower fill share.",
+            (RoomTrait.Hazards, true)      => "Add hazards (ice patches, traps, curse shrines) to the faction design's Hazards dressing.",
+            _                              => "Fewer hazards in the faction design's Hazards dressing.",
         };
     }
 }

@@ -11,25 +11,25 @@ namespace CGD.Level
     {
         [Tooltip("Floor to hide in: foliage and concealment patches")]
         [SerializeField] private TraitPriority _concealment = TraitPriority.Medium;
-        [Tooltip("Narrow floor hemmed in by walls, pillars and furniture: corridors, aisles, corners to break sight")]
-        [SerializeField] private TraitPriority _walls = TraitPriority.Medium;
-        [Tooltip("Long open lanes with hard cover beside them to shoot from")]
-        [SerializeField] private TraitPriority _linesOfFire = TraitPriority.Medium;
+        [Tooltip("Floor with hard cover beside it to fight from: walls and half walls, pillars, solid furniture")]
+        [SerializeField] private TraitPriority _cover = TraitPriority.Medium;
+        [Tooltip("Floor that hurts or hinders whoever crosses it: the faction's hazards (FactionDesign › Hazards)")]
+        [SerializeField] private TraitPriority _hazards = TraitPriority.Medium;
 
         public RoomTraitPriorities() { }
 
-        public RoomTraitPriorities(TraitPriority concealment, TraitPriority walls, TraitPriority linesOfFire)
+        public RoomTraitPriorities(TraitPriority concealment, TraitPriority cover, TraitPriority hazards)
         {
             _concealment = concealment;
-            _walls       = walls;
-            _linesOfFire = linesOfFire;
+            _cover       = cover;
+            _hazards     = hazards;
         }
 
         public TraitPriority Of(RoomTrait trait) => trait switch
         {
             RoomTrait.Concealment => _concealment,
-            RoomTrait.Walls       => _walls,
-            _                     => _linesOfFire,
+            RoomTrait.Cover       => _cover,
+            _                     => _hazards,
         };
     }
 }

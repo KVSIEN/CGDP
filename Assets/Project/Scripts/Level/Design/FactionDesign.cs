@@ -10,9 +10,9 @@ namespace CGD.Level
     //   - structure: the columns and walls it builds where a room's function brings none, and
     //     what it adds to every room it holds (a ruin's wall stubs, a fold of corridors)
     //   - ground: what grows over the floor of the rooms it holds (overgrowth)
-    //   - dressing: its own props, its own version of the room types' cover and clutter, and
-    //     how crowded it keeps a room
-    //   - priorities: what its fight rooms should offer (concealment, walls, lines of fire);
+    //   - dressing: its own props, its own version of the room types' cover and clutter, its
+    //     hazards (fight rooms only), and how crowded it keeps a room
+    //   - priorities: what its fight rooms should offer (concealment, cover, hazards);
     //     generation steers toward them (RoomTraitFit) and the Room Lab checks each room
     //   - leanings: Low / Medium / High for the rest of its character (high ground, fortified
     //     entrances), balanced so every faction leads in as many as it trails (FactionLeanings)
@@ -49,6 +49,8 @@ namespace CGD.Level
         [Header("Dressing")]
         [Tooltip("The faction's own props, placed after the room type's dressing and the function's furniture")]
         [SerializeField] private RoomDressing _dressing;
+        [Tooltip("Its hazards (props with a RoomHazard: ice patches, traps, curse shrines), placed in its fight rooms only, after the room type's cover. Their counts scale with its Hazards priority, and with the room's strength. Empty = none")]
+        [SerializeField] private RoomDressing _hazards;
         [Tooltip("Where a room type lists the Original dressing, this faction's rooms use the Replacement: the same cover or clutter, in the faction's own pieces")]
         [SerializeField] private List<DressingSwap> _swaps = new();
         [Tooltip("The share of a room's floor props may take: low for clean halls, high for crowded offices")]
@@ -83,6 +85,7 @@ namespace CGD.Level
         public FactionLeanings Leanings => _leanings;
         public OvergrowthProfile Overgrowth => _overgrowth;
         public RoomDressing Dressing => _dressing;
+        public RoomDressing Hazards => _hazards;
         public float FillShare => _fillShare;
         public float PropScale => _propScale;
         public RoomTraitPriorities Priorities => _priorities;

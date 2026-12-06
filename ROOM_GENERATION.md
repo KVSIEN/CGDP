@@ -186,12 +186,13 @@ cover from fire but not a barrier to a flank; only full-height walls shape where
 
 | | BIO | VOID | TECH |
 |---|---|---|---|
-| **Priorities** (concealment / walls / lines of fire) | High / Medium / Low | Medium / High / Low | Low / Medium / High |
+| **Priorities** (concealment / cover / hazards) | High / Low / Medium | Low / Medium / High | Medium / High / Low |
 | **Outline** | Favours domes and rings (curved walls) | Smaller rooms (×0.8) | Favours rectangles |
 | **Structure** (where the function has none) | Broken growth-column grid: a ruin grown over | Office maze: folds the room into corridors | Pylon grid and a checkpoint barrier: ordered lanes |
 | **Additions** (every room it holds) | Wall remnants | Fold walls: full-height runs that pinch the floor | None: keeps the lanes open |
 | **Dressing swaps** | Furniture becomes overgrown mounds; rows break up | Furniture becomes jagged shards that block sight | Clutter becomes barricades and turrets |
-| **Concealment** | Many patches beside routes | Shadow pockets in dead ends | Next to none: open, lit floor |
+| **Concealment** | Many patches beside routes: BIO's walls are its thickets | Shadow pockets in dead ends, thinned (Low) | Shadow pockets as the room type brings them (Medium) |
+| **Hazards** | Medium, none built yet (acid, thorns to come) | High: ice patches, frost traps, curse shrines | Low: none |
 | **Fill** | Medium (0.3), mostly soft | High (0.55, props ×1.4), hard | Low (0.3, props ×0.9): the lanes stay open |
 | **High ground** (leaning) | Low: the floor sinks (pits, craters) | Medium: as the ship | High: more raised floor, perches; enemies favour its edge (×3) |
 | **Fortified entrances** (leaning) | Low: none | Medium: a full-height baffle inside about half the doorways | High: a low checkpoint line inside every doorway |
@@ -201,15 +202,15 @@ cover from fire but not a barrier to a flank; only full-height walls shape where
 A reality's character is a set of **concepts**, each set to High, Medium or Low per reality. They
 come in groups of three, and within each group every reality has one High, one Medium and one Low,
 so no reality has more of its own content than another: what one leads in, another answers.
-Medium is the ship as it is. The fight-room **priorities** (concealment, walls, lines of fire) are
+Medium is the ship as it is. The fight-room **priorities** (concealment, cover, hazards) are
 the first group; the others are **leanings** (`FactionDesign` › *Leanings*, `FactionLeanings`),
 which steer generation but are not measured yet.
 
 | Group | Concept | BIO | VOID | TECH | Status |
 |---|---|---|---|---|---|
-| Combat | Concealment | **High** | Medium | Low | Done (priority) |
-| | Walls | Medium | **High** | Medium | Done (priority) |
-| | Lines of fire | Low | Low | **High** | Done (priority) |
+| Combat | Concealment | **High** | Low | Medium | Done (priority) |
+| | Cover (walls and half walls) | Low | Medium | **High** | Done (priority) |
+| | Hazards | Medium | **High** | Low | Done for VOID (priority); BIO's to build |
 | Space | High ground | Low (sinks) | Medium | **High** | Done (leaning) |
 | | Headroom | **High** (tall domes) | Low (low ceilings) | Medium | Planned |
 | | Clutter | Medium | **High** | Low | Exists as fill share; to become a leaning |
@@ -220,10 +221,11 @@ which steer generation but are not measured yet.
 | | Ground cover | **High** (overgrowth) | Medium (frost) | Low | BIO's overgrowth exists; VOID's planned |
 | | Anomaly (displaced, repeated, off-grid) | Low | **High** | Medium | Planned |
 
-The Combat group's walls (Medium / High / Medium) and lines of fire (Low / Low / High) aren't one of
-each per concept, but every reality still has one High, one Medium and one Low across the group.
-Until the Space and Approach groups are finished, TECH leads in more concepts (lines of fire, high
-ground, fortified entrances) than BIO and VOID: their next Highs are Loops (BIO) and Dead ends (VOID).
+Walls and half walls are one concept, **cover**: somewhere to fight from, whatever its height. BIO
+is Low on it because its thickets do the job of walls for it (concealment High); VOID keeps its
+walls (Medium) for the narrow, haunted feel and leads in **hazards** instead. Until the Space and
+Approach groups are finished, TECH leads in more concepts (cover, high ground, fortified entrances)
+than BIO and VOID: their next Highs are Loops (BIO) and Dead ends (VOID).
 
 **High ground** (`ElevationLean`). The elevation budget (§18) tops up a room's off-level floor with
 weighted options. A reality's lean scales the share it tops up to and weighs raising options
@@ -243,25 +245,48 @@ How many doorways get one: Low none, Medium each with a 50% chance, High every o
 
 Both leanings thin toward the frontier with the rest of the design (§10).
 
+**Hazards** (`FactionDesign` › *Hazards*, a `RoomDressing` of `RoomHazard` props). Each belongs to
+the faction's side (`Team`), so its own enemies cross it unharmed, and it is live from the moment
+the level is built. VOID's (`VoidHazardRoomDressing`), per 64 tiles of floor before the ×1.5 of
+its High priority:
+- **Ice patches** (`VoidIcePatch`, `HazardPatch` on the shared lingering zone), 3–5 in drifts:
+  pale-blue ground that never fades. Every half second, everyone hostile on it is frostbitten
+  (`VoidFrostEffect`: up to 40% slower and 20% less armour, wearing off a stack at a time once
+  they step off; it never freezes).
+- **Frost traps** (`VoidFrostTrap`, `HazardTrap` on the shared `Trap`), 1–2 beside the routes:
+  a blinking rune that, 0.4 s after a hostile steps near, bursts for 15 damage over 2.5 m, stuns
+  for 1.5 s and frostbites, and makes a noise that brings VOID running. Single use; shooting it
+  sets it off.
+- **Curse shrines** (`VoidCurseShrine`, `CurseShrine`), 0–1: a stone base with a curse totem
+  (the curse grenade's) cursing everyone hostile within 3 m, so part of every hit they take is
+  true damage. Shoot the totem (60 health) to lift it.
+
 ### Priorities and generation
 
 The priorities say what a reality's **fight rooms** (room types with enemies) should offer.
 `RoomTraitMeasure` reads each trait off the finished floor:
 - **Concealment**: the share of walkable floor under a `ConcealmentZone`.
-- **Walls**: the share of walkable floor at most 2 tiles across.
-- **Lines of fire**: the longest open lane, and whether hard cover stands beside it. A lane runs
-  over inner walls lower than eye height (1.6 m: seat rows, low counters and dividers), as a
-  person looks over them; walls as tall as that, pillars and props end it (`SightBlocking`).
+- **Cover**: the share of walkable floor with hard cover right beside it (`RoomCover`): an inner
+  wall of any height, a pillar, solid furniture, the face of raised floor or a half wall along
+  its ledge. The room's own walls don't count. Low below 30%, Medium to 55%, High from 55%: set
+  without a sweep, so they want retuning from one.
+- **Hazards**: the share of walkable floor under a hazard (a prop with a `RoomHazard`). None is
+  Low, any Medium, 6% and up High, as concealment.
+
+The measure also keeps how narrow the room is (floor at most 2 tiles across) and its longest
+open lane with whether cover stands beside it. They set no level any more; the Room Lab still
+warns of a long lane with nothing beside it in a room no faction holds, and the sweeps chart both.
 
 Generation follows the priorities in two ways (Phase 1):
 - **Steering.** Concealment placements are scaled by the concealment priority: ×0.5 for
-  Low, ×1 for Medium, ×1.5 for High.
+  Low, ×1 for Medium, ×1.5 for High. A design's *Hazards* dressing is placed in its fight rooms
+  only, scaled the same way by its hazards priority and by the room's design strength.
 - **Pick the best fit.** A fight room's structure, and then its furnishing, are each tried
   from several seeds (`LevelBuildSettings` › *Priority Tries*). The try whose measured levels
   are closest to the priorities is kept.
   - Try 0 is the seed the room always had, and another try is kept only if it fits strictly
     better. So a room that already fit doesn't change.
-  - The structure step is scored on walls and lines of fire only, because concealment comes
+  - The structure step is scored on cover only, because concealment and hazards come
     from props.
 - **Refine by moving.** A furnishing that still misses is not thrown away for another seed: it
   is fitted by hill climbing (`RoomPlanRefiner`). The loose cover and clutter a room type and
@@ -1702,7 +1727,7 @@ default, so a sweep can be run with any mix and compared:
 
 | Switch | Reads | In the isovist version |
 |---|---|---|
-| **Traits** | `RoomTraitMeasure`: Walls, Lines of fire (Concealment is the same) | Walls = the share of open floor that sees a quarter of the room or less (`RoomSightReading.EnclosedShare`). Lines of fire = the longest line of sight at any angle, counted in tiles as a row's run is (middle to middle, plus one), with cover beside it away from its ends. The Lab's *lane* highlight is the box the line runs through |
+| **Traits** | `RoomTraitMeasure`: how narrow the room is and its longest lane (they set no level; the three traits read the same either way) | Narrow = the share of open floor that sees a quarter of the room or less (`RoomSightReading.EnclosedShare`). Lane = the longest line of sight at any angle, counted in tiles as a row's run is (middle to middle, plus one), with cover beside it away from its ends. The Lab's *lane* highlight is the box the line runs through |
 | **Posts** | `RoomPostMap` | Choke = a tile that sees a quarter of the room or less. Overwatch = a tile whose longest line is 6 tiles or more, with cover beside it |
 | **Cover** | `PropSelection.Cover` | The tile with the longest line of sight, not the longest run |
 

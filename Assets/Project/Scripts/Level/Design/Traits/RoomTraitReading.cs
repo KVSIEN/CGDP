@@ -2,25 +2,30 @@ using UnityEngine;
 
 namespace CGD.Level
 {
-    // A room's RoomTraitMeasure scores, and each trait's level by the measure's bands.
+    // A room's RoomTraitMeasure scores, and each trait's level by the measure's bands. Besides
+    // the three traits it keeps how narrow the room is and its longest lane: they no longer set
+    // a level, but the Room Lab's checks and sweeps still read them.
     public readonly struct RoomTraitReading
     {
         // How far through a level's band a score reads at most, so a position never reaches the next level's.
         private const float Almost = 0.999f;
-        // The lane length at which a lane reads as far into High as it goes.
-        private const float HighLaneTiles = 12f;
 
-        public RoomTraitReading(float concealedShare, float narrowShare, int longestLane, RectInt lane, bool laneHasCover)
+        public RoomTraitReading(float concealedShare, float narrowShare, int longestLane, RectInt lane, bool laneHasCover,
+                                float coveredShare = 0f, float hazardShare = 0f)
         {
             ConcealedShare = concealedShare;
             NarrowShare    = narrowShare;
             LongestLane    = longestLane;
             Lane           = lane;
             LaneHasCover   = laneHasCover;
+            CoveredShare   = coveredShare;
+            HazardShare    = hazardShare;
         }
 
         // Shares of the walkable floor, 0–1.
         public float   ConcealedShare { get; }
+        public float   CoveredShare   { get; }
+        public float   HazardShare    { get; }
         public float   NarrowShare    { get; }
         // Tiles, and the strip they make.
         public int     LongestLane    { get; }
@@ -35,26 +40,19 @@ namespace CGD.Level
         // level alone can't: it is what lets generation tell a nearly-right room from a far-off one.
         public float PositionOf(RoomTrait trait) => trait switch
         {
-            RoomTrait.Concealment => ConcealedShare <= 0f ? 0f
-                                   : ConcealedShare < RoomTraitMeasure.ConcealmentHighShare
-                                       ? 1f + Along(ConcealedShare, 0f, RoomTraitMeasure.ConcealmentHighShare)
-                                       : 2f + Along(ConcealedShare, RoomTraitMeasure.ConcealmentHighShare, 2f * RoomTraitMeasure.ConcealmentHighShare),
-            RoomTrait.Walls       => NarrowShare < RoomTraitMeasure.WallsMediumShare ? Along(NarrowShare, 0f, RoomTraitMeasure.WallsMediumShare)
-                                   : NarrowShare < RoomTraitMeasure.WallsHighShare
-                                       ? 1f + Along(NarrowShare, RoomTraitMeasure.WallsMediumShare, RoomTraitMeasure.WallsHighShare)
-                                       : 2f + Along(NarrowShare, RoomTraitMeasure.WallsHighShare, 1f),
-            _                     => LinesOfFirePosition(),
+            RoomTrait.Concealment => SharePosition(ConcealedShare, RoomTraitMeasure.ConcealmentHighShare),
+            RoomTrait.Hazards     => SharePosition(HazardShare, RoomTraitMeasure.HazardHighShare),
+            _                     => CoveredShare < RoomTraitMeasure.CoverMediumShare ? Along(CoveredShare, 0f, RoomTraitMeasure.CoverMediumShare)
+                                   : CoveredShare < RoomTraitMeasure.CoverHighShare
+                                       ? 1f + Along(CoveredShare, RoomTraitMeasure.CoverMediumShare, RoomTraitMeasure.CoverHighShare)
+                                       : 2f + Along(CoveredShare, RoomTraitMeasure.CoverHighShare, 1f),
         };
 
-        // An open lane with nothing beside it counts a level lower: it is a killing field, not a firing line.
-        private float LinesOfFirePosition()
-        {
-            float position = LongestLane < RoomTraitMeasure.LaneMediumTiles ? Along(LongestLane, 0f, RoomTraitMeasure.LaneMediumTiles)
-                           : LongestLane < RoomTraitMeasure.LaneHighTiles
-                               ? 1f + Along(LongestLane, RoomTraitMeasure.LaneMediumTiles, RoomTraitMeasure.LaneHighTiles)
-                               : 2f + Along(LongestLane, RoomTraitMeasure.LaneHighTiles, HighLaneTiles);
-            return !LaneHasCover && position >= 1f ? position - 1f : position;
-        }
+        // Props a few of which make a room: none is Low, any at all Medium, `high` and up High.
+        private static float SharePosition(float share, float high) =>
+            share <= 0f ? 0f
+            : share < high ? 1f + Along(share, 0f, high)
+            : 2f + Along(share, high, 2f * high);
 
         private static float Along(float value, float from, float to) => Mathf.Min((value - from) / (to - from), Almost);
     }
