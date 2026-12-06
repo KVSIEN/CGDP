@@ -700,6 +700,26 @@ Every item also has a 25% chance of one extra perk.
 
 **In the Prototype (Built):** one workbench with four recipes made from Scrap Metal and Cloth: Bandage, Combat Stim, Extended Magazine and Combat Vest. Resource quality and reality modification paths are not built.
 
+### Recipes
+
+**Designed.** Recipes chain: raw resources make intermediate items, and intermediates make finished items. Each ingredient belongs to a material group (metal, chemical or organic), and every faction finds one group often, one now and then and one rarely. A recipe that spans groups therefore pulls the player through more than one reality.
+
+| Item | Ingredients | Material groups | Notes |
+|------|-------------|-----------------|-------|
+| **Gunpowder** | Sulfur + Charcoal + Nitrate | Chemical, organic, chemical | Intermediate. Used for bullets |
+| **Bullet** | Copper or Lead + Gunpowder | Metal + intermediate | Either metal works and gives the same bullet |
+
+| Ingredient | Material group | Notes |
+|------------|----------------|-------|
+| **Sulfur** | Chemical | Mineral |
+| **Nitrate** | Chemical | Mineral (saltpeter) |
+| **Charcoal** | Organic | Burnt wood. The item is Charcoal, not Carbon: it names what the player actually finds |
+| **Copper** | Metal | |
+| **Lead** | Metal | |
+
+* Because gunpowder needs chemical and organic ingredients and bullets add metal, no faction supplies the whole chain on its own. This keeps bullets scarce (see Weapon Types by Reality) without a separate limit.
+* Quantities per craft, and how bullets map to calibers, are TBD.
+
 ## Damage Calculation
 
 ### Formula
@@ -1904,6 +1924,8 @@ Unresolved decisions, grouped by area.
 * What are the tier thresholds for crafting outcomes?
 * How do contested and fractured zones affect drops?
 * Can resources from different realities be combined?
+* How many bullets does one craft make, and does one bullet recipe cover every caliber or is there one per caliber?
+* Should Copper and Lead bullets differ (for example lead heavier and cheaper, copper more armor piercing), or stay interchangeable?
 
 ### Starting Room and Docked Ship
 
