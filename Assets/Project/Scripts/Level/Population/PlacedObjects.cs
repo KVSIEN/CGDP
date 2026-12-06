@@ -1,5 +1,6 @@
 using UnityEngine;
 using CGD.Core;
+using CGD.Crafting;
 using CGD.Interaction;
 using CGD.Items;
 using CGD.Loot;
@@ -7,8 +8,8 @@ using CGD.Loot;
 namespace CGD.Level
 {
     // What every thing a level puts down takes from where it stands: its own seed for its rolls,
-    // its spot's tier, which raises its containers' loot luck and sets what its resource nodes
-    // yield, and the holding faction's resource lean. Rooms (RoomPopulator) and hallways
+    // its spot's tier, which raises its containers' loot luck, sets what its resource nodes
+    // yield and what tiers its workbench works with, and the holding faction's resource lean. Rooms (RoomPopulator) and hallways
     // (HallwayPopulator) both place this way.
     internal static class PlacedObjects
     {
@@ -20,6 +21,8 @@ namespace CGD.Level
                     dropper.AddLuck(luck);
             foreach (ResourceNode node in placed.GetComponentsInChildren<ResourceNode>(true))
                 node.SetTier(tier);
+            foreach (CraftingStation station in placed.GetComponentsInChildren<CraftingStation>(true))
+                station.SetRoomTier(tier);
             LeanResources(placed, lean);
         }
 

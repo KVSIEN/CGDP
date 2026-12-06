@@ -233,10 +233,10 @@ MonoBehaviour:
     _intensityBonus: 0.2
   - _type: 22
     _min: 0
-    _max: 1
-    _weight: 0.4
-    _placement: 1
-    _minDepth: 0.2
+    _max: 2
+    _weight: 0
+    _placement: 0
+    _minDepth: 0
     _maxDepth: 1
     _preferDeadEnds: 0
     _allowAdjacentSameType: 0

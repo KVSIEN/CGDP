@@ -1,3 +1,4 @@
+using CGD.Core;
 using CGD.Items;
 
 namespace CGD.Crafting
@@ -34,20 +35,22 @@ namespace CGD.Crafting
                 if (ingredient.Item != null)
                     inventory.Remove(ingredient.Item, ingredient.SafeCount);
 
-            AddOutput(recipe.Output, inventory);
+            AddOutput(recipe, inventory);
             return true;
         }
 
-        private static void AddOutput(ItemAmount output, Inventory inventory)
+        private static void AddOutput(RecipeDefinition recipe, Inventory inventory)
         {
+            ItemAmount output = recipe.Output;
             if (output.Item is not GearDefinition gear)
             {
                 inventory.Add(output.Item, output.SafeCount);
                 return;
             }
 
+            ItemTier tier = recipe.Tier > gear.Tier ? recipe.Tier : gear.Tier;
             for (int i = 0; i < output.SafeCount; i++)
-                inventory.Add(gear.CreateInstance());
+                inventory.Add(gear.CreateInstance(gear.Roll(tier, Seed.Random())));
         }
     }
 }

@@ -46,12 +46,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a80da7a7fcbc4d8aad1cc735c38e48d4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: CGD.Runtime::CGD.Crafting.CraftingStation
-  _label: Hub Workbench
+  _grades:
+  - Label: Hub Workbench
+    MaxTier: 1
+  - Label: Tier 2 Workbench
+    MaxTier: 3
+  - Label: Tier 3 Workbench
+    MaxTier: 4
   _recipes:
   - {fileID: 11400000, guid: b108194ebea247ff99d15caba06c347f, type: 2}
   - {fileID: 11400000, guid: bd7a49f3d2d64039a9892b8bca0f81a6, type: 2}
   - {fileID: 11400000, guid: 3ff47e3fad55495fa8eb729e4d1a879d, type: 2}
   - {fileID: 11400000, guid: 40dda77f134448a785dcd91fe26672aa, type: 2}
+  - {fileID: 11400000, guid: dbe2aa2b105948e1bf6396a2617ba378, type: 2}
+  - {fileID: 11400000, guid: 459cb1f840f1469aa791d3657b58237d, type: 2}
 --- !u!1 &6402871195536214011
 GameObject:
   m_ObjectHideFlags: 0

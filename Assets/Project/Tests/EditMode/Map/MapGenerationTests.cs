@@ -99,6 +99,36 @@ namespace CGD.Tests
             }
         }
 
+        // GDD › Resources by Room Tier: a tier 2 and a tier 3 workbench in every run. A map with
+        // no Event or Combat room to spare at a tier can miss one (with a warning); that stays rare.
+        [TestCaseSource(nameof(SettingsNames))]
+        public void NearlyEveryMapHasATier2AndATier3Workshop(string name)
+        {
+            var generator = new MapGenerator(Load(name));
+            var missing = new StringBuilder();
+            int misses = 0;
+
+            for (int i = 0; i < SeedCount; i++)
+            {
+                MapGraph graph = generator.Generate(Seed.From(i)).Graph;
+                foreach (int tier in new[] { 2, 3 })
+                {
+                    if (HasWorkshop(graph, tier)) continue;
+                    misses++;
+                    missing.Append($" seed {i} tier {tier};");
+                }
+            }
+
+            Assert.LessOrEqual(misses, SeedCount / 10, $"{name}: no Workshop at{missing}");
+        }
+
+        private static bool HasWorkshop(MapGraph graph, int tier)
+        {
+            foreach (MapNode node in graph.Nodes)
+                if (node.Type == MapNodeType.Workshop && node.EffectiveTier == tier) return true;
+            return false;
+        }
+
         [TestCaseSource(nameof(SettingsNames))]
         public void RoomCategoriesAreAssignedAndMostlyGetAlong(string name)
         {

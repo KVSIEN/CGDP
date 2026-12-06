@@ -7,7 +7,8 @@ namespace CGD.Map
     // Turns a MapGenerationSettings style and a seed into a MapGraph. Deterministic: the
     // same settings, seed, layer variants and pins always produce the same graph.
     //
-    // Runs as separate passes — modifiers, structure, types, categories, intensity, factions — each with its
+    // Runs as separate passes — modifiers, structure, types, categories, intensity, tiers (with the
+    // workbenches they decide), factions — each with its
     // own seed layer, so a layer can be rerolled (SeedVariants.Reroll) without changing
     // the layers before it. Later layers read earlier results, so a new layout still
     // changes the types placed on it. Which of the style's layouts is used belongs to the
@@ -65,6 +66,7 @@ namespace CGD.Map
 
             new MapIntensityPainter(context).Paint(pins, types.PinnedNodeIds);
             new MapTierPainter(context).Paint();
+            new MapWorkbenchPlacer(context, types.PinnedNodeIds).Place();
 
             MapFactionMix factionMix = PickFactionMix(_settings, seed, variants, tuning);
             new MapFactionPainter(context, factionMix).Paint();
