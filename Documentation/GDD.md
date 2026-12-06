@@ -171,8 +171,9 @@ It solves two problems:
 
 | Slot | What | Purpose |
 |------|------|---------|
-| **Weapons** | 1 or 2 weapons (for example one melee, one ranged) | Baseline combat options |
-| **Equipment** | 1 or 2 armor pieces in random slots | Baseline survivability |
+| **Weapon** | 1 random weapon, ranged or melee, with ammo if it needs it | Baseline combat option |
+| **Gear** | 1 random armor piece | Baseline survivability |
+| **Cash** | Starter credits | A first purchase or trade |
 | **Consumables** | A small supply of healing and utility items | Early sustain |
 | **Crafting materials** | A starter bundle of basic resources | Enough for first upgrades or extra consumables |
 
@@ -208,11 +209,11 @@ The starting room creates a rhythm:
 
 | Station | What it gives |
 |---------|---------------|
-| **Weapon locker** | A **Modular Pistol** (its firing style and stats differ each run) with a Common dagger, sword or axe in its offhand, plus ammo |
-| **Gear locker** | A Combat Vest, worn on pickup |
+| **Weapon locker** | One random Common weapon (Modular Pistol, pistol, SMG, assault rifle, shotgun, dagger, arming sword or axe) and 3 to 5 magazines of its ammo |
+| **Gear locker** | One random Common armor piece, worn on pickup |
 | **Supply table** | Bandages, sometimes a combat stim, one or two frag grenades, some scrap metal and cloth, and 150 to 250 credits |
 | **Quartermaster** | A vendor selling ammo, bandages, stims, grenades, scrap metal, cloth and one or two Common guns. Buys loot and takes trade ins |
-| **Hub Workbench** | Every crafting recipe (see Crafting) |
+| **Hub Workbench** | Crafts Common and Uncommon recipes (see Crafting) |
 
 * The kit is rolled from the level's seed. Gear packed on the docked ship is added on top of it.
 * Cooking and smithing stations are not built.
@@ -336,7 +337,7 @@ Firearms are not a TECH exclusive. Any reality can have a pistol, shotgun, rifle
 | **Assault rifle** | All rounder |
 | **SMG** | High fire rate, short range, burns ammo |
 | **Pistol** | Accurate and ammo efficient, from light sidearm to hand cannon |
-| **Modular Pistol** | The starting gun. Rolls a firing style (semi, burst, machine or scatter) and a stat style (heavy, marksman, rapid or carbine), so it can play like a small version of any family |
+| **Modular Pistol** | One of the starting weapons. Rolls a firing style (semi, burst, machine or scatter) and a stat style (heavy, marksman, rapid or carbine), so it can play like a small version of any family |
 | **Sniper** | Slow, heavy hits at long range, poor hip fire |
 | **LMG** | Large belt, sustained fire, slow reload |
 | **Shotgun** | Pellet cone at very short range |
@@ -724,7 +725,7 @@ Every item also has a 25% chance of one extra perk.
 
 **Designed.** Gear crafted at the hub rolls random stats, and better resources raise the chance of a higher tier. Each reality improves gear its own way: engineering in TECH, living modifications in BIO, anomalous empowerment in VOID (see Realities).
 
-**In the Prototype (Built):** four recipes made from Scrap Metal and Cloth: Bandage, Combat Stim, Extended Magazine and Combat Vest. They can be crafted at the Hub Workbench in the Starting Room and at **Workshop** rooms, calm stops out in the map with a crafting bench. Resource quality, the tiered workbenches and reality modification paths are not built.
+**In the Prototype (Built):** four Common recipes made from Scrap Metal and Cloth: Bandage, Combat Stim, Extended Magazine and Combat Vest, plus placeholder Epic and Legendary Combat Vests that also take Data Cores. Every recipe has a tier, and each workbench crafts up to its own tier (see Resources by Room Tier). Resource tiers and reality modification paths are not built.
 
 ### Recipes
 
@@ -1193,7 +1194,7 @@ How these scale on higher difficulties is TBD.
 | **Emergency Exit** | An escape pod for an early, partial extraction (see Docked Ship and Extraction) |
 | **Quiet** | Rare and peaceful. No enemies, always something worth stopping for: a salvage node, ammo cache or loot cache |
 | **Spawner** | A structure keeps sending enemies while the player is near. Destroying it pays the reward. What it sends drops nothing, so it cannot be farmed |
-| **Workshop** | A calm stop with a crafting bench |
+| **Workshop** | A calm stop with a crafting bench. One in a tier 2 room and one in a tier 3 room are the run's higher workbenches (see Resources by Room Tier) |
 | **Shrine** | Altars each offer a boon, sometimes with a curse, for the rest of the level. Taking one closes the others |
 | **Siege** | Defend an objective in the middle of the room until a timer runs out |
 | **Gauntlet** | Sealed waves, each bigger than the last and each with a random twist. The reward gets better with every wave survived |
@@ -1288,6 +1289,8 @@ Upscaling into a tier needs a workbench that works with that tier (see Resources
 * Higher tier resources can be gathered before a workbench that works with them is found, but they can only be upscaled into, or crafted with, at one.
 * The workbench rooms are not marked. Finding them is part of exploring, and once found, they are places worth returning to.
 * Every run has at least one tier 2 and one tier 3 room, so both workbenches always place.
+
+**In the Prototype (Built):** the tier 2 and tier 3 workbenches are **Workshop** rooms. Every map turns one tier 2 room and one tier 3 room into a Workshop, and its bench works with its room's tier. Resources have no tiers yet, so recipes carry the tier instead: a bench lists every recipe but only crafts those up to its tier, and gear from a recipe rolls at the recipe's tier. Unlike the design, a Workshop shows on its door sign.
 
 ## Economy, NPCs and Quests
 
@@ -2137,8 +2140,8 @@ Places where the prototype departs from the design. Each is a decision to make:
 * **Sword styles**: Cultural Weapon Styles lists scimitars as out of scope. The prototype's thirteen swords include the Scimitar, Shamshir, Khopesh and Kukri. Keep them as deliberate exceptions, restyle them into a reality's culture, or drop them?
 * **Relics**: the design puts relics on the weapon wheel, running on cooldowns. The prototype holds them as offhand artifacts, and their held uses drain stamina. Is the offhand the right home for relics, and should they cost stamina?
 * **Hub stations**: the design has three stations. The prototype has a workbench, two lockers, a supply table and a vendor.
-* **Starting loadout**: the design rolls one or two random weapons and armor in random slots. The prototype always gives a Modular Pistol with a melee offhand and a Combat Vest, laid out to be picked up. Keep the fixed kit with a varied pistol, or return to fully random gear?
-* **Resource tiers and workbenches**: the design has five resource tiers spread by room tier, with tier 2 and tier 3 workbenches out in the map (see Resources by Room Tier). The prototype has untiered placeholder resources, and a room's tier only raises node yield. Its Workshop rooms are crafting stops out in the map, but they are not tied to a room tier. They could become the tier 2 and tier 3 workbenches.
+* **Resource tiers**: the design has five resource tiers spread by room tier. The prototype's resources have no tiers, so a room's tier only raises node yield, and the workbenches gate recipes by the recipe's tier instead.
+* **Workbench rooms**: the design keeps the tier 2 and tier 3 workbench rooms unmarked. In the prototype they are Workshop rooms, which show on their door signs. Hide the Workshop sign, or keep it?
 * **Enemy tiers**: the design has three tiers of rank and file enemies. The prototype has only tier 1, so the room tier changes loot but not enemies.
 * **Repopulation**: the design repopulates cleared rooms. In the prototype the dead stay dead, and a pacing director sends reinforcements instead.
 * **Meta progression**: the design has three skill trees. The prototype has five ship upgrades bought with extracted resources.
@@ -2167,6 +2170,8 @@ Questions that were open earlier and now have an answer in the design.
 * **What Paradise wants**: unknown, possibly even to him (see Paradise).
 * **VOID logic**: it has a hidden internal logic (see VOID).
 * **Boss and extraction**: the boss gates the Exit in the prototype too (see Core Loop).
+* **Starting loadout**: one random weapon, one random gear piece, starter cash and consumables (see Starting Gear).
+* **Workbenches out in the map**: the prototype's Workshop rooms are the tier 2 and tier 3 workbenches (see Resources by Room Tier).
 * **Saving the docked ship**: the hold, kit and upgrades are saved between sessions. Runs in progress are not (see Docked Ship and Extraction).
 
 ---

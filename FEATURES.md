@@ -833,9 +833,9 @@ Making and tuning enemies without code — every tool is under **CGD › AI**:
 
 ## Expeditions (Core Loop)
 - A run follows the GDD loop: start in the safe starting room, explore and gather, craft, push to the boss and extract — or die trying
-- The starting room is the early-game hub: no enemies spawn there, and you arrive empty-handed with your run's kit waiting around the room. A **Hub Workbench** (all crafting recipes) stands beside the spawn spot, so you can come back to craft between pushes
-- **Weapon locker** (blue door): open it to take a freshly rolled **Modular Pistol** (its firing style and stats differ each run) with a randomly rolled Common **Dagger, Sword or Axe** in its offhand, so the first slot is a gun and a melee weapon (the melee key swings it; the pistol keeps its sights; the offhand costs the pistol some accuracy and recoil control, and replaces the pistol's Tactical Knife), plus ammunition for it. The prompt names what's inside
-- **Gear locker** (green door): a piece of starting gear, a Combat Vest, worn as soon as you take it
+- The starting room is the early-game hub: no enemies spawn there, and you arrive empty-handed with your run's kit waiting around the room. A **Hub Workbench** stands beside the spawn spot, so you can come back to craft between pushes. It crafts Common and Uncommon recipes; better recipes show greyed until you find a better workbench (see Crafting)
+- **Weapon locker** (blue door): open it to take one random Common weapon: a Modular Pistol, pistol, SMG, assault rifle or shotgun, or a dagger, arming sword or axe, with 3–5 magazines of ammunition for a gun. The prompt names what's inside
+- **Gear locker** (green door): one random Common armor piece (helm, vest, gloves, greaves, boots or utility pack), worn as soon as you take it
 - **Supply table**: bandages, sometimes a combat stim, a frag grenade or two, some scrap metal and cloth, and 150–250 starter credits lie on it to pick up
 - **Quartermaster**: a vendor in the starting room selling the basics for credits: ammunition for every caliber, bandages (2 for 30), combat stims (60, two in stock), frag grenades (two in stock), scrap metal and cloth (5 for 25), and one or two Common pistols, SMGs or shotguns. It also buys what you find and takes trade-ins, so the room is worth coming back to between pushes
 - The kit comes from the level's seed, so a kept seed keeps its loadout
@@ -899,7 +899,7 @@ Rooms with rules of their own, mixed into generated maps alongside the usual fig
 - **Rift** — a tear between the room's two realities around a glowing core. The room seals and waves come through from one reality, then the other, the last from both at once; when the last falls the rift collapses and a reward drops
 - **Gamble** — two machines: one takes credits, the other takes blood (a share of your health, never enough to kill you). Each pull busts, wins a normal drop or hits the jackpot (a drop with much better luck); every pull costs more than the last, and each machine runs dry after three
 - **Spawner** — a structure in the middle of the room (a red pillar) keeps sending enemies of the room's faction while you are near, a few at a time and never more than a handful alive at once; the doors stay open, so you can fight through or walk away. Destroying it stops the flow and drops a reward. The enemies it sends drop nothing, so it can't be farmed: the structure is the payout
-- **Workshop** — a calm stop with a crafting bench in the middle of the room, for building and upgrading mid-run
+- **Workshop** — a calm stop with a crafting bench in the middle of the room. Its bench works with the room's tier: every map puts one Workshop in a tier 2 room (the **Tier 2 Workbench**, up to Epic recipes) and one in a tier 3 room (the **Tier 3 Workbench**, up to Legendary). They aren't marked on the map: finding them is what opens the better recipes
 - **Shrine** — a few altars, each offering a different boon (a blessing, sometimes with a curse) that lasts for the rest of the level. Take one and the others close; no enemies
 - **Siege** — an objective stands in the middle of the room. Stepping in seals the doors and waves come for the objective (and you) until a timer runs out; hold it and the doors open with a reward. If the objective falls first, the doors open and there is no reward
 - **Gauntlet** — the doors seal and waves come one after another, each bigger than the last, each laying a random twist on you (a boon or curse that lasts for that wave). Clear them all for a reward that gets luckier with every wave survived
@@ -1204,7 +1204,8 @@ Rooms with rules of their own, mixed into generated maps alongside the usual fig
 ## Crafting
 - Crafting stations in the world open a crafting window listing their recipes, what each needs and how much of it you have
 - Recipes you can afford can be crafted instantly; the ingredients are taken and the result goes into the pack (armor is rolled fresh)
-- Included recipes: Bandage ×2 (2 Cloth), Combat Stim (4 Scrap Metal, 1 Cloth), Extended Magazine (12 Scrap Metal), Combat Vest (20 Scrap Metal, 6 Cloth)
+- **Workbench tiers**: every recipe has a tier, and a bench only crafts recipes up to its own: the Hub Workbench in the starting room up to Uncommon, the Tier 2 Workbench up to Epic, the Tier 3 Workbench up to Legendary. Recipes above a bench's tier stay listed, greyed, with "needs a better workbench". Gear from a recipe rolls at the recipe's tier
+- Included recipes: Bandage ×2 (2 Cloth), Combat Stim (4 Scrap Metal, 1 Cloth), Extended Magazine (12 Scrap Metal), Combat Vest (20 Scrap Metal, 6 Cloth). Placeholders for the better benches: an Epic Combat Vest (40 Scrap Metal, 14 Cloth, 2 Data Cores, Tier 2 or 3 Workbench) and a Legendary Combat Vest (60 Scrap Metal, 20 Cloth, 4 Data Cores, Tier 3 Workbench only)
 
 ## Dev Console
 - Backquote (`) opens a console in development builds; commands start with a slash (`/help`), with history (Up/Down). Escape closes it
