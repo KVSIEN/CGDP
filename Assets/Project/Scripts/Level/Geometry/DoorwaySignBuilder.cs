@@ -151,10 +151,10 @@ namespace CGD.Level
             text.color            = LabelColor;
         }
 
-        private static BoxMeshBuilder MeshFor(Dictionary<Color, BoxMeshBuilder> meshes, Color color)
+        private BoxMeshBuilder MeshFor(Dictionary<Color, BoxMeshBuilder> meshes, Color color)
         {
             if (!meshes.TryGetValue(color, out BoxMeshBuilder mesh))
-                meshes[color] = mesh = new BoxMeshBuilder();
+                meshes[color] = mesh = new BoxMeshBuilder(_settings.GeometryChunkSize);
             return mesh;
         }
 

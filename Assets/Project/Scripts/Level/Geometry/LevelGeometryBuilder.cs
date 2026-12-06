@@ -23,6 +23,8 @@ namespace CGD.Level
 
         private readonly LevelBuildSettings _settings;
         private readonly GeneratedAssets _assets;
+        // The parts' colliders, cooked together at the end of each Build.
+        private readonly MeshColliderBaker _colliders = new();
 
         // `assets` collects the meshes and materials made here, for the level's owner to free.
         public LevelGeometryBuilder(LevelBuildSettings settings, GeneratedAssets assets)
@@ -43,16 +45,16 @@ namespace CGD.Level
 
         public void Build(LevelLayout layout, Transform parent)
         {
-            var roomFloors     = new BoxMeshBuilder();
+            var roomFloors     = Chunked();
             var factionFloors  = new Dictionary<FactionDefinition, BoxMeshBuilder>();
-            var corridorFloors = new BoxMeshBuilder();
-            var walls          = new BoxMeshBuilder();
-            var structure      = new BoxMeshBuilder();
-            var lowCover       = new BoxMeshBuilder();
-            var stairs         = new BoxMeshBuilder();
-            var railings       = new BoxMeshBuilder();
-            var ground         = new BoxMeshBuilder();
-            var decks          = new BoxMeshBuilder();
+            var corridorFloors = Chunked();
+            var walls          = Chunked();
+            var structure      = Chunked();
+            var lowCover       = Chunked();
+            var stairs         = Chunked();
+            var railings       = Chunked();
+            var ground         = Chunked();
+            var decks          = Chunked();
             var elevation      = new ElevationGeometryBuilder(_settings, layout);
             var stairwells     = new StairwellGeometryBuilder(_settings, layout);
             var ladders        = new LadderGeometryBuilder(_settings, layout);
@@ -93,7 +95,8 @@ namespace CGD.Level
             if (wallBoxes != null) wallBoxes.AddComponent<BoundaryWall>();
             if (_settings.WallKit != null)
             {
-                if (wallBoxes != null) wallBoxes.GetComponent<MeshRenderer>().enabled = false;
+                if (wallBoxes != null)
+                    foreach (MeshRenderer renderer in wallBoxes.GetComponentsInChildren<MeshRenderer>()) renderer.enabled = false;
                 PlaceWallKit(layout, wallPlan, parent);
             }
             CreatePart("Structure",      structure,      _settings.WallMaterial,          parent);
@@ -109,7 +112,11 @@ namespace CGD.Level
             if (roofedBuildings && _settings.LightBuildings) new BuildingLightBuilder(_settings).Build(layout, parent);
             if (_settings.BuildSkyDomes && _settings.SkyDomeMaterial != null) new SkyDomeBuilder(_settings, _assets).Build(layout, parent);
             PlaceDoors(layout, parent);
+            _colliders.Bake();
         }
+
+        // A builder that splits what it is given into chunks the camera can cull one by one.
+        private BoxMeshBuilder Chunked() => new(_settings.GeometryChunkSize);
 
         // Curved-wall rooms also get floor on the ring of tiles around them: their diagonal
         // walls cut through those tiles. Returns that ring, with the room each tile is for.
@@ -121,7 +128,7 @@ namespace CGD.Level
             {
                 if (room?.Faction == null || room.Faction.FloorTint <= 0f) return roomFloors;
                 if (!factionFloors.TryGetValue(room.Faction, out BoxMeshBuilder floors))
-                    factionFloors[room.Faction] = floors = new BoxMeshBuilder();
+                    factionFloors[room.Faction] = floors = Chunked();
                 return floors;
             }
 
@@ -186,7 +193,7 @@ namespace CGD.Level
             foreach (Vector2Int t in layout.WalkableTiles) Add(t, layout.RoomAt(t));
             foreach (var (t, room) in outerRing) Add(t, room);
 
-            var ceilings = new BoxMeshBuilder();
+            var ceilings = Chunked();
             float tile = layout.TileSize, thickness = _settings.FloorThickness;
             foreach (var ((y, height), xs) in rows)
             {
@@ -465,21 +472,40 @@ namespace CGD.Level
                 layout.Warnings.Add($"One-way #{doorway.Connection.A}–#{doorway.Connection.B} is open both ways: its door prefab has no Door.");
         }
 
-        private GameObject CreatePart(string name, BoxMeshBuilder builder, Material material, Transform parent, int layer = -1) =>
-            builder.IsEmpty ? null : CreatePart(name, _assets.Track(builder.ToMesh(name)), material, parent, layer);
-
-        // A static, solid piece of the level: drawn, collided with and (unless told otherwise) in the NavMesh.
-        private GameObject CreatePart(string name, Mesh mesh, Material material, Transform parent, int layer = -1)
+        // A static, solid piece of the level under one object named `name`: a child per chunk of
+        // the builder, each drawn, collided with and (unless told otherwise) in the NavMesh.
+        private GameObject CreatePart(string name, BoxMeshBuilder builder, Material material, Transform parent, int layer = -1)
         {
-            var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer), typeof(MeshCollider));
-            go.layer = layer >= 0 ? layer : _settings.GeometryLayer;
-            go.isStatic = true;
-            go.transform.SetParent(parent, false);
+            if (builder.IsEmpty) return null;
 
-            go.GetComponent<MeshFilter>().sharedMesh     = mesh;
-            go.GetComponent<MeshCollider>().sharedMesh   = mesh;
-            if (material != null) go.GetComponent<MeshRenderer>().sharedMaterial = material;
+            GameObject part = NewStatic(name, layer, parent);
+            foreach (Mesh mesh in builder.ToMeshes(name))
+                AddMesh(NewStatic(mesh.name, layer, part.transform), _assets.Track(mesh), material);
+            return part;
+        }
+
+        // A static, solid piece of the level in one mesh: drawn, collided with and in the NavMesh.
+        private void CreatePart(string name, Mesh mesh, Material material, Transform parent) =>
+            AddMesh(NewStatic(name, -1, parent), mesh, material);
+
+        private GameObject NewStatic(string name, int layer, Transform parent)
+        {
+            var go = new GameObject(name)
+            {
+                layer = layer >= 0 ? layer : _settings.GeometryLayer,
+                isStatic = true,
+            };
+            go.transform.SetParent(parent, false);
             return go;
+        }
+
+        // Its collider gets the mesh once every part of the build is cooked (MeshColliderBaker).
+        private void AddMesh(GameObject go, Mesh mesh, Material material)
+        {
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var renderer = go.AddComponent<MeshRenderer>();
+            if (material != null) renderer.sharedMaterial = material;
+            _colliders.Add(go.AddComponent<MeshCollider>(), mesh);
         }
     }
 }

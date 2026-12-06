@@ -32,6 +32,8 @@ namespace CGD.Level
         [SerializeField] private Material _lowCoverMaterial;
         [Tooltip("Layer the generated floors and walls go on (should be in enemies' obstacle mask)")]
         [SerializeField] private int _geometryLayer;
+        [Tooltip("The floors, walls and other merged geometry are split into square chunks this many metres across, so the camera skips (frustum and occlusion culling) the chunks it can't see. Smaller = finer culling but more draw calls; 0 = one mesh per part for the whole deck")]
+        [SerializeField, Min(0f)] private float _geometryChunkSize = 24f;
 
         [Header("Corners")]
         [Tooltip("Tiles cut off each outside room corner at 45° (0 = sharp). Room functions can override it")]
@@ -207,6 +209,7 @@ namespace CGD.Level
         public Material WallMaterial          => _wallMaterial;
         public Material LowCoverMaterial      => _lowCoverMaterial != null ? _lowCoverMaterial : _wallMaterial;
         public int   GeometryLayer  => _geometryLayer;
+        public float GeometryChunkSize => _geometryChunkSize;
         public int   RoomChamfer    => _roomChamfer;
         public bool  ChamferCorridorBends => _chamferCorridorBends;
         public int   DiagonalCorridorSteps => _chamferCorridorBends ? _diagonalCorridorSteps : 0;

@@ -30,7 +30,7 @@ namespace CGD.Level
         {
             if (!_settings.FloorStripes || _settings.StripeMaterial == null) return;
 
-            var corridors = new BoxMeshBuilder();
+            var corridors = new BoxMeshBuilder(_settings.GeometryChunkSize);
             foreach (LevelCorridor corridor in _layout.Corridors)
             {
                 // A corridor climbing to a raised doorway is striped a stretch of level floor at a time.
@@ -42,7 +42,7 @@ namespace CGD.Level
                 }
             }
 
-            var ledges = new BoxMeshBuilder();
+            var ledges = new BoxMeshBuilder(_settings.GeometryChunkSize);
             foreach (LevelRoom room in _layout.Rooms.Values)
                 if (room.Structure != null && room.Structure.HasElevation) AddLedges(room.Structure, ledges);
 
