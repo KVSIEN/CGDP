@@ -15,7 +15,8 @@ namespace CGD.Level
     //
     // The neighbours are rooms of their own, held by the room's faction: the first is the Start
     // the room is entered from (as in a map: its doorway there leads back toward Start, the
-    // room's way in, RoomFlowPlanner), the others are rolled rooms. The room generator scene and
+    // room's way in, RoomFlowPlanner), the others are rolled rooms. A Start room's neighbours
+    // are all rolled, so the room stays the level's only Start. The room generator scene and
     // the Room Lab both build their rooms with Build(recipe, seed), so one seed lays out the
     // same room, neighbours included, in both.
     public static class RoomRecipeGraph
@@ -63,7 +64,10 @@ namespace CGD.Level
                                          RoomDoorwayLink link, RandomStream rolls)
         {
             bool first = graph.Nodes.Count == 1;
-            MapNodeType type = first ? MapNodeType.Start : rolls.Pick(NeighbourTypes);
+            // A Start room is entered from nowhere: its first neighbour is rolled like the others,
+            // so the level's one Start (where the starting kit waits) is the room itself.
+            bool firstIsStart = first && room.Type != MapNodeType.Start;
+            MapNodeType type = firstIsStart ? MapNodeType.Start : rolls.Pick(NeighbourTypes);
             MapNode neighbour = graph.AddNode(type, position);
             neighbour.Deck      = room.Deck + link.DeckStep();
             neighbour.Tier      = recipe.Tier;

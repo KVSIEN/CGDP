@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using CGD.Core;
 using CGD.Map;
 using UnityEngine;
@@ -64,12 +63,9 @@ namespace CGD.Level
             RoomDoorwayLink.StairCoreUp, RoomDoorwayLink.StairCoreDown, RoomDoorwayLink.HallUp, RoomDoorwayLink.HallDown,
         };
 
-        // Types that can be pinned: those plus the Boss and Junction (Start, Exit and the legacy
-        // Elite are no rooms to look at).
-        public static readonly MapNodeType[] ChoosableTypes = new List<MapNodeType>(RollableTypes)
-        {
-            MapNodeType.Boss, MapNodeType.Junction,
-        }.ToArray();
+        // Types that can be pinned: every one, the structural Start, Boss and Exit and the legacy
+        // Elite included, so any room a map can hold can be built and looked at on its own.
+        public static readonly MapNodeType[] ChoosableTypes = (MapNodeType[])Enum.GetValues(typeof(MapNodeType));
 
         // Whether a second faction is chosen for the room: always when Mixed, and for the room
         // types that are held by two at once.
