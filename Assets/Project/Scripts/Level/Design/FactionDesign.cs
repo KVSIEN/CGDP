@@ -15,7 +15,7 @@ namespace CGD.Level
     //   - priorities: what its fight rooms should offer (concealment, cover, hazards);
     //     generation steers toward them (RoomTraitFit) and the Room Lab checks each room
     //   - leanings: Low / Medium / High for the rest of its character (high ground, fortified
-    //     entrances), balanced so every faction leads in as many as it trails (FactionLeanings)
+    //     entrances, loops, dead ends), balanced so every faction leads in as many as it trails (FactionLeanings)
     //   - doors: the kind of door it fits to its doorways
     //   - agents: where its enemies start in those rooms and who holds a post (PostPreference)
     // LevelBuildSettings lists one per faction; a faction without one is built plainly. In a
@@ -41,6 +41,10 @@ namespace CGD.Level
         [SerializeField] private RoomStructureRule _breachDivider;
         [Tooltip("The barrier it puts just inside a doorway: a low checkpoint line, a full-height baffle. How many doorways get one is its Fortification (Leanings). Empty = none")]
         [SerializeField] private EntranceBarrierStructureRule _entranceBarrier;
+        [Tooltip("The wall it stands by the main lane for a fight to circle. How many rooms get one is its Loops (Leanings). Empty = none")]
+        [SerializeField] private LoopStructureRule _loop;
+        [Tooltip("The pocket it walls off against a room's wall to wait in. How many it carves is its Dead Ends (Leanings). Empty = none")]
+        [SerializeField] private DeadEndStructureRule _deadEnd;
 
         [Header("Ground")]
         [Tooltip("Overgrowth lying over the floor of every room it holds, thinner toward its frontier: a low drift of dirt and moss that never changes how the room plays. Empty = bare floor")]
@@ -63,7 +67,7 @@ namespace CGD.Level
         [SerializeField] private RoomTraitPriorities _priorities = new();
 
         [Header("Leanings")]
-        [Tooltip("Low / Medium / High for each part of its territory's character beyond the fight-room priorities: high ground, fortified entrances. A level is how often it shows: 60%, 30%, 10%")]
+        [Tooltip("Low / Medium / High for each part of its territory's character beyond the fight-room priorities: high ground, fortified entrances, loops, dead ends. A level is how often it shows: 60%, 30%, 10%")]
         [SerializeField] private FactionLeanings _leanings = new();
 
         [Header("Doors")]
@@ -82,6 +86,8 @@ namespace CGD.Level
         public IReadOnlyList<RoomStructureRule> Additions => _additions;
         public RoomStructureRule BreachDivider => _breachDivider;
         public EntranceBarrierStructureRule EntranceBarrier => _entranceBarrier;
+        public LoopStructureRule Loop => _loop;
+        public DeadEndStructureRule DeadEnd => _deadEnd;
         public FactionLeanings Leanings => _leanings;
         public OvergrowthProfile Overgrowth => _overgrowth;
         public RoomDressing Dressing => _dressing;

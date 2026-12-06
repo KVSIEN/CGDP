@@ -36,6 +36,17 @@ namespace CGD.Level
             return lane.Count == 0 || new FloorSteps(structure, arrival, Solid, lane).Reaches(farEnd);
         }
 
+        // The main lane from the arrival to the far end, from the far end back (empty when the room
+        // has no flow or no far end). Read on a structure whose flow is marked (RoomFlowPlanner.Mark).
+        internal static List<Vector2Int> MainLane(RoomStructure structure)
+        {
+            if (!structure.Arrival.HasValue) return new List<Vector2Int>();
+
+            Vector2Int arrival = structure.Arrival.Value;
+            var steps = new FloorSteps(structure, arrival, Solid);
+            return TryFarEnd(structure, steps, arrival, out Vector2Int farEnd) ? steps.PathTo(farEnd, structure) : new List<Vector2Int>();
+        }
+
         // Keeps a room's way round through its furnishing: the main lane and the shortest way
         // round it are tagged FlankLane, which solid props keep off. Both, as props only make
         // other ways longer, so the main lane stays the one Has closes off and the way round stays

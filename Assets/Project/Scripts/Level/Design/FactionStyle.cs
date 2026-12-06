@@ -46,6 +46,14 @@ namespace CGD.Level
         public EntranceBarrierStructureRule EntranceBarrier => Design != null ? Design.EntranceBarrier : null;
         public float FortifiedShare => Design == null ? 0f : Toward(0f, ConceptShare.Of(Design.Leanings.Fortification));
 
+        // The wall to circle by the main lane, and the chance a room gets one: fewer on the frontier.
+        public LoopStructureRule Loop => Design != null ? Design.Loop : null;
+        public float LoopShare => Design == null ? 0f : Toward(0f, ConceptShare.Of(Design.Leanings.Loops));
+
+        // The pocket off the routes, and the chance of one per 64 tiles of floor: fewer on the frontier.
+        public DeadEndStructureRule DeadEnd => Design != null ? Design.DeadEnd : null;
+        public float DeadEndShare => Design == null ? 0f : Toward(0f, ConceptShare.Of(Design.Leanings.DeadEnds));
+
         // The design's post preference, moved toward plain floor.
         public PostPreference Posts => Design == null ? null : IsFull ? Design.Posts : Design.Posts.Toward(Strength);
 

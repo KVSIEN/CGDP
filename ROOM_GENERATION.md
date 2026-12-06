@@ -196,6 +196,8 @@ cover from fire but not a barrier to a flank; only full-height walls shape where
 | **Fill** | Medium (0.3), mostly soft | High (0.55, props ×1.4), hard | Low (0.3, props ×0.9): the lanes stay open |
 | **High ground** (leaning: share of elevation picks that raise) | Low, 10%: the floor mostly sinks (pits, craters) | Medium, 30% | High, 60%: platforms and perches; enemies favour their edge (×3) |
 | **Fortified entrances** (leaning: share of doorways) | Low, 10%: a low root wall | Medium, 30%: a full-height baffle | High, 60%: a low checkpoint line |
+| **Loops** (leaning: share of rooms) | High, 60%: a full-height thicket wall, 3 tiles | Low, 10%: a full-height fold, 2 tiles | Medium, 30%: a 2.4 m server bank, 2 tiles |
+| **Dead ends** (leaning: chance per 64 tiles) | Medium, 30%: a hollow 2 wide, 2 deep | High, 60%: a dark pocket 2 wide, 3 deep | Low, 10%: a bay 1 wide, 2 deep |
 
 ### Concepts and leanings: the 60-30-10 rule
 
@@ -217,17 +219,17 @@ concept shows.
 | | Headroom | **High** (tall domes) | Low (low ceilings) | Medium | Planned |
 | | Clutter | Medium | **High** | Low | Exists as fill share; to become a leaning |
 | Approach | Fortified entrances | Low | Medium | **High** | Done (leaning) |
-| | Loops (ways round) | **High** | Low | Medium | Planned |
-| | Dead ends | Medium | **High** | Low | Planned |
+| | Loops (ways round) | **High** | Low | Medium | Done (leaning) |
+| | Dead ends | Medium | **High** | Low | Done (leaning) |
 | Atmosphere | Light | Medium | Low | **High** | Planned |
 | | Ground cover | **High** (overgrowth) | Medium (frost) | Low | BIO's overgrowth exists; VOID's planned |
 | | Anomaly (displaced, repeated, off-grid) | Low | **High** | Medium | Planned |
 
 Walls and half walls are one concept, **cover**: somewhere to fight from, whatever its height. BIO
 is Low on it because its thickets do the job of walls for it (concealment High); VOID keeps its
-walls (Medium) for the narrow, haunted feel and leads in **hazards** instead. Until the Space and
-Approach groups are finished, TECH leads in more concepts (cover, high ground, fortified entrances)
-than BIO and VOID: their next Highs are Loops (BIO) and Dead ends (VOID).
+walls (Medium) for the narrow, haunted feel and leads in **hazards** instead. With the Approach
+group done each reality leads in two finished concepts: BIO concealment and loops, VOID hazards
+and dead ends, TECH cover and high ground (and fortified entrances, the Approach group's third).
 
 **The fight-room mix.** Each trait's share of the floor is turned into units on its own scale
 (`RoomTraitMeasure.FullShareOf`: 10% of the floor concealed is a full unit of concealment, 50%
@@ -254,7 +256,29 @@ Each doorway gets one with the level's share as its chance: High 60%, Medium 30%
 - VOID (Medium): `VoidBaffleEntranceBarrierStructureRule`, full height, one tile to each side: the entrance pinches to a single tile.
 - BIO (Low): `BioRootEntranceBarrierStructureRule`, 1.1 m, one tile to each side: a low wall of roots.
 
-Both leanings thin toward the frontier with the rest of the design (§10).
+**Loops** (`LoopStructureRule`, the design's *Loop*). A free-standing run of inner wall in the
+contest, within two tiles of the main lane (§15, *The flank*), with a ring of open ground floor all
+the way round it: a fight can circle it, break sight behind it and come out the other end. The
+wall never crosses a route or crowds a doorway, pillar or stairs, never divides the room into zones,
+and never closes the way round of a room that had one. A room with no arrival may have it anywhere.
+A room gets one with the level's share as its chance: High 60%, Medium 30%, Low 10%.
+- BIO (High): `BioThicketLoopStructureRule`, full height, 3 tiles: a thicket to dodge round.
+- TECH (Medium): `TechServerBankLoopStructureRule`, 2.4 m, 2 tiles: a bank of racks.
+- VOID (Low): `VoidFoldLoopStructureRule`, full height, 2 tiles.
+
+**Dead ends** (`DeadEndStructureRule`, the design's *Dead End*). A pocket against the room's wall,
+walled down both sides so it opens only at its mouth; in a corner the room's wall closes one side.
+Its floor is ground floor off the walkways, clear of doorways, the centre, pillars and stairs, so it
+lies out of the traffic: VOID's dead-end posts (§9, ×3 and held) and *Off Route* shadow pockets find
+it. It never divides the room into zones. A room rolls once for every 64 tiles of floor (at least
+once), each roll carving one with the level's share as its chance.
+- VOID (High): `VoidDarkDeadEndStructureRule`, full height, 2 wide and 3 deep: somewhere to wait in the dark.
+- BIO (Medium): `BioHollowDeadEndStructureRule`, full height, 2 wide and 2 deep: a hollow in the growth.
+- TECH (Low): `TechBayDeadEndStructureRule`, full height, 1 wide and 2 deep: a storage bay.
+
+The four leanings' walls go up in order after the reality's additions: barriers, dead ends, then the
+loop, so the loop's way round is judged with the rest standing. Each draws from a stream of its own,
+so nothing else in the room moves. All four thin toward the frontier with the rest of the design (§10).
 
 **Hazards** (`FactionDesign` › *Hazards*, a `RoomDressing` of `RoomHazard` props). Each belongs to
 the faction's side (`Team`), so its own enemies cross it unharmed, and it is live from the moment

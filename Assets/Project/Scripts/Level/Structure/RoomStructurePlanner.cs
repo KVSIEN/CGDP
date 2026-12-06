@@ -9,7 +9,7 @@ namespace CGD.Level
     // centre and doorway tiles, notes where the entrances are, reserves a walkway from every
     // doorway to the centre, runs the room function's structure rules (its layout's, where the
     // layout brings some; the faction's where neither has any) and then the faction's
-    // additions and its entrance barriers, tops up a room that is still mostly flat
+    // additions, its entrance barriers, dead ends and loop, tops up a room that is still mostly flat
     // (ElevationBudget, leaning as the faction does), then works out the zones their inner
     // walls make. A Breach room left in one piece gets the breach faction's divider.
     // Then the room's flow from the doorway a player arrives by (RoomFlowPlanner), and last the
@@ -39,8 +39,9 @@ namespace CGD.Level
         // `entranceClimb`: how many levels the floor in front of each of the room's doorways may be
         // raised by (RaisableEntrance), as far as its corridor climbs; null or 0 keeps it on level 0.
         // `style`: the holding faction's leanings at the room's strength (FactionLeanings): a barrier
-        // inside its doorways after the additions, and which way the elevation budget leans the
-        // floor. The default (no design) leans nowhere and builds no barrier.
+        // inside its doorways, dead ends against its walls and a loop by its main lane after the
+        // additions, and which way the elevation budget leans the floor. The default (no design)
+        // leans nowhere and builds none of them.
         public RoomStructure Plan(LevelRoom room, IReadOnlyList<LevelDoorway> doorways, RandomStream random,
                                   IReadOnlyList<RoomStructureRule> factionRules = null,
                                   IReadOnlyList<RoomStructureRule> factionAdditions = null,
@@ -81,6 +82,9 @@ namespace CGD.Level
                 Apply(rules, structure, random);
                 Apply(factionAdditions, structure, random, additionChance);
                 FortifyEntrances(structure, random, style);
+                CarveDeadEnds(structure, random, style);
+                // Last of the leanings, so the way round it is judged with the rest standing.
+                AddLoop(structure, random, style);
                 // Columns crowded by a wall step away (or go) before the budget judges the room, so
                 // it makes up for any that went, and again after, for walls the budget put up.
                 structure.MovePillarsOffWalls();
@@ -119,6 +123,23 @@ namespace CGD.Level
             EntranceBarrierStructureRule barrier = style.EntranceBarrier;
             float share = style.FortifiedShare;
             if (barrier != null && share > 0f) barrier.Fortify(structure, random.Fork("entrance barriers"), share);
+        }
+
+        // The faction's dead ends, as many as its dead-ends leaning asks, from their own stream.
+        private static void CarveDeadEnds(RoomStructure structure, RandomStream random, FactionStyle style)
+        {
+            DeadEndStructureRule deadEnd = style.DeadEnd;
+            float share = style.DeadEndShare;
+            if (deadEnd != null && share > 0f) deadEnd.Carve(structure, random.Fork("dead ends"), share);
+        }
+
+        // The faction's loop, in as many rooms as its loops leaning asks, from its own stream.
+        private static void AddLoop(RoomStructure structure, RandomStream random, FactionStyle style)
+        {
+            LoopStructureRule loop = style.Loop;
+            if (loop == null || style.LoopShare <= 0f) return;
+            RandomStream loops = random.Fork("loops");
+            if (loops.Chance(style.LoopShare)) loop.TryLoop(structure, loops);
         }
 
         private static RoomStructure AddLevels(ElevationBudget elevation, RoomStructure structure, LevelRoom room, RandomStream random,

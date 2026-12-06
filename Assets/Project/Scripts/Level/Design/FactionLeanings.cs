@@ -16,16 +16,25 @@ namespace CGD.Level
         [SerializeField] private TraitPriority _highGround = TraitPriority.Medium;
         [Tooltip("How hard its rooms' ways in are held: the chance each doorway gets the design's Entrance Barrier just inside it, its gap on the way in. High 60%, Medium 30%, Low 10%")]
         [SerializeField] private TraitPriority _fortification = TraitPriority.Medium;
+        [Tooltip("Ways round in the middle of the fight: the chance a room gets the design's Loop, a wall to circle by the main lane. High 60%, Medium 30%, Low 10%")]
+        [SerializeField] private TraitPriority _loops = TraitPriority.Medium;
+        [Tooltip("Pockets off the routes to wait in: the chance of the design's Dead End for every 64 tiles of floor. High 60%, Medium 30%, Low 10%")]
+        [SerializeField] private TraitPriority _deadEnds = TraitPriority.Medium;
 
         public FactionLeanings() { }
 
-        public FactionLeanings(TraitPriority highGround, TraitPriority fortification)
+        public FactionLeanings(TraitPriority highGround, TraitPriority fortification,
+                               TraitPriority loops = TraitPriority.Medium, TraitPriority deadEnds = TraitPriority.Medium)
         {
             _highGround    = highGround;
             _fortification = fortification;
+            _loops         = loops;
+            _deadEnds      = deadEnds;
         }
 
         public TraitPriority HighGround    => _highGround;
         public TraitPriority Fortification => _fortification;
+        public TraitPriority Loops         => _loops;
+        public TraitPriority DeadEnds      => _deadEnds;
     }
 }

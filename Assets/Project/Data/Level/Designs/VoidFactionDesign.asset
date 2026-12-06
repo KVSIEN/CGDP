@@ -35,6 +35,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: f2359b44fe014af3a1779bb4dad689cf, type: 2}
   _breachDivider: {fileID: 11400000, guid: 520fd6474fb24733a767cb2ca9b463b9, type: 2}
   _entranceBarrier: {fileID: 11400000, guid: 88399041fefc442a94100d5449ff52f9, type: 2}
+  _loop: {fileID: 11400000, guid: 76f5d1d826e94b8a8c20bdbecaa039b2, type: 2}
+  _deadEnd: {fileID: 11400000, guid: d17299da57b645769a856af5d4979311, type: 2}
   _dressing: {fileID: 11400000, guid: 228054c834044feb801d8142f77da82a, type: 2}
   _hazards: {fileID: 11400000, guid: 0c9c8e1f3cf14f0cacf83dbe3f29a5b5, type: 2}
   _swaps:
@@ -55,6 +57,8 @@ MonoBehaviour:
   _leanings:
     _highGround: 1
     _fortification: 1
+    _loops: 0
+    _deadEnds: 2
   _doorPrefab: {fileID: 7000000000001330, guid: bfc239d49f1a86d0fadef5403a64a3c8, type: 3}
   _stealthDoorPrefab: {fileID: 7000000000001197, guid: 64758a2338da648b474200816834bd95, type: 3}
   _posts:

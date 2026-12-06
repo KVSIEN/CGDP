@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using UnityEngine;
-using CGD.Algorithms;
 using CGD.Core;
 
 namespace CGD.Level
@@ -41,7 +40,7 @@ namespace CGD.Level
 
         private bool TryBarricade(RoomStructure structure, Vector2Int entrance)
         {
-            if (!TryInward(structure, entrance, out Vector2Int inward)) return false;
+            if (!WallSites.TryInward(structure, entrance, out Vector2Int inward)) return false;
 
             var lateral = new Vector2Int(inward.y, inward.x);
             Vector2Int line = entrance + inward * _depth;
@@ -52,29 +51,9 @@ namespace CGD.Level
             {
                 if (side == 0) continue;
                 Vector2Int a = line + lateral * side, b = a + inward;
-                if (CanWall(structure, a, b)) edges.Add(new PartitionEdge(a, b, height, dividesZones: false));
+                if (WallSites.CanWall(structure, a, b)) edges.Add(new PartitionEdge(a, b, height, dividesZones: false));
             }
             return edges.Count >= MinEdges && structure.TryAddPartition(edges);
         }
-
-        // The way into the room from a doorway on its wall: away from its one side with no floor.
-        private static bool TryInward(RoomStructure structure, Vector2Int entrance, out Vector2Int inward)
-        {
-            inward = default;
-            int open = 0;
-            foreach (Vector2Int side in GridNeighbours.Four)
-            {
-                if (structure.Contains(entrance + side)) continue;
-                inward = -side;
-                open++;
-            }
-            return open == 1;
-        }
-
-        private static bool CanWall(RoomStructure structure, Vector2Int a, Vector2Int b) =>
-            structure.Contains(a) && structure.Contains(b)
-            && structure.LevelOf(a) == 0 && structure.LevelOf(b) == 0
-            && !structure.Has(a, RoomTileTags.Structure) && !structure.Has(b, RoomTileTags.Structure)
-            && !structure.IsPartitioned(a, b) && !structure.EdgeMustStayOpen(a, b);
     }
 }

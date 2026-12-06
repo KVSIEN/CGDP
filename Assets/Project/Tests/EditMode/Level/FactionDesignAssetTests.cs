@@ -50,16 +50,21 @@ namespace CGD.Tests
         }
 
         // Each leaning is High for one faction, Medium for one and Low for one (60-30-10), and even
-        // a Low one shows now and then, so every faction has its barrier.
-        [TestCase("Bio",  TraitPriority.Low,    TraitPriority.Low)]
-        [TestCase("Void", TraitPriority.Medium, TraitPriority.Medium)]
-        [TestCase("Tech", TraitPriority.High,   TraitPriority.High)]
-        public void EachFactionHasItsLeanings(string faction, TraitPriority highGround, TraitPriority fortification)
+        // a Low one shows now and then, so every faction has its barrier, loop and dead end.
+        [TestCase("Bio",  TraitPriority.Low,    TraitPriority.Low,    TraitPriority.High,   TraitPriority.Medium)]
+        [TestCase("Void", TraitPriority.Medium, TraitPriority.Medium, TraitPriority.Low,    TraitPriority.High)]
+        [TestCase("Tech", TraitPriority.High,   TraitPriority.High,   TraitPriority.Medium, TraitPriority.Low)]
+        public void EachFactionHasItsLeanings(string faction, TraitPriority highGround, TraitPriority fortification,
+                                              TraitPriority loops, TraitPriority deadEnds)
         {
             var design = Load<FactionDesign>($"Assets/Project/Data/Level/Designs/{faction}FactionDesign.asset");
             Assert.AreEqual(highGround,    design.Leanings.HighGround);
             Assert.AreEqual(fortification, design.Leanings.Fortification);
+            Assert.AreEqual(loops,         design.Leanings.Loops);
+            Assert.AreEqual(deadEnds,      design.Leanings.DeadEnds);
             Assert.IsNotNull(design.EntranceBarrier, $"{faction} fortifies {ConceptShare.Of(fortification):0%} of its doorways with no barrier");
+            Assert.IsNotNull(design.Loop, $"{faction} loops {ConceptShare.Of(loops):0%} of its rooms with no loop");
+            Assert.IsNotNull(design.DeadEnd, $"{faction} carves dead ends at {ConceptShare.Of(deadEnds):0%} with no dead end");
         }
 
         // A fight room's foothold (ROOM_GENERATION.md, section 15) in each faction's own pieces,

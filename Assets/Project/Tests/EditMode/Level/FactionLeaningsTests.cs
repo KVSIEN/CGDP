@@ -5,8 +5,9 @@ using CGD.Level;
 
 namespace CGD.Tests
 {
-    // A faction's leanings (FactionLeanings): fortified entrances (EntranceBarrierStructureRule)
-    // and which way its floor leans (ElevationLean), each by the 60-30-10 rule (ConceptShare).
+    // A faction's leanings (FactionLeanings): fortified entrances (EntranceBarrierStructureRule),
+    // loops (LoopStructureRule), dead ends (DeadEndStructureRule) and which way its floor leans
+    // (ElevationLean), each by the 60-30-10 rule (ConceptShare).
     public class FactionLeaningsTests
     {
         // A 12 × 8 room entered from the middle of its left wall: the route in runs along y = 4.
@@ -94,20 +95,97 @@ namespace CGD.Tests
             }
         }
 
-        private static RoomStructure Barricaded(Vector2Int entrance, float share)
+        [Test]
+        public void ADeadEndIsAPocketAgainstTheWallOffTheRoutes()
         {
-            RoomStructure structure = new RoomStructurePlanner().Prepare(RoomFootprint.Rectangle(new RectInt(0, 0, 12, 8)), 4f, new[] { entrance });
-            var barrier = ScriptableObject.CreateInstance<EntranceBarrierStructureRule>();
+            RoomStructure structure = Room(SideDoor);
+            Use<DeadEndStructureRule>(rule => rule.Carve(structure, new RandomStream(new Seed(3UL)), 1f));
+            structure.AssignZones();
+
+            Assert.Greater(structure.Partitions.Count, 0, "no dead end was carved");
+            Assert.AreEqual(1, structure.ZoneCount, "a dead end divides the room");
+            foreach (PartitionEdge edge in structure.Partitions)
+            {
+                Assert.IsFalse(structure.Has(edge.Tile, RoomTileTags.Walkway) && structure.Has(edge.Other, RoomTileTags.Walkway), "a dead end crosses the route");
+                // A side wall runs straight in from the room's wall, at most a pocket deep (3 tiles).
+                bool nearWall = Mathf.Min(edge.Tile.x, edge.Tile.y, 11 - edge.Tile.x, 7 - edge.Tile.y) < 3;
+                Assert.IsTrue(nearWall, $"a dead end's side stands out in the room at {edge.Tile}");
+            }
+        }
+
+        [Test]
+        public void NoShareCarvesNoDeadEnd()
+        {
+            RoomStructure structure = Room(SideDoor);
+            Use<DeadEndStructureRule>(rule => rule.Carve(structure, new RandomStream(new Seed(3UL)), 0f));
+            Assert.AreEqual(0, structure.Partitions.Count);
+        }
+
+        [Test]
+        public void ALoopStandsInTheContestWithFloorAllRoundAndKeepsTheWayRound()
+        {
+            var arrival = new Vector2Int(0, 4);
+            RoomStructure structure = new RoomStructurePlanner().Prepare(RoomFootprint.Rectangle(new RectInt(0, 0, 14, 9)), 4f,
+                                                                         new[] { arrival, new Vector2Int(13, 4) });
+            structure.SetArrival(arrival);
+            Assume.That(RoomFlowPlanner.KeepsFlank(structure, arrival), "an open hall has a way round");
+
+            bool built = false;
+            Use<LoopStructureRule>(rule => built = rule.TryLoop(structure, new RandomStream(new Seed(9UL))));
+            structure.AssignZones();
+
+            Assert.IsTrue(built, "no loop was stood");
+            Assert.Greater(structure.Partitions.Count, 0);
+            Assert.AreEqual(1, structure.ZoneCount, "a loop divides the room");
+            Assert.IsTrue(RoomFlowPlanner.KeepsFlank(structure, arrival), "the loop closed the way round");
+            RoomStructure marked = structure.Copy();
+            RoomFlowPlanner.Mark(marked, arrival);
+            foreach (PartitionEdge edge in structure.Partitions)
+            {
+                Assert.IsFalse(marked.Has(edge.Tile, RoomTileTags.Threshold | RoomTileTags.Goal), $"the loop stands outside the contest at {edge.Tile}");
+                Assert.IsFalse(structure.Has(edge.Tile, RoomTileTags.Walkway) && structure.Has(edge.Other, RoomTileTags.Walkway), "a loop crosses the route");
+            }
+        }
+
+        [Test]
+        public void LoopsAndDeadEndsThinOnTheFrontier()
+        {
+            var design = ScriptableObject.CreateInstance<FactionDesign>();
             try
             {
-                barrier.Fortify(structure, new RandomStream(new Seed(5UL)), share);
-                structure.AssignZones();
-                return structure;
+                Assert.AreEqual(ConceptShare.Medium, new FactionStyle(design).LoopShare, 0.0001f, "a design left at Medium");
+                Assert.AreEqual(ConceptShare.Medium * 0.5f, new FactionStyle(design, 0.5f).DeadEndShare, 0.0001f);
+                Assert.AreEqual(0f, new FactionStyle(null).LoopShare);
+                Assert.AreEqual(0f, new FactionStyle(null).DeadEndShare);
             }
             finally
             {
-                Object.DestroyImmediate(barrier);
+                Object.DestroyImmediate(design);
             }
+        }
+
+        private static RoomStructure Room(Vector2Int entrance) =>
+            new RoomStructurePlanner().Prepare(RoomFootprint.Rectangle(new RectInt(0, 0, 12, 8)), 4f, new[] { entrance });
+
+        private static void Use<T>(System.Action<T> act) where T : ScriptableObject
+        {
+            var rule = ScriptableObject.CreateInstance<T>();
+            try
+            {
+                act(rule);
+            }
+            finally
+            {
+                Object.DestroyImmediate(rule);
+            }
+        }
+
+        private static RoomStructure Barricaded(Vector2Int entrance, float share)
+        {
+            RoomStructure structure = Room(entrance);
+            Use<EntranceBarrierStructureRule>(barrier => barrier.Fortify(structure, new RandomStream(new Seed(5UL)), share));
+            structure.AssignZones();
+            return structure;
         }
     }
 }
