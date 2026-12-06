@@ -11,7 +11,7 @@ Each section describes the design first. Where the Unity prototype already does 
 | **Proposed** | An idea to evaluate, not decided |
 | **TBD** | Not defined yet. Left open on purpose, no assumptions made |
 
-Prototype details live in FEATURES.md (what the game does) and WEAPON_BALANCE.md (weapon tuning targets).
+Prototype details live in FEATURES.md (what the game does) and WEAPON_BALANCE.md (weapon tuning targets). The In the Prototype blocks were last checked against the prototype on 2026-12-06.
 
 ### Contents
 
@@ -126,7 +126,7 @@ The character forgets. The player does not. The gap between what the character k
 
 ### In the Prototype
 
-**Built.** The full loop runs in the MapGenerator scene: start in the hub with a random loadout, explore, extract at the Exit, review the run on the ship screen, pack a kit and deploy again. Not built yet: extraction gated by the boss, skill trees, saving the ship's hold.
+**Built.** The full loop runs in the MapGenerator scene: start in the hub, pick up the run's kit, explore, finish the main objectives to open the boss room, kill the boss to open the Exit, extract, review the run on the ship screen, pack a kit and deploy again. The ship's hold is saved between play sessions. Permanent progression is a placeholder: **ship upgrades** bought with what extractions bring home (see Docked Ship and Extraction). Not built yet: skill trees.
 
 ## Docked Ship and Extraction
 
@@ -153,7 +153,10 @@ Better gear makes runs easier but raises the stakes. The starting room hub still
 * After every run a ship screen shows the result (EXTRACTED, or KILLED IN ACTION with what was lost), the hold and the kit for the next run. **Deploy** starts a run with the packed kit on top of the starting loadout.
 * Leaving a run early (restart or main menu) counts as not making it out.
 * **Emergency Exit** rooms hold an escape pod that ends the run early. Weapons and worn armor make it home, but only half of each stack in the pack fits and loose gear in the pack is left behind.
-* The hold lasts for the play session only and is not saved to disk. The docked ship is a screen, not a scene yet.
+* The hold, the packed kit and the ship upgrades are saved to disk and survive quitting the game. A run in progress is never saved: quitting mid run loses what was taken in.
+* **Ship upgrades** are permanent and bought with credits plus scrap, cloth or data cores from the hold: Hull Plating (max health), Reactive Armor (armor), Servo Tuning (move speed), Targeting Suite (damage) and Ability Coolant (ability cooldowns), each with two or three levels. They stand in for the skill trees until those are designed.
+* The ship screen also shows **run statistics**: the run's length, kills by enemy tier and damage dealt and taken, plus lifetime totals.
+* The docked ship is a screen, not a scene yet.
 
 ## Starting Room
 
@@ -201,8 +204,18 @@ The starting room creates a rhythm:
 
 **Built.**
 
-* No enemies spawn in the starting room. A single **Hub Workbench** with every recipe stands beside the spawn point (see Crafting).
-* The starting loadout is one or two generated weapons (pistol, SMG, assault rifle or shotgun, never two of the same kind), ammo, bandages, sometimes a combat stim, one or two frag grenades, and some scrap metal and cloth. It is rolled from the level's seed. Starting armor is not part of it yet.
+* No enemies spawn in the starting room. The player arrives empty handed and picks up the run's kit around the room:
+
+| Station | What it gives |
+|---------|---------------|
+| **Weapon locker** | A **Modular Pistol** (its firing style and stats differ each run) with a Common dagger, sword or axe in its offhand, plus ammo |
+| **Gear locker** | A Combat Vest, worn on pickup |
+| **Supply table** | Bandages, sometimes a combat stim, one or two frag grenades, some scrap metal and cloth, and 150 to 250 credits |
+| **Quartermaster** | A vendor selling ammo, bandages, stims, grenades, scrap metal, cloth and one or two Common guns. Buys loot and takes trade ins |
+| **Hub Workbench** | Every crafting recipe (see Crafting) |
+
+* The kit is rolled from the level's seed. Gear packed on the docked ship is added on top of it.
+* Cooking and smithing stations are not built.
 
 ## Movement and Controls
 
@@ -210,6 +223,7 @@ The starting room creates a rhythm:
 
 * **Movement**: walk, sprint, crouch, slide, jump and mantle (pulling up onto ledges). Movement is physical and tuned for responsiveness rather than realism.
 * **Dodge**: a short evasive move. Rolls and dashes give brief invulnerability and block attacks until they finish. Several styles are prototyped to find the right fit: sidestep into roll (default), committed roll, steerable boost, long dash and air dash. The final choice is TBD.
+* **Traversal**: maps span several decks. The player moves between them by stairwells, ladders through floor hatches, gallery lifts and balconies with stairs down into a room. Open stairwells can be jumped down for a quick one way drop. There is no fall damage. Crawlspaces are low holes through walls that only a crouching player fits through, and windows let the player look into the next room before entering.
 * **Camera**: first and third person, switchable at any time, with aim down sights in both, a shoulder swap and a lock on. The final perspective is TBD.
 * **Input**: keyboard, mouse and gamepad, every action rebindable. Holding a weapon or item key opens a selection wheel. Optional input buffering remembers a press briefly and acts on it as soon as possible.
 
@@ -226,6 +240,8 @@ The player carries up to four weapons and switches between them mid combat.
 
 **In the Prototype (Built):** four slots, picked with keys 1 to 4, the scroll wheel, a hold wheel or a "last weapon" toggle. Each weapon has its own draw time, and swapping then dodging skips the draw. Picking up a weapon with a full wheel swaps out the one in hand. A quick melee attack is always available alongside a gun. Weapon abilities are not built.
 
+Each slot holds a **main** weapon and an **offhand**: a shield, a VOID artifact or a one handed melee weapon. The offhand only works under a one handed main (pistol, SMG, dagger, sword, axe), and holding one costs a gun some accuracy. So *sword and shield*, *shotgun*, *pistol and mirror* are each one key press.
+
 ### Weapon Types by Reality
 
 **Designed.**
@@ -237,6 +253,8 @@ The player carries up to four weapons and switches between them mid combat.
 | **VOID** | Relics and noir firearms | Ritual daggers, sacrificial blades, occult tools (see Cultural Weapon Styles) | **Relics**: sceptres, wands, books, staves. **Antique firearms**: revolvers, lever action rifles, double barrel shotguns | Relics run on cooldowns, stronger ones recharge slower. Firearms use bullets |
 
 VOID relics never compete for ammo. They fill the gaps between reloads and give ranged options to a melee build.
+
+**In the Prototype (Built):** VOID relics exist as **artifacts** held in the offhand, not as weapons on the wheel. An artifact gives its rolled stats while held (a curse is just a negative stat), and some also have an active use on the right mouse: tap to cast, or hold to keep a ward or buff up while it drains stamina. Included: **Hand Mirror** (hold to throw back hits from the front), **Whispering Tome** (a spell with two charges that pierces armor), **Bone Idol** (more crit, less max health, no active use) and **Oil Lantern** (hold for steadier aim and status resistance). They are rare loot in VOID territory.
 
 ### Cultural Weapon Styles
 
@@ -318,6 +336,7 @@ Firearms are not a TECH exclusive. Any reality can have a pistol, shotgun, rifle
 | **Assault rifle** | All rounder |
 | **SMG** | High fire rate, short range, burns ammo |
 | **Pistol** | Accurate and ammo efficient, from light sidearm to hand cannon |
+| **Modular Pistol** | The starting gun. Rolls a firing style (semi, burst, machine or scatter) and a stat style (heavy, marksman, rapid or carbine), so it can play like a small version of any family |
 | **Sniper** | Slow, heavy hits at long range, poor hip fire |
 | **LMG** | Large belt, sustained fire, slow reload |
 | **Shotgun** | Pellet cone at very short range |
@@ -327,10 +346,16 @@ Firearms are not a TECH exclusive. Any reality can have a pistol, shotgun, rifle
 | Melee | Identity |
 |-------|----------|
 | **Dagger** | Very fast, short reach, long parry window, weak block |
-| **Sword** | All rounder. A parry is answered with a riposte slash |
+| **Sword** | All rounder. A parry is answered with a riposte slash. Thirteen swords, each with its own moveset: Arming Sword, Broadsword, Rapier, Sabre, Scimitar, Shamshir, Cutlass, Kukri, Khopesh, Cleaver, and the two handed Katana, Claymore and Zweihänder |
 | **Axe** | Slower, bites through armor |
 | **Hammer** | Slow area slams that crush armor, sturdiest block, tightest parry |
 | **Spear** | Long reach, narrow guard |
+
+| Shield (offhand) | Identity |
+|------------------|----------|
+| **Buckler** | Small and light, blocks least, longest parry window |
+| **Riot Shield** | Widest arc, strongest block |
+| **Tower Shield** | Blocks from the front without being raised, so a gun can still aim |
 
 Ranged weapons can be semi auto, full auto, burst or charge. Their stats group into **Accuracy** (spread), **Control** (recoil) and **Handling** (draw and sway).
 
@@ -556,7 +581,7 @@ Like the bows, these are generic crossbow types and historical designs (Arbalest
 **Built.** Not detailed in the original design.
 
 * **Attacks**: tap for a light combo, hold for a heavier finisher.
-* **Block**: raising the guard stops most damage from the front. Each blocked hit costs stamina, and running out breaks the guard.
+* **Block**: raising the guard stops most damage from the front. Each blocked hit costs stamina, and running out breaks the guard. A shield in the offhand blocks far better than a weapon's guard. With a gun, raising the shield replaces aiming down sights.
 * **Parry**: a hit landing just after the guard goes up is fully deflected and briefly stuns the attacker.
 * **Cancels**: once a swing has struck, a block or dodge can cut its recovery short.
 * **Combo weaving**: a dodge, parry, ability, consumable or weapon swap between combo steps holds the combo open for 2 to 3 seconds. Each melee weapon remembers its place in its combo across swaps.
@@ -699,11 +724,11 @@ Every item also has a 25% chance of one extra perk.
 
 **Designed.** Gear crafted at the hub rolls random stats, and better resources raise the chance of a higher tier. Each reality improves gear its own way: engineering in TECH, living modifications in BIO, anomalous empowerment in VOID (see Realities).
 
-**In the Prototype (Built):** one workbench with four recipes made from Scrap Metal and Cloth: Bandage, Combat Stim, Extended Magazine and Combat Vest. Resource quality and reality modification paths are not built.
+**In the Prototype (Built):** four recipes made from Scrap Metal and Cloth: Bandage, Combat Stim, Extended Magazine and Combat Vest. They can be crafted at the Hub Workbench in the Starting Room and at **Workshop** rooms, calm stops out in the map with a crafting bench. Resource quality, the tiered workbenches and reality modification paths are not built.
 
 ### Recipes
 
-**Designed.** Recipes chain: raw resources make intermediate items, and intermediates make finished items. Each ingredient belongs to a material group (metal, chemical or organic), and every faction finds one group often, one now and then and one rarely. A recipe that spans groups therefore pulls the player through more than one reality.
+**Designed.** Recipes chain: raw resources make intermediate items, and intermediates make finished items. Each ingredient belongs to a material group (metal, chemical or organic), and every faction finds one group often, one now and then and one rarely (see Resources). A recipe that spans groups therefore pulls the player through more than one reality.
 
 Recipes name resource types and broad categories (Metal, Wood, Rubber, Ceramic). The tiered resources inside each category are defined later.
 
@@ -755,7 +780,7 @@ A crafted firearm is built from parts, and each part calls for a kind of materia
 * **Shields** absorb damage before health. Damage beyond the shield carries over to health. Shields regenerate after a few seconds without taking damage (delay TBD per source).
 * **Health** is only hit once shields are gone, and stays lost until healed.
 
-**In the Prototype (Built):** armor reduces every hit before it reaches shields and health. Characters have head, body and limb hitboxes. The head takes the weapon's headshot bonus, limbs take 75% damage. Crit chance lets any hit count as a critical hit. Allies never damage each other.
+**In the Prototype (Built):** a third layer, **armor plating**, sits between shields and health. Plates resist hits with extra armor of their own, never regenerate and only come back through repairs. Each reality lives on a different layer: TECH machines have no health at all and die when their plating breaks, BIO creatures carry bone plating over their health, and VOID lives behind its shield over a little health. Armor reduces every hit before it reaches any layer. Characters have head, body and limb hitboxes. The head takes the weapon's headshot bonus, limbs take 75% damage. Crit chance lets any hit count as a critical hit. Allies never damage each other.
 
 ### Enemy Effective Health Baseline
 
@@ -763,9 +788,9 @@ Low tier enemies hover around **100 total effective health**, split by their rea
 
 | Reality | Priority | Design example | Prototype tier 1 enemy |
 |---------|----------|----------------|------------------------|
-| **TECH** | Armor > Shields > Health | 30 health, 50 armor, 20 shields | Maintenance Bot: 30 health, 50 armor, 37 shield |
-| **BIO** | Health > Armor > Shields | 80 health, 20 armor | Scavenger: 80 health, 25 armor |
-| **VOID** | Shields > Health > Armor | 50 health, 50 shields | Husk: 45 health, 55 shield |
+| **TECH** | Armor > Shields > Health | 30 health, 50 armor, 20 shields | Maintenance Bot: no health, 23 plating, 50 armor, 37 shield |
+| **BIO** | Health > Armor > Shields | 80 health, 20 armor | Scavenger: 61 health, 16 bone plating, 25 armor |
+| **VOID** | Shields > Health > Armor | 50 health, 50 shields | Husk: 25 health, 75 shield |
 
 ### Weapon Damage Targets
 
@@ -880,6 +905,9 @@ Stealth keeps every run winnable. A player dealt a bad starting loadout can avoi
 * Attacking reveals the player for a moment. Silenced weapons do not, and bows are nearly silent.
 * Enemies still hear noise and come to investigate.
 * Smoke blocks enemy line of sight.
+* **Every fight room has a sneak route**: a crouching player can creep from the way in to the far end, from cover to cover, without crossing a long open stretch. Windows and crawlspaces give extra ways to look ahead and slip past.
+* **Searching is noisy.** Rummaging through furniture draws enemies in earshot. Searching while crouched is quieter but slower.
+* **Enemies hide too.** An enemy in a bush is just as hard to spot. While hidden, each reality waits its own way: BIO lies in ambush until the player comes close or turns away, TECH scans and tells its allies where the player is, VOID stares from the dark and makes noises to lure the player.
 
 ## Enemies
 
@@ -905,11 +933,15 @@ Each reality fills this shape its own way: **TECH** by command, **BIO** by survi
 
 * **Behavior**: enemies patrol, investigate what they see or hear, then chase and fight in melee or at range. Getting hit alerts them to the attacker.
 * **Senses**: a sight cone, close range awareness in every direction, and hearing for gunfire, swings and explosions.
-* **Tier 1 enemies**: one per reality, the Maintenance Bot (TECH), the Scavenger (BIO) and the Husk (VOID). Capsule placeholders (stats in Damage Calculation).
-* **Tiers 2 and 3**: about 2.5 and 5 times the effective health of tier 1 and harder hitting. They are stat only placeholders built on tier 1.
-* **Affixes**: tier 2 rolls one, tier 3 rolls two: Armored (+40 armor), Warded (+40 shield), Vital (+60% health), Brutal (+40% damage), Swift (+30% speed).
+* **Enemies**: one per reality, all tier 1: the Maintenance Bot (TECH), the Scavenger (BIO) and the Husk (VOID). Simple placeholder models (stats in Damage Calculation). Every room fields its reality's tier 1 enemy, whatever the room's tier.
+* **Tiers 2 and 3 are not built.** The spawn odds below and the affixes are ready for when they exist: tier 2 rolls one affix, tier 3 rolls two: Armored (+40 armor), Warded (+40 shield), Vital (+60% health), Brutal (+40% damage), Swift (+30% speed).
+* **Non combat creatures**: the **Grazer** (BIO prey, see BIO) wanders BIO's calm rooms, and the **Cleaner Bot** (TECH Service tier) sweeps TECH's calm rooms. The Cleaner Bot cannot really fight. It is a lookout: it backs away from the player and radios every TECH enemy in range.
+* **The realities fight each other.** BIO hunts TECH and runs from VOID, VOID hunts BIO and avoids TECH, and TECH fights everything. Rival factions ignore each other while calm, so a room shared by two realities waits for the player, but noise or a hit starts a three way fight. After winning, BIO stops to feed on the dead, which heals it and makes it slow to notice the player.
+* **Kill credit**: an enemy's drops scale with how much of it the player took down. Letting another faction or a hazard do the work saves ammo but costs loot.
+* **Bosses**: each map's boss is a much tougher, bigger version of one of its reality's enemies (by default eight times the health, with extra armor). It seals the room, gets stronger and calls reinforcements at two thirds and one third health, and drops two reward chests. Its death opens the Exit.
+* **AI test agents**: the AI Simulator scene has a wider cast per reality (attackers, tanks, supports, swarmlings) used to develop enemy behavior. They are not in the generated maps yet.
 
-How often each tier appears depends on the room's tier:
+How often each tier will appear depends on the room's tier:
 
 | Room tier | Tier 1 enemies | Tier 2 enemies | Tier 3 enemies |
 |-----------|----------------|----------------|----------------|
@@ -975,6 +1007,27 @@ The priorities apply to a reality's gear and its enemies alike: a TECH enemy has
 * Each map rolls a **faction mix**: Infested (one reality holds nearly everything), Balanced (even territories), Contested (many small interleaved pockets) or Warped (every room random). The odd room is flipped to a random reality.
 * **Breach rooms** mix two realities' enemies. **Rift rooms** pit two realities against each other in waves.
 * Items are tagged with the reality they came from.
+* **Each reality builds its rooms differently.** Fight rooms aim for three traits by the 60:30:10 rule (the high trait gets 60% of the attention, the medium 30%, the low 10%):
+
+| Trait | TECH | BIO | VOID |
+|-------|------|-----|------|
+| **Cover** (solid things to fight from) | High | Low | Medium |
+| **Concealment** (foliage and patches to hide in) | Medium | High | Low |
+| **Hazards** (ground that hurts) | Low | Medium | High |
+| **High ground** | High: platforms and perches | Low: mostly pits and craters | Medium |
+| **Fortified entrances** | High: steel checkpoint lines | Low: root walls | Medium: baffles that pinch the way in |
+| **Loops** (a wall to circle round) | Medium: server racks | High: thickets | Low: folds |
+| **Dead ends** (blind pockets to wait in) | Low | Medium | High |
+
+* **Each reality has its own hazards**: a patch of ground, a trap and a totem. Its own enemies cross them unharmed. Shooting a totem clears its ground.
+
+| Reality | Ground | Trap | Totem |
+|---------|--------|------|-------|
+| **TECH** | Live wiring shocks | Trip mines | Jammer pylon blocks abilities nearby |
+| **BIO** | Acid pools burn and poison | Thorn snares root and bleed | Spore pod fills the area with poison |
+| **VOID** | Ice slows and strips armor | Frost traps stun and call VOID over | Curse shrine lets hits ignore armor |
+
+* **Enemies follow their reality's habits.** They start where their faction likes to be (BIO in concealment, TECH on firing lanes, VOID in dead ends) and learn the room by walking it.
 * Realities change between maps only. Live shifts, contested rules and fractured zones are not built (see Live Reality Shifts in Proposed Concepts).
 
 ## Reality Signatures
@@ -1069,6 +1122,8 @@ How these scale on higher difficulties is TBD.
 
 **Designed, not built.** Cleared rooms do not stay empty.
 
+**In the Prototype:** the opposite for now. A cleared room stays cleared. New enemies come only from a **pacing director** (after Left 4 Dead's) that sends small groups of reinforcements during build ups, then gives the player a calm stretch. It adapts to how well the player is doing and drops supplies when they run low.
+
 * After a number of rooms **traversed** (not cleared), individual rooms start to repopulate, adding light pressure to keep moving.
 * Completing the boss unlock triggers a wave of repopulation and the map enters its late game.
 * Rooms further from the start repopulate harder: easy to medium before the boss unlock, up to hard after it.
@@ -1095,16 +1150,19 @@ How these scale on higher difficulties is TBD.
 
 **Built.**
 
-* **Map styles**: Linear, Branching, Hub and Labyrinth layouts, or a random pick. Layouts mix freely with content sets: Standard (balanced), Treasure Hunt (more loot, gentler) and Gauntlet (mostly fights, steeper).
-* **Main path**: every map runs from the Start to the Boss and the Exit, with optional rooms branching off it.
+* **Map styles**: Linear, Branching, Hub, Labyrinth and Balanced layouts grow a main path with branches. **Organic** layouts grow outward from the Start as a web with no visible spine. **Dungeon** is an unbounded Organic web with the Boss anywhere at least 6 rooms away. **Random** picks any of them. Layouts mix freely with content sets: Standard (balanced), Treasure Hunt (more loot, gentler) and Gauntlet (mostly fights, steeper).
+* **Main path**: every map runs from the Start to the Boss and the Exit, with optional rooms branching off it. Some layouts let neighbouring rooms open into the Boss as extra entrances.
+* **Decks**: a map spreads over five stacked decks. About two links in three change deck, by a stairwell beside the rooms, a stair core inside them, or a tall room with a balcony and a stair down. The map shows one deck at a time.
 * **Loops and shortcuts** let the player circle back. Some shortcuts are **one way** and only open from the deep end, giving a faster way home.
 * **Gates**: optional areas can sit behind a keycard lock, a terminal lock (2 or 3 terminals in different rooms) or a breakable **secret wall**. A gated area always holds a reward, and every key or terminal is reachable before its door.
 * **Ship sections**: the run passes through Habitation, then Commerce, then Engineering. Each section favors its own places.
 * **Places**: rooms are recognizable ship spaces: 48 general places across the twelve categories, each serving every class rather than one version per class (Quarters, Park, Gym, Casino, Theatre, Promenade, Food Court, Medical Bay, Morgue, Security Office, Life Support, Engine Room, Bridge, Data Center, Lobby, Hangar, Escape Pod Bay, Chapel and so on), plus hand built **landmark rooms** such as the Reactor Core.
 * **Room tiers**: every room is tier 1, 2 or 3, rising with its depth. Depth is a guideline: 15% of rooms land a tier above or below. Rooms next to the start are always tier 1. A room's tier sets how often its enemies are higher tier and gives slightly better loot and resource yields.
-* **Pacing rules**: at most 3 fights in a row, and guaranteed rooms (a reward behind every gate, an early loot room, a stop before the boss).
+* **Pacing rules**: at most 3 fights in a row and at most 3 calm rooms in a row, and guaranteed rooms (a reward behind every gate, an early loot room, a stop before the boss).
+* **Peaks and relief**: the way to the boss rises like a sawtooth. Each stretch has a **peak**, its hardest fight in a bigger, better covered room with a reward cache at the far end, followed by a smaller **relief** fight. The fight before the boss is lighter and always has an ammo cache.
+* **Exploring pays**: searchable furniture fills every room and corridor. Side rooms are twice as likely to hold a find as rooms on the main path, rooms behind a gate three times as likely and with rarer tiers.
 * **Run modifiers**: **warnings** make a run harder with better loot (Lockdown, Infestation, Overrun). **Anomalies** add twists without making it harder (Scavenger, Fractured Hull). At most two warnings and one anomaly, announced at the start.
-* **Direct doors**: some neighbouring rooms touch and share a doorway instead of being joined by a hallway. Gates, shortcuts and one way passages always keep theirs.
+* **Direct doors**: neighbouring rooms usually touch and share one doorway instead of being joined by a hallway. Hallways are kept for rooms further apart.
 * **Resupply rooms**: calm stops midway with an ammo cache.
 * **Seeds**: every map, loadout and weapon follows a seed, so any of them can be reproduced and shared.
 
@@ -1134,6 +1192,14 @@ How these scale on higher difficulties is TBD.
 | **Hazard** | A leak (fire, toxin, coolant, live wiring) hurts everyone inside until the vent controls are found |
 | **Emergency Exit** | An escape pod for an early, partial extraction (see Docked Ship and Extraction) |
 | **Quiet** | Rare and peaceful. No enemies, always something worth stopping for: a salvage node, ammo cache or loot cache |
+| **Spawner** | A structure keeps sending enemies while the player is near. Destroying it pays the reward. What it sends drops nothing, so it cannot be farmed |
+| **Workshop** | A calm stop with a crafting bench |
+| **Shrine** | Altars each offer a boon, sometimes with a curse, for the rest of the level. Taking one closes the others |
+| **Siege** | Defend an objective in the middle of the room until a timer runs out |
+| **Gauntlet** | Sealed waves, each bigger than the last and each with a random twist. The reward gets better with every wave survived |
+| **Haunt** | A VOID entity that can only be banished, not killed, until the three anchors binding it are broken. Can appear in any reality's territory |
+| **Junction** | A small crossroads where three or more routes meet. No encounter |
+| **Boss** | Seals on entry. The boss gets stronger at two thirds and one third health. Killing it opens the Exit (see Enemies, In the Prototype) |
 
 ## Resources
 
@@ -1147,7 +1213,23 @@ How these scale on higher difficulties is TBD.
 
 Higher tier resources raise the chance of higher tier gear. Specific resource tiers are TBD.
 
-**In the Prototype (Built):** Scrap Metal and Cloth are placeholder materials. Resource nodes can be harvested by holding Interact, but which resource they give is TBD, so most yield nothing yet. Salvage nodes in Quiet rooms give scrap metal. A room's tier raises its node yield.
+**In the Prototype (Built):** seven placeholder resources, each in a material group:
+
+| Group | Resources |
+|-------|-----------|
+| **Metal** | Scrap Metal, Data Core |
+| **Chemical** | Silicate, Basic Gas |
+| **Organic** | Cloth, Hide, Meat |
+
+Each faction's territory leans toward one group by the 60:30:10 rule (of the resources found there, 60% are its high group, 30% its medium, 10% its low). Within a group, the faction's own reality's resources are twice as likely. This applies to containers, furniture, enemy drops, rewards and resource nodes in its rooms.
+
+| Faction | High | Medium | Low |
+|---------|------|--------|-----|
+| **TECH** | Metal | Chemical | Organic |
+| **BIO** | Organic | Metal | Chemical |
+| **VOID** | Chemical | Organic | Metal |
+
+Resource nodes are harvested by holding Interact and give one resource each, picked by the faction holding the room. A room's tier raises its node yield. Resources have no tiers yet, and only Scrap Metal, Cloth and Data Cores are used (in recipes and ship upgrades).
 
 ### Tier Upscaling
 
@@ -1211,8 +1293,8 @@ Upscaling into a tier needs a workbench that works with that tier (see Resources
 
 **Built.** Not part of the original design. How these tie into the Inhabitants (see Characters) is TBD.
 
-* **Credits** are an item carried in the pack, so they can be found, lost and extracted like anything else.
-* **Vendors** sell rotating stock (supplies and freshly rolled weapons). Prices follow an item's worth and quality. Vendors take trade ins and buy from the pack at a fraction of worth, so nothing can be flipped for profit.
+* **Credits** are an item carried in the pack, so they can be found, lost and extracted like anything else. On the docked ship they pay for ship upgrades.
+* **Vendors** sell rotating stock (supplies and freshly rolled weapons). The Quartermaster in the Starting Room is the one every run has. Prices follow an item's worth and quality. Vendors take trade ins and buy from the pack at a fraction of worth, so nothing can be flipped for profit.
 * **Dialogue** is branching. Replies can trigger actions (open a shop) or depend on what the player carries.
 * **Quests** are optional objectives (kill, collect, reach or trigger something) with rewards, chains and optional time limits. No waypoints.
 * **Loot** comes from loot tables with rarity odds. A run's **luck** makes empty draws rarer and high tiers likelier.
@@ -1235,6 +1317,8 @@ Upscaling into a tier needs a workbench that works with that tier (see Resources
 * Dual reality bosses blend two realities into one encounter.
 * **Paradise** is the final encounter: flesh of BIO, mind of TECH, soul of VOID. Every earlier tier teaches the realities alone and in pairs, Paradise demands all three. How far into progression he appears is TBD.
 
+**In the Prototype (Built):** one boss per map, from the boss room's reality (see Enemies, In the Prototype). Difficulty tiers, dual reality bosses and Paradise are not built.
+
 ### Skill Trees
 
 **TBD content.** Three permanent passive trees, one per reality: **Tech**, **Bio** and **Void**.
@@ -1243,6 +1327,8 @@ Upscaling into a tier needs a workbench that works with that tier (see Resources
 * Each tree can be progressed independently.
 * Skills can be reset and respecced.
 * How skill points are earned and what each tree contains are TBD.
+
+**In the Prototype:** not built. Ship upgrades stand in for permanent progression (see Docked Ship and Extraction).
 
 ### Endgame
 
@@ -1515,7 +1601,7 @@ The central AI's enforcers, a hivemind network. Unified and coordinated, with no
 | **Authority** | Police drones, soldiers, wardens, scouts | Work in squads, cover each other, answer intrusion with escalating force |
 | **Cutting Edge** | Adaptive, self repairing, possibly shapeshifting machines | Learn mid fight, reconfigure to counter the player, merge with the environment |
 
-**In the Prototype (Built):** the Maintenance Bot (Service tier) is TECH's tier 1 enemy.
+**In the Prototype (Built):** the Maintenance Bot (Service tier) is TECH's tier 1 enemy. The Cleaner Bot (Service tier) roams calm rooms as a networked lookout, which fits the hivemind: it reports the player to every TECH enemy in range.
 
 ### Gear
 
@@ -1908,7 +1994,8 @@ The UI should feel like part of the ship, not a layer on top. Where possible it 
 
 * **HUD**: health, shield, ammo, stamina and other meters, ability and item slots, status effects, damage numbers, and hit markers for hits, crits and kills.
 * **Map**: a minimap and a full world map, both under fog of war until explored. The map shows where the player has been, never where to go, except for objective rooms.
-* **Door signs**: a colored light over each doorway shows the type of room beyond it (shop, treasure, resupply), with a red marker for dangerous rooms, so every fork is a readable choice.
+* **Door signs**: a colored light over each doorway shows the type of room beyond it (shop, treasure, resupply), with a red marker and a dim red glow for dangerous rooms, so every fork is a readable choice. The sign also names the place, the reality that holds it and its tier, and stairwell doors say which deck they lead to.
+* **Objective panel**: sieges, gauntlets and boss fights show their timer, waves or health bar at the top of the screen.
 * **Notifications**: a message feed for pickups, kills, warnings and room events.
 * **Settings**: controls (full rebinding), audio, video and accessibility (camera shake, screen flash, low health vignette, input buffering).
 
@@ -1921,20 +2008,21 @@ The UI should feel like part of the ship, not a layer on top. Where possible it 
 | Item | Priority | Prototype status |
 |------|----------|------------------|
 | Procedural map generation per run | Must have | Built |
-| Three realities with visual, audio and mechanical identity | Must have | Partial: placeholder wall kits and one enemy each |
+| Three realities with visual, audio and mechanical identity | Must have | Partial: placeholder wall kits, one enemy each, room layouts and hazards per reality. No audio identity |
 | Reality tug of war, zones shifting during play | Must have | Not started |
-| Starting room hub with crafting, cooking and smithing | Must have | Partial: one workbench |
-| Combat: weapon wheel, abilities, melee, ranged and relic weapons | Must have | Partial: no relics, abilities not tied to gear |
+| Starting room hub with crafting, cooking and smithing | Must have | Partial: workbench, lockers and a vendor. No cooking or smithing |
+| Combat: weapon wheel, abilities, melee, ranged and relic weapons | Must have | Partial: relics as offhand artifacts, abilities not tied to gear |
 | Damage calculation and status effects | Must have | Built |
-| Resource gathering, crafting and extraction loop | Must have | Partial: placeholder materials, extraction built |
-| Docked ship with storage and loadout selection | Must have | Partial: ship screen, hold not saved |
+| Resource gathering, crafting and extraction loop | Must have | Partial: untiered placeholder resources weighted by faction, four recipes, extraction built |
+| Docked ship with storage and loadout selection | Must have | Partial: ship screen, saved hold, ship upgrades |
+| Boss fight that gates extraction | Must have | Built: one boss per map, scaled from a faction enemy |
 | Stealth as avoidance and positioning | Must have | Built |
 | The Captain and Paradise narrative thread | Must have | Not started |
 | Ship logs and environmental storytelling | Must have | Not started |
 | Quantum Core as central location and narrative anchor | Must have | Not started |
-| Multiple ship zones with distinct reality tendencies | Should have | Partial: three ship sections |
+| Multiple ship zones with distinct reality tendencies | Should have | Partial: three ship sections, three zones, stacked decks |
 | Diegetic UI that responds to reality state | Should have | Not started |
-| Creature and ecosystem encounters in BIO | Should have | Partial: one baseline creature |
+| Creature and ecosystem encounters in BIO | Should have | Partial: the Grazer, BIO hunting TECH and feeding on kills |
 | VOID spatial puzzles | Should have | Not started |
 | Player tools affected by reality state | Should have | Not started |
 | Crew NPCs or evidence of crew factions | Should have | Partial: vendor and dialogue baseline |
@@ -2045,11 +2133,17 @@ Unresolved decisions, grouped by area.
 Places where the prototype departs from the design. Each is a decision to make:
 
 * **Map visibility**: the design has no map and no markers. The prototype has a fog of war map, door signs that reveal room types and map markers for objective rooms. Keep, limit (for example a map only through TECH terminals) or remove?
-* **Boss and extraction**: the design caps a run with the boss. In the prototype the Exit works without fighting the boss.
 * **Weapons and ammo**: the design defines weapons and ammo per reality. The prototype uses modern weapon families and calibers as placeholders, named after real models until the game names in Weapon Names are filled in.
-* **Hub stations**: the design has three stations. The prototype has one workbench.
-* **Resource tiers and workbenches**: the design has five resource tiers spread by room tier, with tier 2 and tier 3 workbenches out in the map (see Resources by Room Tier). The prototype has untiered placeholder resources, a room's tier only raises node yield, and the one workbench sits in the Starting Room.
-* **Room isolation**: the design treats a room as safe once its door closes. In the prototype doors are mostly open passages, and only unique rooms seal.
+* **Sword styles**: Cultural Weapon Styles lists scimitars as out of scope. The prototype's thirteen swords include the Scimitar, Shamshir, Khopesh and Kukri. Keep them as deliberate exceptions, restyle them into a reality's culture, or drop them?
+* **Relics**: the design puts relics on the weapon wheel, running on cooldowns. The prototype holds them as offhand artifacts, and their held uses drain stamina. Is the offhand the right home for relics, and should they cost stamina?
+* **Hub stations**: the design has three stations. The prototype has a workbench, two lockers, a supply table and a vendor.
+* **Starting loadout**: the design rolls one or two random weapons and armor in random slots. The prototype always gives a Modular Pistol with a melee offhand and a Combat Vest, laid out to be picked up. Keep the fixed kit with a varied pistol, or return to fully random gear?
+* **Resource tiers and workbenches**: the design has five resource tiers spread by room tier, with tier 2 and tier 3 workbenches out in the map (see Resources by Room Tier). The prototype has untiered placeholder resources, and a room's tier only raises node yield. Its Workshop rooms are crafting stops out in the map, but they are not tied to a room tier. They could become the tier 2 and tier 3 workbenches.
+* **Enemy tiers**: the design has three tiers of rank and file enemies. The prototype has only tier 1, so the room tier changes loot but not enemies.
+* **Repopulation**: the design repopulates cleared rooms. In the prototype the dead stay dead, and a pacing director sends reinforcements instead.
+* **Meta progression**: the design has three skill trees. The prototype has five ship upgrades bought with extracted resources.
+* **Defensive layers**: the design has shields and health. The prototype adds armor plating, and TECH machines have no health at all.
+* **Room isolation**: the design treats a room as safe once its door closes. In the prototype doors are mostly open passages, and only unique rooms seal. Enemies roam their faction's whole territory (every connected room it holds) and stop at its border.
 * **Ability costs**: the design gives abilities cooldowns only. The prototype also allows meter costs and Surge.
 * **Ability source**: the design grants abilities from gear. The prototype assigns them to slots directly.
 * **Dodge cost**: the design charges stamina for dodges. The prototype uses a cooldown by default.
@@ -2072,12 +2166,14 @@ Questions that were open earlier and now have an answer in the design.
 * **Other characters**: inhabitants adapted to each reality (see The Inhabitants).
 * **What Paradise wants**: unknown, possibly even to him (see Paradise).
 * **VOID logic**: it has a hidden internal logic (see VOID).
+* **Boss and extraction**: the boss gates the Exit in the prototype too (see Core Loop).
+* **Saving the docked ship**: the hold, kit and upgrades are saved between sessions. Runs in progress are not (see Docked Ship and Extraction).
 
 ---
 
 # 11. Proposed Concepts
 
-**Proposed.** Ideas aimed at what only CSS Paradise has: three realities contesting one ship, a player who is cloned, and a reborn mind at the ship's heart. None are decided or built.
+**Proposed.** Ideas aimed at what only CSS Paradise has: three realities contesting one ship, a player who is cloned, and a reborn mind at the ship's heart. None are decided. Faction Infighting is partly built.
 
 ### Live Reality Shifts
 
@@ -2121,6 +2217,8 @@ Defeating it recovers part of the lost gear. The body also carries a log in the 
 ### Faction Infighting
 
 **Pillar: Systems That Reflect the World.** The realities are hostile to each other: BIO creatures attack TECH drones, VOID entities hunt both. The player can lead a pursuer into another reality's room and let them fight, making the three way war visible and usable.
+
+**Partly built:** the realities fight each other, with a food chain and a truce while calm (see Enemies, In the Prototype). Enemies stop at the border of their own faction's territory, so leading a pursuer into another reality's rooms does not work yet.
 
 ### Knowledge as Loot
 
