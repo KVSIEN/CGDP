@@ -34,9 +34,10 @@ namespace CGD.Editor
             text.AppendLine($"# Room sweep: {RoomSweep.Describe(recipe)}");
             text.AppendLine($"{results.Count} rooms built, {sweep.Failed} failed, {sweep.Total - sweep.Done} still to build. " +
                             $"Priority Tries {recipe.BuildSettings.PriorityTries}.");
-            text.AppendLine($"Bands: concealment > 0 = Medium, ≥ {Percent(RoomTraitMeasure.ConcealmentHighShare)} = High · " +
-                            $"cover ≥ {Percent(RoomTraitMeasure.CoverMediumShare)} / ≥ {Percent(RoomTraitMeasure.CoverHighShare)} of the floor with cover beside it · " +
-                            $"hazards > 0 = Medium, ≥ {Percent(RoomTraitMeasure.HazardHighShare)} = High. Narrow % and lanes set no level.");
+            text.AppendLine($"Mix (60-30-10): a full unit is {Percent(RoomTraitMeasure.ConcealmentFullShare)} of the floor concealed, " +
+                            $"{Percent(RoomTraitMeasure.CoverFullShare)} with cover beside it, {Percent(RoomTraitMeasure.HazardFullShare)} under a hazard; " +
+                            $"a trait reads Low under {Percent(ConceptShare.LowTop)} of the room's units, High from {Percent(ConceptShare.MediumTop)}; " +
+                            $"fight rooms aim for {RoomTraitMeasure.MixBudget:0.##} units in all (×/÷ {RoomTraitMeasure.MixSlack:0.#}). Narrow % and lanes set no level.");
             text.AppendLine();
 
             WriteFactions(text, results);

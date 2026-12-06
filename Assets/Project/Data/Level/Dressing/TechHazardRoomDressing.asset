@@ -1,0 +1,84 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 96da96f28f6c4467b72010a6a74e7aa1, type: 3}
+  m_Name: TechHazardRoomDressing
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Level.RoomDressing
+  _props:
+  - Prefabs:
+    - {fileID: 7100000000000000001, guid: 8dc7884626034a56b4a1008a3500de04, type: 3}
+    Count:
+      Min: 1
+      Max: 3
+      Bias: 0
+    ScaleByRoomSize: 1
+    Footprint: {x: 1, y: 1}
+    On: 0
+    Avoid: 3436
+    Zone: 0
+    Facing: 0
+    Clearance: 0
+    Spacing: 0
+    Selection: 3
+    Pile:
+      Min: 1
+      Max: 1
+      Bias: 0
+    Jitter: 0
+    Required: 0
+    Decor: 1
+    NearRoute: 0
+  - Prefabs:
+    - {fileID: 7400000000000000001, guid: bc678e82f8644981b61f1bc7ec969f53, type: 3}
+    Count:
+      Min: 0
+      Max: 1
+      Bias: 0
+    ScaleByRoomSize: 1
+    Footprint: {x: 1, y: 1}
+    On: 0
+    Avoid: 3436
+    Zone: 0
+    Facing: 0
+    Clearance: 0
+    Spacing: 1
+    Selection: 1
+    Pile:
+      Min: 1
+      Max: 1
+      Bias: 0
+    Jitter: 0
+    Required: 0
+    Decor: 1
+    NearRoute: 1
+  - Prefabs:
+    - {fileID: 6904676228801743758, guid: 9b6ce601a2e042c8ba85b0d4c1be3826, type: 3}
+    Count:
+      Min: 0
+      Max: 1
+      Bias: 0
+    ScaleByRoomSize: 1
+    Footprint: {x: 1, y: 1}
+    On: 0
+    Avoid: 380
+    Zone: 0
+    Facing: 0
+    Clearance: 0
+    Spacing: 1
+    Selection: 1
+    Pile:
+      Min: 1
+      Max: 1
+      Bias: 0
+    Jitter: 0
+    Required: 0
+    Decor: 0
+    NearRoute: 0

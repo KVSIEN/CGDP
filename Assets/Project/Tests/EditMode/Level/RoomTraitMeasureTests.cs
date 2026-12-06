@@ -9,7 +9,8 @@ using Object = UnityEngine.Object;
 namespace CGD.Tests
 {
     // A room's concealment, cover and hazards are read off its floor: concealment patches for
-    // concealment, floor with hard cover beside it for cover, hazard props for hazards. How narrow
+    // concealment, floor with hard cover beside it for cover, hazard props for hazards, each then
+    // a part of the room's mix. How narrow
     // it is and its longest lane are read too, for the Room Lab, but set no level.
     public class RoomTraitMeasureTests
     {
@@ -74,7 +75,8 @@ namespace CGD.Tests
                 RoomTraitReading reading = RoomTraitMeasure.Measure(room, props);
 
                 Assert.AreEqual(0.04f, reading.HazardShare, 0.001f);
-                Assert.AreEqual(TraitPriority.Medium, reading.LevelOf(RoomTrait.Hazards));
+                Assert.AreEqual(1f, reading.MixOf(RoomTrait.Hazards), "the room's only trait is all of its mix");
+                Assert.AreEqual(0.4f, reading.UnitsOf(RoomTrait.Hazards), 0.001f);
                 Assert.AreEqual(0f, reading.ConcealedShare, "ice hides nobody");
             }
             finally
@@ -95,7 +97,7 @@ namespace CGD.Tests
                 RoomTraitReading reading = RoomTraitMeasure.Measure(room, props);
 
                 Assert.AreEqual(0.04f, reading.ConcealedShare, 0.001f);
-                Assert.AreEqual(TraitPriority.Medium, reading.LevelOf(RoomTrait.Concealment));
+                Assert.AreEqual(TraitPriority.High, reading.LevelOf(RoomTrait.Concealment), "the room's only trait");
             }
             finally
             {

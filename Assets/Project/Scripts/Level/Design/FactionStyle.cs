@@ -33,18 +33,18 @@ namespace CGD.Level
             return weight <= 0f ? 0f : Toward(1f, weight);
         }
 
-        public float ConcealmentScale(TraitPriority priority) => Toward(1f, RoomTraitFit.PlacementScale(priority));
+        public float ConcealmentScale(TraitPriority priority) => Toward(1f, ConceptShare.ScaleOf(priority));
 
-        // What its hazards' counts are multiplied by: its Hazards priority, at the room's strength
-        // (as its own props come in), so the frontier has fewer.
-        public float HazardScale => Design == null ? 0f : RoomTraitFit.PlacementScale(Design.Priorities.Of(RoomTrait.Hazards)) * Strength;
+        // What its hazards' counts are multiplied by: its Hazards priority's share against Medium's,
+        // at the room's strength (as its own props come in), so the frontier has fewer.
+        public float HazardScale => Design == null ? 0f : ConceptShare.ScaleOf(Design.Priorities.Of(RoomTrait.Hazards)) * Strength;
 
         // Which way the floor it tops up leans (its high ground), moved toward neutral.
         public ElevationLean ElevationLean => Design == null ? ElevationLean.Neutral : ElevationLean.For(Design.Leanings.HighGround, Strength);
 
         // The barrier inside its doorways, and the share of doorways that get it: fewer on the frontier.
         public EntranceBarrierStructureRule EntranceBarrier => Design != null ? Design.EntranceBarrier : null;
-        public float FortifiedShare => Design == null ? 0f : Toward(0f, EntranceBarrierStructureRule.ShareFor(Design.Leanings.Fortification));
+        public float FortifiedShare => Design == null ? 0f : Toward(0f, ConceptShare.Of(Design.Leanings.Fortification));
 
         // The design's post preference, moved toward plain floor.
         public PostPreference Posts => Design == null ? null : IsFull ? Design.Posts : Design.Posts.Toward(Strength);

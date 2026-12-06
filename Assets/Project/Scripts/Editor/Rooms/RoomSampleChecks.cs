@@ -171,6 +171,12 @@ namespace CGD.Editor
                 issues.Add(new RoomIssue(off >= 2 ? RoomIssue.Severity.Warning : RoomIssue.Severity.Info,
                     $"{faction} wants {Lower(wanted)} {Name(trait)}; this room's is {Lower(got)} ({Describe(trait, sample)}){(sample.Furnishing.Tries > 1 ? $", the closest of {sample.Furnishing.Tries} tries" : "")}. {Hint(trait, got < wanted)}"));
             }
+
+            float units = traits.TotalUnits;
+            if (units < RoomTraitMeasure.MixBudget / RoomTraitMeasure.MixSlack || units > RoomTraitMeasure.MixBudget * RoomTraitMeasure.MixSlack)
+                issues.Add(new RoomIssue(RoomIssue.Severity.Info,
+                    $"This room offers {units:0.00} units of concealment, cover and hazards together; every faction's fight rooms aim for {RoomTraitMeasure.MixBudget:0.##}. " +
+                    (units < RoomTraitMeasure.MixBudget ? "More cover, concealment or hazards, whichever its mix is short of." : "Less of whichever its mix has too much of.")));
         }
 
         public static readonly RoomTrait[] Traits = { RoomTrait.Concealment, RoomTrait.Cover, RoomTrait.Hazards };
@@ -190,12 +196,13 @@ namespace CGD.Editor
         {
             RoomTraitReading traits = sample.Traits;
             float tile = sample.Settings.TileSize;
-            return trait switch
+            string share = trait switch
             {
                 RoomTrait.Concealment => $"{traits.ConcealedShare:0%} of the floor under concealment",
                 RoomTrait.Cover       => $"{traits.CoveredShare:0%} of the floor with cover beside it (longest lane {traits.LongestLane * tile:0} m, {traits.NarrowShare:0%} of the floor at most {RoomTraitMeasure.NarrowTiles * tile:0} m across)",
                 _                     => $"{traits.HazardShare:0%} of the floor under a hazard",
             };
+            return $"{share}; {traits.MixOf(trait):0%} of the room's mix";
         }
 
         public static string SideName(ShipSide side) => side switch

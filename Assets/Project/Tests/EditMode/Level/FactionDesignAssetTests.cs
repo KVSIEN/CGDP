@@ -49,8 +49,8 @@ namespace CGD.Tests
             Assert.AreNotSame(stealth, design.Dress(stealth), $"{name} has no version of the stealth dressing");
         }
 
-        // Each leaning is High for one faction, Medium for one and Low for one, so no faction
-        // leads in a concept another can't answer (ROOM_GENERATION.md › Realities).
+        // Each leaning is High for one faction, Medium for one and Low for one (60-30-10), and even
+        // a Low one shows now and then, so every faction has its barrier.
         [TestCase("Bio",  TraitPriority.Low,    TraitPriority.Low)]
         [TestCase("Void", TraitPriority.Medium, TraitPriority.Medium)]
         [TestCase("Tech", TraitPriority.High,   TraitPriority.High)]
@@ -59,8 +59,7 @@ namespace CGD.Tests
             var design = Load<FactionDesign>($"Assets/Project/Data/Level/Designs/{faction}FactionDesign.asset");
             Assert.AreEqual(highGround,    design.Leanings.HighGround);
             Assert.AreEqual(fortification, design.Leanings.Fortification);
-            if (fortification > TraitPriority.Low)
-                Assert.IsNotNull(design.EntranceBarrier, $"{faction} fortifies its entrances with no barrier");
+            Assert.IsNotNull(design.EntranceBarrier, $"{faction} fortifies {ConceptShare.Of(fortification):0%} of its doorways with no barrier");
         }
 
         // A fight room's foothold (ROOM_GENERATION.md, section 15) in each faction's own pieces,
@@ -143,16 +142,19 @@ namespace CGD.Tests
             Assert.AreEqual(hazards,     design.Priorities.Of(RoomTrait.Hazards));
         }
 
-        // VOID's hazards: every one a RoomHazard, so its rooms read them; it places only those.
-        [Test]
-        public void VoidPlacesItsHazards()
+        // Every faction has its own hazards (60-30-10 by its priority: even a Low one is an accent),
+        // three kinds each, and every one a RoomHazard, so its rooms read them.
+        [TestCase("Bio")]
+        [TestCase("Void")]
+        [TestCase("Tech")]
+        public void EveryFactionPlacesItsHazards(string faction)
         {
-            var design = Load<FactionDesign>("Assets/Project/Data/Level/Designs/VoidFactionDesign.asset");
-            Assert.IsNotNull(design.Hazards, "VOID has no hazards");
-            Assert.Greater(design.Hazards.Props.Count, 0);
+            var design = Load<FactionDesign>($"Assets/Project/Data/Level/Designs/{faction}FactionDesign.asset");
+            Assert.IsNotNull(design.Hazards, $"{faction} has no hazards");
+            Assert.AreEqual(3, design.Hazards.Props.Count, $"{faction} doesn't place a patch, a trap and a totem");
             foreach (RoomPropPlacement placement in design.Hazards.Props)
                 foreach (GameObject prefab in placement.Prefabs)
-                    Assert.IsTrue(RoomTraitMeasure.IsHazard(prefab), $"{prefab.name} in VOID's hazards is no hazard");
+                    Assert.IsTrue(RoomTraitMeasure.IsHazard(prefab), $"{prefab.name} in {faction}'s hazards is no hazard");
         }
 
         // What still marks a room with its own layout as this faction's: BIO's wall stubs,

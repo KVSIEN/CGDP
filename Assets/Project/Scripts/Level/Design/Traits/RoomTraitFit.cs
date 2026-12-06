@@ -4,7 +4,7 @@ using CGD.Core;
 namespace CGD.Level
 {
     // How generation follows a faction's priorities in its fight rooms: concealment props and the
-    // faction's hazards are scaled by their priorities, and the structure and the furnishing are each tried
+    // faction's hazards are scaled by their priorities' 60-30-10 shares (ConceptShare), and the structure and the furnishing are each tried
     // from a few seeds, keeping the try whose measured traits miss the priorities least. A
     // furnishing that misses is then refined (RoomPlanRefiner): its cover moved about until it fits.
     // Try 0 is the room's own seed and only a strictly better try replaces it, so a room that
@@ -26,40 +26,53 @@ namespace CGD.Level
         // The seed of one try: the room's own seed first, then seeds derived from it.
         public static Seed Try(Seed seed, int attempt) => attempt == 0 ? seed : seed.Derive("try").Derive(attempt);
 
-        // Levels off target, summed over the traits: 0 is a perfect fit. `countProps` false, for a
-        // bare structure, leaves out concealment and hazards, which only its props will bring;
-        // `countHazards` false leaves out hazards alone, for a design that places none.
+        // Levels off target, summed over the traits, and one more when the room offers too little
+        // or too much of them all together (MixBudget): 0 is a perfect fit. `countProps` false, for
+        // a bare structure, judges only its cover's amount against what its share of the budget
+        // asks for, since concealment and hazards come with its props; `countHazards` false leaves
+        // hazards out of the mix's levels, for a design that places none.
         public static int Miss(RoomTraitReading reading, RoomTraitPriorities wanted, bool countProps = true, bool countHazards = true)
         {
-            int miss = Off(reading, wanted, RoomTrait.Cover);
-            if (!countProps) return miss;
-            miss += Off(reading, wanted, RoomTrait.Concealment);
-            return countHazards ? miss + Off(reading, wanted, RoomTrait.Hazards) : miss;
+            if (!countProps) return Outside(reading.UnitsOf(RoomTrait.Cover), CoverTarget(wanted)) > 0f ? 1 : 0;
+
+            int miss = Off(reading, wanted, RoomTrait.Concealment) + Off(reading, wanted, RoomTrait.Cover);
+            if (countHazards) miss += Off(reading, wanted, RoomTrait.Hazards);
+            return Outside(reading.TotalUnits, RoomTraitMeasure.MixBudget) > 0f ? miss + 1 : miss;
         }
 
         // How far a room is from its priorities, as Miss but smooth: a trait off by a level counts
         // between 0 and 1 for how close it is to the wanted level, then 1 more for each further
-        // level. It is 0 exactly when Miss is 0, so a search can follow it where Miss, which only
-        // changes when a trait crosses a band, gives it nothing to follow.
+        // level, and an amount outside its target by how far. It is 0 exactly when Miss is 0, so a
+        // search can follow it where Miss, which only changes when a trait crosses a band, gives it
+        // nothing to follow.
         public static float Gap(RoomTraitReading reading, RoomTraitPriorities wanted, bool countProps = true, bool countHazards = true)
         {
-            float gap = TraitGap(reading, wanted, RoomTrait.Cover);
-            if (!countProps) return gap;
-            gap += TraitGap(reading, wanted, RoomTrait.Concealment);
-            return countHazards ? gap + TraitGap(reading, wanted, RoomTrait.Hazards) : gap;
+            if (!countProps) return AmountGap(reading.UnitsOf(RoomTrait.Cover), CoverTarget(wanted));
+
+            float gap = TraitGap(reading, wanted, RoomTrait.Concealment) + TraitGap(reading, wanted, RoomTrait.Cover);
+            if (countHazards) gap += TraitGap(reading, wanted, RoomTrait.Hazards);
+            return gap + AmountGap(reading.TotalUnits, RoomTraitMeasure.MixBudget);
+        }
+
+        // The units of cover a room's share of the budget asks for.
+        private static float CoverTarget(RoomTraitPriorities wanted) => ConceptShare.Of(wanted.Of(RoomTrait.Cover)) * RoomTraitMeasure.MixBudget;
+
+        // How far `amount` lies outside MixSlack times either way of `target`, against the target; 0 within.
+        private static float Outside(float amount, float target)
+        {
+            float low = target / RoomTraitMeasure.MixSlack, high = target * RoomTraitMeasure.MixSlack;
+            return amount < low ? (low - amount) / target : amount > high ? (amount - high) / target : 0f;
+        }
+
+        private static float AmountGap(float amount, float target)
+        {
+            float outside = Outside(amount, target);
+            return outside > 0f ? outside + LevelOffGap : 0f;
         }
 
         // The stream a try's furnishing is refined with (RoomPlanRefiner): its own, so refining
         // draws nothing from the one the furnishing was planned with.
         public static RandomStream Refinement(Seed attemptSeed) => attemptSeed.Derive("refine").Stream();
-
-        // What the counts of placements that bring a trait (concealment patches, hazards) are multiplied by.
-        public static float PlacementScale(TraitPriority priority) => priority switch
-        {
-            TraitPriority.Low  => 0.5f,
-            TraitPriority.High => 1.5f,
-            _                  => 1f,
-        };
 
         private static int Off(RoomTraitReading reading, RoomTraitPriorities wanted, RoomTrait trait) =>
             System.Math.Abs((int)reading.LevelOf(trait) - (int)wanted.Of(trait));

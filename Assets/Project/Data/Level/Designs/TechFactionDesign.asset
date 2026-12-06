@@ -36,7 +36,7 @@ MonoBehaviour:
   _breachDivider: {fileID: 11400000, guid: 50179156984e45bda9f70b272695ce46, type: 2}
   _entranceBarrier: {fileID: 11400000, guid: 646fbd5bc9bd41e992f14d6177db2646, type: 2}
   _dressing: {fileID: 11400000, guid: 0545cadb9f434befb47b35daffe8b342, type: 2}
-  _hazards: {fileID: 0}
+  _hazards: {fileID: 11400000, guid: 4f81d6d000ba4481899c5184aff2a415, type: 2}
   _swaps:
   - Original: {fileID: 11400000, guid: 46883336bfad4b398d9a19cd4b93004e, type: 2}
     Replacement: {fileID: 11400000, guid: 48a73476f3844edcaea19d959d4dad2e, type: 2}

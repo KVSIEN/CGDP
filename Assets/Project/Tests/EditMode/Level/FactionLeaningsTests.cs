@@ -6,7 +6,7 @@ using CGD.Level;
 namespace CGD.Tests
 {
     // A faction's leanings (FactionLeanings): fortified entrances (EntranceBarrierStructureRule)
-    // and which way its floor leans (ElevationLean). Medium is the ship as it was.
+    // and which way its floor leans (ElevationLean), each by the 60-30-10 rule (ConceptShare).
     public class FactionLeaningsTests
     {
         // A 12 × 8 room entered from the middle of its left wall: the route in runs along y = 4.
@@ -37,57 +37,61 @@ namespace CGD.Tests
             Assert.AreEqual(0, structure.Partitions.Count);
         }
 
-        [TestCase(TraitPriority.Low, 0f)]
-        [TestCase(TraitPriority.Medium, 0.5f)]
-        [TestCase(TraitPriority.High, 1f)]
-        public void FortificationSetsTheShareOfDoorways(TraitPriority level, float share)
+        [TestCase(TraitPriority.Low, 0.1f)]
+        [TestCase(TraitPriority.Medium, 0.3f)]
+        [TestCase(TraitPriority.High, 0.6f)]
+        public void LevelsFollowSixtyThirtyTen(TraitPriority level, float share)
         {
-            Assert.AreEqual(share, EntranceBarrierStructureRule.ShareFor(level));
+            Assert.AreEqual(share, ConceptShare.Of(level), 0.0001f);
+            Assert.AreEqual(share, ElevationLean.For(level, 1f).RaiseShareFrom(0.9f), 0.0001f, "the raising share of the picks");
         }
 
         [Test]
-        public void MediumHighGroundLeansNowhere()
+        public void FortificationIsTheShareOfDoorwaysAtTheRoomsStrength()
         {
-            AssertNeutral(ElevationLean.For(TraitPriority.Medium, 1f));
-            AssertNeutral(ElevationLean.For(TraitPriority.High, 0f));
-            AssertNeutral(new FactionStyle(null).ElevationLean);
+            var design = ScriptableObject.CreateInstance<FactionDesign>();
+            try
+            {
+                Assert.AreEqual(ConceptShare.Medium, new FactionStyle(design).FortifiedShare, 0.0001f, "a design left at Medium");
+                Assert.AreEqual(ConceptShare.Medium * 0.4f, new FactionStyle(design, 0.4f).FortifiedShare, 0.0001f);
+                Assert.AreEqual(0f, new FactionStyle(null).FortifiedShare);
+            }
+            finally
+            {
+                Object.DestroyImmediate(design);
+            }
         }
 
         [Test]
-        public void HighGroundRaisesAndLowGroundSinks()
+        public void WithoutADesignTheFloorLeansNowhere()
         {
-            ElevationLean high = ElevationLean.For(TraitPriority.High, 1f), low = ElevationLean.For(TraitPriority.Low, 1f);
-            Assert.Greater(high.RaiseWeight, high.SinkWeight);
-            Assert.Greater(low.SinkWeight, low.RaiseWeight);
-            Assert.Greater(high.ShareScale, 1f);
+            Assert.IsTrue(new FactionStyle(null).ElevationLean.IsNeutral);
+            Assert.IsTrue(ElevationLean.For(TraitPriority.High, 0f).IsNeutral);
+            Assert.AreEqual(0.9f, ElevationLean.Neutral.RaiseShareFrom(0.9f), "neutral keeps the budget's own share");
+        }
 
+        [Test]
+        public void OnTheFrontierTheLeanMovesBackTowardTheBudgetsOwn()
+        {
+            ElevationLean frontier = ElevationLean.For(TraitPriority.Low, 0.4f);
+            Assert.AreEqual(Mathf.Lerp(0.9f, ConceptShare.Low, 0.4f), frontier.RaiseShareFrom(0.9f), 0.0001f);
+        }
+
+        [Test]
+        public void ElevationRulesSayWhichWayTheyGo()
+        {
             var platform = ScriptableObject.CreateInstance<ElevationStructureRule>();
             var partition = ScriptableObject.CreateInstance<PartitionStructureRule>();
             try
             {
-                Assert.AreEqual(high.RaiseWeight, high.WeightOf(platform), "a platform is not weighed as raising");
-                Assert.AreEqual(1f, high.WeightOf(partition), "a rule that takes no floor is weighed");
+                Assert.AreEqual(1, ElevationLean.DirectionOf(platform), "a platform raises");
+                Assert.AreEqual(0, ElevationLean.DirectionOf(partition), "a rule that takes no floor");
             }
             finally
             {
                 Object.DestroyImmediate(platform);
                 Object.DestroyImmediate(partition);
             }
-        }
-
-        [Test]
-        public void OnTheFrontierTheLeanIsThinner()
-        {
-            ElevationLean full = ElevationLean.For(TraitPriority.High, 1f), frontier = ElevationLean.For(TraitPriority.High, 0.4f);
-            Assert.AreEqual(Mathf.Lerp(1f, full.RaiseWeight, 0.4f), frontier.RaiseWeight, 0.0001f);
-            Assert.AreEqual(Mathf.Lerp(1f, full.SinkWeight, 0.4f), frontier.SinkWeight, 0.0001f);
-        }
-
-        private static void AssertNeutral(ElevationLean lean)
-        {
-            Assert.AreEqual(1f, lean.ShareScale);
-            Assert.AreEqual(1f, lean.RaiseWeight);
-            Assert.AreEqual(1f, lean.SinkWeight);
         }
 
         private static RoomStructure Barricaded(Vector2Int entrance, float share)

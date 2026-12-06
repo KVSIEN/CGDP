@@ -9,8 +9,9 @@ namespace CGD.Level
     // side of the route in, with the gap where that route crosses. Low, it is a checkpoint line
     // to shoot over (TECH); full height, a baffle that pinches the entrance (VOID).
     //
-    // A faction design lists one as its Entrance Barrier, and its fortification level (FactionLeanings)
-    // says how many of a room's doorways get it (Fortify); in a structure list it barricades every doorway.
+    // A faction design lists one as its Entrance Barrier, and its fortification level's 60-30-10 share
+    // (ConceptShare, FactionLeanings) is the chance each of a room's doorways gets it (Fortify); in a
+    // structure list it barricades every doorway.
     // The line stands at least two tiles in, past the floor in front of the doorway that stays clear,
     // and never crosses a route, a pillar or stairs, or floor off the doorways' level. A barrier that
     // would leave fewer than two runs of wall, or cut floor off, is left out. It never divides the
@@ -27,15 +28,6 @@ namespace CGD.Level
         [SerializeField, Range(1, 4)] private int _halfWidth = 2;
         [Tooltip("Metres; 0 = full wall height, about 1.1 = low cover. Pulled into low (0.9–1.2) or high (2.2+) cover")]
         [SerializeField, Min(0f)] private float _height = 1.1f;
-
-        // What share of a room's doorways a fortification level barricades, before the room's
-        // design strength thins it.
-        public static float ShareFor(TraitPriority fortification) => fortification switch
-        {
-            TraitPriority.High   => 1f,
-            TraitPriority.Medium => 0.5f,
-            _                    => 0f,
-        };
 
         public override void Apply(RoomStructure structure, RandomStream random) => Fortify(structure, random, 1f);
 

@@ -87,7 +87,7 @@ namespace CGD.Level
                 if (budget != null && budget.Needs(structure, target))
                     structure = budget.Apply(structure, random, target, KeepsFlank(structure, arrival));
                 structure.MovePillarsOffWalls();
-                if (elevation != null && elevation.Needs(structure, style.ElevationLean))
+                if (elevation != null && elevation.Needs(structure))
                     structure = AddLevels(elevation, structure, room, random, anchors, style.ElevationLean);
             }
 

@@ -13,9 +13,8 @@ namespace CGD.Level
     //     walls and half walls are one trait: somewhere to fight from
     //   - Hazards: the share of walkable floor under a hazard (props with a RoomHazard: ice,
     //     traps, curses)
-    // The bands below turn each score into Low / Medium / High, to compare with what the
-    // holding faction's design asks for (RoomTraitPriorities). The cover bands were set without a
-    // sweep and want retuning from one (Room Lab › Sweep).
+    // Each share is turned into units on the trait's own scale (FullShareOf), and the room's mix of
+    // them read against the holding faction's priorities by the 60-30-10 rule (RoomTraitReading).
     //
     // It also reads how narrow the room is (the share of walkable floor at most NarrowTiles
     // across) and its longest lane of see-through floor, with whether cover stands beside it.
@@ -27,13 +26,27 @@ namespace CGD.Level
     public static class RoomTraitMeasure
     {
         public const int   NarrowTiles          = 2;
-        public const float ConcealmentHighShare = 0.06f;   // above none = Medium
-        public const float HazardHighShare      = 0.06f;   // above none = Medium
-        public const float CoverMediumShare     = 0.3f;
-        public const float CoverHighShare       = 0.55f;
+        // One full unit of each trait, as a share of the walkable floor: what makes them comparable,
+        // so a fight room can aim for a mix of them (RoomTraitReading). Set without a sweep: retune
+        // them from one (Room Lab › Sweep) so each faction's rooms reach their mix.
+        public const float ConcealmentFullShare = 0.1f;
+        public const float CoverFullShare       = 0.5f;
+        public const float HazardFullShare      = 0.1f;
+        // Units of the three traits together a fight room aims for, whichever faction holds it:
+        // the same amount for all, split 60-30-10 by its priorities. Within MixSlack times either
+        // way of it counts as on target.
+        public const float MixBudget = 1f;
+        public const float MixSlack  = 2f;
         // Lanes set no level; posts take an overwatch lane at this length, and the sweeps chart them.
         public const int   LaneMediumTiles      = 6;
         public const int   LaneHighTiles        = 9;
+
+        public static float FullShareOf(RoomTrait trait) => trait switch
+        {
+            RoomTrait.Concealment => ConcealmentFullShare,
+            RoomTrait.Cover       => CoverFullShare,
+            _                     => HazardFullShare,
+        };
 
         private const RoomTileTags Solid = RoomTileTags.Structure | RoomTileTags.Prop;
         // Sightlines this close in length count as equally long.

@@ -191,26 +191,28 @@ cover from fire but not a barrier to a flank; only full-height walls shape where
 | **Structure** (where the function has none) | Broken growth-column grid: a ruin grown over | Office maze: folds the room into corridors | Pylon grid and a checkpoint barrier: ordered lanes |
 | **Additions** (every room it holds) | Wall remnants | Fold walls: full-height runs that pinch the floor | None: keeps the lanes open |
 | **Dressing swaps** | Furniture becomes overgrown mounds; rows break up | Furniture becomes jagged shards that block sight | Clutter becomes barricades and turrets |
-| **Concealment** | Many patches beside routes: BIO's walls are its thickets | Shadow pockets in dead ends, thinned (Low) | Shadow pockets as the room type brings them (Medium) |
-| **Hazards** | Medium, none built yet (acid, thorns to come) | High: ice patches, frost traps, curse shrines | Low: none |
+| **Concealment** | Many patches beside routes (×2): BIO's walls are its thickets | Few shadow pockets (×⅓) | Shadow pockets as the room type brings them (×1) |
+| **Hazards** (×⅓ / ×1 / ×2 of the authored counts) | Medium: acid pools, thorn snares, spore pods | High: ice patches, frost traps, curse shrines | Low: live wiring, trip mines, jammer pylons |
 | **Fill** | Medium (0.3), mostly soft | High (0.55, props ×1.4), hard | Low (0.3, props ×0.9): the lanes stay open |
-| **High ground** (leaning) | Low: the floor sinks (pits, craters) | Medium: as the ship | High: more raised floor, perches; enemies favour its edge (×3) |
-| **Fortified entrances** (leaning) | Low: none | Medium: a full-height baffle inside about half the doorways | High: a low checkpoint line inside every doorway |
+| **High ground** (leaning: share of elevation picks that raise) | Low, 10%: the floor mostly sinks (pits, craters) | Medium, 30% | High, 60%: platforms and perches; enemies favour their edge (×3) |
+| **Fortified entrances** (leaning: share of doorways) | Low, 10%: a low root wall | Medium, 30%: a full-height baffle | High, 60%: a low checkpoint line |
 
-### Concepts and leanings: High / Medium / Low
+### Concepts and leanings: the 60-30-10 rule
 
 A reality's character is a set of **concepts**, each set to High, Medium or Low per reality. They
-come in groups of three, and within each group every reality has one High, one Medium and one Low,
-so no reality has more of its own content than another: what one leads in, another answers.
-Medium is the ship as it is. The fight-room **priorities** (concealment, cover, hazards) are
-the first group; the others are **leanings** (`FactionDesign` › *Leanings*, `FactionLeanings`),
-which steer generation but are not measured yet.
+come in groups of three, and within each group every reality has one High, one Medium and one Low.
+The levels follow the **60-30-10 rule** (`ConceptShare`): a High concept takes 60% of the group, a
+Medium one 30% and a Low one 10%. So every reality gets the same total and a Low concept is a small
+accent, never absent: what one leads in, another answers. The fight-room **priorities**
+(concealment, cover, hazards) are the first group, a mix every fight room aims for; the others are
+**leanings** (`FactionDesign` › *Leanings*, `FactionLeanings`), where a level is how often the
+concept shows.
 
 | Group | Concept | BIO | VOID | TECH | Status |
 |---|---|---|---|---|---|
 | Combat | Concealment | **High** | Low | Medium | Done (priority) |
 | | Cover (walls and half walls) | Low | Medium | **High** | Done (priority) |
-| | Hazards | Medium | **High** | Low | Done for VOID (priority); BIO's to build |
+| | Hazards | Medium | **High** | Low | Done (priority) |
 | Space | High ground | Low (sinks) | Medium | **High** | Done (leaning) |
 | | Headroom | **High** (tall domes) | Low (low ceilings) | Medium | Planned |
 | | Clutter | Medium | **High** | Low | Exists as fill share; to become a leaning |
@@ -227,39 +229,45 @@ walls (Medium) for the narrow, haunted feel and leads in **hazards** instead. Un
 Approach groups are finished, TECH leads in more concepts (cover, high ground, fortified entrances)
 than BIO and VOID: their next Highs are Loops (BIO) and Dead ends (VOID).
 
+**The fight-room mix.** Each trait's share of the floor is turned into units on its own scale
+(`RoomTraitMeasure.FullShareOf`: 10% of the floor concealed is a full unit of concealment, 50%
+with cover beside it a full unit of cover, 10% under a hazard a full unit of hazards), and a
+trait's level is its part of the room's units: under 20% Low, under 45% Medium, else High (halfway
+between 10, 30 and 60). Every fight room, whoever holds it, aims for the same total, one unit
+(`MixBudget`), within twice or half of it (`MixSlack`). So BIO aims for about 6% of its floor
+concealed, 5% beside cover and 3% under hazards; TECH 3%, 30% and 1%; VOID 1%, 15% and 6%. The
+scales were set without a sweep and want retuning from one.
+
 **High ground** (`ElevationLean`). The elevation budget (§18) tops up a room's off-level floor with
-weighted options. A reality's lean scales the share it tops up to and weighs raising options
-(platforms, raised sections, perches) against sinking ones (sunken floors, craters), by each rule's
-direction (`IElevationRule`):
-- High: share ×1.5, raising ×1.5, sinking ×0.25.
-- Low: share as set, raising ×0.25, sinking ×3.
-- Medium: no change, the same picks as before.
+weighted options, the same amount for every reality. A reality's level is the share of those picks
+that raise the floor (platforms, raised sections, perches) rather than sink it (sunken floors,
+craters), by each rule's direction (`IElevationRule`): TECH 60%, VOID 30%, BIO 10%. The raising
+options' weights are scaled together, and the sinking ones', so each keeps its part within its
+side. A room with no design keeps the budget's own weights (about 94% raising today).
 
 **Fortified entrances** (`EntranceBarrierStructureRule`, the design's *Entrance Barrier*). Two
 tiles inside a doorway, past the floor kept clear in front of it, a line of inner wall reaches to
 each side of the way in, with its gap where the route crosses. It runs after the reality's additions
 and never divides the room into zones. A doorway in a corner has no clear way in and is skipped.
-How many doorways get one: Low none, Medium each with a 50% chance, High every one.
-- TECH: `TechCheckpointEntranceBarrierStructureRule`, 1.1 m, two tiles to each side: a checkpoint line to shoot over.
-- VOID: `VoidBaffleEntranceBarrierStructureRule`, full height, one tile to each side: the entrance pinches to a single tile.
+Each doorway gets one with the level's share as its chance: High 60%, Medium 30%, Low 10%.
+- TECH (High): `TechCheckpointEntranceBarrierStructureRule`, 1.1 m, two tiles to each side: a checkpoint line to shoot over.
+- VOID (Medium): `VoidBaffleEntranceBarrierStructureRule`, full height, one tile to each side: the entrance pinches to a single tile.
+- BIO (Low): `BioRootEntranceBarrierStructureRule`, 1.1 m, one tile to each side: a low wall of roots.
 
 Both leanings thin toward the frontier with the rest of the design (§10).
 
 **Hazards** (`FactionDesign` › *Hazards*, a `RoomDressing` of `RoomHazard` props). Each belongs to
 the faction's side (`Team`), so its own enemies cross it unharmed, and it is live from the moment
-the level is built. VOID's (`VoidHazardRoomDressing`), per 64 tiles of floor before the ×1.5 of
-its High priority:
-- **Ice patches** (`VoidIcePatch`, `HazardPatch` on the shared lingering zone), 3–5 in drifts:
-  pale-blue ground that never fades. Every half second, everyone hostile on it is frostbitten
-  (`VoidFrostEffect`: up to 40% slower and 20% less armour, wearing off a stack at a time once
-  they step off; it never freezes).
-- **Frost traps** (`VoidFrostTrap`, `HazardTrap` on the shared `Trap`), 1–2 beside the routes:
-  a blinking rune that, 0.4 s after a hostile steps near, bursts for 15 damage over 2.5 m, stuns
-  for 1.5 s and frostbites, and makes a noise that brings VOID running. Single use; shooting it
-  sets it off.
-- **Curse shrines** (`VoidCurseShrine`, `CurseShrine`), 0–1: a stone base with a curse totem
-  (the curse grenade's) cursing everyone hostile within 3 m, so part of every hit they take is
-  true damage. Shoot the totem (60 health) to lift it.
+the level is built. Every reality has three kinds, authored at Medium counts (per 64 tiles of
+floor: 1–3 patches in drifts, 0–1 trap beside the routes, 0–1 totem) and scaled by its hazards
+share: ×2 for VOID (High), ×1 for BIO (Medium), ×⅓ for TECH (Low). Any placement that rolls one
+keeps at least one, so in small rooms a Low accent reads a little heavier than 10%.
+
+| | Patch (`HazardPatch`: the shared lingering zone, never fading) | Trap (`HazardTrap`: the shared `Trap`, single use) | Totem (`HazardTotem`: a stone base with the curse grenade's totem and a zone; shoot the totem to clear it) |
+|---|---|---|---|
+| **VOID** | `VoidIcePatch`: frostbite (`VoidFrostEffect`: up to 40% slower and 20% less armour, wearing off once you step off; never freezes) | `VoidFrostTrap`: 0.4 s after a hostile steps near, 15 damage over 2.5 m, a 1.5 s stun and frostbite, a noise that brings VOID | `VoidCurseShrine` (60 health): a curse within 3 m, part of every hit taken is true damage |
+| **BIO** | `BioAcidPool`: light damage and poison | `BioThornSnare`: snaps shut at once, restrains for 2.5 s and bleeds; shooting it only breaks it | `BioSporePod` (40 health): a poison cloud within 3 m |
+| **TECH** | `TechLiveWire`: lightning damage and shock jolts | `TechTripMine`: 0.6 s fuse, 25 damage over 3 m, a short stun; shooting it sets it off | `TechJammerPylon` (60 health): no abilities within 4 m |
 
 ### Priorities and generation
 
@@ -268,26 +276,28 @@ The priorities say what a reality's **fight rooms** (room types with enemies) sh
 - **Concealment**: the share of walkable floor under a `ConcealmentZone`.
 - **Cover**: the share of walkable floor with hard cover right beside it (`RoomCover`): an inner
   wall of any height, a pillar, solid furniture, the face of raised floor or a half wall along
-  its ledge. The room's own walls don't count. Low below 30%, Medium to 55%, High from 55%: set
-  without a sweep, so they want retuning from one.
-- **Hazards**: the share of walkable floor under a hazard (a prop with a `RoomHazard`). None is
-  Low, any Medium, 6% and up High, as concealment.
+  its ledge. The room's own walls don't count.
+- **Hazards**: the share of walkable floor under a hazard (a prop with a `RoomHazard`).
+
+Each trait's level is its part of the room's mix (above, *The fight-room mix*).
 
 The measure also keeps how narrow the room is (floor at most 2 tiles across) and its longest
 open lane with whether cover stands beside it. They set no level any more; the Room Lab still
 warns of a long lane with nothing beside it in a room no faction holds, and the sweeps chart both.
 
 Generation follows the priorities in two ways (Phase 1):
-- **Steering.** Concealment placements are scaled by the concealment priority: ×0.5 for
-  Low, ×1 for Medium, ×1.5 for High. A design's *Hazards* dressing is placed in its fight rooms
-  only, scaled the same way by its hazards priority and by the room's design strength.
+- **Steering.** Concealment placements are scaled by the concealment priority's share against
+  Medium's (`ConceptShare.ScaleOf`): ×⅓ for Low, ×1 for Medium, ×2 for High. A design's *Hazards*
+  dressing is placed in its fight rooms only, scaled the same way by its hazards priority and by
+  the room's design strength.
 - **Pick the best fit.** A fight room's structure, and then its furnishing, are each tried
   from several seeds (`LevelBuildSettings` › *Priority Tries*). The try whose measured levels
   are closest to the priorities is kept.
   - Try 0 is the seed the room always had, and another try is kept only if it fits strictly
     better. So a room that already fit doesn't change.
-  - The structure step is scored on cover only, because concealment and hazards come
-    from props.
+  - The structure step is scored on its cover's amount only, against what the cover's share
+    of the budget asks for (within twice or half), because concealment and hazards come from props.
+  - The furnishing is scored on the mix's levels, and one more when the total is outside the budget.
 - **Refine by moving.** A furnishing that still misses is not thrown away for another seed: it
   is fitted by hill climbing (`RoomPlanRefiner`). The loose cover and clutter a room type and
   a faction add (their dressing, not the function's furniture, offerings, anchor, foothold or
@@ -573,8 +583,8 @@ neutral value toward the design's by the strength:
   per room. The faction's own props come in at the strength times their count.
 - **Agents.** Post preferences move toward plain floor (×4 at core is ×2.2 at strength 0.4).
   Holding stays as it is.
-- **Leanings.** The high-ground lean moves toward neutral, and the share of fortified doorways
-  scales by the strength (TECH's every doorway is 40% of them on its frontier).
+- **Leanings.** The raising share of elevation picks moves back toward the budget's own, and the
+  share of fortified doorways scales by the strength (TECH's 60% is 24% on its frontier).
 
 Rooms at full strength draw no extra random numbers, so core rooms build exactly as before
 from the same seed. A Breach room's breaching side is always at full strength: it is the

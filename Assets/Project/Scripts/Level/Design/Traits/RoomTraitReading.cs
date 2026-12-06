@@ -2,9 +2,12 @@ using UnityEngine;
 
 namespace CGD.Level
 {
-    // A room's RoomTraitMeasure scores, and each trait's level by the measure's bands. Besides
-    // the three traits it keeps how narrow the room is and its longest lane: they no longer set
-    // a level, but the Room Lab's checks and sweeps still read them.
+    // A room's RoomTraitMeasure scores, and its mix of the three traits. Each trait's share of the
+    // floor is turned into units on its own scale (RoomTraitMeasure.FullShareOf: so much floor is
+    // one full unit of it), and a trait's level is its part of the room's units, by the 60-30-10
+    // rule (ConceptShare): about a tenth Low, three tenths Medium, six tenths High. Besides the
+    // traits it keeps how narrow the room is and its longest lane: they set no level, but the
+    // Room Lab's checks and sweeps still read them.
     public readonly struct RoomTraitReading
     {
         // How far through a level's band a score reads at most, so a position never reaches the next level's.
@@ -32,27 +35,39 @@ namespace CGD.Level
         public RectInt Lane           { get; }
         public bool    LaneHasCover   { get; }
 
-        public TraitPriority LevelOf(RoomTrait trait) => (TraitPriority)(int)Mathf.Floor(PositionOf(trait));
-
-        // Where a trait's score lies on a scale of levels: Low is 0 up to 1, Medium 1 up to 2,
-        // High 2 up to 3, with the score's progress through its band as the fraction. The level
-        // is the whole part. A position says how close a room is to the next level, which the
-        // level alone can't: it is what lets generation tell a nearly-right room from a far-off one.
-        public float PositionOf(RoomTrait trait) => trait switch
+        public float ShareOf(RoomTrait trait) => trait switch
         {
-            RoomTrait.Concealment => SharePosition(ConcealedShare, RoomTraitMeasure.ConcealmentHighShare),
-            RoomTrait.Hazards     => SharePosition(HazardShare, RoomTraitMeasure.HazardHighShare),
-            _                     => CoveredShare < RoomTraitMeasure.CoverMediumShare ? Along(CoveredShare, 0f, RoomTraitMeasure.CoverMediumShare)
-                                   : CoveredShare < RoomTraitMeasure.CoverHighShare
-                                       ? 1f + Along(CoveredShare, RoomTraitMeasure.CoverMediumShare, RoomTraitMeasure.CoverHighShare)
-                                       : 2f + Along(CoveredShare, RoomTraitMeasure.CoverHighShare, 1f),
+            RoomTrait.Concealment => ConcealedShare,
+            RoomTrait.Cover       => CoveredShare,
+            _                     => HazardShare,
         };
 
-        // Props a few of which make a room: none is Low, any at all Medium, `high` and up High.
-        private static float SharePosition(float share, float high) =>
-            share <= 0f ? 0f
-            : share < high ? 1f + Along(share, 0f, high)
-            : 2f + Along(share, high, 2f * high);
+        // The trait's amount on its own scale: 1 is its full share of the floor.
+        public float UnitsOf(RoomTrait trait) => ShareOf(trait) / RoomTraitMeasure.FullShareOf(trait);
+
+        // All three traits' units together: how much the room offers, whatever the mix.
+        public float TotalUnits => UnitsOf(RoomTrait.Concealment) + UnitsOf(RoomTrait.Cover) + UnitsOf(RoomTrait.Hazards);
+
+        // The trait's part of the room's units, 0–1 (0 in a room that offers none of them).
+        public float MixOf(RoomTrait trait)
+        {
+            float total = TotalUnits;
+            return total > 0f ? UnitsOf(trait) / total : 0f;
+        }
+
+        public TraitPriority LevelOf(RoomTrait trait) => (TraitPriority)(int)Mathf.Floor(PositionOf(trait));
+
+        // Where a trait's part of the mix lies on a scale of levels: Low is 0 up to 1, Medium 1 up
+        // to 2, High 2 up to 3, with its progress through its band as the fraction. The level is the
+        // whole part. A position says how close a room is to the next level, which the level alone
+        // can't: it is what lets generation tell a nearly-right room from a far-off one.
+        public float PositionOf(RoomTrait trait)
+        {
+            float mix = MixOf(trait);
+            return mix < ConceptShare.LowTop    ? Along(mix, 0f, ConceptShare.LowTop)
+                 : mix < ConceptShare.MediumTop ? 1f + Along(mix, ConceptShare.LowTop, ConceptShare.MediumTop)
+                 : 2f + Along(mix, ConceptShare.MediumTop, 1f);
+        }
 
         private static float Along(float value, float from, float to) => Mathf.Min((value - from) / (to - from), Almost);
     }

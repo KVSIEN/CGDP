@@ -9,35 +9,51 @@ using Object = UnityEngine.Object;
 namespace CGD.Tests
 {
     // Generation follows a faction's priorities: concealment props and hazards scale with their
-    // priorities, and the try that misses the priorities least is kept.
+    // 60-30-10 shares, and the try whose mix of traits misses the priorities least is kept.
     public class RoomTraitFitTests
     {
-        // No concealment, cover beside all of its floor, no hazards: Low / High / Low.
-        private static readonly RoomTraitReading CoveredCorridor = new(0f, 1f, 12, new RectInt(0, 0, 1, 12), true, coveredShare: 1f);
+        // A reading of so many units of each trait (RoomTraitMeasure.FullShareOf a unit each).
+        private static RoomTraitReading Units(float concealment, float cover, float hazards) =>
+            new(concealment * RoomTraitMeasure.ConcealmentFullShare, 0f, 0, default, false,
+                cover * RoomTraitMeasure.CoverFullShare, hazards * RoomTraitMeasure.HazardFullShare);
+
+        private static readonly RoomTraitPriorities Bio  = new(TraitPriority.High, TraitPriority.Low, TraitPriority.Medium);
+        private static readonly RoomTraitPriorities Tech = new(TraitPriority.Medium, TraitPriority.High, TraitPriority.Low);
+
+        [Test]
+        public void ARoomOnItsMixAndBudgetFits()
+        {
+            Assert.AreEqual(0, RoomTraitFit.Miss(Units(0.6f, 0.1f, 0.3f), Bio));
+            Assert.AreEqual(0, RoomTraitFit.Miss(Units(0.3f, 0.6f, 0.1f), Tech));
+        }
 
         [Test]
         public void MissCountsLevelsOffTarget()
         {
-            Assert.AreEqual(0, RoomTraitFit.Miss(CoveredCorridor, new RoomTraitPriorities(TraitPriority.Low, TraitPriority.High, TraitPriority.Low)));
-            Assert.AreEqual(6, RoomTraitFit.Miss(CoveredCorridor, new RoomTraitPriorities(TraitPriority.High, TraitPriority.Low, TraitPriority.High)));
-            Assert.AreEqual(1, RoomTraitFit.Miss(CoveredCorridor, new RoomTraitPriorities(TraitPriority.Medium, TraitPriority.High, TraitPriority.Low)));
+            Assert.AreEqual(4, RoomTraitFit.Miss(Units(0.6f, 0.1f, 0.3f), Tech), "BIO's mix read as TECH's: High/Low swapped, Medium/Low swapped");
+            Assert.AreEqual(1, RoomTraitFit.Miss(Units(0.6f, 0.1f, 0.3f), Bio) + RoomTraitFit.Miss(Units(0.06f, 0.01f, 0.03f), Bio),
+                            "the right mix with a tenth of the budget misses only the budget");
+        }
+
+        [Test]
+        public void TheSameMixFitsWhateverItsTotalWithinTheSlack()
+        {
+            Assert.AreEqual(0, RoomTraitFit.Miss(Units(1.08f, 0.18f, 0.54f), Bio));
+            Assert.AreEqual(0, RoomTraitFit.Miss(Units(0.36f, 0.06f, 0.18f), Bio));
+            Assert.AreEqual(1, RoomTraitFit.Miss(Units(3f, 0.5f, 1.5f), Bio), "five times the budget");
         }
 
         [Test]
         public void AGapIsZeroExactlyWhenNothingMisses()
         {
-            RoomTraitPriorities[] wants =
-            {
-                new(TraitPriority.Low, TraitPriority.High, TraitPriority.Low),
-                new(TraitPriority.High, TraitPriority.Low, TraitPriority.High),
-                new(TraitPriority.Medium, TraitPriority.Medium, TraitPriority.Medium),
-            };
+            RoomTraitPriorities[] wants = { Bio, Tech, new(TraitPriority.Medium, TraitPriority.Medium, TraitPriority.Medium) };
             RoomTraitReading[] readings =
             {
-                CoveredCorridor,
-                new(0.06f, 0f, 0, default, false, coveredShare: 0.3f, hazardShare: 0.06f),     // each trait exactly on the edge of its level
-                new(0.05f, 0f, 8, default, true, coveredShare: 0.54f, hazardShare: 0.01f),
-                new(0f, 0f, 0, default, false),
+                Units(0.6f, 0.1f, 0.3f),
+                Units(0.2f, 0.2f, 0.6f),
+                Units(0.45f, 0.35f, 0.2f),     // traits on the edges of their bands
+                Units(0f, 0f, 0f),
+                Units(4f, 0f, 0f),
             };
             foreach (RoomTraitReading reading in readings)
                 foreach (RoomTraitPriorities wanted in wants)
@@ -46,15 +62,13 @@ namespace CGD.Tests
         }
 
         [Test]
-        public void AGapShrinksAsATraitNearsItsWantedLevel()
+        public void AGapShrinksAsTheMixNearsItsTarget()
         {
-            var wantsCover = new RoomTraitPriorities(TraitPriority.Low, TraitPriority.High, TraitPriority.Low);
             float previous = float.MaxValue;
-            foreach (float covered in new[] { 0f, 0.1f, 0.2f, 0.3f, 0.45f, 0.55f })   // Low, Low, Low, Medium, Medium, High
+            foreach (float cover in new[] { 0f, 0.15f, 0.25f, 0.4f })   // toward TECH's mix: its cover past 45%, its budget past half
             {
-                var reading = new RoomTraitReading(0f, 0f, 0, default, false, coveredShare: covered);
-                float gap = RoomTraitFit.Gap(reading, wantsCover);
-                Assert.Less(gap, previous, $"{covered:0%} covered");
+                float gap = RoomTraitFit.Gap(Units(0.3f, cover, 0.1f), Tech);
+                Assert.Less(gap, previous, $"{cover} units of cover");
                 previous = gap;
             }
             Assert.AreEqual(0f, previous);
@@ -63,10 +77,9 @@ namespace CGD.Tests
         [Test]
         public void HazardsAreLeftOutForADesignThatPlacesNone()
         {
-            var wanted = new RoomTraitPriorities(TraitPriority.Low, TraitPriority.High, TraitPriority.High);
-            Assert.AreEqual(2, RoomTraitFit.Miss(CoveredCorridor, wanted));
-            Assert.AreEqual(0, RoomTraitFit.Miss(CoveredCorridor, wanted, countHazards: false));
-            Assert.AreEqual(0f, RoomTraitFit.Gap(CoveredCorridor, wanted, countHazards: false));
+            RoomTraitReading noHazards = Units(0.6f, 0.3f, 0f);
+            Assert.Greater(RoomTraitFit.Miss(noHazards, Bio), 0);
+            Assert.AreEqual(RoomTraitFit.Miss(noHazards, Bio, countHazards: false) + 1, RoomTraitFit.Miss(noHazards, Bio));
         }
 
         [Test]
@@ -74,11 +87,7 @@ namespace CGD.Tests
         {
             RoomTraitReading[] readings =
             {
-                CoveredCorridor,
-                new(0.06f, 0f, 0, default, false, coveredShare: 0.3f, hazardShare: 0.06f),
-                new(0.03f, 0.2f, 7, default, true, coveredShare: 0.4f, hazardShare: 0.02f),
-                new(1f, 1f, 40, default, true, coveredShare: 1f, hazardShare: 1f),
-                new(0f, 0f, 0, default, false),
+                Units(0.6f, 0.1f, 0.3f), Units(0.2f, 0.2f, 0.6f), Units(0.45f, 0.35f, 0.2f), Units(1f, 1f, 1f), Units(0f, 0f, 0f),
             };
             foreach (RoomTraitReading reading in readings)
                 foreach (RoomTrait trait in new[] { RoomTrait.Concealment, RoomTrait.Cover, RoomTrait.Hazards })
@@ -91,10 +100,10 @@ namespace CGD.Tests
         }
 
         [Test]
-        public void ABareStructureIsScoredOnCoverAlone()
+        public void ABareStructureIsJudgedOnItsCoverAlone()
         {
-            var wanted = new RoomTraitPriorities(TraitPriority.High, TraitPriority.High, TraitPriority.High);
-            Assert.AreEqual(0, RoomTraitFit.Miss(CoveredCorridor, wanted, countProps: false));
+            Assert.AreEqual(0, RoomTraitFit.Miss(Units(0f, 0.6f, 0f), Tech, countProps: false), "TECH's share of cover");
+            Assert.AreEqual(1, RoomTraitFit.Miss(Units(0f, 0.6f, 0f), Bio, countProps: false), "six times BIO's tenth");
         }
 
         [Test]
@@ -127,9 +136,9 @@ namespace CGD.Tests
             Assert.AreEqual(TilesWith(room, RoomTileTags.Walkway), TilesWith(copy, RoomTileTags.Walkway));
         }
 
-        [TestCase(TraitPriority.Low, 2)]
+        [TestCase(TraitPriority.Low, 1)]
         [TestCase(TraitPriority.Medium, 4)]
-        [TestCase(TraitPriority.High, 6)]
+        [TestCase(TraitPriority.High, 8)]
         public void ConcealmentPropsScaleWithTheConcealmentPriority(TraitPriority priority, int wanted)
         {
             var patch = new GameObject("Patch", typeof(BoxCollider), typeof(ConcealmentZone));
@@ -137,7 +146,7 @@ namespace CGD.Tests
             {
                 RoomStructure room = Room(12, 12, new Vector2Int(11, 6));
                 var planner = new RoomPropPlanner(room, room.Footprint.Anchor, Seed.From(1).Stream(),
-                                                  concealmentScale: RoomTraitFit.PlacementScale(priority));
+                                                  concealmentScale: ConceptShare.ScaleOf(priority));
                 planner.Add(new RoomPropPlacement { Prefabs = new[] { patch }, Count = new IntRange(4, 4), Decor = true });
 
                 Assert.AreEqual(wanted, planner.Outcomes[0].Wanted);

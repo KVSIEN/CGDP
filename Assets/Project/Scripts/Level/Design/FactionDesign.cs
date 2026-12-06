@@ -63,7 +63,7 @@ namespace CGD.Level
         [SerializeField] private RoomTraitPriorities _priorities = new();
 
         [Header("Leanings")]
-        [Tooltip("Low / Medium / High for each part of its territory's character beyond the fight-room priorities: high ground, fortified entrances. Medium builds as the ship would")]
+        [Tooltip("Low / Medium / High for each part of its territory's character beyond the fight-room priorities: high ground, fortified entrances. A level is how often it shows: 60%, 30%, 10%")]
         [SerializeField] private FactionLeanings _leanings = new();
 
         [Header("Doors")]
