@@ -36,7 +36,8 @@ namespace CGD.Level
                 GameObject piece = Object.Instantiate(prefab, parent.TransformPoint(local), facing, parent);
 
                 int tier = spot.Room != null ? Mathf.Max(1, spot.Room.Node.EffectiveTier) : TierOf(layout, spot.Connection);
-                PlacedObjects.Prepare(piece, seed.Derive("placed").Derive(i), settings.LootLuckFor(tier), tier);
+                PlacedObjects.Prepare(piece, seed.Derive("placed").Derive(i), settings.LootLuckFor(tier), tier,
+                                      spot.Room?.Faction?.ResourceLean);
                 placed.Add((spot.Connection, spot.Room, piece));
             }
             return placed;

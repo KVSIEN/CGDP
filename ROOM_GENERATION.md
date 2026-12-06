@@ -224,12 +224,18 @@ concept shows.
 | Atmosphere | Light | Medium | Low | **High** | Planned |
 | | Ground cover | **High** (overgrowth) | Medium (frost) | Low | BIO's overgrowth exists; VOID's planned |
 | | Anomaly (displaced, repeated, off-grid) | Low | **High** | Medium | Planned |
+| Resources | Metal | Medium | Low | **High** | Done (`FactionDefinition` › *Resources*) |
+| | Chemical (minerals, gases) | Low | **High** | Medium | Done |
+| | Organic | **High** | Medium | Low | Done |
 
 Walls and half walls are one concept, **cover**: somewhere to fight from, whatever its height. BIO
 is Low on it because its thickets do the job of walls for it (concealment High); VOID keeps its
 walls (Medium) for the narrow, haunted feel and leads in **hazards** instead. With the Approach
 group done each reality leads in two finished concepts: BIO concealment and loops, VOID hazards
 and dead ends, TECH cover and high ground (and fortified entrances, the Approach group's third).
+
+**Resources** are the one group outside the build: what turns up in a reality's containers, drops
+and resource nodes (`FactionDefinition` › *Resources*, `ResourceLean`; FEATURES › Loot & Drops).
 
 **The fight-room mix.** Each trait's share of the floor is turned into units on its own scale
 (`RoomTraitMeasure.FullShareOf`: 10% of the floor concealed is a full unit of concealment, 50%

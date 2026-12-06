@@ -26,3 +26,8 @@ MonoBehaviour:
   - {fileID: 4751797605688477134, guid: 54c366c401164802b7766c9304e684a7, type: 3}
   _tier2: []
   _tier3: []
+  _reality: 1
+  _metal: 2
+  _chemical: 1
+  _organic: 0
+  _ownResourceWeight: 2

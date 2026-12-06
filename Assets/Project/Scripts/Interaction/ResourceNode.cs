@@ -8,14 +8,18 @@ using CGD.Quests;
 namespace CGD.Interaction
 {
     // A spot to gather crafting material from by holding Interact (or mashing it), a few times
-    // before it's spent. Placeholder for now: which resource a node gives isn't decided yet, so with
-    // no Resource set it can be found and harvested but yields nothing.
-    // How much each harvest gives rolls from the node's seed when it was given one.
+    // before it's spent. It gives its Resource, or one of its Options picked once per node: on a
+    // faction's ground by that faction's materials (LeanResources, ResourceLean), so a TECH room's
+    // node is most often metal. With neither set it can be found and harvested but yields nothing.
+    // Which option it gives and how much each harvest gives roll from the node's seed when it was
+    // given one.
     [RequireComponent(typeof(Collider))]
     public class ResourceNode : MonoBehaviour, IInteractable, ISeedable
     {
         [Tooltip("What harvesting gives. Leave empty until the node's resource is decided")]
         [SerializeField] private ItemDefinition _resource;
+        [Tooltip("Optional: resources it gives one of instead of Resource, picked per node, alike unless the ground it stands on leans by material. Empty = always Resource")]
+        [SerializeField] private ResourceDefinition[] _options = System.Array.Empty<ResourceDefinition>();
         [SerializeField] private IntRange _amount = new(2, 4);
         [SerializeField, Min(1)] private int _harvests = 3;
         [SerializeField, Min(0f)] private float _holdDuration = 1.5f;
@@ -37,9 +41,19 @@ namespace CGD.Interaction
         private int _left;
         private int _tier = 1;
         private RandomStream _random;
+        private Seed? _seed;
+        private ResourceLean _lean;
+        private ItemDefinition _picked;
 
         // The room this node stands in sets its tier when the level is built.
         public void SetTier(int tier) => _tier = Mathf.Clamp(tier, 1, 3);
+
+        // The faction whose ground it stands on: which of its Options it gives. Null = alike.
+        public void LeanResources(ResourceLean lean)
+        {
+            _lean   = lean;
+            _picked = null;
+        }
 
         // Rarest resource set up to this tier.
         private ItemDefinition Resource
@@ -48,8 +62,29 @@ namespace CGD.Interaction
             {
                 for (int t = Mathf.Min(_tier - 2, _higherTierResources.Length - 1); t >= 0; t--)
                     if (_higherTierResources[t] != null) return _higherTierResources[t];
-                return _resource;
+                return _options.Length == 0 ? _resource : _picked ??= PickOption();
             }
+        }
+
+        private ItemDefinition PickOption()
+        {
+            var weights = new float[_options.Length];
+            float total = 0f;
+            for (int i = 0; i < _options.Length; i++) weights[i] = _options[i] != null ? 1f : 0f;
+            _lean?.Apply(_options, weights);
+            foreach (float weight in weights) total += weight;
+            if (total <= 0f) return _resource;
+
+            float pick = (_seed?.Derive("resource") ?? Seed.Random()).Stream().Value * total;
+            int last = 0;
+            for (int i = 0; i < weights.Length; i++)
+            {
+                if (weights[i] <= 0f) continue;
+                last  = i;
+                pick -= weights[i];
+                if (pick < 0f) return _options[i];
+            }
+            return _options[last];
         }
 
         public float HoldDuration => _holdDuration;
@@ -65,7 +100,12 @@ namespace CGD.Interaction
             _random = Seed.Random().Stream();
         }
 
-        public void ApplySeed(Seed seed) => _random = seed.Derive("harvests").Stream();
+        public void ApplySeed(Seed seed)
+        {
+            _seed   = seed;
+            _random = seed.Derive("harvests").Stream();
+            _picked = null;
+        }
 
         public string GetInteractLabel(GameObject interactor) =>
             Resource != null ? $"Harvest  {Resource.DisplayName}" : "Harvest  Resource Node";

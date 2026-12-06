@@ -22,6 +22,9 @@ namespace CGD.Level
             _odds     = odds;
         }
 
+        // Whose enemies these are; null for the room type's own list.
+        public FactionDefinition Faction => _faction;
+
         public bool IsEmpty => OfTier(1).Length == 0;
 
         // A faction with a roster fields its own enemies; otherwise the room type's (all tier 1).

@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.Serialization;
 using CGD.Core;
 using CGD.Enemies;
+using CGD.Items;
 using CGD.Map;
 
 namespace CGD.Factions
@@ -44,10 +45,27 @@ namespace CGD.Factions
         [Tooltip("Waits in the Boss room of a generated level when this faction holds it. Empty = the encounter settings' boss")]
         [SerializeField] private BossDefinition _boss;
 
+        [Header("Resources")]
+        [Tooltip("The reality its own items come from. Within each material, resources of this reality turn up more often on its ground")]
+        [SerializeField] private Reality _reality = Reality.Neutral;
+        [Tooltip("How often each material turns up in its rooms' loot, its enemies' drops and its resource nodes: High is 60% of the resources found, Medium 30%, Low 10%. One of each keeps every faction even")]
+        [SerializeField] private TraitPriority _metal = TraitPriority.Medium;
+        [Tooltip("Minerals and gases. As Metal")]
+        [SerializeField] private TraitPriority _chemical = TraitPriority.Medium;
+        [Tooltip("As Metal")]
+        [SerializeField] private TraitPriority _organic = TraitPriority.Medium;
+        [Tooltip("How much likelier a resource of its own reality is than another of the same material (1 = no lean)")]
+        [SerializeField, Min(1f)] private float _ownResourceWeight = 2f;
+
         public string DisplayName => string.IsNullOrEmpty(_displayName) ? name : _displayName;
         public Color  Color       => _color;
         public float  FloorTint   => _floorTint;
         public BossDefinition Boss => _boss;
+        public Reality Reality => _reality;
+
+        // Which resources its ground favours: what its rooms' containers and resource nodes, and
+        // its enemies, lean their resources by.
+        public ResourceLean ResourceLean => new(_metal, _chemical, _organic, _reality, _ownResourceWeight);
         public GameObject[] Fauna => _fauna;
         public IntRange FaunaGroup => _faunaGroup;
 

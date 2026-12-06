@@ -38,6 +38,10 @@ The matrix and its status are in `ROOM_GENERATION.md` › Realities › Concepts
 - **Headroom** (Space; BIO High, TECH Medium, VOID Low): a wall height scale on `FactionStyle`, read where `RoomPlacer` takes the function's wall height (watch decks: `DeckClearance` caps a room under a deck).
 - **Clutter** (Space): turn `_fillShare` / `_propScale` into a leaning so it reads in the same terms (VOID High, BIO Medium, TECH Low, as the numbers already are).
 - **Atmosphere** group: Light (needs `BuildingLightBuilder` to read the faction), Ground cover (a VOID frost `OvergrowthProfile`), Anomaly (displaced, repeated or rotated props).
+- **Resources group, next** (done: metal / chemical / organic by faction, `FactionDefinition` › *Resources*, `ResourceLean`):
+  - Enemy drops are leaned by the enemy's faction, but `DefaultLootTable` holds no resources and the Grazer's `PreyLootTable` only organic ones, so enemy drops don't show the lean yet. Adding resources to enemy drops changes loot tuning; the owner's call.
+  - Every resource in `ResourcesPool` is neutral, so a faction's own-reality favour (×2 within a material) shows nowhere yet but in the Grazer's drops; it needs TECH / BIO / VOID resources in the pool.
+  - The generic `ResourceNode`'s organic option is Cloth for want of a harvestable organic (fibre, resin); `SalvageNode` in Quiet rooms always gives scrap metal. Data Core was set to Metal (a judgment call).
 - Measure the leanings in the Room Lab like the priorities (an off-level share and its direction; the share of doorways with a barrier), and add a balance test that every faction has one High, Medium and Low per finished group.
 
 ### Elevation, next phases
@@ -341,6 +345,11 @@ The simulator itself: the lineup, spectator camera, inspector, overlays, stats, 
 #### Game systems
 
 Difficulty, balance, boss and ship upgrades, telemetry, save, audio, the Director and the project-health passes. Check in play mode in `MapGenerator` or `ShootingRange`.
+
+- Resources by faction (compiled outside Unity against 2021 reference assemblies with stand-ins for the missing packages: the runtime and the new and changed tests, no new errors; tests not run, not opened in Unity or played; changes seeded loot in every faction-held room). Let Unity import the new `Items/ResourceMaterial`, `Items/ResourceLean`, `SilicateResource`, `BasicGasResource` and the tests; `ConceptShare` and `TraitPriority` moved to `Core` with their metas. Check:
+  - Run `ResourceLeanTests`, `FactionResourceAssetTests` and `LootTableTests.ResourceLeanReachesNestedPools`. The Item Catalog sync should keep the two new entries added by hand.
+  - The three `*Faction` assets show *Resources* as in FEATURES › Loot & Drops (TECH metal High, BIO organic High, VOID chemical High).
+  - In a generated level, resource crates and furniture in TECH rooms give mostly scrap metal, in VOID rooms silicate and gas, in BIO rooms cloth; a park's resource node names its pick in its prompt.
 
 - Loot drops from containers (prefab references fixed by hand, not opened in Unity): `RewardCache`, `GambleStation`, `Grazer` and the six `Prefabs/Environment/Loot/` containers pointed their `LootDropper`'s item and weapon pickups at GUIDs no asset had, so nothing ever dropped; they now point at `Level/LootItemPickup` and `Level/LootWeaponPickup`. Open each and check both pickup fields are filled, then open a Quiet room's reward cache, a Treasure chest and a gamble machine in play: items and weapons drop beside it.
 - Ship upgrade bonuses written on the levels (written without compiling, EditMode tests updated but not run; not played): let Unity import — the 12 `…ModifierPreset` assets in `Data/Expedition/Upgrades/Bonuses/` are gone and each `…ShipUpgrade` level holds its own stat modifiers (same values). Run `ShipUpgradesTests`; open each `…ShipUpgrade` and check every level shows its Bonus (e.g. Hull Plating +20 / +20 / +30 Health); buy Hull Plating 1 and 2 and check a run starts with +40 max health.

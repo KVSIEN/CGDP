@@ -4,6 +4,7 @@ using UnityEngine.AI;
 using CGD.Combat;
 using CGD.Core;
 using CGD.Enemies;
+using CGD.Items;
 
 namespace CGD.Level
 {
@@ -56,19 +57,21 @@ namespace CGD.Level
                 GameObject prefab = roster.Pick(_random);
                 if (prefab == null) continue;
 
-                HealthManager health = SpawnAt(prefab, _spots[(start + i) % _spots.Count]);
+                HealthManager health = SpawnAt(prefab, _spots[(start + i) % _spots.Count], roster.Faction?.ResourceLean);
                 if (health != null) spawned.Add(health);
             }
             return spawned;
         }
 
         // One enemy of this prefab (any faction's), seeded and patrolling the room like the rest.
-        public HealthManager SpawnAt(GameObject prefab, Vector3 spot)
+        // `lean`: its faction's resource lean, for its drops (null = its table's own weights).
+        public HealthManager SpawnAt(GameObject prefab, Vector3 spot, ResourceLean lean = null)
         {
             if (NavMesh.SamplePosition(spot, out NavMeshHit hit, NavMeshSearch, NavMesh.AllAreas)) spot = hit.position;
 
             GameObject enemy = PrefabPool.Spawn(prefab, spot, Quaternion.Euler(0f, _random.Range(0, 360), 0f));
             ISeedable.SeedAll(enemy, _seed.Derive("enemies").Derive(_spawned++));
+            PlacedObjects.LeanResources(enemy, lean);
             if (enemy.TryGetComponent(out EnemyAI ai))
             {
                 ai.SetWaypoints(_route);

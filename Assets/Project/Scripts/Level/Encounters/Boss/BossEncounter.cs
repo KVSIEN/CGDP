@@ -78,6 +78,7 @@ namespace CGD.Level
 
             // Seeded first, so the boss builds on the affixes (and drops) its seed rolls.
             ISeedable.SeedAll(body, Context.RewardSeed.Derive("boss"));
+            PlacedObjects.LeanResources(body, Context.Room.Faction?.ResourceLean);
             body.transform.localScale *= _definition.Scale;
 
             _data = _definition.CreateData(health.Data);

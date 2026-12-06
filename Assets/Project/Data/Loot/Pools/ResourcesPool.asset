@@ -45,6 +45,24 @@ MonoBehaviour:
       Max: 1
       Bias: 0
     Weight: 0.5
+  - Kind: 0
+    Item: {fileID: 11400000, guid: 3e116f87e0244a6d816f8078b30508a1, type: 2}
+    Table: {fileID: 0}
+    Prefab: {fileID: 0}
+    Count:
+      Min: 2
+      Max: 6
+      Bias: 0
+    Weight: 2
+  - Kind: 0
+    Item: {fileID: 11400000, guid: 325fe6275c9d435889f9d9a4402af149, type: 2}
+    Table: {fileID: 0}
+    Prefab: {fileID: 0}
+    Count:
+      Min: 2
+      Max: 6
+      Bias: 0
+    Weight: 2
   _nothingWeight: 0
   _uniqueDraws: 0
   _tierChecks: []

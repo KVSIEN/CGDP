@@ -153,7 +153,7 @@
 - Ammo caches: a resupply crate with a limited number of uses (3 by default). Each use tops up the reserve ammo of every weapon you carry to three full magazines; a use is only spent if it actually adds ammo ("Ammo already topped up" otherwise). The ammo inside disappears when it's empty. Cargo bays and docking bays always have one along a wall, lobbies sometimes
 - **Restraint**: something can hold the player in place — a jaw trap, a tether. While held you can't move or dodge and can't interact with anything; a prompt below the crosshair names what is holding you and shows a bar that fills with every tap of Interact and drains when you stop. Fill it to break free, or it lets go by itself after a few seconds. Enemies caught the same way are stunned for that long instead. The dev console can also apply it (`/restrain`, `/free`). Shooting and abilities are not blocked and being held does no damage of its own — whatever holds you may
 - Interactions use the Interact key one of three ways: a single press, a hold (a bar fills along the bottom of the prompt while you hold; releasing loses it), or a **mash**: tap Interact repeatedly. A mash fills the bar a share per tap and the prompt adds "— mash" and the key badge swells with each tap; stop tapping and the bar starts draining after about a third of a second, at a rate set on the object (0 never drains). Completing it fires the interaction, and a node with several uses starts again from empty. Any scripted or event interactable can be set to mash, with how many taps and how fast it drains
-- Resource nodes (placeholder): hold Interact (or, if set to mash, tap it) to harvest a few times before it's spent. Which resource a node gives isn't decided yet, so the included node can be found and harvested but yields nothing. Parks have one or two
+- Resource nodes (placeholder look): hold Interact (or, if set to mash, tap it) to harvest a few times before it's spent. The included node gives scrap metal, silicate, basic gas or cloth, one per node, by the faction whose ground it stands on (see Loot & Drops › Resources by faction). Parks have one or two
 - Health pickups: `HealthPickup` restores a set amount of health
 - Pickups only show a prompt when they would do something — no health pickup at full health, no ammo pickup without a weapon — so they aren't wasted
 - Pickups (weapons, ammo, health, items) can be picked up even when hidden behind a wall or sunk into the floor, as long as they are within range and inside the camera view (anything off-screen is ignored); doors, switches and containers still need a clear line of sight
@@ -174,7 +174,7 @@
   - **Weapon crate** (red) — one weapon (any firearm or melee weapon), sometimes with ammo
   - **Equipment locker** (blue) — armor, a shield, an artifact or an attachment, sometimes two
   - **Supply case** (green) — 2–3 handfuls of consumables: bandages, rations, stims, grenades
-  - **Resource crate** (brown) — 2–3 handfuls of crafting resources: scrap metal, cloth, the odd data core
+  - **Resource crate** (brown) — 2–3 handfuls of crafting resources: scrap metal, silicate, basic gas, cloth, the odd data core
   - **Munitions crate** (olive) — 2–3 handfuls of ammo of any kind, arrows included
   - **Chest** (yellow) — anything and everything: 2–3 draws across weapons, equipment, consumables, resources and ammo
   - Weapons and equipment from any of them roll their tier the same way as every other drop (Legendary 1% → Common)
@@ -813,6 +813,13 @@ Making and tuning enemies without code — every tool is under **CGD › AI**:
 - Breakable props — crates and barrels can be given health so any attack breaks them, spilling their loot
 - **Kill credit** — what an enemy or breakable prop drops depends on how much of it you took down yourself: your share of its health, shield and armour-soaked damage, counting only what each hit actually removed (no overkill). Your share scales every drop's chance: take all of it down and you roll the normal odds; take down only 10% before another faction, a room hazard or the enemy itself finishes it, and a 1-in-100 drop becomes 1-in-1000, so letting others do the work saves ammo but costs loot. Burns, poison and bleeds count for whoever applied them. Chests and rewards always give everything
 - Included: a default enemy loot table dropping ammo of every caliber and, occasionally, a rolled rifle or SMG
+- **Resources by faction** — every crafting resource is a **metal**, a **chemical** (minerals and gases) or **organic**, and each faction finds one material often, one now and then and one rarely, the 60-30-10 rule of its territory (of the resources found, 60% are its High material, 30% its Medium, 10% its Low). Resources turn up as often as before on any ground; only which ones changes
+  - **TECH**: metal High, chemical Medium, organic Low
+  - **BIO**: organic High, metal Medium, chemical Low
+  - **VOID**: chemical High, organic Medium, metal Low
+  - Within a material, a faction's own reality's resources are twice as likely as others of that material
+  - Applies to containers and searchable furniture in a faction's rooms (and in hallways belonging to them), encounter rewards and the boss in its rooms, its enemies' and fauna's drops, and which resource a resource node gives. Unheld rooms keep the plain odds
+  - Materials: scrap metal and data cores are metal; silicate and basic gas are chemical; cloth, hide and meat are organic
 - Loot rolls are seedable: rolling a table from the same seed gives the same drops, and every weapon or piece of gear in them rolls the same stats
 
 ## Game Flow

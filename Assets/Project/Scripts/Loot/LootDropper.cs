@@ -3,6 +3,7 @@ using UnityEngine;
 using CGD.Combat;
 using CGD.Core;
 using CGD.Interaction;
+using CGD.Items;
 using CGD.Weapons;
 
 namespace CGD.Loot
@@ -22,6 +23,9 @@ namespace CGD.Loot
     // A dropper can roll a subtype (a LootFilter, e.g. a weapon crate that only holds
     // pistols) from its Subtypes, once per seed, so a container shows what it is before
     // it's opened and the same seed always makes the same kind of container.
+    //
+    // Where it stands, or whose enemy it is, can lean the resources it drops toward a faction's
+    // materials (LeanResources, ResourceLean).
     //
     // A death drop is shared out by kill credit: the credited team's share of the effective
     // health taken off this object (HealthManager.DamageShareOf) scales every item's chance
@@ -64,6 +68,7 @@ namespace CGD.Loot
         private bool       _subtypeRolled;
         private float      _dropScale = 1f;
         private WeightedLootFilter[] _lean = System.Array.Empty<WeightedLootFilter>();
+        private ResourceLean _resourceLean;
 
         // What this dropper's drops are narrowed to; null = anything its table holds.
         public LootFilter Subtype
@@ -104,6 +109,10 @@ namespace CGD.Loot
             _subtypeRolled = false;
         }
 
+        // The faction whose ground it stands on, or whose enemy it is: its resources come by that
+        // faction's materials. Null = the table's own weights. Reset when pooled.
+        public void LeanResources(ResourceLean lean) => _resourceLean = lean;
+
         public void ApplySeed(Seed seed)
         {
             _seed          = seed;
@@ -121,6 +130,7 @@ namespace CGD.Loot
             _subtypeRolled = false;
             _dropScale     = 1f;
             _lean          = System.Array.Empty<WeightedLootFilter>();
+            _resourceLean  = null;
         }
 
         private void RollSubtype()
@@ -164,8 +174,8 @@ namespace CGD.Loot
             if (keepChance <= 0f) return;
 
             _drops.Clear();
-            if (found) _table.RollFound(_drops, _luck, seed, Subtype);
-            else _table.Roll(_drops, _luck, seed, Subtype);
+            if (found) _table.RollFound(_drops, _luck, seed, Subtype, _resourceLean);
+            else _table.Roll(_drops, _luck, seed, Subtype, _resourceLean);
 
             RandomStream placement = seed.Derive("placement").Stream();
             RandomStream keep      = seed.Derive("credit").Stream();

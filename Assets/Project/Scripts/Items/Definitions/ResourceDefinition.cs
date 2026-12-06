@@ -11,9 +11,12 @@ namespace CGD.Items
     {
         [Header("Resource")]
         [SerializeField] private ResourceCategory _category = ResourceCategory.Raw;
+        [Tooltip("What it is made of. A faction's ground finds its High material most often (FactionDefinition › Resources); Other is never leaned")]
+        [SerializeField] private ResourceMaterial _material = ResourceMaterial.Other;
         [SerializeField] private int _maxStack = 999;
 
         public ResourceCategory Category => _category;
+        public ResourceMaterial Material => _material;
 
         public override int MaxStack => Mathf.Max(1, _maxStack);
     }

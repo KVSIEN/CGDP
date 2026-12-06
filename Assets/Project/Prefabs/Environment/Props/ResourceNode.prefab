@@ -69,6 +69,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: CGD.Runtime::CGD.Interaction.ResourceNode
   _resource: {fileID: 0}
+  _options:
+  - {fileID: 11400000, guid: 38dc2ecd5c694b6d95bec2842742160a, type: 2}
+  - {fileID: 11400000, guid: 3e116f87e0244a6d816f8078b30508a1, type: 2}
+  - {fileID: 11400000, guid: 325fe6275c9d435889f9d9a4402af149, type: 2}
+  - {fileID: 11400000, guid: ea01b7ed4b454a53a57f032c90bd2b12, type: 2}
   _amount:
     Min: 2
     Max: 4

@@ -150,6 +150,7 @@ namespace CGD.Level
             ISeedable.SeedAll(reward, Context.RewardSeed.Derive(_rewards++));
             float luck = Context.LootLuck + extraLuck;
             if (luck > 0f && reward.TryGetComponent(out LootDropper dropper)) dropper.AddLuck(luck);
+            PlacedObjects.LeanResources(reward, Context.Room.Faction?.ResourceLean);
             return reward;
         }
 

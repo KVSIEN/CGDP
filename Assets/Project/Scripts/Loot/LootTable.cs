@@ -24,6 +24,9 @@ namespace CGD.Loot
     // and nested tables with nothing it allows, are skipped and the rest share the odds. A
     // filter that would leave the whole table empty is ignored instead.
     //
+    // A roll can also be given a ResourceLean (the faction whose ground it drops on): every
+    // pool's resource entries are reweighted by material, their total weight unchanged.
+    //
     // Every draw comes from one RandomStream, and each gear drop gets the stream's next
     // seed, so rolling a table from the same seed yields the same drops, rolls and all.
     [CreateAssetMenu(fileName = "NewLootTable", menuName = "CGD/Loot/Loot Table")]
@@ -58,10 +61,11 @@ namespace CGD.Loot
             public readonly TierCheck[]    Checks;   // an outer table's, which win over a nested one's own
             public readonly ItemTier?      Tier;     // set inside a tier's pool: its gear drops at that tier, unchecked
             public readonly LootFilter     Filter;
+            public readonly ResourceLean   Lean;     // null = the authored weights
             public readonly bool           Found;    // this table's own draws are never empty (RollFound)
 
             public RollContext(List<LootDrop> results, float luck, RandomStream random, int depth,
-                               TierCheck[] checks, ItemTier? tier, LootFilter filter, bool found = false)
+                               TierCheck[] checks, ItemTier? tier, LootFilter filter, ResourceLean lean, bool found = false)
             {
                 Found   = found;
                 Results = results;
@@ -71,29 +75,30 @@ namespace CGD.Loot
                 Checks  = checks;
                 Tier    = tier;
                 Filter  = filter;
+                Lean    = lean;
             }
 
             public RollContext Nested(TierCheck[] checks, ItemTier? tier) =>
-                new(Results, Luck, Random, Depth + 1, checks, tier, Filter);
+                new(Results, Luck, Random, Depth + 1, checks, tier, Filter, Lean);
         }
 
         // Appends this table's drops to results. Luck 0 = authored odds; positive luck makes
         // empty draws rarer and higher tiers likelier (1 = each tier step ×2). `filter`: only
-        // what it allows drops, unless it allows nothing here.
+        // what it allows drops, unless it allows nothing here. `lean`: resources by material.
         public void Roll(List<LootDrop> results, float luck = 0f) => Roll(results, luck, Seed.Random());
 
-        public void Roll(List<LootDrop> results, float luck, Seed seed, LootFilter filter = null)
+        public void Roll(List<LootDrop> results, float luck, Seed seed, LootFilter filter = null, ResourceLean lean = null)
         {
             if (filter != null && !CanYield(filter, 0)) filter = null;
-            Roll(new RollContext(results, Mathf.Max(0f, luck), seed.Stream(), 0, null, null, filter));
+            Roll(new RollContext(results, Mathf.Max(0f, luck), seed.Stream(), 0, null, null, filter, lean));
         }
 
         // As Roll, for a container a level chose to hold a find: this table's own draws are
         // never empty (its Nothing Weight is skipped; tables nested in it keep theirs).
-        public void RollFound(List<LootDrop> results, float luck, Seed seed, LootFilter filter = null)
+        public void RollFound(List<LootDrop> results, float luck, Seed seed, LootFilter filter = null, ResourceLean lean = null)
         {
             if (filter != null && !CanYield(filter, 0)) filter = null;
-            Roll(new RollContext(results, Mathf.Max(0f, luck), seed.Stream(), 0, null, null, filter, found: true));
+            Roll(new RollContext(results, Mathf.Max(0f, luck), seed.Stream(), 0, null, null, filter, lean, found: true));
         }
 
         // The chance a roll at `luck` holds anything: 1 with guaranteed entries, else the chance
@@ -120,7 +125,7 @@ namespace CGD.Loot
             if (ctx.Depth > MaxNesting) return;
 
             RollContext roll = ctx.Checks == null && _tierChecks.Length > 0
-                ? new RollContext(ctx.Results, ctx.Luck, ctx.Random, ctx.Depth, _tierChecks, ctx.Tier, ctx.Filter, ctx.Found)
+                ? new RollContext(ctx.Results, ctx.Luck, ctx.Random, ctx.Depth, _tierChecks, ctx.Tier, ctx.Filter, ctx.Lean, ctx.Found)
                 : ctx;
 
             foreach (LootEntry entry in _guaranteed)
@@ -166,6 +171,7 @@ namespace CGD.Loot
             var    weights = new float[_pool.Length];
             for (int i = 0; i < _pool.Length; i++)
                 weights[i] = Allows(_pool[i], ctx.Filter, ctx.Depth) ? _pool[i].Weight : 0f;
+            ctx.Lean?.Apply(PoolItems(), weights);
 
             float nothing = ctx.Found ? 0f : _nothingWeight / (1f + ctx.Luck);
             int   draws   = _rolls.Evaluate(ctx.Random);
@@ -178,6 +184,15 @@ namespace CGD.Loot
                 if (_uniqueDraws) weights[index] = 0f;
                 Resolve(_pool[index], ctx);
             }
+        }
+
+        // The item of each pool entry (null for a table or prefab), in pool order.
+        private ItemDefinition[] PoolItems()
+        {
+            var items = new ItemDefinition[_pool.Length];
+            for (int i = 0; i < _pool.Length; i++)
+                items[i] = _pool[i] != null && _pool[i].Kind == LootEntryKind.Item ? _pool[i].Item : null;
+            return items;
         }
 
         // Index of the drawn pool entry, or -1 for an empty draw.

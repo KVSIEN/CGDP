@@ -223,5 +223,39 @@ namespace CGD.Tests
             }
             Assert.That(empty, Is.GreaterThan(0), "a plain roll still comes up empty");
         }
+
+        // A faction's lean reaches resources in nested pools: on TECH ground a crate drawing
+        // from a metal-and-organic pool gives metal 60 times in 70.
+        [Test]
+        public void ResourceLeanReachesNestedPools()
+        {
+            ResourceDefinition metal   = CreateResource(ResourceMaterial.Metal);
+            ResourceDefinition organic = CreateResource(ResourceMaterial.Organic);
+            LootTable crate = CreatePool(CreatePool(metal, organic));
+            var tech = new ResourceLean(TraitPriority.High, TraitPriority.Medium, TraitPriority.Low);
+
+            int leaned = 0, plain = 0;
+            const int rolls = 2000;
+            var drops = new List<LootDrop>();
+            for (int i = 0; i < rolls; i++)
+            {
+                drops.Clear();
+                crate.Roll(drops, 0f, Seed.From(i), null, tech);
+                if (drops[0].Definition == metal) leaned++;
+                if (RollOne(crate, i).Definition == metal) plain++;
+            }
+
+            Assert.That(leaned / (float)rolls, Is.EqualTo(6f / 7f).Within(0.04f));
+            Assert.That(plain / (float)rolls, Is.EqualTo(0.5f).Within(0.05f), "without a lean the pool is even");
+        }
+
+        private ResourceDefinition CreateResource(ResourceMaterial material)
+        {
+            var resource   = Create<ResourceDefinition>();
+            var serialized = new SerializedObject(resource);
+            serialized.FindProperty("_material").enumValueIndex = (int)material;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return resource;
+        }
 }
 }

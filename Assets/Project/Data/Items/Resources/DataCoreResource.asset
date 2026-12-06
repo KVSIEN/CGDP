@@ -20,4 +20,5 @@ MonoBehaviour:
   _weight: 0.2
   _baseValue: 30
   _category: 0
+  _material: 1
   _maxStack: 99

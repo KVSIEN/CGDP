@@ -119,7 +119,8 @@ namespace CGD.Level
 
             _placedCount.TryGetValue(room.Node.Id, out int index);
             _placedCount[room.Node.Id] = index + 1;
-            PlacedObjects.Prepare(placed, _seed.Derive("placed").Derive(room.Node.Id).Derive(index), _settings.LootLuckFor(tier), tier);
+            PlacedObjects.Prepare(placed, _seed.Derive("placed").Derive(room.Node.Id).Derive(index), _settings.LootLuckFor(tier), tier,
+                                  room.Faction?.ResourceLean);
             return placed;
         }
 
@@ -221,12 +222,14 @@ namespace CGD.Level
                     Claim(room, spawn.Tile);
                     // A side whose roster is empty borrows the other's.
                     bool fromBreach = roster.IsEmpty || (spawn.Breach && !breach.IsEmpty);
-                    GameObject prefab = (fromBreach ? breach : roster).Pick(_random);
+                    RoomRoster from = fromBreach ? breach : roster;
+                    GameObject prefab = from.Pick(_random);
                     if (prefab == null) continue;
 
                     Vector3 position = OnNavMesh(_parent.TransformPoint(_layout.SpotToFloor(room.Deck, spawn.Spot)));
                     GameObject enemy = PrefabPool.Spawn(prefab, position, RandomYaw());
                     ISeedable.SeedAll(enemy, _seed.Derive("enemies").Derive(room.Node.Id).Derive(i));
+                    PlacedObjects.LeanResources(enemy, from.Faction?.ResourceLean);
                     // A pooled enemy keeps its last route unless told otherwise.
                     if (enemy.TryGetComponent(out EnemyAI ai))
                     {
@@ -262,6 +265,7 @@ namespace CGD.Level
 
                     GameObject animal = PrefabPool.Spawn(prefab, position, _parent.rotation * Quaternion.Euler(0f, random.Range(0f, 360f), 0f));
                     ISeedable.SeedAll(animal, _seed.Derive("fauna").Derive(room.Node.Id).Derive(i));
+                    PlacedObjects.LeanResources(animal, faction.ResourceLean);
                     if (!animal.TryGetComponent(out EnemyAI ai)) continue;
 
                     ai.SetWaypoints(System.Array.Empty<Transform>());
