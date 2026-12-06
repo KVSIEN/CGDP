@@ -1159,48 +1159,51 @@ Categories and tiers are separate from recipes. **Upscaling** moves a resource u
 |------|----------|
 | **Recipe** | Several of one tier plus a catalyst make one of the next tier, in the same category |
 | **Catalyst** | Comes from a different material group, so upscaling pulls the player through more than one reality, the same way Gunpowder does |
-| **Tiers** | Three per category, matching the room tiers (see Resources by Room Tier). How the three resource tiers feed the five gear tiers is TBD |
+| **Tiers** | Five per category, Common to Legendary, matching the gear tiers. A resource's tier feeds the tier chance of gear crafted from it |
 | **Ratio** | Low and flat, 2 or 3 to 1. The catalyst does most of the gating, not the quantity |
 | **Breaking down** | If resources can be broken back into a lower tier, it returns less than it cost, so nothing can be cycled for profit |
 
 A flat ratio compounds quickly, which is why it stays low:
 
-| Ratio per step | Tier 1 needed for one Tier 3 |
-|----------------|------------------------------|
-| 2 to 1 | 4 |
-| 3 to 1 | 9 |
-| 5 to 1 | 25 |
+| Ratio per step | Common needed for one Legendary |
+|----------------|---------------------------------|
+| 2 to 1 | 16 |
+| 3 to 1 | 81 |
+| 5 to 1 | 625 |
 
-The steeper the ratio, the more players wait for higher tier drops instead of upscaling.
+Above roughly 3 to 1, upscaling stops being worth it and players wait for higher tier drops instead.
 
 **VOID.** VOID resources are never manufactured, which a plain upscaling recipe would contradict. Two ways to keep it:
 
 * VOID resources never upscale. They are the find only layer that keeps exploring necessary.
 * VOID resources upscale at a price instead of by crafting: a ritual, a curse or a bargain (see VOID: Bargain).
 
-Upscaling into a tier needs that tier's workbench (see Resources by Room Tier). Whether it takes time is TBD.
+Upscaling into a tier needs a workbench that works with that tier (see Resources by Room Tier). Whether it takes time is TBD.
 
 ### Resources by Room Tier
 
-**Designed.** In a run, a room's difficulty tier rises with its distance from the Starting Room: tier 1 near the start, tier 3 deepest. The room's tier sets which resource tiers it yields:
+**Designed.** In a run, a room's difficulty tier rises with its distance from the Starting Room: tier 1 near the start, tier 3 deepest. Resources have five tiers (Common to Legendary) and rooms have three, so each room tier yields a window of three resource tiers, split 60:30:10. The window moves up one resource tier per room tier:
 
-| Room tier | Tier 1 resources | Tier 2 resources | Tier 3 resources |
-|-----------|------------------|------------------|------------------|
-| **Tier 1** | 60% | 30% | 10% |
-| **Tier 2** | 30% | 60% | 10% |
-| **Tier 3** | 10% | 30% | 60% |
+| Room tier | Common | Uncommon | Rare | Epic | Legendary |
+|-----------|--------|----------|------|------|-----------|
+| **Tier 1** | 60% | 30% | 10% | | |
+| **Tier 2** | | 30% | 60% | 10% | |
+| **Tier 3** | | | 10% | 30% | 60% |
 
-Every tier can turn up anywhere, so an early lucky find is possible, but the bulk of each tier sits at its own depth.
+* Each room tier has a main resource tier: Common near the start, Rare in the middle, Legendary deepest.
+* Neighbouring windows overlap, so a lucky find a tier above is possible, but the bulk of each tier sits at its own depth.
+* Common is only found in tier 1 rooms and Legendary only in tier 3 rooms. Deeper rooms fill the gaps below by upscaling, not by dropping low tiers.
 
 **Workbenches.** Each run places two workbenches besides the Starting Room's stations:
 
 | Workbench | Where | Works with |
 |-----------|-------|------------|
-| **Hub Workbench** | Starting Room | Tier 1 |
-| **Tier 2 Workbench** | One random tier 2 room | Up to tier 2 |
-| **Tier 3 Workbench** | One random tier 3 room | Up to tier 3 |
+| **Hub Workbench** | Starting Room | Common and Uncommon |
+| **Tier 2 Workbench** | One random tier 2 room | Up to Epic |
+| **Tier 3 Workbench** | One random tier 3 room | Up to Legendary |
 
-* Higher tier resources can be gathered before their workbench is found, but they can only be upscaled into, or crafted with, at a workbench of their tier.
+* Each workbench covers what its room tier mostly yields, so finding the next one is what opens the next resource tiers.
+* Higher tier resources can be gathered before a workbench that works with them is found, but they can only be upscaled into, or crafted with, at one.
 * The workbench rooms are not marked. Finding them is part of exploring, and once found, they are places worth returning to.
 * Every run has at least one tier 2 and one tier 3 room, so both workbenches always place.
 
@@ -2003,7 +2006,7 @@ Unresolved decisions, grouped by area.
 * Tier Upscaling: what ratio per step, and does every step need a catalyst or only the higher ones?
 * Tier Upscaling: do VOID resources never upscale, or upscale at a price (ritual, curse, bargain)?
 * Tier Upscaling: can resources be broken back down into a lower tier, and at what loss?
-* How do the three resource tiers map onto the five gear tiers, Common to Legendary?
+* Resources by Room Tier: Legendary is the main yield of tier 3 rooms (60%). Is that too generous, and should higher difficulty tiers (Medium, Hard, Final) shift the windows instead?
 
 ### Starting Room and Docked Ship
 
@@ -2045,7 +2048,7 @@ Places where the prototype departs from the design. Each is a decision to make:
 * **Boss and extraction**: the design caps a run with the boss. In the prototype the Exit works without fighting the boss.
 * **Weapons and ammo**: the design defines weapons and ammo per reality. The prototype uses modern weapon families and calibers as placeholders, named after real models until the game names in Weapon Names are filled in.
 * **Hub stations**: the design has three stations. The prototype has one workbench.
-* **Resource tiers and workbenches**: the design has three resource tiers spread by room tier, with tier 2 and tier 3 workbenches out in the map (see Resources by Room Tier). The prototype has untiered placeholder resources, a room's tier only raises node yield, and the one workbench sits in the Starting Room.
+* **Resource tiers and workbenches**: the design has five resource tiers spread by room tier, with tier 2 and tier 3 workbenches out in the map (see Resources by Room Tier). The prototype has untiered placeholder resources, a room's tier only raises node yield, and the one workbench sits in the Starting Room.
 * **Room isolation**: the design treats a room as safe once its door closes. In the prototype doors are mostly open passages, and only unique rooms seal.
 * **Ability costs**: the design gives abilities cooldowns only. The prototype also allows meter costs and Surge.
 * **Ability source**: the design grants abilities from gear. The prototype assigns them to slots directly.
