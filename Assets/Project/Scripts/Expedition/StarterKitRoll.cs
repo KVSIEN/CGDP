@@ -3,8 +3,7 @@ using CGD.Items;
 
 namespace CGD.Expedition
 {
-    // One run's starting kit (RunStarterKit.Roll), sorted by where it waits in the starting
-    // room. The offhand goes with the weapon, into its offhand rather than a slot of its own.
+    // One run's starting kit (RunStarterKit.Roll), sorted by where it waits in the starting room.
     public sealed class StarterKitRoll
     {
         private readonly Dictionary<StarterKitPart, Inventory> _parts = new()
@@ -14,11 +13,8 @@ namespace CGD.Expedition
             [StarterKitPart.Gear]     = new Inventory(),
         };
 
-        public ItemInstance Offhand { get; internal set; }
-
         public Inventory Part(StarterKitPart part) => _parts[part];
 
-        public bool IsEmpty(StarterKitPart part) =>
-            _parts[part].SlotCount == 0 && (part != StarterKitPart.Weapon || Offhand == null);
+        public bool IsEmpty(StarterKitPart part) => _parts[part].SlotCount == 0;
     }
 }

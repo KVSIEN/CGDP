@@ -7,34 +7,33 @@ using CGD.Weapons;
 
 namespace CGD.Expedition
 {
-    // What the starting room holds for the player each run (GDD › Starting Room): always the
-    // same kind of starting weapon and a random one-handed melee weapon for its offhand,
-    // freshly rolled, plus random gear and supplies (ammunition, healing, materials, cash).
-    // Random, not tailored to the map: every run starts blind.
+    // What the starting room holds for the player each run (GDD › Starting Room): one random
+    // weapon with ammunition for it, one random piece of gear, and supplies (consumables,
+    // materials, cash). Random, not tailored to the map: every run starts blind.
     [CreateAssetMenu(fileName = "RunStarterKit", menuName = "CGD/Expedition/Run Starter Kit")]
     public class RunStarterKit : ScriptableObject
     {
-        [Tooltip("Handed over every run, rolled anew each time")]
-        [SerializeField] private WeaponCategory _startingWeapon;
-        [Tooltip("One-handed melee categories; one is rolled into the starting weapon's offhand. Leave empty for none")]
-        [SerializeField] private WeaponCategory[] _startingOffhands = Array.Empty<WeaponCategory>();
-        [Tooltip("Gear (armor, or more weapons) the run may also start with; no piece twice in one run")]
+        [Tooltip("One of these is rolled each run, at its own tier")]
+        [SerializeField] private WeaponCategory[] _weapons = Array.Empty<WeaponCategory>();
+        [Tooltip("One per ammo type; the starting weapon gets the one it loads")]
+        [SerializeField] private MunitionDefinition[] _munitions = Array.Empty<MunitionDefinition>();
+        [Tooltip("Reserve ammo for the starting weapon, in its own magazines")]
+        [SerializeField] private IntRange _ammoMagazines = new(3, 5);
+        [Tooltip("Gear the run may start with; no piece twice in one run")]
         [SerializeField] private GearDefinition[] _gear = Array.Empty<GearDefinition>();
-        [SerializeField] private IntRange _gearCount = new(0, 1);
-        [Tooltip("Consumables, ammunition and crafting materials, each rolled within its count")]
+        [SerializeField] private IntRange _gearCount = new(1, 1);
+        [Tooltip("Consumables, crafting materials and cash, each rolled within its count")]
         [SerializeField] private List<StarterSupply> _supplies = new();
 
         // This run's kit, sorted by where it waits in the starting room. The same seed rolls
-        // the same kit; the offhand has a seed layer of its own, so adding it didn't shift the
-        // gear and supply rolls of a kept seed.
+        // the same kit; the weapon has a seed layer of its own, so the gear and supply rolls
+        // don't shift with the weapon list.
         public StarterKitRoll Roll(Seed seed)
         {
             var kit = new StarterKitRoll();
             RandomStream random = seed.Stream();
 
-            if (_startingWeapon != null)
-                kit.Part(StarterKitPart.Weapon).Add(_startingWeapon.Generate(_startingWeapon.Tier, random.NextSeed()));
-            kit.Offhand = RollOffhand(seed.Derive("starter offhand").Stream());
+            RollWeapon(seed.Derive("starter weapon").Stream(), kit.Part(StarterKitPart.Weapon));
 
             foreach (GearDefinition gear in PickGear(random))
                 kit.Part(StarterKitPart.Gear).Add(gear.CreateInstance(gear.Roll(gear.Tier, random.NextSeed())));
@@ -47,20 +46,22 @@ namespace CGD.Expedition
             return kit;
         }
 
-        private WeaponItem RollOffhand(RandomStream random)
-        {
-            WeaponCategory category = PickStartingOffhand(random);
-            return category != null ? category.Generate(category.Tier, random.NextSeed()) : null;
-        }
-
-        // One of the starting offhand categories, or null when none is listed.
-        private WeaponCategory PickStartingOffhand(RandomStream random)
+        // One weapon from the list, and a few magazines of its ammo (none for a melee weapon).
+        private void RollWeapon(RandomStream random, Inventory into)
         {
             var pool = new List<WeaponCategory>();
-            foreach (WeaponCategory category in _startingOffhands)
-                if (category != null && category.OneHanded) pool.Add(category);
+            foreach (WeaponCategory category in _weapons)
+                if (category != null) pool.Add(category);
+            if (pool.Count == 0) return;
 
-            return pool.Count > 0 ? random.Pick(pool) : null;
+            WeaponCategory picked = random.Pick(pool);
+            WeaponItem weapon = picked.Generate(picked.Tier, random.NextSeed());
+            into.Add(weapon);
+
+            if (weapon is not WeaponInstance firearm) return;
+            MunitionDefinition munition = MunitionDefinition.For(firearm.Data.AmmoType, _munitions);
+            int rounds = firearm.MagazineSize * _ammoMagazines.Evaluate(random);
+            if (munition != null && rounds > 0) into.Add(munition, rounds);
         }
 
         // GearCount distinct pieces of gear, in random order.

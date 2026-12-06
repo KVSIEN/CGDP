@@ -177,7 +177,7 @@ namespace CGD.Expedition
             StarterKitRoll kit = _starterKit.Roll(seed);
             IReadOnlyList<GameObject> startRoom = _level != null ? _level.ObjectsInRoom(MapNodeType.Start) : Array.Empty<GameObject>();
 
-            StockOrGive(startRoom, kit, StarterKitPart.Weapon, () => GiveWeapon(kit));
+            StockOrGive(startRoom, kit, StarterKitPart.Weapon, () => Give(kit.Part(StarterKitPart.Weapon)));
             StockOrGive(startRoom, kit, StarterKitPart.Gear,   () => Give(kit.Part(StarterKitPart.Gear)));
 
             Inventory supplies = kit.Part(StarterKitPart.Supplies);
@@ -198,26 +198,11 @@ namespace CGD.Expedition
             else give();
         }
 
-        // The starting weapon into a slot, then its offhand beside it. With no free offhand the
-        // melee weapon falls back to a weapon slot of its own, like any other weapon.
-        private void GiveWeapon(StarterKitRoll kit)
-        {
-            Give(kit.Part(StarterKitPart.Weapon));
-            ItemInstance offhand = kit.Offhand;
-            if (offhand == null) return;
-
-            _inventory.Inventory.Add(offhand);
-            if (_weapons != null && _weapons.AssignOffhandToFreeSlot(offhand)) return;
-            _inventory.Inventory.Remove(offhand);
-            GiveItem(offhand);
-        }
-
-        // The weapons and gear a locker holds, for its prompt: "Modular Pistol, Dagger".
+        // The weapons and gear a locker holds, for its prompt: "Glock 17", "Combat Helm".
         private static string Contents(StarterKitRoll kit, StarterKitPart part)
         {
             var names = new List<string>();
             foreach (ItemInstance item in kit.Part(part).Items) names.Add(item.DisplayName);
-            if (part == StarterKitPart.Weapon && kit.Offhand != null) names.Add(kit.Offhand.DisplayName);
             return string.Join(", ", names);
         }
 
