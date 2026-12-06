@@ -156,7 +156,8 @@ reaches Victory (extract) or GameOver (death), settles it through `ExpeditionLed
 factions, gates, objectives) from a `MapGenerationSettings` style and a seed →
 `LevelBuilder` turns it into geometry: `LevelLayoutBuilder` (grid placement, corridors) →
 `LevelGeometryBuilder` / `LevelWallBuilder` (floors, walls, structure split into full-height
-and low cover by `CoverHeights`) → `DoorwaySignBuilder` (signs and room labels) →
+and low cover by `CoverHeights`; laid as boxes in `Geometry/Meshing`: floor tiles merged by `TileSlabs`,
+faces pressed together dropped by `HiddenFaceCuller`, meshes in cullable chunks by `BoxMeshBuilder`) → `DoorwaySignBuilder` (signs and room labels) →
 `RoomPopulator` (props planned by `RoomFurnisher`, enemies, loot, encounters per room function and faction) → NavMesh
 bake → `CoverMap` scan → player to the Start room, `LevelExit` in the Exit room. Meshes,
 materials and the map texture made on the way are tracked in `GeneratedAssets` and freed
