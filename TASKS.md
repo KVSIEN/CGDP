@@ -62,6 +62,10 @@ Work that is written (and mostly compiled) but has not been opened or played in 
 
 Run the whole EditMode suite first (it needs no scene, and once the repository has Unity license secrets CI does it on every push). Then clear the groups below one scene at a time; each entry is kept as it was written, newest first within its group.
 
+#### Corner peek
+
+- Automatic corner peek, in the editor (compiled outside Unity against its own references; not run or played): let Unity import (new `CornerPeek` and `SelfIgnoringRaycast` in `Scripts/Player`; the tuning is a new *Corner Peek* block on `Player/PlayerCameraSettings`, which picks up the defaults on import — save the asset once). In `ShootingRange`, first person: stand behind a lane cover wall's end or a doorway edge, aim with the crosshair on the wall near its edge or just past it — the view slides about 0.4 m out past the edge and tilts ~12°; let go of aim and it returns upright. Check it doesn't lean when aiming at a flat wall straight ahead, along a corridor wall, in open space, while sprinting, sliding, mantling or climbing, or into a wall right beside you (strafe into one mid-lean: the eye must stop short of it, no clipping). Shoot while leaned: shots leave from the leaned eye and hit what's past the corner. Repeat in third person (the camera and shots shift with the eye). Tune feel on the asset (*Peek Range*, *Edge Angle*, *Open Margin*, *Hold Time*). Not done yet: the body and its hitboxes don't lean with the eye, so enemies' sight checks and hits still use the upright body; third-person shows no lean pose
+
 #### Event buses
 
 - Hit marker and camera impulse payloads (compiled outside Unity against 2021 reference assemblies with stand-ins: no new errors; not opened in Unity or played; no behaviour change). Let Unity import (new `Feedback/HitMarkerKind` replaces `HitMarkerHUD.Kind`, new `CameraEffects/CameraImpulse` replaces the `(position, radius, trauma)` arguments of `CameraImpulses.Emitted`; metas made outside Unity). In `ShootingRange`: hit, critical and kill markers show white, orange and large red as before; a `Frag` grenade still shakes the camera, harder the closer it lands.

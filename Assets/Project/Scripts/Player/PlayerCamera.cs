@@ -53,12 +53,12 @@ namespace CGD.Player
         private Transform _lockTarget;
         private float     _lockHeight;
         private Vector3   _eyePosition;
+        private SelfIgnoringRaycast _rays;
+        private CornerPeek          _peek;
 
         // Far enough for any weapon's range, so the aim converges where the crosshair points
         // even at sniper distances.
         private const float AimDistance = 1000f;
-        // The player's own colliders a single aim ray may pass through before giving up.
-        private const int MaxSelfSkips = 4;
 
         // Where shots leave from and go: from the eye (the camera itself in first person)
         // toward the point under the crosshair. Third person can't shoot from the camera, or
@@ -115,6 +115,9 @@ namespace CGD.Player
             // A weapon may have equipped (SetAdsProfile) before this Awake ran.
             if (_adsFOV   <= 0f) _adsFOV   = _settings.AdsFov;
             if (_adsSpeed <= 0f) _adsSpeed = _settings.AdsSpeed;
+
+            _rays = new SelfIgnoringRaycast(_movement.transform, _settings.CollisionMask);
+            _peek = new CornerPeek(_settings, _rays);
 
             _yaw = _playerBody.eulerAngles.y;
             _currentYaw = _yaw;
@@ -278,12 +281,19 @@ namespace CGD.Player
         private void UpdateCamera()
         {
             Quaternion rotation = Quaternion.Euler(_currentPitch, _currentYaw, 0f);
-            transform.rotation = rotation;
 
             float targetCrouchOffset = _movement.IsCrouching ? -_settings.CrouchHeadLower : 0f;
             _crouchHeadOffset = Mathf.SmoothDamp(_crouchHeadOffset, targetCrouchOffset, ref _crouchHeadVelocity, _settings.CrouchHeadSmoothTime);
-            _eyePosition = _headAnchor.position + Vector3.up * _crouchHeadOffset;
+            Vector3 uprightEye = _headAnchor.position + Vector3.up * _crouchHeadOffset;
+
+            _peek.Tick(uprightEye, _currentYaw, CanPeek(), Time.deltaTime);
+            Vector3 peekOffset = _peek.EyeOffset;
+            _eyePosition = uprightEye + peekOffset;
             Vector3 fpsPos = _eyePosition;
+            Vector3 head   = _headAnchor.position + peekOffset;
+
+            // Roll leaves the forward axis alone, so the aim ray is unaffected by the tilt.
+            transform.rotation = rotation * Quaternion.Euler(0f, 0f, _peek.Roll);
 
             float activeDistance = Mathf.Lerp(_settings.TpDistance, _settings.AdsTpDistance, _adsT);
             // In TP, keep a meaningful shoulder offset while ADS so the camera sits beside
@@ -293,7 +303,7 @@ namespace CGD.Player
             // Collision: cast from head along -forward to find safe TP distance
             Vector3 back = rotation * Vector3.back;
             float safeDistance = activeDistance;
-            if (Physics.SphereCast(_headAnchor.position, _settings.CollisionRadius, back,
+            if (Physics.SphereCast(head, _settings.CollisionRadius, back,
                 out RaycastHit hit, activeDistance, _settings.CollisionMask, QueryTriggerInteraction.Ignore))
             {
                 safeDistance = Mathf.Max(hit.distance - _settings.CollisionRadius, _settings.TpMinDistance);
@@ -301,11 +311,15 @@ namespace CGD.Player
 
             // Shoulder offset only applies in TP (transitionT = 0 in FP, so no effect there)
             float shoulder = activeShoulder * _transitionT * _shoulderCurrent;
-            Vector3 tpPos = _headAnchor.position
+            Vector3 tpPos = head
                 + rotation * new Vector3(shoulder, 0f, -safeDistance);
 
             transform.position = Vector3.Lerp(fpsPos, tpPos, _transitionT);
         }
+
+        // The corner lean is for steady aiming, not for movement that already owns the body.
+        private bool CanPeek() =>
+            _adsT >= _settings.PeekMinAds && _movement.IsGrounded && !_movement.IsSliding && _movement.CanAct;
 
         private void UpdateBodyRotation()
         {
@@ -364,7 +378,7 @@ namespace CGD.Player
             Vector3 forward  = transform.forward;
             float   skip     = Mathf.Max(0f, Vector3.Dot(_eyePosition - transform.position, forward));
             Vector3 rayStart = transform.position + forward * skip;
-            Vector3 aimPoint = RaycastPastSelf(rayStart, forward, AimDistance, out RaycastHit aimHit)
+            Vector3 aimPoint = _rays.Cast(rayStart, forward, AimDistance, out RaycastHit aimHit)
                 ? aimHit.point
                 : rayStart + forward * AimDistance;
 
@@ -376,30 +390,10 @@ namespace CGD.Player
             // Only third person can have the eye's line differ from the crosshair's.
             IsAimObstructed = false;
             if (_transitionT < 0.1f) return;
-            if (!RaycastPastSelf(_eyePosition, AimDirection, distance - 0.05f, out RaycastHit eyeHit)) return;
+            if (!_rays.Cast(_eyePosition, AimDirection, distance - 0.05f, out RaycastHit eyeHit)) return;
 
             IsAimObstructed  = true;
             ObstructionPoint = eyeHit.point;
-        }
-
-        // The nearest hit that isn't part of the player (the body can sit across the camera's
-        // ray while the shoulder swaps sides).
-        private bool RaycastPastSelf(Vector3 origin, Vector3 direction, float distance, out RaycastHit hit)
-        {
-            Transform self = _movement.transform;
-            for (int i = 0; i < MaxSelfSkips; i++)
-            {
-                if (distance <= 0f || !Physics.Raycast(origin, direction, out hit, distance,
-                        _settings.CollisionMask, QueryTriggerInteraction.Ignore))
-                    break;
-                if (!hit.transform.IsChildOf(self)) return true;
-
-                float step = hit.distance + 0.01f;
-                origin   += direction * step;
-                distance -= step;
-            }
-            hit = default;
-            return false;
         }
 
         public void SetMode(CameraMode mode, bool instant = false)
