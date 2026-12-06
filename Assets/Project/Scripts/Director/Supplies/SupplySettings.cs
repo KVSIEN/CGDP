@@ -43,11 +43,6 @@ namespace CGD.Director
         public int            SpotAttempts  => _spotAttempts;
         public string         Message       => _message;
 
-        public MunitionDefinition MunitionFor(AmmoType ammoType)
-        {
-            foreach (MunitionDefinition munition in _munitions)
-                if (munition != null && munition.AmmoType == ammoType) return munition;
-            return null;
-        }
+        public MunitionDefinition MunitionFor(AmmoType ammoType) => MunitionDefinition.For(ammoType, _munitions);
     }
 }

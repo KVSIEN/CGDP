@@ -45,7 +45,7 @@ namespace CGD.Interaction
             int added = 0;
             foreach (var (type, magazine) in _magazineSizes)
             {
-                MunitionDefinition munition = MunitionFor(type);
+                MunitionDefinition munition = MunitionDefinition.For(type, _munitions);
                 if (munition == null) continue;
 
                 int missing = magazine * _magazines - inventory.Inventory.CountOf(type);
@@ -77,13 +77,6 @@ namespace CGD.Interaction
                 _magazineSizes.TryGetValue(type, out int size);
                 _magazineSizes[type] = Mathf.Max(size, weapon.MagazineSize);
             }
-        }
-
-        private MunitionDefinition MunitionFor(AmmoType type)
-        {
-            foreach (MunitionDefinition munition in _munitions)
-                if (munition != null && munition.AmmoType == type) return munition;
-            return null;
         }
     }
 }

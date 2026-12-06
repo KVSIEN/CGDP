@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace CGD.Items
@@ -14,5 +15,14 @@ namespace CGD.Items
         public AmmoType AmmoType => _ammoType;
 
         public override int MaxStack => Mathf.Max(1, _maxStack);
+
+        // The munition in `munitions` that loads `ammoType`, or null when none does: how anything
+        // that hands out ammo (a cache, the director's supplies, the starter kit) finds what to give.
+        public static MunitionDefinition For(AmmoType ammoType, IReadOnlyList<MunitionDefinition> munitions)
+        {
+            foreach (MunitionDefinition munition in munitions)
+                if (munition != null && munition.AmmoType == ammoType) return munition;
+            return null;
+        }
     }
 }
