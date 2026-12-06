@@ -84,6 +84,7 @@ Games this document points to as touchstones:
 | Hades, Enter the Gungeon | Escalating tiers with the main antagonist as the final wall |
 | Dark Souls | Shortcuts that only open from the far side |
 | God of War | The sidestep into roll dodge |
+| Arc Raiders | Lower tier materials crafting into higher tiers, so they stay useful (see Tier Upscaling) |
 
 ---
 
@@ -1148,6 +1149,37 @@ Higher tier resources raise the chance of higher tier gear. Specific resource ti
 
 **In the Prototype (Built):** Scrap Metal and Cloth are placeholder materials. Resource nodes can be harvested by holding Interact, but which resource they give is TBD, so most yield nothing yet. Salvage nodes in Quiet rooms give scrap metal. A room's tier raises its node yield.
 
+### Tier Upscaling
+
+**Proposed.** Every resource can be upscaled into the next tier of its own category, so lower tiers never become dead loot: they are the currency every higher tier is made of.
+
+Categories and tiers are separate from recipes. **Upscaling** moves a resource up within its own category (a lower tier Metal into a higher tier Metal). **Crafting** combines different categories into intermediates and parts (Gunpowder, a firearm frame). Categories are material kinds with named resources inside them, not abstract component tiers.
+
+| Rule | Proposal |
+|------|----------|
+| **Recipe** | Several of one tier plus a catalyst make one of the next tier, in the same category |
+| **Catalyst** | Comes from a different material group, so upscaling pulls the player through more than one reality, the same way Gunpowder does |
+| **Tiers** | Five per category, matching the gear tiers Common to Legendary, so a resource's tier feeds directly into the tier chance of crafted gear |
+| **Ratio** | Low and flat, 2 or 3 to 1. The catalyst does most of the gating, not the quantity |
+| **Breaking down** | If resources can be broken back into a lower tier, it returns less than it cost, so nothing can be cycled for profit |
+
+A flat ratio compounds quickly, which is why it stays low:
+
+| Ratio per step | Tier 1 needed for one Tier 5 |
+|----------------|------------------------------|
+| 2 to 1 | 16 |
+| 3 to 1 | 81 |
+| 5 to 1 | 625 |
+
+Above roughly 3 to 1, upscaling stops being worth it and players wait for drops instead.
+
+**VOID.** VOID resources are never manufactured, which a plain upscaling recipe would contradict. Two ways to keep it:
+
+* VOID resources never upscale. They are the find only layer that keeps exploring necessary.
+* VOID resources upscale at a price instead of by crafting: a ritual, a curse or a bargain (see VOID: Bargain).
+
+Whether upscaling needs a better station or the one Hub Workbench, and whether it takes time, are TBD.
+
 ## Economy, NPCs and Quests
 
 **Built.** Not part of the original design. How these tie into the Inhabitants (see Characters) is TBD.
@@ -1944,6 +1976,9 @@ Unresolved decisions, grouped by area.
 * How many bullets does one craft make, and does one bullet recipe cover every caliber or is there one per caliber?
 * Should Copper and Lead bullets differ (for example lead heavier and cheaper, copper more armor piercing), or stay interchangeable?
 * Should a wood or rubber grip and stock change a firearm's stats (for example recoil or handling), or only its look?
+* Tier Upscaling: what ratio per step, and does every step need a catalyst or only the higher ones?
+* Tier Upscaling: do VOID resources never upscale, or upscale at a price (ritual, curse, bargain)?
+* Tier Upscaling: can resources be broken back down into a lower tier, and at what loss?
 
 ### Starting Room and Docked Ship
 
