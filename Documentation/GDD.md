@@ -704,7 +704,7 @@ Every item also has a 25% chance of one extra perk.
 
 **Designed.** Recipes chain: raw resources make intermediate items, and intermediates make finished items. Each ingredient belongs to a material group (metal, chemical or organic), and every faction finds one group often, one now and then and one rarely. A recipe that spans groups therefore pulls the player through more than one reality.
 
-Recipes name resource types and broad categories (Metal, Wood, Ceramic). The tiered resources inside each category are defined later.
+Recipes name resource types and broad categories (Metal, Wood, Rubber, Ceramic). The tiered resources inside each category are defined later.
 
 | Item | Ingredients | Material groups | Notes |
 |------|-------------|-----------------|-------|
