@@ -4,9 +4,9 @@ using UnityEngine;
 namespace CGD.Level
 {
     // Stops drawing the furniture of rooms the camera can't see into (RoomPortals): the level's
-    // walls and floors are a few merged meshes and stay, but each room's props are separate
-    // renderers, hundreds in a big level, and those in rooms behind walls are switched off
-    // until a doorway toward them comes into view. Only how they are drawn changes; colliders,
+    // walls and floors are merged meshes in spatial chunks, left to the camera's own frustum and
+    // occlusion culling, but each room's props are separate renderers, hundreds in a big level,
+    // and those in rooms behind walls are switched off until a doorway toward them comes into view. Only how they are drawn changes; colliders,
     // lights and enemies are untouched. Added by LevelBuilder; disabling it shows everything,
     // so it can be compared on and off (/cull in the dev console) while profiling.
     public class RoomCuller : MonoBehaviour

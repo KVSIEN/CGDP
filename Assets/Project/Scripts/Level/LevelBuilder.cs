@@ -67,7 +67,7 @@ namespace CGD.Level
         [SerializeField] private bool _vaultLowCover = true;
         [Tooltip("Optional — the camera the player sees through. With it, the furniture of rooms it can't see into through a doorway stops being drawn (RoomCuller), while Cull Hidden Rooms is on; /cull in the dev console switches it, to compare while profiling")]
         [SerializeField] private Camera _cullingCamera;
-        [SerializeField] private bool _cullHiddenRooms;
+        [SerializeField] private bool _cullHiddenRooms = true;
         [Tooltip("Optional — the director's reinforcements, given the level's route so groups arrive in rooms ahead of the player in the build-up and behind them at the peak")]
         [SerializeField] private ReinforcementSpawner _reinforcements;
         [Tooltip("Name each room in the HUD feed (place, faction, tier) the first time the player walks in; in a gallery, every time, with its side, depth and fight type too. Needs a FeedbackPlayer in the scene")]
@@ -228,7 +228,8 @@ namespace CGD.Level
             else                  announcer.Begin(Layout, transform, _player);
         }
 
-        // Not on by default: worth it only where profiling shows the rooms' props cost (RoomCuller).
+        // Hundreds of props a level; the GPU's occlusion culling skips hidden ones too, but this
+        // spares even sending them (RoomCuller).
         private void AddRoomCulling(RoomPopulator populator)
         {
             if (_cullingCamera == null) return;
