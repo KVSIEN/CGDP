@@ -43,8 +43,24 @@ namespace CGD.Tests
 
             var cover = Load<RoomDressing>("Assets/Project/Data/Level/Dressing/CombatCoverRoomDressing.asset");
             var loot = Load<RoomDressing>("Assets/Project/Data/Level/Dressing/LootRoomDressing.asset");
+            var stealth = Load<RoomDressing>("Assets/Project/Data/Level/Dressing/StealthRoomDressing.asset");
             Assert.AreNotSame(cover, design.Dress(cover), $"{name} has no version of the combat cover");
             Assert.AreNotSame(loot, design.Dress(loot), $"{name} has no version of the loot dressing");
+            Assert.AreNotSame(stealth, design.Dress(stealth), $"{name} has no version of the stealth dressing");
+        }
+
+        // Each leaning is High for one faction, Medium for one and Low for one, so no faction
+        // leads in a concept another can't answer (ROOM_GENERATION.md › Realities).
+        [TestCase("Bio",  TraitPriority.Low,    TraitPriority.Low)]
+        [TestCase("Void", TraitPriority.Medium, TraitPriority.Medium)]
+        [TestCase("Tech", TraitPriority.High,   TraitPriority.High)]
+        public void EachFactionHasItsLeanings(string faction, TraitPriority highGround, TraitPriority fortification)
+        {
+            var design = Load<FactionDesign>($"Assets/Project/Data/Level/Designs/{faction}FactionDesign.asset");
+            Assert.AreEqual(highGround,    design.Leanings.HighGround);
+            Assert.AreEqual(fortification, design.Leanings.Fortification);
+            if (fortification > TraitPriority.Low)
+                Assert.IsNotNull(design.EntranceBarrier, $"{faction} fortifies its entrances with no barrier");
         }
 
         // A fight room's foothold (ROOM_GENERATION.md, section 15) in each faction's own pieces,
@@ -125,7 +141,8 @@ namespace CGD.Tests
         }
 
         // What still marks a room with its own layout as this faction's: BIO's wall stubs,
-        // VOID's folds. TECH adds nothing, to keep its lanes open.
+        // VOID's folds. TECH adds nothing, to keep its lanes open: its checkpoints inside every
+        // doorway (Fortification High) mark its rooms instead.
         [TestCase("Bio", 1)]
         [TestCase("Void", 1)]
         [TestCase("Tech", 0)]

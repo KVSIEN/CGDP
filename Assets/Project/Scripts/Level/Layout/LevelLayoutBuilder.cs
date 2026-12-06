@@ -159,7 +159,8 @@ namespace CGD.Level
             for (int attempt = 0; attempt < tries && bestMiss > 0; attempt++)
             {
                 RoomStructure structure = planner.Plan(room, layout.Doorways, RoomTraitFit.Try(seed, attempt).Stream(), design?.Structure, design?.Additions,
-                                                      breachDivider, strength, lowestLevel, highestLevel, budget, elevation, anchors, target, entranceClimb);
+                                                      breachDivider, strength, lowestLevel, highestLevel, budget, elevation, anchors, target, entranceClimb,
+                                                      new FactionStyle(design, strength));
                 if (tries == 1) return structure;
 
                 int miss = RoomTraitFit.Miss(RoomTraitMeasure.Measure(structure, System.Array.Empty<PlannedProp>(), isovist), design.Priorities,

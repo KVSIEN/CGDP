@@ -34,6 +34,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 4008da655368435398193d1e79d8910c, type: 2}
   _additions: []
   _breachDivider: {fileID: 11400000, guid: 50179156984e45bda9f70b272695ce46, type: 2}
+  _entranceBarrier: {fileID: 11400000, guid: 646fbd5bc9bd41e992f14d6177db2646, type: 2}
   _dressing: {fileID: 11400000, guid: 0545cadb9f434befb47b35daffe8b342, type: 2}
   _swaps:
   - Original: {fileID: 11400000, guid: 46883336bfad4b398d9a19cd4b93004e, type: 2}
@@ -42,12 +43,17 @@ MonoBehaviour:
     Replacement: {fileID: 11400000, guid: a1fde776e5a24060a7d634376a10370e, type: 2}
   - Original: {fileID: 11400000, guid: 7cc62ef6e91c48feb4437609514fe721, type: 2}
     Replacement: {fileID: 11400000, guid: 35a2f43cd9a44c8eaf052d7ac623b73a, type: 2}
+  - Original: {fileID: 11400000, guid: 9a9fd4a62ade408c872e7038bf1c4ebb, type: 2}
+    Replacement: {fileID: 11400000, guid: cc925b5d72f44d15ab0f5ac1da9e5463, type: 2}
   _fillShare: 0.3
   _propScale: 0.9
   _priorities:
     _concealment: 0
     _walls: 1
     _linesOfFire: 2
+  _leanings:
+    _highGround: 2
+    _fortification: 2
   _doorPrefab: {fileID: 7000000000001057, guid: 7153584c2b2c2f618b3eccdce751745e, type: 3}
   _stealthDoorPrefab: {fileID: 7000000000000924, guid: 12077f4778fafb9cc7923cf05e032be7, type: 3}
   _posts:
@@ -56,4 +62,5 @@ MonoBehaviour:
     _choke: 1
     _deadEnd: 1
     _route: 1.5
+    _highGround: 3
     _hold: 2

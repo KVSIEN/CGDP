@@ -9,8 +9,9 @@ namespace CGD.Level
     // centre and doorway tiles, notes where the entrances are, reserves a walkway from every
     // doorway to the centre, runs the room function's structure rules (its layout's, where the
     // layout brings some; the faction's where neither has any) and then the faction's
-    // additions, tops up a room that is still mostly flat (ElevationBudget), then works out the
-    // zones their inner walls make. A Breach room left in one piece gets the breach faction's divider.
+    // additions and its entrance barriers, tops up a room that is still mostly flat
+    // (ElevationBudget, leaning as the faction does), then works out the zones their inner
+    // walls make. A Breach room left in one piece gets the breach faction's divider.
     // Then the room's flow from the doorway a player arrives by (RoomFlowPlanner), and last the
     // windows and crawlspaces cut through its full-height inner walls (WallGapPlanner).
     // A landmark room brings its own interior: its furniture tiles are marked instead.
@@ -37,13 +38,17 @@ namespace CGD.Level
         // as long as `anchors`, the room's required pieces, still fit (RoomAnchorFit).
         // `entranceClimb`: how many levels the floor in front of each of the room's doorways may be
         // raised by (RaisableEntrance), as far as its corridor climbs; null or 0 keeps it on level 0.
+        // `style`: the holding faction's leanings at the room's strength (FactionLeanings): a barrier
+        // inside its doorways after the additions, and which way the elevation budget leans the
+        // floor. The default (no design) leans nowhere and builds no barrier.
         public RoomStructure Plan(LevelRoom room, IReadOnlyList<LevelDoorway> doorways, RandomStream random,
                                   IReadOnlyList<RoomStructureRule> factionRules = null,
                                   IReadOnlyList<RoomStructureRule> factionAdditions = null,
                                   RoomStructureRule breachDivider = null, float additionChance = 1f,
                                   int lowestLevel = 0, int highestLevel = 0, StructureBudget budget = null,
                                   ElevationBudget elevation = null, IReadOnlyList<RoomPropPlacement> anchors = null,
-                                  StructureTarget target = default, System.Func<LevelDoorway, int> entranceClimb = null)
+                                  StructureTarget target = default, System.Func<LevelDoorway, int> entranceClimb = null,
+                                  FactionStyle style = default)
         {
             var entrances = new List<Vector2Int>();
             foreach (LevelDoorway doorway in doorways)
@@ -75,14 +80,15 @@ namespace CGD.Level
                 IReadOnlyList<RoomStructureRule> rules = HasRules(room.StructureRules) ? room.StructureRules : factionRules;
                 Apply(rules, structure, random);
                 Apply(factionAdditions, structure, random, additionChance);
+                FortifyEntrances(structure, random, style);
                 // Columns crowded by a wall step away (or go) before the budget judges the room, so
                 // it makes up for any that went, and again after, for walls the budget put up.
                 structure.MovePillarsOffWalls();
                 if (budget != null && budget.Needs(structure, target))
                     structure = budget.Apply(structure, random, target, KeepsFlank(structure, arrival));
                 structure.MovePillarsOffWalls();
-                if (elevation != null && elevation.Needs(structure))
-                    structure = AddLevels(elevation, structure, room, random, anchors);
+                if (elevation != null && elevation.Needs(structure, style.ElevationLean))
+                    structure = AddLevels(elevation, structure, room, random, anchors, style.ElevationLean);
             }
 
             structure.AssignZones();
@@ -106,13 +112,22 @@ namespace CGD.Level
             return RoomFlowPlanner.KeepsFlank(structure, from) ? trial => RoomFlowPlanner.KeepsFlank(trial, from) : null;
         }
 
-        private static RoomStructure AddLevels(ElevationBudget elevation, RoomStructure structure, LevelRoom room, RandomStream random,
-                                               IReadOnlyList<RoomPropPlacement> anchors)
+        // The faction's barrier inside as many of the doorways as its fortification asks, drawn
+        // from a stream of its own so nothing else in the room moves.
+        private static void FortifyEntrances(RoomStructure structure, RandomStream random, FactionStyle style)
         {
-            if (anchors == null || anchors.Count == 0) return elevation.Apply(structure, random);
+            EntranceBarrierStructureRule barrier = style.EntranceBarrier;
+            float share = style.FortifiedShare;
+            if (barrier != null && share > 0f) barrier.Fortify(structure, random.Fork("entrance barriers"), share);
+        }
+
+        private static RoomStructure AddLevels(ElevationBudget elevation, RoomStructure structure, LevelRoom room, RandomStream random,
+                                               IReadOnlyList<RoomPropPlacement> anchors, ElevationLean lean)
+        {
+            if (anchors == null || anchors.Count == 0) return elevation.Apply(structure, random, lean: lean);
 
             int fit = RoomAnchorFit.Of(structure, room.Anchor, anchors);
-            return elevation.Apply(structure, random, trial => RoomAnchorFit.Of(trial, room.Anchor, anchors) >= fit);
+            return elevation.Apply(structure, random, trial => RoomAnchorFit.Of(trial, room.Anchor, anchors) >= fit, lean);
         }
 
         private static void Apply(IReadOnlyList<RoomStructureRule> rules, RoomStructure structure, RandomStream random, float chance = 1f)

@@ -192,7 +192,56 @@ cover from fire but not a barrier to a flank; only full-height walls shape where
 | **Additions** (every room it holds) | Wall remnants | Fold walls: full-height runs that pinch the floor | None: keeps the lanes open |
 | **Dressing swaps** | Furniture becomes overgrown mounds; rows break up | Furniture becomes jagged shards that block sight | Clutter becomes barricades and turrets |
 | **Concealment** | Many patches beside routes | Shadow pockets in dead ends | Next to none: open, lit floor |
-| **Fill** | Medium (0.3), mostly soft | High (0.55), hard | Low (0.3, props ×0.9): the lanes stay open |
+| **Fill** | Medium (0.3), mostly soft | High (0.55, props ×1.4), hard | Low (0.3, props ×0.9): the lanes stay open |
+| **High ground** (leaning) | Low: the floor sinks (pits, craters) | Medium: as the ship | High: more raised floor, perches; enemies favour its edge (×3) |
+| **Fortified entrances** (leaning) | Low: none | Medium: a full-height baffle inside about half the doorways | High: a low checkpoint line inside every doorway |
+
+### Concepts and leanings: High / Medium / Low
+
+A reality's character is a set of **concepts**, each set to High, Medium or Low per reality. They
+come in groups of three, and within each group every reality has one High, one Medium and one Low,
+so no reality has more of its own content than another: what one leads in, another answers.
+Medium is the ship as it is. The fight-room **priorities** (concealment, walls, lines of fire) are
+the first group; the others are **leanings** (`FactionDesign` › *Leanings*, `FactionLeanings`),
+which steer generation but are not measured yet.
+
+| Group | Concept | BIO | VOID | TECH | Status |
+|---|---|---|---|---|---|
+| Combat | Concealment | **High** | Medium | Low | Done (priority) |
+| | Walls | Medium | **High** | Medium | Done (priority) |
+| | Lines of fire | Low | Low | **High** | Done (priority) |
+| Space | High ground | Low (sinks) | Medium | **High** | Done (leaning) |
+| | Headroom | **High** (tall domes) | Low (low ceilings) | Medium | Planned |
+| | Clutter | Medium | **High** | Low | Exists as fill share; to become a leaning |
+| Approach | Fortified entrances | Low | Medium | **High** | Done (leaning) |
+| | Loops (ways round) | **High** | Low | Medium | Planned |
+| | Dead ends | Medium | **High** | Low | Planned |
+| Atmosphere | Light | Medium | Low | **High** | Planned |
+| | Ground cover | **High** (overgrowth) | Medium (frost) | Low | BIO's overgrowth exists; VOID's planned |
+| | Anomaly (displaced, repeated, off-grid) | Low | **High** | Medium | Planned |
+
+The Combat group's walls (Medium / High / Medium) and lines of fire (Low / Low / High) aren't one of
+each per concept, but every reality still has one High, one Medium and one Low across the group.
+Until the Space and Approach groups are finished, TECH leads in more concepts (lines of fire, high
+ground, fortified entrances) than BIO and VOID: their next Highs are Loops (BIO) and Dead ends (VOID).
+
+**High ground** (`ElevationLean`). The elevation budget (§18) tops up a room's off-level floor with
+weighted options. A reality's lean scales the share it tops up to and weighs raising options
+(platforms, raised sections, perches) against sinking ones (sunken floors, craters), by each rule's
+direction (`IElevationRule`):
+- High: share ×1.5, raising ×1.5, sinking ×0.25.
+- Low: share as set, raising ×0.25, sinking ×3.
+- Medium: no change, the same picks as before.
+
+**Fortified entrances** (`EntranceBarrierStructureRule`, the design's *Entrance Barrier*). Two
+tiles inside a doorway, past the floor kept clear in front of it, a line of inner wall reaches to
+each side of the way in, with its gap where the route crosses. It runs after the reality's additions
+and never divides the room into zones. A doorway in a corner has no clear way in and is skipped.
+How many doorways get one: Low none, Medium each with a 50% chance, High every one.
+- TECH: `TechCheckpointEntranceBarrierStructureRule`, 1.1 m, two tiles to each side: a checkpoint line to shoot over.
+- VOID: `VoidBaffleEntranceBarrierStructureRule`, full height, one tile to each side: the entrance pinches to a single tile.
+
+Both leanings thin toward the frontier with the rest of the design (§10).
 
 ### Priorities and generation
 
@@ -499,6 +548,8 @@ neutral value toward the design's by the strength:
   per room. The faction's own props come in at the strength times their count.
 - **Agents.** Post preferences move toward plain floor (×4 at core is ×2.2 at strength 0.4).
   Holding stays as it is.
+- **Leanings.** The high-ground lean moves toward neutral, and the share of fortified doorways
+  scales by the strength (TECH's every doorway is 40% of them on its frontier).
 
 Rooms at full strength draw no extra random numbers, so core rooms build exactly as before
 from the same seed. A Breach room's breaching side is always at full strength: it is the

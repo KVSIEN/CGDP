@@ -34,21 +34,30 @@ namespace CGD.Level
         [Tooltip("The most options tried on one room")]
         [SerializeField, Range(1, 12)] private int _attempts = 6;
 
+        // The highest share any lean may ask for.
+        private const float MostShare = 0.5f;
+
         // Whether the room takes levels, is big enough and has less than its share off level 0.
-        public bool Needs(RoomStructure structure) =>
+        // `lean`: the holding faction's (FactionStyle.ElevationLean); null = neutral.
+        public bool Needs(RoomStructure structure, ElevationLean? lean = null) =>
             _options.Count > 0 && (structure.LowestLevel < 0 || structure.HighestLevel > 0)
-            && structure.Footprint.Count >= _minTiles && OffLevelShare(structure) < _share;
+            && structure.Footprint.Count >= _minTiles && OffLevelShare(structure) < ShareFor(lean);
 
         // The room with its features added: `structure` itself when none were, else a copy.
         // `accepts`: whether a copy with one more feature may be kept (null = always).
-        public RoomStructure Apply(RoomStructure structure, RandomStream random, Predicate<RoomStructure> accepts = null)
+        // `lean`: scales the share and weighs raising against sinking options; neutral (or null)
+        // keeps the weights as set, so the picks are the same as without one.
+        public RoomStructure Apply(RoomStructure structure, RandomStream random, Predicate<RoomStructure> accepts = null,
+                                   ElevationLean? lean = null)
         {
             RandomStream own = random.Fork("elevation budget");
             if (!own.Chance(_chance)) return structure;
 
-            for (int attempt = 0; attempt < _attempts && OffLevelShare(structure) < _share; attempt++)
+            ElevationLean leaning = lean ?? ElevationLean.Neutral;
+            float share = ShareFor(lean);
+            for (int attempt = 0; attempt < _attempts && OffLevelShare(structure) < share; attempt++)
             {
-                Option option = own.PickWeighted(_options, o => o != null && o.Rule != null ? o.Weight : 0f);
+                Option option = own.PickWeighted(_options, o => o != null && o.Rule != null ? o.Weight * leaning.WeightOf(o.Rule) : 0f);
                 if (option == null || option.Rule == null) break;
 
                 RoomStructure trial = structure.Copy();
@@ -58,6 +67,8 @@ namespace CGD.Level
             }
             return structure;
         }
+
+        private float ShareFor(ElevationLean? lean) => lean.HasValue ? Mathf.Min(_share * lean.Value.ShareScale, MostShare) : _share;
 
         // The share of the room's floor standing above or below the doorways' level.
         public static float OffLevelShare(RoomStructure structure)

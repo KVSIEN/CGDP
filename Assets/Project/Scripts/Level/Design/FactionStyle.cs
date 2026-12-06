@@ -35,6 +35,13 @@ namespace CGD.Level
 
         public float ConcealmentScale(TraitPriority priority) => Toward(1f, RoomTraitFit.ConcealmentScale(priority));
 
+        // Which way the floor it tops up leans (its high ground), moved toward neutral.
+        public ElevationLean ElevationLean => Design == null ? ElevationLean.Neutral : ElevationLean.For(Design.Leanings.HighGround, Strength);
+
+        // The barrier inside its doorways, and the share of doorways that get it: fewer on the frontier.
+        public EntranceBarrierStructureRule EntranceBarrier => Design != null ? Design.EntranceBarrier : null;
+        public float FortifiedShare => Design == null ? 0f : Toward(0f, EntranceBarrierStructureRule.ShareFor(Design.Leanings.Fortification));
+
         // The design's post preference, moved toward plain floor.
         public PostPreference Posts => Design == null ? null : IsFull ? Design.Posts : Design.Posts.Toward(Strength);
 

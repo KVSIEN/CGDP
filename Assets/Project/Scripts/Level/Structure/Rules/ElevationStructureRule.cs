@@ -37,7 +37,7 @@ namespace CGD.Level
     // (LevelBuildSettings › Lowest and Highest Level), and then draws no random numbers, so the
     // rest of the room is unchanged; a fixed number of tiers draws none either.
     [CreateAssetMenu(fileName = "ElevationStructureRule", menuName = "CGD/Level/Structure/Elevation")]
-    public class ElevationStructureRule : RoomStructureRule
+    public class ElevationStructureRule : RoomStructureRule, IElevationRule
     {
         // Places tried at each size before the next smaller one.
         private const int Attempts = 16;
@@ -78,6 +78,7 @@ namespace CGD.Level
         public ElevationRole Role => _role;
         // Up (+1) or down (-1), and the level of the first tier.
         public int Level => _kind is ElevationKind.Platform or ElevationKind.Island or ElevationKind.Mound ? 1 : -1;
+        public int Direction => Level;
 
         private bool IsRound => _kind == ElevationKind.Mound || _kind == ElevationKind.Crater;
 

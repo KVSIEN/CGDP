@@ -34,6 +34,7 @@ MonoBehaviour:
   _additions:
   - {fileID: 11400000, guid: 379326d434a84841b2622a457747f1f5, type: 2}
   _breachDivider: {fileID: 11400000, guid: a446681aa3ad4835b86bf0c6c31f3866, type: 2}
+  _entranceBarrier: {fileID: 0}
   _overgrowth: {fileID: 11400000, guid: c26d74a54b9245839a8b1b0d3dd2f53d, type: 2}
   _dressing: {fileID: 11400000, guid: 3c91c86dbd2e4ce18bbf70a9516d276a, type: 2}
   _swaps:
@@ -51,6 +52,9 @@ MonoBehaviour:
     _concealment: 2
     _walls: 1
     _linesOfFire: 0
+  _leanings:
+    _highGround: 0
+    _fortification: 0
   _doorPrefab: {fileID: 7000000000000301, guid: 547834c009c720de0409d7c83dbfb027, type: 3}
   _stealthDoorPrefab: {fileID: 7000000000000168, guid: ed3b12a887db290eca9b8d7431481c2e, type: 3}
   _posts:

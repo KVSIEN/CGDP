@@ -22,7 +22,7 @@ namespace CGD.Level
     // building, or across a doorway in an inner wall, is passed over, as is floor already raised
     // or sunk. Does nothing, and draws no random number, in a room that takes no raised floor.
     [CreateAssetMenu(fileName = "RaisedSectionStructureRule", menuName = "CGD/Level/Structure/Raised Section")]
-    public class RaisedSectionStructureRule : RoomStructureRule
+    public class RaisedSectionStructureRule : RoomStructureRule, IElevationRule
     {
         // Places and sizes tried, first keeping clear of doorways, then with landings.
         private const int Attempts = 32;
@@ -33,6 +33,9 @@ namespace CGD.Level
         // A doorway inside the part keeps the floor this many tiles round it on level 0: its front
         // (RoomTileTags.NearDoor) and a ring beyond it for a flight up to stand on.
         private const int LandingReach = 3;
+
+        // It only ever lifts.
+        public int Direction => 1;
 
         [Tooltip("What the part is for in play. Split Level: open or railed step (Rail Chance), stairs where every route crosses it. Perch: Wall along its longest step, the other open to climb, one or two flights. Bastion: Wall along all of it, two flights at least, the only ways up. Stage: as Split Level (it is for platforms)")]
         [SerializeField] private ElevationRole _role = ElevationRole.SplitLevel;

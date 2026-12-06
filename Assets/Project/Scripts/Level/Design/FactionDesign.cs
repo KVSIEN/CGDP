@@ -14,6 +14,8 @@ namespace CGD.Level
     //     how crowded it keeps a room
     //   - priorities: what its fight rooms should offer (concealment, walls, lines of fire);
     //     generation steers toward them (RoomTraitFit) and the Room Lab checks each room
+    //   - leanings: Low / Medium / High for the rest of its character (high ground, fortified
+    //     entrances), balanced so every faction leads in as many as it trails (FactionLeanings)
     //   - doors: the kind of door it fits to its doorways
     //   - agents: where its enemies start in those rooms and who holds a post (PostPreference)
     // LevelBuildSettings lists one per faction; a faction without one is built plainly. In a
@@ -37,6 +39,8 @@ namespace CGD.Level
         [SerializeField] private RoomStructureRule[] _additions = Array.Empty<RoomStructureRule>();
         [Tooltip("Where this faction breaches a room that is still one open space, this wall goes across it first, so the room splits into its side and the holder's (a Partition rule that divides zones)")]
         [SerializeField] private RoomStructureRule _breachDivider;
+        [Tooltip("The barrier it puts just inside a doorway: a low checkpoint line, a full-height baffle. How many doorways get one is its Fortification (Leanings). Empty = none")]
+        [SerializeField] private EntranceBarrierStructureRule _entranceBarrier;
 
         [Header("Ground")]
         [Tooltip("Overgrowth lying over the floor of every room it holds, thinner toward its frontier: a low drift of dirt and moss that never changes how the room plays. Empty = bare floor")]
@@ -56,6 +60,10 @@ namespace CGD.Level
         [Tooltip("How much this faction's fight rooms should offer each trait. Generation scales concealment props by it and keeps the closest of a few tries (Level Build Settings › Priority Tries); the Room Lab checks the result")]
         [SerializeField] private RoomTraitPriorities _priorities = new();
 
+        [Header("Leanings")]
+        [Tooltip("Low / Medium / High for each part of its territory's character beyond the fight-room priorities: high ground, fortified entrances. Medium builds as the ship would")]
+        [SerializeField] private FactionLeanings _leanings = new();
+
         [Header("Doors")]
         [Tooltip("The door on this faction's ordinary connections, at the end of the corridor its room holds (a Door prefab: origin at the doorway's centre on the floor, +Z out of the room). Empty = the build settings' door. Locks, secrets and one-way shortcuts keep theirs")]
         [SerializeField] private GameObject _doorPrefab;
@@ -71,6 +79,8 @@ namespace CGD.Level
         public IReadOnlyList<RoomStructureRule> Structure => _structure;
         public IReadOnlyList<RoomStructureRule> Additions => _additions;
         public RoomStructureRule BreachDivider => _breachDivider;
+        public EntranceBarrierStructureRule EntranceBarrier => _entranceBarrier;
+        public FactionLeanings Leanings => _leanings;
         public OvergrowthProfile Overgrowth => _overgrowth;
         public RoomDressing Dressing => _dressing;
         public float FillShare => _fillShare;
