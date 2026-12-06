@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using CGD.Algorithms;
+using CGD.Core;
 using CGD.Level;
 using CGD.Map;
 using UnityEngine;

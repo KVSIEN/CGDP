@@ -1,4 +1,4 @@
-namespace CGD.Level
+namespace CGD.Core
 {
     // The 60-30-10 rule every faction concept follows (ROOM_GENERATION.md › Realities): within a
     // group of three concepts, a faction gives its High one 60% of the group's share, its Medium

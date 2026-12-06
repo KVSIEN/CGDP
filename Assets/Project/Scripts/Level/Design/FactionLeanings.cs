@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using CGD.Core;
 
 namespace CGD.Level
 {

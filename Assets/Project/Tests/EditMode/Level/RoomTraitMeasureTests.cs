@@ -1,6 +1,7 @@
 using System;
 using NUnit.Framework;
 using UnityEngine;
+using CGD.Core;
 using CGD.Level;
 using CGD.Stealth;
 using static CGD.Tests.RoomTestKit;
