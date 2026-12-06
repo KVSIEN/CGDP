@@ -8,8 +8,7 @@ namespace CGD.CameraEffects
     // camera. Listeners must unsubscribe in OnDisable.
     public static class CameraImpulses
     {
-        // (position, radius, trauma at the centre)
-        public static event Action<Vector3, float, float> Emitted;
+        public static event Action<CameraImpulse> Emitted;
 
         // Cleared at the start of every play session, so it stays empty even when Enter Play Mode
         // skips the domain reload (subscribers from the last session are gone).
@@ -18,7 +17,7 @@ namespace CGD.CameraEffects
 
         public static void Emit(Vector3 position, float radius, float trauma)
         {
-            if (radius > 0f && trauma > 0f) Emitted?.Invoke(position, radius, trauma);
+            if (radius > 0f && trauma > 0f) Emitted?.Invoke(new CameraImpulse(position, radius, trauma));
         }
     }
 }

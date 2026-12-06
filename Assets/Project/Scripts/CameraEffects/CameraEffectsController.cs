@@ -135,11 +135,11 @@ namespace CGD.CameraEffects
             _camera.fieldOfView = _restoreFov;
         }
 
-        private void OnImpulse(Vector3 position, float radius, float trauma)
+        private void OnImpulse(CameraImpulse impulse)
         {
-            float distance = Vector3.Distance(position, transform.position);
-            float falloff  = 1f - Mathf.Clamp01(distance / radius);
-            if (falloff > 0f) AddTrauma(trauma * falloff * falloff);
+            float distance = Vector3.Distance(impulse.Position, transform.position);
+            float falloff  = 1f - Mathf.Clamp01(distance / impulse.Radius);
+            if (falloff > 0f) AddTrauma(impulse.Trauma * falloff * falloff);
         }
 
         private void OnDamaged(float amount) =>

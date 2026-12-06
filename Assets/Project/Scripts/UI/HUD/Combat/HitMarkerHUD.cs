@@ -9,8 +9,6 @@ namespace CGD.UI
     [RequireComponent(typeof(RectTransform))]
     public class HitMarkerHUD : HUDElement
     {
-        public enum Kind { Hit, Critical, Kill }
-
         [SerializeField] private float _gap       = 8f;
         [SerializeField] private float _length    = 9f;
         [SerializeField] private float _thickness = 2f;
@@ -50,20 +48,20 @@ namespace CGD.UI
         private void OnEnable()  => HitMarkerFeed.Raised += Show;
         private void OnDisable() => HitMarkerFeed.Raised -= Show;
 
-        public void Show(Kind kind)
+        public void Show(HitMarkerKind kind)
         {
             if (_root == null) return;
 
             Color color = kind switch
             {
-                Kind.Critical => Theme.Critical,
-                Kind.Kill     => Theme.Danger,
-                _             => Color.white,
+                HitMarkerKind.Critical => Theme.Critical,
+                HitMarkerKind.Kill     => Theme.Danger,
+                _                      => Color.white,
             };
             foreach (Image line in _lines) line.color = color;
 
-            _scale     = kind == Kind.Kill ? 1.6f : 1.25f;
-            _remaining = kind == Kind.Kill ? _duration * 2f : _duration;
+            _scale     = kind == HitMarkerKind.Kill ? 1.6f : 1.25f;
+            _remaining = kind == HitMarkerKind.Kill ? _duration * 2f : _duration;
             Tick(0f);
         }
 

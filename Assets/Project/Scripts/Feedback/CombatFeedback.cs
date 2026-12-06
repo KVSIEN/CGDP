@@ -1,6 +1,5 @@
 using UnityEngine;
 using CGD.Combat;
-using CGD.UI;
 
 namespace CGD.Feedback
 {
@@ -50,17 +49,17 @@ namespace CGD.Feedback
 
             if (report.Killed)
             {
-                HitMarkerFeed.Show(HitMarkerHUD.Kind.Kill);
+                HitMarkerFeed.Show(HitMarkerKind.Kill);
                 FeedbackBus.Play(_kill, report.Target.DisplayName);
             }
             else if (report.IsCritical)
             {
-                HitMarkerFeed.Show(HitMarkerHUD.Kind.Critical);
+                HitMarkerFeed.Show(HitMarkerKind.Critical);
                 FeedbackBus.Play(_criticalHit);
             }
             else
             {
-                HitMarkerFeed.Show(HitMarkerHUD.Kind.Hit);
+                HitMarkerFeed.Show(HitMarkerKind.Hit);
                 FeedbackBus.Play(_hit);
             }
         }

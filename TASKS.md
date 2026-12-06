@@ -62,6 +62,10 @@ Work that is written (and mostly compiled) but has not been opened or played in 
 
 Run the whole EditMode suite first (it needs no scene, and once the repository has Unity license secrets CI does it on every push). Then clear the groups below one scene at a time; each entry is kept as it was written, newest first within its group.
 
+#### Event buses
+
+- Hit marker and camera impulse payloads (compiled outside Unity against 2021 reference assemblies with stand-ins: no new errors; not opened in Unity or played; no behaviour change). Let Unity import (new `Feedback/HitMarkerKind` replaces `HitMarkerHUD.Kind`, new `CameraEffects/CameraImpulse` replaces the `(position, radius, trauma)` arguments of `CameraImpulses.Emitted`; metas made outside Unity). In `ShootingRange`: hit, critical and kill markers show white, orange and large red as before; a `Frag` grenade still shakes the camera, harder the closer it lands.
+
 #### Level rendering performance
 
 - Hidden faces and merged floor slabs (compiled outside Unity against 2021 reference assemblies with stand-ins: no new errors; the new `LevelMeshingTests` run outside Unity against stand-in math types and pass, and the rewritten `BoxMeshBuilder` gives the same triangles, normals and UVs as before on 50 random boxes and prisms; not opened in Unity or played; seeded output unchanged, only how floors and ceilings are split into boxes). Let Unity import (new folder `Level/Geometry/Meshing/` with `BoxFace`, `FacePlace`, `HiddenFaceCuller`, `TileSlabs`, and `BoxMeshBuilder` and `MeshColliderBaker` moved into it with their metas; new `Level/Geometry/DeckSolids`; test `Level/LevelMeshingTests`; metas made outside Unity). Run `LevelMeshingTests`, `DeckLayoutTests` and the Level suite. In MapGenerator, on a big seed with elevation and stairwells: no holes or see-through seams in floors, walls, cover, stairs and ceilings (look along floors at a low angle and at room–corridor edges), floor textures line up across slab edges as before, nothing falls through a floor, the NavMesh covers the same ground. Profiler: vertex count and `LevelBuilder.Awake` time against the commit before.

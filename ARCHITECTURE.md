@@ -57,7 +57,9 @@ that genuinely exists once per game.
 ## Event buses
 
 All are `static event` + a `Report/Emit/Play` method. **Subscribe in `OnEnable`, unsubscribe
-in `OnDisable`** (static events outlive scenes).
+in `OnDisable`** (static events outlive scenes). Payload types live beside the bus, never in a
+listener's code, and values a caller could mix up (several floats) go in a named struct such as
+`NoiseEvent` or `CameraImpulse`.
 
 | Bus | Raised by | Heard by |
 |---|---|---|
@@ -68,8 +70,13 @@ in `OnDisable`** (static events outlive scenes).
 | `QuestEvents.Reported` | enemy deaths, pickups, resource nodes, `QuestSignal` | `QuestTracker` (objectives), `ConditionLock` (door locks) |
 | `CameraImpulses.Emitted` | grenades and other explosions | `CameraEffectsController` |
 | `ObjectiveFeed.Changed` | Siege / Gauntlet encounters | `ObjectiveHUD` |
+| `HitMarkerFeed.Raised` | `CombatFeedback`, for hits the Player deals | `HitMarkerHUD` |
 | `LevelExit.Used` | the level's exit | `ExpeditionRunner` |
 | `Vendor.Opened`, `CraftingStation.Opened`, `Npc.ConversationStarted` | interactables | `ShopPanel`, `CraftingPanel`, `DialoguePanel` |
+| `GameSettings.Changed` | the settings menu, after applying | `CrosshairHUD`, `AudioMixerController` |
+| `EnemyCallouts.Raised` | `CalloutSender`, `AlarmPanel`, `SurveyBeacon` | `EnemyAI` perception, `EnemySquad` (relays to the squad) |
+| `FallenAllies.Fell` | `EnemyAI` as it dies | `EnemyAI` perception, `EnemySquad` |
+| `EnemyBarks.Spoken` | `EnemyVoice` after a bark plays | nothing yet (meant for captions and HUD hints) |
 
 Rule of thumb: if the sender would otherwise need a reference to the HUD, audio or
 camera, use a bus. If two components always travel together, use a serialized reference.
