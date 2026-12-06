@@ -1182,17 +1182,17 @@ Upscaling into a tier needs a workbench that works with that tier (see Resources
 
 ### Resources by Room Tier
 
-**Designed.** In a run, a room's difficulty tier rises with its distance from the Starting Room: tier 1 near the start, tier 3 deepest. Resources have five tiers (Common to Legendary) and rooms have three, so each room tier yields a window of three resource tiers, split 60:30:10. The window moves up one resource tier per room tier:
+**Designed.** In a run, a room's difficulty tier rises with its distance from the Starting Room: tier 1 near the start, tier 3 deepest. Resources have five tiers (Common to Legendary) and rooms have three, so each room tier yields a window of three resource tiers, split 60:30:10 from its lowest tier up. The window moves up one resource tier per room tier:
 
 | Room tier | Common | Uncommon | Rare | Epic | Legendary |
 |-----------|--------|----------|------|------|-----------|
 | **Tier 1** | 60% | 30% | 10% | | |
-| **Tier 2** | | 30% | 60% | 10% | |
-| **Tier 3** | | | 10% | 30% | 60% |
+| **Tier 2** | | 60% | 30% | 10% | |
+| **Tier 3** | | | 60% | 30% | 10% |
 
-* Each room tier has a main resource tier: Common near the start, Rare in the middle, Legendary deepest.
-* Neighbouring windows overlap, so a lucky find a tier above is possible, but the bulk of each tier sits at its own depth.
-* Common is only found in tier 1 rooms and Legendary only in tier 3 rooms. Deeper rooms fill the gaps below by upscaling, not by dropping low tiers.
+* Each room tier's main yield is one step up from the last: Common near the start, Uncommon in the middle, Rare deepest.
+* Epic and Legendary are rare finds even in the deepest rooms (Legendary 10%, only in tier 3 rooms). Most of them come from upscaling, which keeps every lower tier worth carrying.
+* Common is only found in tier 1 rooms, so it stays the base everything is built from.
 
 **Workbenches.** Each run places two workbenches besides the Starting Room's stations:
 
@@ -2006,7 +2006,7 @@ Unresolved decisions, grouped by area.
 * Tier Upscaling: what ratio per step, and does every step need a catalyst or only the higher ones?
 * Tier Upscaling: do VOID resources never upscale, or upscale at a price (ritual, curse, bargain)?
 * Tier Upscaling: can resources be broken back down into a lower tier, and at what loss?
-* Resources by Room Tier: Legendary is the main yield of tier 3 rooms (60%). Is that too generous, and should higher difficulty tiers (Medium, Hard, Final) shift the windows instead?
+* Resources by Room Tier: should higher difficulty tiers (Medium, Hard, Final) shift the windows up?
 
 ### Starting Room and Docked Ship
 
