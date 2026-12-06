@@ -704,6 +704,8 @@ Every item also has a 25% chance of one extra perk.
 
 **Designed.** Recipes chain: raw resources make intermediate items, and intermediates make finished items. Each ingredient belongs to a material group (metal, chemical or organic), and every faction finds one group often, one now and then and one rarely. A recipe that spans groups therefore pulls the player through more than one reality.
 
+Recipes name resource types and broad categories (Metal, Wood, Ceramic). The tiered resources inside each category are defined later.
+
 | Item | Ingredients | Material groups | Notes |
 |------|-------------|-----------------|-------|
 | **Gunpowder** | Sulfur + Charcoal + Nitrate | Chemical, organic, chemical | Intermediate. Used for bullets |
@@ -733,8 +735,7 @@ A crafted firearm is built from parts, and each part calls for a kind of materia
 | **Sights** | Ceramic | Chemical |
 
 * Where a part takes either material, the choice is the player's. Wood suits the hand made BIO guns and the old VOID firearms, rubber the TECH ones.
-* As with all crafted gear, the quality of the materials raises the chance of a higher tier (see Crafting).
-* Which metals count for frames and barrels, which parts each weapon family needs (a pistol has no stock), and whether the material choice changes stats are TBD.
+* Which parts each weapon family needs (a pistol has no stock) and whether the material choice changes stats are TBD.
 
 ## Damage Calculation
 
