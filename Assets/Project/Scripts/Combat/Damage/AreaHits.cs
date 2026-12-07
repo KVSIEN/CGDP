@@ -135,15 +135,8 @@ namespace CGD.Combat
             int count = Physics.RaycastNonAlloc(_center, line / length, _rays, length - CoverGrace, _coverMask,
                                                 QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
-                if (IsCover(_rays[i].collider)) return false;
+                if (Scenery.IsSolid(_rays[i].collider)) return false;
             return true;
-        }
-
-        private static bool IsCover(Collider collider)
-        {
-            if (Hitbox.FindDamageable(collider) != null) return false;
-            Rigidbody body = collider.attachedRigidbody;
-            return body == null || body.isKinematic;
         }
     }
 }
