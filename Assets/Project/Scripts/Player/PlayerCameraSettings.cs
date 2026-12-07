@@ -50,30 +50,7 @@ namespace CGD.Player
         public float LockOnTurnSpeed = 360f;
 
         [Header("Corner Peek")]
-        [Tooltip("Lean out past a nearby wall edge automatically while aiming")]
-        public bool PeekEnabled = true;
-        [Tooltip("How far into aiming down sights (0..1) before the lean can start")]
-        [Range(0f, 1f)] public float PeekMinAds = 0.5f;
-        [Tooltip("How far the eye slides sideways at full lean (m)")]
-        public float PeekLeanDistance = 0.4f;
-        [Tooltip("How far the view tilts at full lean (degrees)")]
-        public float PeekRoll = 12f;
-        [Tooltip("How close the wall at the corner must be (m)")]
-        public float PeekRange = 2.5f;
-        [Tooltip("How far beside the crosshair (degrees) a wall edge still counts as aimed at")]
-        public float PeekEdgeAngle = 6f;
-        [Tooltip("How much farther than the wall the leaned eye must see for the corner to be worth peeking (m)")]
-        public float PeekOpenMargin = 1.5f;
-        [Tooltip("How squarely the wall must face the player (dot of its normal and the view); walls run alongside don't count")]
-        [Range(0f, 1f)] public float PeekFacingMin = 0.5f;
-        [Tooltip("Space kept between the leaned eye and any wall beside it (m)")]
-        public float PeekWallPadding = 0.25f;
-        [Tooltip("Share of the full lean distance that must be free beside the player for a lean to start")]
-        [Range(0f, 1f)] public float PeekMinRoom = 0.5f;
-        [Tooltip("Seconds a lean holds after the corner stops qualifying, so it doesn't flicker along an edge")]
-        public float PeekHoldTime = 0.3f;
-        [Tooltip("Smoothing time of leaning in and out (s)")]
-        public float PeekSmoothTime = 0.12f;
+        public CornerPeekTuning CornerPeek = new();
 
         [Header("Recoil")]
         [Tooltip("Degrees of deliberate downward pull that move the recoil recovery origin")]

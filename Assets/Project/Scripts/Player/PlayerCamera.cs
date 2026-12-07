@@ -117,7 +117,7 @@ namespace CGD.Player
             if (_adsSpeed <= 0f) _adsSpeed = _settings.AdsSpeed;
 
             _rays = new SelfIgnoringRaycast(_movement.transform, _settings.CollisionMask);
-            _peek = new CornerPeek(_settings, _rays);
+            _peek = new CornerPeek(_settings.CornerPeek, new CornerProbe(_settings.CornerPeek, _rays));
 
             _yaw = _playerBody.eulerAngles.y;
             _currentYaw = _yaw;
@@ -319,7 +319,7 @@ namespace CGD.Player
 
         // The corner lean is for steady aiming, not for movement that already owns the body.
         private bool CanPeek() =>
-            _adsT >= _settings.PeekMinAds && _movement.IsGrounded && !_movement.IsSliding && _movement.CanAct;
+            _adsT >= _settings.CornerPeek.MinAds && _movement.IsGrounded && !_movement.IsSliding && _movement.CanAct;
 
         private void UpdateBodyRotation()
         {

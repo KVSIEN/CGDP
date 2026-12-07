@@ -1,4 +1,5 @@
 using UnityEngine;
+using CGD.Combat;
 
 namespace CGD.Player
 {
@@ -9,9 +10,12 @@ namespace CGD.Player
     {
         // The player's own colliders a single ray may pass through before giving up.
         private const int MaxSelfSkips = 4;
+        // Enough for a crowd between the eye and the scenery behind it.
+        private const int MaxSceneryHits = 16;
 
         private readonly Transform _self;
         private readonly LayerMask _mask;
+        private readonly RaycastHit[] _hits = new RaycastHit[MaxSceneryHits];
 
         public SelfIgnoringRaycast(Transform self, LayerMask mask)
         {
@@ -35,6 +39,27 @@ namespace CGD.Player
             }
             hit = default;
             return false;
+        }
+
+        // The nearest fixed scenery (see Scenery) along the ray, looking past the player,
+        // characters and loose objects in the way.
+        public bool CastScenery(Vector3 origin, Vector3 direction, float distance, out RaycastHit hit)
+        {
+            hit = default;
+            if (distance <= 0f) return false;
+
+            int count = Physics.RaycastNonAlloc(origin, direction, _hits, distance, _mask, QueryTriggerInteraction.Ignore);
+            bool found = false;
+            for (int i = 0; i < count; i++)
+            {
+                RaycastHit candidate = _hits[i];
+                if (found && candidate.distance >= hit.distance) continue;
+                if (candidate.transform.IsChildOf(_self) || !Scenery.IsSolid(candidate.collider)) continue;
+
+                hit   = candidate;
+                found = true;
+            }
+            return found;
         }
     }
 }
