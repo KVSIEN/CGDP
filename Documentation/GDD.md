@@ -1728,11 +1728,11 @@ Each entity is a puzzle whose pieces are scattered. Clues to its rules, weakness
 
 **In the Prototype (Built):** the Husk (Affected tier) is VOID's tier 1 enemy.
 
-Individual entities, one per classic horror archetype, are proposed under Entity Files below.
+Ideas for individual entities, one per classic horror archetype, are collected under Entity Files below.
 
 ### Entity Files
 
-**Proposed.** VOID's entities are documented as containment style case files: one file per entity, written in a dry, clinical voice about things that should not exist. Every classic horror archetype has a place in VOID (the slasher, the poltergeist, the ghost, the demon, the witch, the walking dead and more), each recast as an original entity with its own rules. Names, looks and rules are original. Archetypes are free to use, specific film monsters are not.
+**Proposed. Idea bank, nothing here is decided.** Every name, rule, tell and relic below is a starting idea to revisit when VOID's enemies are designed for real, not a commitment. VOID's entities are documented as containment style case files: one file per entity, written in a dry, clinical voice about things that should not exist. Every classic horror archetype has a place in VOID (the slasher, the poltergeist, the ghost, the demon, the witch, the walking dead and more), each recast as an original entity with its own rules. Names, looks and rules are original. Archetypes are free to use, specific film monsters are not.
 
 **Who wrote them.** The files were started by the original ship's security office in the weeks after the Incident, as the night shift's register of "anomalous incidents". The officers who started them are gone. Survivors, cultists and earlier clones kept adding to them, so the files are incomplete, stamped, redacted, annotated by hand and sometimes contradict each other.
 
@@ -1757,7 +1757,7 @@ Individual entities, one per classic horror archetype, are proposed under Entity
 | **Countermeasures** | Its weakness and how to banish, stop or bind it |
 | **Relic** | What it can leave behind, as a VOID artifact with a bargain attached |
 
-**Catalog.** Starting candidates, one per archetype.
+**Catalog.** Brainstormed candidates, one per archetype. Any of them can be cut, merged or rewritten.
 
 | File | Name | Archetype | Tier | Domain |
 |------|------|-----------|------|--------|
@@ -2028,7 +2028,7 @@ Three visual languages share one space. Each reality must be immediately readabl
 
 ### Faction Concepts
 
-**Proposed.** Concept ideas to pick from, one reality at a time. Each one has a short pitch, a narrow lead, what fills its rooms, how its enemies and survivors look, its signs and symbols, a few rooms worth drawing, and what it is not. Use them as an idea bank: take what serves a room and leave the rest.
+**Proposed. Idea bank, nothing here is decided.** Concept ideas to revisit when each reality's art and enemies are designed for real. Each one has a short pitch, a narrow lead, what fills its rooms, how its enemies and survivors look, its signs and symbols, a few rooms worth drawing, and what it is not. Use them as an idea bank: take what serves a room and leave the rest.
 
 | | TECH | BIO | VOID |
 |---|------|-----|------|
