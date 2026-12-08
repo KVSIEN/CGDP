@@ -1728,6 +1728,182 @@ Each entity is a puzzle whose pieces are scattered. Clues to its rules, weakness
 
 **In the Prototype (Built):** the Husk (Affected tier) is VOID's tier 1 enemy.
 
+Individual entities, one per classic horror archetype, are proposed under Entity Files below.
+
+### Entity Files
+
+**Proposed.** VOID's entities are documented as containment style case files: one file per entity, written in a dry, clinical voice about things that should not exist. Every classic horror archetype has a place in VOID (the slasher, the poltergeist, the ghost, the demon, the witch, the walking dead and more), each recast as an original entity with its own rules. Names, looks and rules are original. Archetypes are free to use, specific film monsters are not.
+
+**Who wrote them.** The files were started by the original ship's security office in the weeks after the Incident, as the night shift's register of "anomalous incidents". The officers who started them are gone. Survivors, cultists and earlier clones kept adding to them, so the files are incomplete, stamped, redacted, annotated by hand and sometimes contradict each other.
+
+**How the player uses them.** Each entity is a puzzle (see Enemies above), and its file is where the pieces come together.
+
+* A file starts almost empty: a designation, a name and a redacted page. Logs, sightings, survivors and the entity's own behavior fill in its rules, tells and weakness, line by line.
+* Files are extracted knowledge (see Proposed Concepts, Knowledge as Loot). They persist between runs on the docked ship's case board even though the character forgets.
+* Some lines are wrong. Some were written by someone who did not survive, and VOID may have planted others (see Proposed Concepts, VOID Lies to You). Testing a file in the field is part of the puzzle.
+* Genre literacy is a head start: an entity follows its genre's rules closely, but not exactly (see Art and Audio, Faction Concepts).
+
+**File format.**
+
+| Field | What it holds |
+|-------|---------------|
+| **Designation** | V and a number, in the order the security office filed it |
+| **Name** | The name the night shift gave it, not its own |
+| **Class** | *Still*: dormant, safe if left alone. *Restless*: active and follows its rules. *Unbound*: its rules are unknown, or it has broken them |
+| **Tier** | Affected, Manifested or Entity (see Enemies above) |
+| **Domain** | Map wide, or the intrusion it holds (see Art and Audio, Faction Concepts) |
+| **Rules** | How it behaves and what it cannot do |
+| **Tells** | How to know it is near, often before it is seen |
+| **Countermeasures** | Its weakness and how to banish, stop or bind it |
+| **Relic** | What it can leave behind, as a VOID artifact with a bargain attached |
+
+**Catalog.** Starting candidates, one per archetype.
+
+| File | Name | Archetype | Tier | Domain |
+|------|------|-----------|------|--------|
+| **V-001** | The Groundskeeper | Slasher | Entity | The Camp |
+| **V-002** | The Tenant | Poltergeist | Manifested | The Living Room |
+| **V-003** | The Late Passenger | Ghost | Manifested | Map wide |
+| **V-004** | The Gentleman Downstairs | Demon | Entity | The Diner |
+| **V-005** | The Hedge Widow | Witch | Entity | The Farmhouse |
+| **V-006** | The Congregation | The walking dead | Affected | Map wide |
+| **V-007** | The Night Manager | Vampire | Entity | The Motel |
+| **V-008** | The Neighbor | Doppelganger | Entity | Map wide |
+| **V-009** | The Keepsake | Cursed object | Manifested | Wherever it is carried |
+| **V-010** | The Late Broadcast | Cursed transmission | Manifested | Any screen |
+| **V-011** | The Thing in the Walls | Creature in the dark | Manifested | Vents and crawlspaces |
+| **V-012** | The Moonstruck | Werewolf | Manifested | Where BIO meets VOID |
+| **V-013** | The Rider | Headless horseman | Entity | The Long Road |
+| **V-000** | *Redacted* | Cosmic horror | Above every tier | The breach |
+
+**V-001 The Groundskeeper (slasher).** A masked figure with a groundskeeper's tool who never runs and is always closer than it should be.
+
+* **Rules**: it hunts whoever is alone, creature or player, and takes the isolated first. It cannot die while anything else is alive in its domain: put it down and it gets up again. It stays down only in the final act, when the player is the last living thing in its domain.
+* **Tells**: an old song on a radio, cabin lights going out one at a time, a whistle.
+* **Countermeasures**: never be alone. It will not close in on a group, so allies, or another faction's creatures led into the room (see Faction Infighting), hold it back. Clear the domain, then face it.
+* **Relic**: *the Mask*. Big damage against lone targets, but allies near you take the hits meant for you.
+
+**V-002 The Tenant (poltergeist).** Something lives in the living room and does not want company. It is never seen, only its work.
+
+* **Rules**: it throws whatever is loose. Noise and violence feed it: every shot fired in its room makes it stronger. It calms when the room is left in order, and leaves when what was taken from it is returned.
+* **Tells**: chairs stacked on the table, a television hissing static, doors slamming in sequence, a child's drawing taped to the screen.
+* **Countermeasures**: stop fighting in its room, put things back, and bring home the missing object (somewhere else on the map, often in another reality's room).
+* **Relic**: none. The Tenant takes, it does not give.
+
+**V-003 The Late Passenger (ghost).** A crew member in a travel coat, walking the route she took on the night of the Incident, over and over.
+
+* **Rules**: harmless while unobstructed. Standing in her path brings freezing dread (Ice). She is seen facing the player only in mirrors. Followed all the way, she leads to where she died.
+* **Tells**: footsteps without a source, frost on handrails, a boarding announcement for a departure that never came.
+* **Countermeasures**: none needed. Finding her remains lays her to rest, ends the haunting and opens a thread about the Incident (see The Incident).
+* **Relic**: *her boarding pass*. Briefly walk through people unseen, but you leave frost behind you.
+
+**V-004 The Gentleman Downstairs (demon).** A well dressed patron in the back booth of the diner, always pleasant and always ready to deal. VOID's pacts and altars (see Reality Signatures, VOID: Bargain) may all be his.
+
+* **Rules**: he cannot cross a threshold uninvited, and he cannot harm anyone who has not accepted a deal. Everyone who accepted one belongs to him a little. He speaks through the possessed.
+* **Tells**: a booth that is always occupied, cigarette smoke with no cigarette, a coin left on the counter.
+* **Countermeasures**: his name, pieced together from logs across the ship. Speaking it ends one pact without its penalty, or binds him for a run.
+* **Relic**: *the Contract*. Holds an extra pact, and the next broken condition is always collected.
+
+**V-005 The Hedge Widow (witch).** An old woman living where the ship's farmland went wrong, on the border between BIO and VOID. Survivors trade with her, and fear her.
+
+* **Rules**: her power lives in effigies (stick figures, poppets, braided cords) hidden around her domain. Each one standing is a hex on whoever trespasses. While they stand she cannot be hurt. She keeps her word on a trade, to the letter.
+* **Tells**: stick figures tied to railings, dead birds in a circle, a rocking chair moving on a porch.
+* **Countermeasures**: find and burn the effigies (fire, or a line of salt around them). She is the natural home of the Haunt room's anchors (see Unique Rooms).
+* **Relic**: *a poppet*. Bind a target to it: what the poppet suffers, the target suffers.
+
+**V-006 The Congregation (the walking dead).** Not one entity but a flock. The Husk is its rank and file.
+
+* **Rules**: the dead in VOID rooms do not stay dead unless burned, salted or shot through the head. The flock moves toward the last loud sound, and it answers a bell rung somewhere on the map.
+* **Tells**: a distant bell, shuffling in the dark, bodies that were not there before.
+* **Countermeasures**: fire, headshots, silence. Finding the bell ringer and silencing the bell scatters the flock for the run.
+* **Relic**: *the bell*. Ringing it calls the flock to a chosen place, onto another faction or onto you.
+
+**V-007 The Night Manager (vampire).** The motel's polite manager, awake only between the realities' shifts.
+
+* **Rules**: cannot enter a room uninvited, so a door the player closes is safe until something opens it. Casts no reflection: in mirrors it is a gap. Drains health on contact and commands the Affected nearby.
+* **Tells**: the vacancy sign flips to *No*, a room service cart in an empty corridor, a bell at the front desk.
+* **Countermeasures**: light (restore power through a TECH Override and it flees), silver, a wooden stake.
+* **Relic**: *the master key*. Every locked door opens for you, and something can follow you through each one.
+
+**V-008 The Neighbor (doppelganger).** It copies people. A survivor, a vendor, an ally, and in some files, the player.
+
+* **Rules**: it takes a person's place and acts as them. It knows what they know now, but nothing from before it copied them. Its files suggest it is not always sure which one is the copy.
+* **Tells**: a survivor who repeats a sentence word for word, a reflection a beat late, a vendor whose prices changed overnight.
+* **Countermeasures**: ask about the past. A question only the real person can answer, taken from their logs, exposes it.
+* **Relic**: *a face*. Pass as one of a faction for a while, until you speak.
+* **Narrative hook**: a creature that copies people, aboard a ship where the player is a clone (see The Player, The Reveal).
+
+**V-009 The Keepsake (cursed object).** A porcelain doll in a sailor suit that turns up in loot.
+
+* **Rules**: once picked up it cannot be dropped for good. It always comes back to the inventory. While carried it helps: luck, warnings, a whisper before an ambush. It wants to be taken somewhere, and the longer it is not, the more it takes over (the player's aim drifts, items move, a curse grows).
+* **Tells**: it is in a different slot than you left it in, a child's laugh on the loot screen.
+* **Countermeasures**: carry it home (its room is in its file), or burn it in the place it came from.
+* **Relic**: it is one.
+
+**V-010 The Late Broadcast (cursed transmission).** A program that plays on the ship's screens after hours. TECH's network carries it, VOID wrote it.
+
+* **Rules**: seeing it on a screen starts a countdown. When the countdown ends, something comes out of the nearest screen. The curse can be passed on by making another screen broadcast it.
+* **Tells**: every screen in a room changing channel at once, a test pattern, a station identification for a station that does not exist.
+* **Countermeasures**: cut a room's power, avoid screens, or pass it on: broadcast it into a room full of enemies (see Reality Signatures, TECH: Override).
+* **Relic**: *the tape*. Play it to curse everything that sees the screen, you included.
+
+**V-011 The Thing in the Walls (creature in the dark).** Something lives in the ship's vents and crawlspaces.
+
+* **Rules**: hunts by sound and only inside the walls, vents and crawlspaces. It reaches out of vent covers but cannot leave them. It is why VOID vents may lead somewhere unexpected.
+* **Tells**: scratching behind panels, vent covers bent outward, a draft that breathes.
+* **Countermeasures**: stay away from vents, keep quiet, or seal it in by closing vents through an Override.
+* **Relic**: *its claw*. Hear everything moving behind walls, and everything there hears you.
+
+**V-012 The Moonstruck (werewolf).** A BIO survivor who changes when VOID rises.
+
+* **Rules**: human, and often friendly, while their room holds. When the room shifts toward VOID they turn into a beast that hunts everything. They remember nothing after.
+* **Tells**: claw marks on the inside of a door, a survivor who asks to be locked up, frost and moss growing together.
+* **Countermeasures**: silver, or keeping their room from shifting (see Proposed Concepts, Reality Anchors). Saving them may make an ally.
+* **Relic**: *the silver bullet*. One shot, any target, any armor.
+
+**V-013 The Rider (headless horseman).** American folklore at full gallop: a rider without a head who runs down anyone on its road.
+
+* **Rules**: it holds one long corridor, the Long Road, and rides it end to end. It cannot cross running water: a coolant channel or a flooded duct stops it.
+* **Tells**: hoofbeats on metal decking, a lantern swinging far down the corridor, a cold wind in a sealed room.
+* **Countermeasures**: reach water, or never be in the corridor when the hoofbeats start.
+* **Relic**: *the lantern*. A light that shows the road ahead, and shows you to everything on it.
+
+**V-000 (redacted).** The file every other file points to: what stands on the other side of the breach. Cosmic horror in the American tradition, too large and too strange to be seen whole. Its file is one page, entirely blacked out, with a single handwritten line at the bottom that changes every time it is read. It is the top of VOID's depth scale, never a boss to fight in an ordinary run.
+
+**Later candidates.** The carnival, the scarecrow, the cult leader, the haunted asylum, the mannequins, the lake that gives things back, the hitchhiker. Each needs a rule that plays differently from the files above before it is added.
+
+**Sample file.**
+
+```
+CSS PARADISE // SECURITY OFFICE, NIGHT SHIFT
+REGISTER OF ANOMALOUS INCIDENTS
+
+FILE        V-002
+NAME        The Tenant
+CLASS       Restless
+TIER        Manifested
+DOMAIN      Deck 4 crew cabins (designation: "the Living Room")
+
+DESCRIPTION
+No visual. Activity limited to the movement of unsecured objects
+within the domain. Activity increases in proportion to noise.
+
+RULES
+1. Do not discharge weapons inside the domain.
+2. Return all items to their original positions before leaving.
+3. ████████████████████████████████████████████████
+
+COUNTERMEASURES
+Item recovered from ███████ (Hydroponics, BIO held) and returned
+on ██/██. No activity for 31 hours following return.
+
+INCIDENT LOG
+Officer ██████ entered the domain at 02:14 to investigate a noise
+complaint. Officer ██████ was not recovered.
+                                  [handwritten] it was the bear.
+                                  give it back the bear.
+```
+
 ### Relics, Curses and Rituals
 
 **TBD.** VOID's own interaction layer, in place of TECH's terminals and BIO's ecosystem:
@@ -1736,7 +1912,7 @@ Each entity is a puzzle whose pieces are scattered. Clues to its rules, weakness
 * **Curses**: negative effects imposed by entities, places or objects.
 * **Rituals**: ways to engage with, defend against or invoke the anomaly.
 
-Specifics, individual entities and their artifacts will be designed separately.
+Individual entities and their relics are proposed under Entity Files. The rest of this layer will be designed separately.
 
 ### Gear
 
@@ -1830,16 +2006,16 @@ Three visual languages share one space. Each reality must be immediately readabl
 
 | Reality | Influence | Palette | What it brings |
 |---------|-----------|---------|----------------|
-| **TECH** | Asian: organized, electronic, artificial, form follows function | White and warm colors | Clean white and light gray surfaces, modular and repeating panels, uniform design language across every room, labeled and color coded systems, exposed conduits and wiring, screens and terminals, drones and automation, hazard striping, orange and red warning accents |
-| **BIO** | European: overgrown nature and biomutation | Earthy greens | Flora and fauna taking over: thick vegetation through bulkheads, roots and vines, fungal and spore growth, fleshy walls and sinew, nests and dens, bones and carcasses, mutated animals and plants, territorial markings, a food chain in plain sight |
+| **TECH** | Japanese: a near future, authoritarian Japan. Organized, electronic, artificial, form follows function | White and warm colors | Clean white and light gray surfaces, modular and repeating panels, uniform design language across every room, labeled and color coded systems, exposed conduits and wiring, screens and terminals, drones and automation, hazard striping, orange and red warning accents |
+| **BIO** | European: medieval Europe, overgrown nature and biomutation | Earthy greens | Flora and fauna taking over: thick vegetation through bulkheads, roots and vines, fungal and spore growth, fleshy walls and sinew, nests and dens, bones and carcasses, mutated animals and plants, territorial markings, a food chain in plain sight |
 | **VOID** | American: cult classic horror noir | Gloomy blues and violets | Noir lighting (hard light through slats, long shadows, smoke and fog, near black rooms, cold) with the haunted house and occult horror of classic films: poltergeists, ghosts, demons, cursed artifacts, mirrors, shrines, candles, seances and rituals |
 
 * **TECH** is the ship as designed: ordered, practical and unified. Every element looks like it exists for a reason, with no ornament. Rooms share one consistent kit, so signage, panels, lighting and layouts repeat and the whole faction reads as one system working together. It is electronic and artificial, all screens, circuits, drones and machines, with nothing organic in it. Keep that order visible so damage and breakdown stand out against it.
-* **Asian industrial** is TECH's cultural lead, modern and Japanese in spirit: white and red/orange liveries, dense labeled signage with kanji or bilingual text, tidy cable and conduit runs, minimalist modular surfaces, mascot style warning stickers. It is the high tech, corporate or lab side of Japan, not the ceremonial or historical one. Pick one specific reference (for example Japanese industrial design) and avoid a generic "Asia" blend.
+* **Near future authoritarian Japan** is TECH's cultural lead: white and red/orange liveries, dense labeled signage with kanji or bilingual text, tidy cable and conduit runs, minimalist modular surfaces, mascot style warning stickers. It is the high tech, corporate or lab side of Japan, not the ceremonial or historical one, pushed into a state where politeness is how order is enforced. Pick one specific reference (for example Japanese industrial design) and avoid a generic "Asia" blend. See Faction Concepts.
 * **BIO** is a living ecosystem that has swallowed the ship. Plants and animals are the architecture: vegetation splits the walls, flesh and sinew bind the structure, and mutated creatures and plants have grown into it. Everything shows that something feeds and something is fed on, such as nests, kill sites, scavenged remains and scent trails. The player is prey as often as predator (hunt or be hunted). Keep it grounded in the ship, with metal visible under the growth.
-* **European medieval** (ruined stone, broken arches, rotted timber, forged iron) is BIO's cultural lead for its structures, weapons and hierarchy, used sparingly so it doesn't read as a generic fantasy castle.
+* **Medieval Europe** (ruined stone, broken arches, rotted timber, forged iron, heraldry and the hunt) is BIO's cultural lead for its structures, weapons, survivors and hierarchy. The growth takes medieval shapes rather than the ship turning into a castle, so it never reads as generic fantasy. See Faction Concepts.
 * **VOID** is the haunted, occult side of the ship, lit like noir. Smoke and fog hang in the corridors, breath shows in the cold, and light is hard and directional. Its hauntings are physical and unsettling: objects that move on their own, reflections that do not match, cold spots, whispers, shrines and ritual circles, and figures at the edge of sight. Mirrors and shrines are the signature props, and artifacts (see Relics, Curses and Rituals) are the horror made tangible. Lean on the stillness before something happens, and keep gore secondary to dread.
-* **American** is VOID's cultural lead: film noir (venetian blind light, trench coat silhouettes, smoke filled rooms, revolvers) and the haunted house and occult horror of classic American cult films.
+* **American** is VOID's cultural lead: film noir (venetian blind light, trench coat silhouettes, smoke filled rooms, revolvers) and the haunted house and occult horror of classic American cult films. Every classic horror archetype has a place in it (see VOID, Entity Files).
 * **Respect over costume.** Use specific, real references (a type of ruin, a kind of shrine, a design movement) and avoid stereotype props.
 
 #### Places Are Strict, Portable Things Are Loose
@@ -1849,6 +2025,83 @@ Three visual languages share one space. Each reality must be immediately readabl
 * **Strict: places and large objects.** Architecture, wall kits, large props, machines, furniture and enemies belong to one faction. They are the reality, and a room reads as TECH, BIO or VOID from these alone.
 * **Loose: portable things.** Items, gear, consumables and weapons can come from any reality. They were carried, dropped and scattered across the ship, so a loot pile or a weapon wheel can hold all three styles. A faction's look still shows in each object, but the item is not locked to the faction that holds the room.
 * **Why:** it keeps the three realities readable at a glance, because the space says who holds it, and the loot stays varied and surprising. A foreign object in a room is a reminder of the fracture and not a mistake.
+
+### Faction Concepts
+
+**Proposed.** Concept ideas to pick from, one reality at a time. Each one has a short pitch, a narrow lead, what fills its rooms, how its enemies and survivors look, its signs and symbols, a few rooms worth drawing, and what it is not. Use them as an idea bank: take what serves a room and leave the rest.
+
+| | TECH | BIO | VOID |
+|---|------|-----|------|
+| **Pitch** | A spotless, polite police state | A medieval wilderness where the food chain is the feudal order | A haunted American night with the case files still open |
+| **Lead** | Near future Japanese corporate state: transit, offices, labs, public order | High and late medieval rural Europe: forest, village, abbey, keep, the royal hunt | 1940s noir for the frame, classic American cult horror for what is inside it |
+| **Feeling** | Watched, managed, thanked for complying | Hunted, small, part of something older | Alone, followed, never quite sure what is real |
+| **Order shown as** | Rules, queues, ranks, compliance scores | Heraldry, trophies, marked territory | Case files, rules nobody wrote down, bargains |
+| **Its people** | Uniform citizens and their machines | Hunters, herders, hermits, the feral | Investigators, cultists, the haunted, the lost |
+
+#### TECH: Polite Authority
+
+The central AI did not make the ship cruel. It made it efficient, courteous and impossible to argue with. Everything is clean, on time and labeled, and every rule is delivered with a bow. The horror is that nothing is out of place.
+
+* **The lead.** A near future Japan that kept the train stations, convenience stores, offices and labs and quietly put them in uniform. Think of the transit system, the corporate campus and the public order apparatus, not neon or temples.
+* **Politeness as control.** Announcements are cheerful and apologetic (*"We sincerely apologize. This corridor is closed for your safety."*). Service bots bow before they restrain. Warnings come with mascots. The tone never rises, even when the guns come out.
+* **The day is scheduled.** Morning assembly, synchronized calisthenics on the speakers, shift chimes, lights out. Each room keeps the schedule even when no one is left to follow it, and the player can learn and use it: a patrol changes shift on the chime, a door unlocks at the start of a cycle.
+* **Everyone is scored.** Compliance ratings on screens, ranked rosters by the door, a citizen's number on every locker. Dropped ID cards and score readouts are environmental storytelling: who was demoted, who was "reassigned", whose number simply stops.
+* **Rooms to draw.**
+  * *Transit concourse*: floor arrows, queue lines, platform doors, a departure board where every line reads *Suspended*.
+  * *Koban*: a small police box at a junction, a lamp over the door, a wanted board of the player's clones.
+  * *Capsule barracks*: a capsule hotel stacked as housing, every capsule numbered and identical.
+  * *Konbini checkpoint*: a convenience store turned into a ration point. Shelves of identical packs, a scanner gate, a mascot at the counter.
+  * *Assembly hall*: rows of floor markers in perfect lines, a stage with the central AI's crest, speakers still counting out the calisthenics.
+  * *Clean room lab*: white on white, air showers, sample racks, a viewing window into something being "improved".
+* **Enemies.** Service bots are rounded, white and friendly, with face screens that show polite expressions and bow animations (the Maintenance Bot and Cleaner Bot are the start of this). Authority units are riot police: tall interlocking shields, visors, numbered armor, drones that fly in formation. Cutting Edge machines are sleek and restrained, closer to industrial robots and prototypes than to giant mecha.
+* **Survivors.** Matching uniforms in grades of color by rank, lanyards and ID cards, masks for clean air. They speak in procedure and are afraid to be seen talking to the player.
+* **Signs and symbols.** The central AI's crest is a family crest (mon) redrawn as a corporate logo, the one emblem repeated everywhere. Bilingual signage, pictograms, numbers on everything, hazard striping, color coded departments (orange for service, red for authority, white for research).
+* **Not this.** Rainy neon cyberpunk, grime, samurai, temples and cherry blossoms. TECH is oppressive because it is bright, clean and working.
+
+#### BIO: The Green Kingdom
+
+The ship has grown into something older than itself. Corridors became forest paths, holds became clearings, and the creatures that rose to the top hold court like lords. The food chain is the feudal order: everything owes something to what is above it.
+
+* **The lead.** High and late medieval Europe away from the cities: hunting forests, open fields, villages, abbeys, keeps and the long roads between them. Grounded and lived in, never a fairytale.
+* **The growth takes medieval shapes.** The ship is not turned into a castle. Its growth echoes one: ribcages rise into gothic vaults, roots braid into rood screens, membranes stretch like stained glass with light through them, hedges grow into mazes, nests are woven like wattle walls. Metal still shows under all of it.
+* **The food chain as feudal order.**
+  * *Prey* are the peasantry: herds, grazers and scavengers that work the land and feed everything above them.
+  * *Predators* are the knights and huntsmen: armed, territorial, sworn to a domain.
+  * *Apex predators* are the lords: they wear their dominance like heraldry (antler crowns, trophy mantles) and their territory is their fief.
+  * Territory is marked like a manor: skull boundary stones, scratched bark, banners of hide, the remains of the last challenger at the gate.
+* **The hunt.** BIO's Hunt signature (see Reality Signatures) borrows the medieval royal hunt: horns in the distance, hound like packs, game larders, trophies hung above doors. Hunter survivors keep the old etiquette: how an animal is killed and broken down is a craft, and it decides what you take home.
+* **Rooms to draw.**
+  * *The Greenwood*: a hold grown into a forest, light falling through vents like a canopy, a path worn by herds.
+  * *Bone chapel*: an arched hall whose vaulting is a creature's ribcage, an apex's lair or a place survivors pray in.
+  * *Village of the herd*: wattle and hide shelters in a cargo bay, smoke holes, livestock pens built from crates.
+  * *Larder and tannery*: carcasses hung in rows, hides stretched on frames, the smell almost visible.
+  * *The Abbey garden*: a hydroponics bay tended by survivor herbalists, walled beds of medicinal and poisonous plants side by side.
+  * *The keep*: the bridge or an engine room claimed by an apex, overgrown into a hall with a seat at the end.
+* **Survivors.** Furs, wool, leather and crude iron. Hunters, herders, charcoal burners, hermits, a herbalist who knows which plant heals and which one kills (a natural vendor for BIO consumables). Deeper in, they wear more of the forest than of themselves.
+* **Lore voice: the bestiary.** BIO's creature entries are written as a medieval bestiary: illuminated page, a hand drawn study of the creature, the scribe's notes on its habits and its "virtues" (what it yields), and marginalia added by later hunters. Some entries are wrong in the charming way old bestiaries are, and the player finds out in the field.
+* **Signs and symbols.** Heraldic charges painted on bark and bone (each apex has its own), antlers, the spiral and leaf symbol, carved tally marks, horn calls as sound symbols.
+* **Not this.** Dragons, elves, wizards, clean plate armor and shining castles. No magic: everything BIO does has a biological answer.
+
+#### VOID: The Night Shift
+
+VOID is the American night that seeped through the breach and brought its monsters with it: every story told around a campfire, at a sleepover or in a late night double feature. Through VOID's doors the ship becomes a motel corridor, a cabin by a lake, a farmhouse at the edge of a cornfield. VOID is told like a noir case: someone has to work it, and every file is missing pages.
+
+* **The lead.** Two layers kept apart on purpose. The **frame** is 1940s noir: rain on glass, venetian blind light, desk lamps, typewriters, trench coats, revolvers, a case board with string. **What is inside** is classic American cult horror from across the decades: the slasher, the haunted house, the cursed object, the witch in the woods, the dead that walk. Noir is how VOID looks and talks. Horror is what lives in it.
+* **Intrusions.** VOID's signature spaces are American places that should not be on a starship. A door in a steel corridor opens onto a motel hallway with patterned carpet. A cargo bay is a summer camp at night. A crew cabin has become a suburban living room with a television hissing static. They sit inside the ship's geometry and do not fit it: the ceiling is too low, the window shows a dark field, the hallway is longer than the room it is in. Intrusions are where VOID's entities keep their domains (see VOID, Entity Files).
+* **Genre literacy is a weapon.** Each entity is its genre made real, so it follows its genre's rules, and those rules are its weaknesses. Salt, silver, an invitation, a name, a mirror, not splitting up, not reading the book out loud. A player who knows horror films has a head start, and the ship rewards them for it. The rules are close to the films, not copies of them, so the files still have to be read.
+* **Rooms to draw.**
+  * *The motel*: a neon vacancy sign in a corridor, numbered doors, an ice machine running, one door always ajar.
+  * *The cabin*: bunk beds, a lake visible through windows that shouldn't have a view, a radio playing an old song.
+  * *The living room*: a couch, a lamp, a television of static, furniture stacked where it should not be.
+  * *The diner*: a counter, booths, a jukebox and one patron in a booth at the back who wants to make a deal.
+  * *The farmhouse*: dry stalks through the deck plating, a porch light, stick figures tied to the railings.
+  * *The detective's office*: the investigator's room, a case board covered in VOID's files, the one VOID room that feels safe and is the player's best clue.
+  * *The funeral parlor*: viewing room, rows of chairs, flowers, a casket that is not closed.
+* **Enemies.** Silhouettes first: noir figures in hats and long coats, the wrong posture, faces lost in shadow. The Affected look like people who stayed too long: cultists in robes over 1940s clothes, the possessed with their heads at an angle, the risen dead in what they were buried in. Manifested and Entities each have one signature look tied to their file.
+* **Survivors.** Investigators, priests, mediums, cultists, the haunted and the lost. They speak in clipped noir voice, keep their own notes and trade in rumors.
+* **Lore voice: the case file.** VOID is documented in containment style case files (see VOID, Entity Files): typed, stamped, redacted, with handwritten notes in the margins. The clinical voice of the file against the horror of what it describes is the tone.
+* **Signs and symbols.** The eye and the crack, chalk circles, salt lines, an evidence tag, a case number stamped in red, candles, crucifixes, playing cards, a motel key with a room number.
+* **Not this.** Gore for its own sake, jump scare spam, and real films' characters, masks or names. Archetypes are free to use, specific monsters are not.
 
 ### Overlap Zones
 
@@ -2130,6 +2383,9 @@ Unresolved decisions, grouped by area.
 
 * Are reality boundaries consistent or random?
 * Are shifts triggered, timed, proximity based or a mix? (See Live Reality Shifts.)
+* Which VOID entities make the first cut, and is each one a domain boss, a Haunt room, a random encounter or a mix? (See VOID, Entity Files.)
+* How much of an entity file can be filled in a single run, and does a finished file make its entity easier or only better understood?
+* Do VOID's intrusions (motel, cabin, diner) replace a room's wall kit, or sit inside it as a set? (See Art and Audio, Faction Concepts.)
 
 ### Design versus Prototype
 
