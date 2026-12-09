@@ -1026,7 +1026,7 @@ The priorities apply to a reality's gear and its enemies alike: a TECH enemy has
 |---------|--------|------|-------|
 | **TECH** | Live wiring shocks | Trip mines | Jammer pylon blocks abilities nearby |
 | **BIO** | Acid pools burn and poison | Thorn snares root and bleed | Spore pod fills the area with poison |
-| **VOID** | Ice slows and strips armor | Frost traps stun and call VOID over | Curse shrine lets hits ignore armor |
+| **VOID** | Ice slows and strips armor | Frost traps stun and call VOID over | Ritual circle lets hits ignore armor |
 
 * **Enemies follow their reality's habits.** They start where their faction likes to be (BIO in concealment, TECH on firing lanes, VOID in dead ends) and learn the room by walking it.
 * Realities change between maps only. Live shifts, contested rules and fractured zones are not built (see Live Reality Shifts in Proposed Concepts).
@@ -2589,7 +2589,6 @@ Places where the prototype departs from the design. Each is a decision to make:
 * **Ability costs**: the design gives abilities cooldowns only. The prototype also allows meter costs and Surge.
 * **Ability source**: the design grants abilities from gear. The prototype assigns them to slots directly.
 * **Dodge cost**: the design charges stamina for dodges. The prototype uses a cooldown by default.
-* **VOID's curse shrine**: shrines are TECH's in the design, and VOID's rituals are altars and circles. The prototype's VOID hazard totem is still a *curse shrine*. Rename it (for example a curse altar or ritual circle) when its art is made?
 * **Reality colors**: the design gives TECH warm, BIO earthy and VOID dark palettes (see Palette). The prototype's faction colors are the signal colors, and the map, minimap and Map Graph use them. Still different: the TECH wall kit uses white and blue light strips, and room floors are tinted with the signal color rather than an in world palette color.
 
 ### Resolved

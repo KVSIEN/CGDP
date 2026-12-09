@@ -61,7 +61,7 @@ namespace CGD.Level
         [Header("Dressing")]
         [Tooltip("The faction's own props, placed after the room type's dressing and the function's furniture")]
         [SerializeField] private RoomDressing _dressing;
-        [Tooltip("Its hazards (props with a RoomHazard: ice patches, traps, curse shrines), placed in its fight rooms only, after the room type's cover. Their counts scale with its Hazards priority, and with the room's strength. Empty = none")]
+        [Tooltip("Its hazards (props with a RoomHazard: ice patches, traps, ritual circles), placed in its fight rooms only, after the room type's cover. Their counts scale with its Hazards priority, and with the room's strength. Empty = none")]
         [SerializeField] private RoomDressing _hazards;
         [Tooltip("Where a room type lists the Original dressing, this faction's rooms use the Replacement: the same cover or clutter, in the faction's own pieces")]
         [SerializeField] private List<DressingSwap> _swaps = new();

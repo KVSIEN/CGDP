@@ -1315,7 +1315,7 @@ Rooms with rules of their own, mixed into generated maps alongside the usual fig
     - All of these thin out toward the edge of a reality's territory, like the rest of its style
     - TECH's sneak routes use its own pieces too: shadow pockets beside server racks
     - **Hazards**: every reality's fight rooms have dangerous ground of their own, most in VOID's, some in BIO's, a little in TECH's. Each reality has a patch of ground, a trap and a totem; its own enemies cross them unharmed, and there are fewer toward the edge of its territory:
-      - **VOID**: drifts of pale-blue ice frostbite anyone standing on them (up to 40% slower and a fifth less armour until it wears off); frost traps by the routes burst a moment after you step close, stunning and chilling you and calling VOID over; a curse shrine makes part of every hit you take within a few metres ignore your armour
+      - **VOID**: drifts of pale-blue ice frostbite anyone standing on them (up to 40% slower and a fifth less armour until it wears off); frost traps by the routes burst a moment after you step close, stunning and chilling you and calling VOID over; a ritual circle makes part of every hit you take within a few metres ignore your armour
       - **BIO**: acid pools burn and poison; thorn snares snap shut at once, holding you in place and making you bleed; a spore pod fills the ground round it with a poison cloud
       - **TECH**: live wiring shocks anyone crossing it; trip mines go off a moment after you step near; a jammer pylon stops you using abilities within a few metres
       - Traps blink so they can be spotted; shooting a mine or frost trap sets it off from a distance, shooting a snare just breaks it. Shoot a totem down to clear its ground

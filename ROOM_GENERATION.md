@@ -192,7 +192,7 @@ cover from fire but not a barrier to a flank; only full-height walls shape where
 | **Additions** (every room it holds) | Wall remnants | Fold walls: full-height runs that pinch the floor | None: keeps the lanes open |
 | **Dressing swaps** | Furniture becomes overgrown mounds; rows break up | Furniture becomes jagged shards that block sight | Clutter becomes barricades and turrets |
 | **Concealment** | Many patches beside routes (×2): BIO's walls are its thickets | Few shadow pockets (×⅓) | Shadow pockets as the room type brings them (×1) |
-| **Hazards** (×⅓ / ×1 / ×2 of the authored counts) | Medium: acid pools, thorn snares, spore pods | High: ice patches, frost traps, curse shrines | Low: live wiring, trip mines, jammer pylons |
+| **Hazards** (×⅓ / ×1 / ×2 of the authored counts) | Medium: acid pools, thorn snares, spore pods | High: ice patches, frost traps, ritual circles | Low: live wiring, trip mines, jammer pylons |
 | **Fill** | Medium (0.3), mostly soft | High (0.55, props ×1.4), hard | Low (0.3, props ×0.9): the lanes stay open |
 | **High ground** (leaning: share of elevation picks that raise) | Low, 10%: the floor mostly sinks (pits, craters) | Medium, 30% | High, 60%: platforms and perches; enemies favour their edge (×3) |
 | **Fortified entrances** (leaning: share of doorways) | Low, 10%: a low root wall | Medium, 30%: a full-height baffle | High, 60%: a low checkpoint line |
@@ -349,7 +349,7 @@ keeps at least one, so in small rooms a Low accent reads a little heavier than 1
 
 | | Patch (`HazardPatch`: the shared lingering zone, never fading) | Trap (`HazardTrap`: the shared `Trap`, single use) | Totem (`HazardTotem`: a stone base with the curse grenade's totem and a zone; shoot the totem to clear it) |
 |---|---|---|---|
-| **VOID** | `VoidIcePatch`: frostbite (`VoidFrostEffect`: up to 40% slower and 20% less armour, wearing off once you step off; never freezes) | `VoidFrostTrap`: 0.4 s after a hostile steps near, 15 damage over 2.5 m, a 1.5 s stun and frostbite, a noise that brings VOID | `VoidCurseShrine` (60 health): a curse within 3 m, part of every hit taken is true damage |
+| **VOID** | `VoidIcePatch`: frostbite (`VoidFrostEffect`: up to 40% slower and 20% less armour, wearing off once you step off; never freezes) | `VoidFrostTrap`: 0.4 s after a hostile steps near, 15 damage over 2.5 m, a 1.5 s stun and frostbite, a noise that brings VOID | `VoidRitualCircle` (60 health): a curse within 3 m, part of every hit taken is true damage |
 | **BIO** | `BioAcidPool`: light damage and poison | `BioThornSnare`: snaps shut at once, restrains for 2.5 s and bleeds; shooting it only breaks it | `BioSporePod` (40 health): a poison cloud within 3 m |
 | **TECH** | `TechLiveWire`: lightning damage and shock jolts | `TechTripMine`: 0.6 s fuse, 25 damage over 3 m, a short stun; shooting it sets it off | `TechJammerPylon` (60 health): no abilities within 4 m |
 

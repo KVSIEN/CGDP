@@ -223,7 +223,7 @@ namespace CGD.Editor
             (RoomTrait.Concealment, false) => "Fewer concealment patches in its dressing.",
             (RoomTrait.Cover, true)        => "More dividers, half walls or pillars, or a higher fill share in the faction design.",
             (RoomTrait.Cover, false)       => "Fewer dividers and pillars, or a lower fill share.",
-            (RoomTrait.Hazards, true)      => "Add hazards (ice patches, traps, curse shrines) to the faction design's Hazards dressing.",
+            (RoomTrait.Hazards, true)      => "Add hazards (ice patches, traps, ritual circles) to the faction design's Hazards dressing.",
             _                              => "Fewer hazards in the faction design's Hazards dressing.",
         };
     }

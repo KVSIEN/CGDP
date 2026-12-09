@@ -4,7 +4,7 @@ namespace CGD.Combat
 {
     // A totem on a stone base that taints the ground round it: the totem a curse grenade raises
     // (CurseTotem) stands on the base inside a lingering zone that hits everyone hostile in it
-    // with its effects — VOID's curse shrine, BIO's spore pod, TECH's jammer pylon. Shoot the
+    // with its effects — VOID's ritual circle, BIO's spore pod, TECH's jammer pylon. Shoot the
     // totem down to clear the ground; the base stays.
     public sealed class HazardTotem : RoomHazard
     {
