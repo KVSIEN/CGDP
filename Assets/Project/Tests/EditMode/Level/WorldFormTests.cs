@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEditor;
@@ -254,6 +255,29 @@ namespace CGD.Tests
             Assert.IsTrue(layout.Rooms[graph.Nodes[0].Id].Outdoors);
             Assert.IsFalse(layout.Rooms[graph.Nodes[1].Id].Outdoors);
             Assert.IsTrue(layout.Rooms[graph.Nodes[2].Id].Outdoors);
+        }
+
+        [Test]
+        public void APlaceTheWorldKeepsIndoorsIsOutdoorsOnlyWhenPinned()
+        {
+            MapContentSettings content = Content();
+            LevelBuildSettings settings = Settings(true);
+            int faction = StreetFaction(settings, content, out WorldForm form);
+            Assert.Greater(form.KeptIndoors.Count, 0, $"{form.name} keeps some places indoors");
+            // One that every room can be: a one-of-a-kind place goes to the first room only.
+            RoomFunction place = form.KeptIndoors.First(kept => kept != null && !kept.IsUnique);
+            Assert.IsFalse(form.BuildsOutside(place));
+
+            for (int seed = 1; seed <= 6; seed++)
+            {
+                MapGraph graph = RowOf(faction, form, 6);
+                foreach (MapNode node in graph.Nodes) node.Place = place;
+                graph.Nodes[5].FormSetting = FormSetting.Outdoors;
+                LevelLayout layout = Place(settings, graph, content, seed);
+                for (int i = 0; i < 5; i++)
+                    Assert.IsFalse(layout.Rooms[graph.Nodes[i].Id].Outdoors, $"seed {seed}: room {i} is one of the world's interiors");
+                Assert.IsTrue(layout.Rooms[graph.Nodes[5].Id].Outdoors, $"seed {seed}: a pin still puts it outdoors");
+            }
         }
 
         [Test]

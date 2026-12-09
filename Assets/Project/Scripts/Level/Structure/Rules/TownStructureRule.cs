@@ -18,7 +18,8 @@ namespace CGD.Level
     // (Alley Tiles). Use it on a large room with an open ceiling.
     //
     // As a world's streets (WorldForm › Outside, IPlaceHost) the room's own place gets the lot
-    // nearest the room's middle: a building of one room it furnishes, its front door on the street.
+    // nearest the room's middle: its own building when a plan on the lot list hosts it (a police
+    // station, a bar), else a building of one room it furnishes, its front door on the street.
     [CreateAssetMenu(fileName = "TownStructureRule", menuName = "CGD/Level/Structure/Town")]
     public class TownStructureRule : RoomStructureRule, IPlaceHost
     {
@@ -97,16 +98,26 @@ namespace CGD.Level
             return lots;
         }
 
-        // The room's place in a building of its own on the clear lot nearest the room's middle;
-        // the lot it took, or null when no lot could hold it.
-        private static RectInt? TryHost(RoomStructure structure, List<RectInt> lots, HostedPlace place, RandomStream random)
+        // The room's place in a building of its own on the clear lot nearest the room's middle: the
+        // place's own building where a plan on the lot list hosts it (BuildingPlan.Hosts) and fits
+        // a lot, else a building of one room. The lot it took, or null when no lot could hold it.
+        // A place no plan hosts draws exactly as before.
+        private RectInt? TryHost(RoomStructure structure, List<RectInt> lots, HostedPlace place, RandomStream random)
         {
             Vector2 middle = structure.Footprint.Bounds.center;
             lots.Sort((a, b) => (a.center - middle).sqrMagnitude.CompareTo((b.center - middle).sqrMagnitude));
+            lots.RemoveAll(lot => !IsClear(structure, lot));
             var fronts = new List<Vector2Int>(GridNeighbours.Four);
+
+            if (HasOwnPlan(place.Function))
+                foreach (RectInt lot in lots)
+                {
+                    BuildingPlan plan = PickPlan(lot, random, place.Function);
+                    if (plan != null && TryOwnBuilding(structure, lot, plan, place, fronts, random)) return lot;
+                }
+
             foreach (RectInt lot in lots)
             {
-                if (!IsClear(structure, lot)) continue;
                 random.Shuffle(fronts);
                 foreach (Vector2Int front in fronts)
                 {
@@ -116,6 +127,28 @@ namespace CGD.Level
                 }
             }
             return null;
+        }
+
+        private static bool TryOwnBuilding(RoomStructure structure, RectInt lot, BuildingPlan plan, HostedPlace place,
+                                           List<Vector2Int> fronts, RandomStream random)
+        {
+            var planner = new BuildingLayoutPlanner(plan);
+            random.Shuffle(fronts);
+            foreach (Vector2Int front in fronts)
+            {
+                BuildingBlueprint blueprint = planner.Plan(lot, front, random);
+                if (blueprint == null || !structure.Contains(blueprint.FrontDoor.B)) continue;
+                if (!BuildingHosting.TryHostInOwnBuilding(blueprint, place, plan.DisplayName)) continue;
+                if (BuildingBlueprintWriter.Write(structure, blueprint, shell: true, keepRoutesOpen: false)) return true;
+            }
+            return false;
+        }
+
+        private bool HasOwnPlan(RoomFunction place)
+        {
+            foreach (TownLot lot in _lots)
+                if (lot != null && lot.Plan != null && lot.Weight > 0f && lot.Plan.Hosts(place)) return true;
+            return false;
         }
 
         private static bool IsClear(RoomStructure structure, RectInt lot)
@@ -143,11 +176,13 @@ namespace CGD.Level
             return false;
         }
 
-        private BuildingPlan PickPlan(RectInt lot, RandomStream random)
+        // A plan by weight among those that fit the lot (and host `place`, when one is given).
+        private BuildingPlan PickPlan(RectInt lot, RandomStream random, RoomFunction place = null)
         {
             var fitting = new List<TownLot>();
             foreach (TownLot candidate in _lots)
                 if (candidate != null && candidate.Plan != null && candidate.Weight > 0f
+                    && (place == null || candidate.Plan.Hosts(place))
                     && (candidate.Plan.Fits(lot.height, lot.width) || candidate.Plan.Fits(lot.width, lot.height)))
                     fitting.Add(candidate);
             return fitting.Count > 0 ? random.PickWeighted(fitting, l => l.Weight).Plan : null;

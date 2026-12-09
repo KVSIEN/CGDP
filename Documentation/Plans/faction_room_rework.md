@@ -11,7 +11,7 @@ look.
 | **TECH** | Vertical utopia city: atriums, balconies, bridges, many routes up and down | Temple and shrine grounds: terraces, gate paths, courtyards, in future materials | Clean, bright, ordered, watched |
 | **VOID** | City: a New York grid of tall buildings, street canyons and alleys | Town: low houses, a main street, empty lots | Dark, cold, misty, nothing clear at a distance |
 
-Status: **steps 1 to 7 in code (not yet run in Unity); the rest not started.** Steps are worked top to bottom; each ends with what has to
+Status: **steps 1 to 7 and 9 in code (not yet run in Unity); step 8 and 10 on not started.** Steps are worked top to bottom; each ends with what has to
 be true before the next starts.
 
 **Out of scope for now:** reality shifts. The goal is a good map generation as a base first; when
@@ -465,6 +465,21 @@ Decided against, for now:
 4. A test that every place is either hosted or explicitly weighted out in every form.
 
 **Done when** the report shows no gaps that weren't deliberate.
+
+**Status: in code, not yet run in Unity** (compiled outside Unity, tests not run; ROOM_GENERATION.md › 23).
+Done before step 8, at the owner's call; nothing in it waits on nesting.
+
+**As built:**
+
+| Part | What | Where |
+|---|---|---|
+| Hosted | A place is hosted in a world when, built out in its outside, it gets a site of its own (a structure space it furnishes) in at least half its rooms, with everything it requires standing in that site every time. Interiors need no host: a room of any place can always be one of a world's interiors | `PlaceCoverageCell` |
+| 1. Coverage report | Room Lab › *Coverage…*: every place but the landmarks, out in each of the six worlds, pinned outdoors, over a few seeds; per world a row per place (its site's name and how often, rooms with a site, anchor inside it, site size), the places kept indoors, and the gaps first | `Editor/Rooms/Coverage/` |
+| 2. Weight 0 | `WorldForm` › *Kept Indoors*: places its outside has no site for. A room of one is never drawn outdoors in that world (no draw is made for it); pinning it outdoors still builds it there. First cut, the same in all six worlds: ship machinery and great halls that no site can carry (Bridge, Cargo Bay, Coolant Plant, Docking Bay, Engine Room, Escape Pod Bay, Farm, Fuel Depot, Grand Atrium, Hangar, Hydroponics Bay, Junction, Observation Deck, Park, Pool, Processing Plant, Promenade, Theatre, Waste Reclamation, Water Treatment) | `WorldForm`, `RoomPlacer.IsOutdoors` |
+| 3. The most used places | A place's own building: `BuildingPlan` › *Hosts*. Out in a town's streets, a place a plan on the lot list hosts is that building, in the plan's own room for it (else its back room), named as the building: Bar (Bar & Lounge), Corner Store (Store), Diner (Restaurant), Hospital (Medical Bay, Ward), Office Block (Offices), Police Station (Security Office), School (School), Library (Library). Places no plan hosts draw as before. Casino and the other worlds keep their generic sites (a one-room building, a shopfront, a hall, a chamber, a back room, a site's building) | `TownStructureRule`, `BuildingHosting`, `Data/Level/Buildings/` |
+| 4. Test | `PlaceCoverageTests`: every place hosted or kept indoors in every world (2 seeds each, the full pipeline), and the eight most used places never kept indoors | `Tests/EditMode/Level/` |
+
+Left open: whether the Kept Indoors cut is right (the coverage run decides which of the rest are gaps, and whether some kept places could have a site instead: a farm in the highlands, a park as a plaza), and own sites outside VOID's streets (a casino hall on the shrine grounds, a market hall in TECH's plaza).
 
 ### Step 10. Areas (map scale)
 

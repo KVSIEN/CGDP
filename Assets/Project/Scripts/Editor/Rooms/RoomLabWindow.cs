@@ -176,6 +176,10 @@ namespace CGD.Editor
                 if (GUILayout.Button(new GUIContent("Sweep…", "Build this recipe for every place and faction over a run of seeds and summarise how the rooms read: for tuning the trait bands and Priority Tries"),
                                      EditorStyles.toolbarButton))
                     RoomSweepWindow.Open(_recipe);
+            using (new EditorGUI.DisabledScope(_recipe.BuildSettings == null || _recipe.Content == null))
+                if (GUILayout.Button(new GUIContent("Coverage…", "Build every place out in every world's outside over a few seeds: whether each gets a site of its own there, what it is, and the gaps (places neither hosted nor kept indoors)"),
+                                     EditorStyles.toolbarButton))
+                    PlaceCoverageWindow.Open(_recipe);
 
             bool canPlay = _recipe.Source == RoomLabRecipe.SourceKind.MapRoom && MapGraphPlayLauncher.CanPlay(_recipe.Graph);
             using (new EditorGUI.DisabledScope(!canPlay))

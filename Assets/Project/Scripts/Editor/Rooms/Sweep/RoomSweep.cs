@@ -138,7 +138,8 @@ namespace CGD.Editor
             return false;
         }
 
-        private static void AddPrefabs(RoomPropPlacement placement, HashSet<UnityEngine.GameObject> prefabs)
+        // Every prefab a placement can put down (its own and its group members').
+        internal static void AddPrefabs(RoomPropPlacement placement, HashSet<UnityEngine.GameObject> prefabs)
         {
             if (placement.Prefabs != null)
                 foreach (UnityEngine.GameObject prefab in placement.Prefabs)
@@ -149,7 +150,8 @@ namespace CGD.Editor
                     if (prefab != null) prefabs.Add(prefab);
         }
 
-        private static List<RoomFunction> Places()
+        // Every place but the landmarks, by name.
+        internal static List<RoomFunction> Places()
         {
             var places = new List<RoomFunction>();
             foreach (string guid in AssetDatabase.FindAssets("t:RoomFunction"))

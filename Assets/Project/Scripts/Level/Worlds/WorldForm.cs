@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Serialization;
 
@@ -11,7 +13,8 @@ namespace CGD.Level
     //
     // So far a form sets its air and light (Atmosphere), whether its rooms are roofed, props of
     // its own, and its outside: a share of its rooms built as its streets, plazas or grounds, with
-    // the room's place as one of their sites (Outside), and what covers their ground. A world's
+    // the room's place as one of their sites (Outside; places it has no site for are kept
+    // indoors), and what covers their ground. A world's
     // "outside" may lie underground (Outside Open To Sky off): BIO's caves and dungeons. What else it builds is added step by step
     // (Documentation/Plans/faction_room_rework.md).
     [CreateAssetMenu(fileName = "WorldForm", menuName = "CGD/Level/World Form")]
@@ -43,6 +46,8 @@ namespace CGD.Level
         [SerializeField] private OvergrowthProfile _outdoorGround;
         [Tooltip("Grass drawn over its rolling ground (BIO's highlands), instanced; decoration only. Empty = none")]
         [SerializeField] private GroundCoverProfile _groundCover;
+        [Tooltip("Places its outside has no site for (yet): a room of one of them is always one of this world's interiors, never out in it (weight 0 outdoors). Pinning a room outdoors still builds it there. The Room Lab's Coverage… lists every place's site in every world")]
+        [SerializeField] private RoomFunction[] _keptIndoors = Array.Empty<RoomFunction>();
 
         public string DisplayName => string.IsNullOrEmpty(_displayName) ? name : _displayName;
         public AtmosphereProfile Atmosphere => _atmosphere;
@@ -56,6 +61,12 @@ namespace CGD.Level
         public OvergrowthProfile OutdoorGround => _outdoorGround;
         public GroundCoverProfile GroundCover => _groundCover;
         public bool OutsideOpenToSky => _outsideOpenToSky;
+        public IReadOnlyList<RoomFunction> KeptIndoors => _keptIndoors;
+
+        // Whether a room of `place` may be built out in this world's outside, rather than only as
+        // one of its interiors (null = no place: streets alone).
+        public bool BuildsOutside(RoomFunction place) =>
+            HasOutdoors && (place == null || Array.IndexOf(_keptIndoors, place) < 0);
 
         // The name shown for one of its rooms: its outdoor rooms' own, or the world's.
         public string NameOf(bool outdoors) =>

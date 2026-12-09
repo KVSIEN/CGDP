@@ -65,7 +65,7 @@ namespace CGD.Level
                 RoomLayout roomLayout = function != null
                     ? function.PickLayout(seed.Derive(node.Id).Derive("layout").Stream(), faction, style, node.Layout as RoomLayout) : null;
                 WorldForm form = FormOf(node, style, seed);
-                bool outdoors = (function == null || function.Landmark == null) && IsOutdoors(graph, node, form, layout, seed);
+                bool outdoors = (function == null || function.Landmark == null) && IsOutdoors(graph, node, function, form, layout, seed);
                 // Beside a set piece already placed, an ordinary fight spans one cell rather than
                 // come out bigger than it.
                 int tileLimit = MapDirector.AreaLimit(graph, node.Id, direction, placedTiles, neighbours);
@@ -126,11 +126,11 @@ namespace CGD.Level
         private static bool Holds(Vector2Int cells, Vector2Int wanted) =>
             (cells.x >= wanted.x && cells.y >= wanted.y) || (cells.x >= wanted.y && cells.y >= wanted.x);
 
-                // Whether the room is out in its world's streets: as the node pins it, otherwise by the
-        // world's outdoor share, but never beside a room of the same world that is already
-        // outdoors, so interiors and streets take turns (in, out, in). The share is drawn from a
-        // seed layer of its own.
-        private static bool IsOutdoors(MapGraph graph, MapNode node, WorldForm form, LevelLayout layout, Seed seed)
+        // Whether the room is out in its world's streets: as the node pins it, otherwise by the
+        // world's outdoor share, but never for a place the world keeps indoors (it has no site for
+        // it) nor beside a room of the same world that is already outdoors, so interiors and
+        // streets take turns (in, out, in). The share is drawn from a seed layer of its own.
+        private static bool IsOutdoors(MapGraph graph, MapNode node, RoomFunction function, WorldForm form, LevelLayout layout, Seed seed)
         {
             if (form == null || form.Outside == null) return false;
             switch (node.FormSetting)
@@ -138,7 +138,7 @@ namespace CGD.Level
                 case FormSetting.Indoors:  return false;
                 case FormSetting.Outdoors: return true;
             }
-            if (!form.HasOutdoors) return false;
+            if (!form.BuildsOutside(function)) return false;
             foreach (MapConnection connection in graph.Connections)
             {
                 if (!connection.Connects(node.Id)) continue;

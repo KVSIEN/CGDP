@@ -2758,3 +2758,22 @@ errors at all, rather than against a list of known ones.
   overgrowth and every sky dome are built differently (in chunks; with a seam column) but should
   look the same, and a shrine's gates now stand on its gravel (8 cm up). With *Build World Forms*
   off and no form pinned, only those two rebuilds apply.
+
+**Step 9 (in code, not yet run in Unity; compiled outside Unity, tests not run): every place in every form.**
+
+A room of any place can be one of a world's interiors: the place, restyled. What step 9 covers is
+the outside, where the place needs a site of its own.
+
+| Piece | Role |
+|---|---|
+| `WorldForm` › *Kept Indoors*, `BuildsOutside` | Places the world's outside has no site for: a room of one is always one of its interiors (`RoomPlacer.IsOutdoors` makes no outdoor draw for it). A pin outdoors still wins |
+| `BuildingPlan` › *Hosts* | The places a plan is the building of. `TownStructureRule` puts a hosted place in its own building on the lot nearest the room's middle when a plan on its lot list hosts it and fits a lot, else a building of one room as before |
+| `BuildingHosting.TryHostInOwnBuilding` | The place in the plan's own room for it (the first it furnishes), else the back room, named as the building (Police Station, Hospital) |
+| `PlaceCoverage`, `PlaceCoverageCell`, `PlaceCoverageReport`, `PlaceCoverageWindow` (Room Lab › *Coverage…*) | Every place out in every world over a few seeds: whether it got a site, what and how big, whether its required pieces stood in it; places kept indoors listed; gaps (neither hosted nor kept indoors) first |
+
+- **Hosted** means a site in at least half its rooms and everything the place requires in that
+  site every time.
+- **Seeded output.** With *Build World Forms* off and no form pinned, nothing changes. With forms
+  on, a room of a kept place that would have been drawn outdoors is an interior, and the eight
+  places with a plan of their own get their building in VOID's streets (another lot draw).
+

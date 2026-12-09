@@ -8,8 +8,10 @@ namespace CGD.Level
     // (a school's classrooms, a hospital's wards), not where: BuildingLayoutPlanner places them
     // inside whatever lot it is given, so the same plan fills a small lot or a large one.
     //
-    // Plans exist for towns: a TownStructureRule puts one on each lot among its streets. A
-    // library, hospital or school met on its own is an ordinary single room of its place.
+    // Plans exist for towns: a TownStructureRule puts one on each lot among its streets, and a
+    // plan that hosts a place is that place's own building when a room of it stands in the
+    // streets (a police station, a school). A library, hospital or school met on its own is an
+    // ordinary single room of its place.
     [CreateAssetMenu(fileName = "BuildingPlan", menuName = "CGD/Level/Building Plan")]
     public class BuildingPlan : ScriptableObject
     {
@@ -27,12 +29,16 @@ namespace CGD.Level
         [SerializeField, Min(1f)] private float _doorHeight = DefaultDoorHeight;
         [Tooltip("The rooms of the building. Required ones first, then the rest, side by side along the hall")]
         [SerializeField] private BuildingSpaceSpec[] _spaces = Array.Empty<BuildingSpaceSpec>();
+        [Tooltip("Places this is the building of: a room of one of them out in a town's streets is this building when the town's lots list it, the place in its own room (the first furnished by it, else the back room). Empty = the building of no place")]
+        [SerializeField] private RoomFunction[] _hosts = Array.Empty<RoomFunction>();
 
         public string DisplayName => _displayName;
         public int HallTiles => Mathf.Max(1, _hallTiles);
         public RoomFunction HallFunction => _hallFunction;
         public float DoorHeight => _doorHeight;
         public BuildingSpaceSpec[] Spaces => _spaces;
+
+        public bool Hosts(RoomFunction place) => place != null && Array.IndexOf(_hosts, place) >= 0;
 
         // Whether a lot `depth` tiles from the front door inward and `across` tiles wide has room
         // for the hall and rooms on at least one side of it.

@@ -11,7 +11,8 @@ namespace CGD.Tests
 {
     // A world's streets (TownStructureRule as an IPlaceHost): the room's own place gets a building
     // of its own among the town's, one room furnished by the place with its front door on a
-    // street, and alleys narrow some gaps between the lots.
+    // street (or its own building, when a plan on the lot list hosts it), and alleys narrow some
+    // gaps between the lots.
     public class WorldStreetsTests
     {
         private readonly List<Object> _made = new();
@@ -106,6 +107,55 @@ namespace CGD.Tests
                 Assert.Greater(houses, 0, $"seed {seed}: the other lots keep the town's buildings");
                 foreach (Vector2Int entrance in town.Entrances)
                     Assert.IsFalse(town.IsRoofed(entrance), $"seed {seed}: the way in is a street");
+            }
+        }
+
+        [Test]
+        public void APlaceWithABuildingOfItsOwnIsThatBuilding()
+        {
+            var house = Make<RoomFunction>();
+            var bar = Make<RoomFunction>();
+            var stock = Make<RoomFunction>();
+            var saloon = new BuildingSpaceSpec();
+            Set(saloon, "_name", "Saloon");
+            Set(saloon, "_function", bar);
+            Set(saloon, "_count", new IntRange(1, 1));
+            Set(saloon, "_width", new IntRange(3, 4));
+            var stockRoom = new BuildingSpaceSpec();
+            Set(stockRoom, "_name", "Stock Room");
+            Set(stockRoom, "_function", stock);
+            Set(stockRoom, "_count", new IntRange(1, 1));
+            Set(stockRoom, "_width", new IntRange(2, 2));
+            var plan = Make<BuildingPlan>();
+            Set(plan, "_displayName", "Bar");
+            Set(plan, "_spaces", new[] { saloon, stockRoom });
+            Set(plan, "_hosts", new[] { bar });
+
+            TownStructureRule streets = Streets(house);
+            var lots = new List<TownLot>((TownLot[])typeof(TownStructureRule).GetField("_lots", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(streets));
+            var own = new TownLot();
+            Set(own, "_plan", plan);
+            Set(own, "_weight", 1f);
+            lots.Add(own);
+            Set(streets, "_lots", lots.ToArray());
+
+            for (int seed = 1; seed <= 10; seed++)
+            {
+                RoomStructure town = Room(30, 30, new Vector2Int(0, 15), new Vector2Int(29, 15));
+                streets.Apply(town, Stream(seed), new HostedPlace(bar, null));
+
+                int bars = 0, stockRooms = 0;
+                foreach (StructureSpace space in town.Spaces)
+                {
+                    if (space.Function == bar)
+                    {
+                        bars++;
+                        Assert.AreEqual("Bar", space.Name, $"seed {seed}: the place's room is named as its building");
+                    }
+                    if (space.Function == stock) stockRooms++;
+                }
+                Assert.AreEqual(1, bars, $"seed {seed}: the place is one room of its own building");
+                Assert.AreEqual(1, stockRooms, $"seed {seed}: the rest of its building as its plan says");
             }
         }
 

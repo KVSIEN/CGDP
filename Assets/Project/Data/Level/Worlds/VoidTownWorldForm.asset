@@ -22,3 +22,24 @@ MonoBehaviour:
   _outdoorWallHeight: 6
   _outsideOpenToSky: 1
   _outsideName: Town streets
+  _keptIndoors:
+  - {fileID: 11400000, guid: d64da13ed0b6470fa3547ffbf57e0496, type: 2}
+  - {fileID: 11400000, guid: 78e94437fb0b468ba1e4ee209af9794e, type: 2}
+  - {fileID: 11400000, guid: fb64efebfad04b309771ce3e9f40849c, type: 2}
+  - {fileID: 11400000, guid: f0736e858ed446dd83190f73a1fa73bb, type: 2}
+  - {fileID: 11400000, guid: 06347f07dead4b7a9438a1ad3943a419, type: 2}
+  - {fileID: 11400000, guid: d9da28219f1c48cd97825cc7a0bbd93b, type: 2}
+  - {fileID: 11400000, guid: 0281fcd62f474fcca46acea27173ee02, type: 2}
+  - {fileID: 11400000, guid: 7cb18ec5e3ad4ddd8920e24e6debab81, type: 2}
+  - {fileID: 11400000, guid: 1887c786dd76484486fe11f74ae49b7d, type: 2}
+  - {fileID: 11400000, guid: 0b9a1c4d22b54966b44e10d6f7e7071b, type: 2}
+  - {fileID: 11400000, guid: c538f72eb5a544368d94906af06d1197, type: 2}
+  - {fileID: 11400000, guid: d8fec256656a4c79bce9ed3f8864e8ab, type: 2}
+  - {fileID: 11400000, guid: 721563489319459ba665cd14864d31b0, type: 2}
+  - {fileID: 11400000, guid: 63b916f7fceb4acaa3cc3927d812e126, type: 2}
+  - {fileID: 11400000, guid: 4bba981799b446f28fea4e13c1f6d927, type: 2}
+  - {fileID: 11400000, guid: a3c9b657598e41e6936433e3e17bcdd1, type: 2}
+  - {fileID: 11400000, guid: 24e76ed6dbe744a9a18b11b80a4dcded, type: 2}
+  - {fileID: 11400000, guid: 43722ffee1914002a2d8a7614c7b5fad, type: 2}
+  - {fileID: 11400000, guid: 38a455ff9de245009585a0f14a19d9dc, type: 2}
+  - {fileID: 11400000, guid: bb86c788c26f4e36a091c866d4e4aa23, type: 2}
