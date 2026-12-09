@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 using CGD.Core;
 using CGD.Level;
@@ -135,7 +136,38 @@ namespace CGD.Tests
             Assert.Greater(withAlleys, withStreets, "one-tile alleys between the lots leave more ground built on");
         }
 
-        private static int RoofedTiles(RoomStructure structure)
+        // Every building plan (the noir office block, police station, bar and diner included) builds
+        // on lots the size VOID's streets give out, with every room it requires.
+        [Test]
+        public void EveryBuildingPlanFitsAStreetLot()
+        {
+            string[] guids = AssetDatabase.FindAssets("t:BuildingPlan", new[] { "Assets/Project/Data/Level/Buildings" });
+            Assert.GreaterOrEqual(guids.Length, 9, "the town's five plans and VOID's four");
+            foreach (string guid in guids)
+            {
+                var plan = AssetDatabase.LoadAssetAtPath<BuildingPlan>(AssetDatabase.GUIDToAssetPath(guid));
+                var planner = new BuildingLayoutPlanner(plan);
+                foreach (int size in new[] { 7, 9 })
+                {
+                    bool built = false;
+                    for (int seed = 1; seed <= 6 && !built; seed++)
+                    {
+                        BuildingBlueprint blueprint = planner.Plan(new RectInt(0, 0, size, size), Vector2Int.down, Stream(seed));
+                        built = blueprint != null && blueprint.Missing.TrueForAll(missing => !IsRequired(plan, missing));
+                    }
+                    Assert.IsTrue(built, $"{plan.name} doesn't build its required rooms on a {size}×{size} lot");
+                }
+            }
+        }
+
+        private static bool IsRequired(BuildingPlan plan, string room)
+        {
+            foreach (BuildingSpaceSpec spec in plan.Spaces)
+                if (spec != null && spec.Name == room && spec.Required) return true;
+            return false;
+        }
+
+                private static int RoofedTiles(RoomStructure structure)
         {
             structure.AssignZones();
             int roofed = 0;

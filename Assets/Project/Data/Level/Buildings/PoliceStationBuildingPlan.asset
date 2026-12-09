@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e922c0dee8c9418086c09d58b1e0d7de, type: 3}
+  m_Name: PoliceStationBuildingPlan
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Level.BuildingPlan
+  _displayName: Police Station
+  _hallTiles: 1
+  _hallFunction: {fileID: 0}
+  _doorHeight: 2.6
+  _spaces:
+  - _name: Front Desk
+    _function: {fileID: 11400000, guid: e1f3a5b7c9d04e82f4a6b8c0d2e14f57, type: 2}
+    _layout: {fileID: 0}
+    _pickLayout: 0
+    _count: {Min: 1, Max: 1, Bias: 0}
+    _width: {Min: 3, Max: 4, Bias: 0}
+    _placement: 1
+    _fills: 0
+  - _name: Holding Cells
+    _function: {fileID: 11400000, guid: 47ad1b4647ba4f2ba2b059dd8df0a452, type: 2}
+    _layout: {fileID: 11400000, guid: 6fa7891139914df48f77a8b5affcd0c0, type: 2}
+    _pickLayout: 0
+    _count: {Min: 1, Max: 2, Bias: 0}
+    _width: {Min: 3, Max: 4, Bias: 0}
+    _placement: 0
+    _fills: 0
+  - _name: Squad Room
+    _function: {fileID: 11400000, guid: 663f6ffade454c229fcb58d00ee1629a, type: 2}
+    _layout: {fileID: 11400000, guid: 4ca00298fbba42a7a9142073a38a330f, type: 2}
+    _pickLayout: 0
+    _count: {Min: 0, Max: 1, Bias: 0}
+    _width: {Min: 4, Max: 4, Bias: 0}
+    _placement: 0
+    _fills: 1
+  - _name: Armory
+    _function: {fileID: 11400000, guid: 51010f6f10004eeb83ea5a16f4e13d3c, type: 2}
+    _layout: {fileID: 0}
+    _pickLayout: 0
+    _count: {Min: 0, Max: 1, Bias: 0}
+    _width: {Min: 3, Max: 3, Bias: 0}
+    _placement: 0
+    _fills: 0
+  - _name: Surveillance
+    _function: {fileID: 11400000, guid: 47ad1b4647ba4f2ba2b059dd8df0a452, type: 2}
+    _layout: {fileID: 11400000, guid: b03340f11e064aad973535f8eafa4857, type: 2}
+    _pickLayout: 0
+    _count: {Min: 0, Max: 1, Bias: 0}
+    _width: {Min: 3, Max: 3, Bias: 0}
+    _placement: 2
+    _fills: 0

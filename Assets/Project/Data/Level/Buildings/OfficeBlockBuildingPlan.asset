@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e922c0dee8c9418086c09d58b1e0d7de, type: 3}
+  m_Name: OfficeBlockBuildingPlan
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Level.BuildingPlan
+  _displayName: Office Block
+  _hallTiles: 1
+  _hallFunction: {fileID: 0}
+  _doorHeight: 2.6
+  _spaces:
+  - _name: Front Desk
+    _function: {fileID: 11400000, guid: e1f3a5b7c9d04e82f4a6b8c0d2e14f57, type: 2}
+    _layout: {fileID: 0}
+    _pickLayout: 0
+    _count: {Min: 1, Max: 1, Bias: 0}
+    _width: {Min: 3, Max: 3, Bias: 0}
+    _placement: 1
+    _fills: 0
+  - _name: Office
+    _function: {fileID: 11400000, guid: 663f6ffade454c229fcb58d00ee1629a, type: 2}
+    _layout: {fileID: 0}
+    _pickLayout: 1
+    _count: {Min: 2, Max: 5, Bias: 0}
+    _width: {Min: 3, Max: 4, Bias: 0}
+    _placement: 0
+    _fills: 1
+  - _name: Meeting Room
+    _function: {fileID: 11400000, guid: 7a2c4e6b8d0f4a19b3c5d7e9f1a28b3c, type: 2}
+    _layout: {fileID: 0}
+    _pickLayout: 0
+    _count: {Min: 0, Max: 1, Bias: 0}
+    _width: {Min: 3, Max: 4, Bias: 0}
+    _placement: 0
+    _fills: 0
+  - _name: Detective's Office
+    _function: {fileID: 11400000, guid: 663f6ffade454c229fcb58d00ee1629a, type: 2}
+    _layout: {fileID: 11400000, guid: eba784f1af3e40ba96f5d4c422307e45, type: 2}
+    _pickLayout: 0
+    _count: {Min: 0, Max: 1, Bias: 0}
+    _width: {Min: 3, Max: 4, Bias: 0}
+    _placement: 0
+    _fills: 0
+  - _name: Restroom
+    _function: {fileID: 11400000, guid: 3bc7f060b0bf46b9ab88029bd053352b, type: 2}
+    _layout: {fileID: 0}
+    _pickLayout: 0
+    _count: {Min: 0, Max: 1, Bias: 0}
+    _width: {Min: 2, Max: 3, Bias: 0}
+    _placement: 0
+    _fills: 0
