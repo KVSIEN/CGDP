@@ -2129,7 +2129,9 @@ VOID is the American night that seeped through the breach and brought its monste
 
 ### Palette
 
-**Designed.** Each reality owns a color family: TECH is white with warm signals, BIO is stone and earth, VOID is dark. The families stay apart by value and saturation as much as by hue, so a reality still reads in greyscale and for color blind players. Hex values are starting points to tune in engine.
+**Designed.** Each reality owns a color family: TECH is white with warm signals, BIO is stone and earth, VOID is dark. The families stay apart by value and saturation as much as by hue, so a reality still reads in greyscale and for color blind players.
+
+Each color is a range, not a single value: a dark end and a light end, with materials, wear and lighting picking anywhere between them (hard ice and shaved ice are both VOID's icy blue, forest green and plant green both BIO's green). The hex values mark the ends and are starting points to tune in engine. A range never crosses into a neighbor's value band: TECH's white stays bright, BIO's stone middle and VOID's slate dark. Signal Colors below stay single values, since the interface needs a fixed, guaranteed contrast.
 
 | Reality | Family | Value | Saturation | How it carries color |
 |---------|--------|-------|------------|----------------------|
@@ -2154,37 +2156,37 @@ The split builds two ladders on purpose:
 
 #### TECH: Warm
 
-| Role | Color | Hex | Use |
-|------|-------|-----|-----|
-| Dominant (60) | Clean white | `#E6E7E4` | Walls, panels, ceilings. White and light gray lead |
-| Supporting (30) | Warning yellow | `#F2C230` | Hazard striping, highlights, Lightning |
-| Supporting (30) | Signal orange | `#E8761C` | Light strips, screens, signage, interface frames |
-| Accent (10) | Alarm red | `#C62E22` | Alarms, hostile sensors, lockdowns |
-| Light | Sodium white | `#FFE2B0` | Fill lighting: fluorescent and LED, warm white |
-| Base | Gunmetal | `#3A3D42` | Plating, frames, the shadow side of the white |
+| Role | Color | Dark end | Light end | Use |
+|------|-------|----------|-----------|-----|
+| Dominant (60) | White: light gray to clean white | `#C9CBC6` | `#F4F5F2` | Walls, panels, ceilings. White and light gray lead |
+| Supporting (30) | Yellow: mustard to pale lemon | `#D9A21E` | `#FFE07A` | Hazard striping, highlights, Lightning |
+| Supporting (30) | Orange: burnt orange to tangerine | `#B8551A` | `#FF9A4A` | Light strips, screens, signage, interface frames |
+| Accent (10) | Red: dark crimson to signal red | `#8E1F18` | `#E8453A` | Alarms, hostile sensors, lockdowns |
+| Light | Sodium white: neutral white to amber | `#FFF1D6` | `#FFD08A` | Fill lighting: fluorescent and LED, warm white |
+| Base | Gunmetal: dark to worn steel | `#26282C` | `#50545A` | Plating, frames, the shadow side of the white |
 
 #### BIO: Earthy
 
-| Role | Color | Hex | Use |
-|------|-------|-----|-----|
-| Dominant (60) | Stone grey | `#7A766C` | Medieval stone: ruined walls, arches, worn floors. Warm and weathered, never clean |
-| Supporting (30) | Bark | `#6B4A2B` | Wood, roots, soil, hide |
-| Accent (10) | Moss | `#5E7D32` | Overgrowth, foliage, nests |
-| Accent glow | Lichen | `#A3B84A` | Bioluminescence, spores, Poison. The bright form of the green accent, used sparingly |
-| Light | Filtered sun | `#D9C9A0` | Soft daylight through canopy and vents |
-| Base | Loam | `#2F2A1E` | Earth, mud, shadowed growth |
+| Role | Color | Dark end | Light end | Use |
+|------|-------|----------|-----------|-----|
+| Dominant (60) | Stone grey: wet stone to weathered limestone | `#55524B` | `#A49E90` | Medieval stone: ruined walls, arches, worn floors. Warm and weathered, never clean |
+| Supporting (30) | Brown: dark oak to bleached timber | `#3F2B19` | `#8E6A45` | Wood, roots, soil, hide |
+| Accent (10) | Green: forest green to plant green | `#2F4A22` | `#7FA34A` | Overgrowth, foliage, moss, nests. Forest green in shade and old growth, plant green in fresh leaves and light |
+| Accent glow | Lichen: dim to bright | `#8FA33C` | `#C8DC6E` | Bioluminescence, spores, Poison. The bright form of the green accent, used sparingly |
+| Light | Filtered sun: dusk to noon | `#C9B88A` | `#EADCB4` | Soft daylight through canopy and vents |
+| Base | Loam: wet mud to dry earth | `#1E1A12` | `#3E3727` | Earth, mud, shadowed growth |
 
 #### VOID: Dark
 
-| Role | Color | Hex | Use |
-|------|-------|-----|-----|
-| Dominant (60) | Indigo slate | `#2A2C3E` | Walls and floors: dark painted steel, wet concrete, old wallpaper, wood paneling stained near black in the intrusions |
-| Supporting (30) | Deep violet | `#4B2A6E` | The void and curses: cracks, rifts, ritual cloth |
-| Supporting (30) | Plum | `#4A2840` | The haunted interior: velvet curtains, wine colored wallpaper, old carpet, upholstery |
-| Accent (10) | Cold glow | `#8FB4FF` | Frost, wards and glyphs, Ice |
-| Light | Candle flame | `#E0A458` | Small point lights only, never a fill. Lantern and candle light in steel corridors |
-| Fog | Indigo | `#2B2A6B` | Fog, haze and the color the dark takes in the distance |
-| Base | Abyss | `#0E0F1A` | Near black: shadow, what the light doesn't reach. Never a surface color |
+| Role | Color | Dark end | Light end | Use |
+|------|-------|----------|-----------|-----|
+| Dominant (60) | Indigo slate: deep to lit slate | `#1E2030` | `#3A3D52` | Walls and floors: dark painted steel, wet concrete, old wallpaper, wood paneling stained near black in the intrusions |
+| Supporting (30) | Violet: deep to bright violet | `#35204F` | `#6A4396` | The void and curses: cracks, rifts, ritual cloth |
+| Supporting (30) | Plum: wine dark to faded plum | `#33192C` | `#6A3A5A` | The haunted interior: velvet curtains, wine colored wallpaper, old carpet, upholstery |
+| Accent (10) | Icy blue: hard ice to shaved ice | `#3E6F9E` | `#E4F0FF` | Frost, wards and glyphs, Ice. Dark hard ice in solid ice and deep frost, light snowy ice in rime, breath and glow |
+| Light | Candle flame: ember to bright flame | `#C9782E` | `#F4C27A` | Small point lights only, never a fill. Lantern and candle light in steel corridors |
+| Fog | Indigo: dense to thin haze | `#1F1E4A` | `#3E3D85` | Fog, haze and the color the dark takes in the distance |
+| Base | Abyss: black to the edge of the light | `#08090F` | `#14162A` | Near black: shadow, what the light doesn't reach. Never a surface color |
 
 VOID is dark because of its lighting, not its materials: little fill light, hard pools of light, slats and fog over surfaces that are dark but still readable. A near black surface swallows the light that hits it and loses its detail, so black is kept for shadow.
 
