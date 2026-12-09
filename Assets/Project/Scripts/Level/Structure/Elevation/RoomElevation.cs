@@ -3,9 +3,11 @@ namespace CGD.Level
     // The floor levels a room can have. Level 0 is the floor every doorway opens onto; each
     // level up or down is one step of StepHeight. A step is kept under a standing eye's height
     // (SightBlocking), so the edge of a platform doesn't hide someone standing below it, but as
-    // high as a crouching eye, so it hides someone crouched against it. Neighbouring floor is
-    // never more than one level apart, so any height is climbed a level at a time: a tall
-    // feature is built in tiers, and an overpass's deck stands OverpassClearance over its floor.
+    // high as a crouching eye, so it hides someone crouched against it. A flight of stairs
+    // climbs a level a tile, so floor a level away is reached by a one-tile flight and floor
+    // several levels away (a storey up) by a long straight one (StairFlight.Rise): a raised or
+    // sunken area stands no more levels from the floor beside it than its flights climb. A tall
+    // feature may also be built in tiers, and an overpass's deck stands OverpassClearance over its floor.
     //
     // Which levels a room may use is set by the build (LevelBuildSettings › Lowest and Highest
     // Level, narrowed per room by RoomStructure.AllowLevels); a level stands only where the

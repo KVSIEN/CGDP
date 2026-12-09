@@ -117,7 +117,8 @@ namespace CGD.Level
 
                     int topLevel = structure.LevelOf(stairs.Head);
                     bool atTop = floor == PropFloor.Raised || (floor == PropFloor.Ground && topLevel == 0);
-                    Vector2Int shift = atTop ? stairs.Up : Vector2Int.zero;
+                    // The top of a long flight is past its last step.
+                    Vector2Int shift = atTop ? stairs.Up * stairs.Rise : Vector2Int.zero;
                     Vector2Int min = Vector2Int.Min(low, high) + shift, max = Vector2Int.Max(low, high) + shift;
                     anchors.Add(new Anchor(new RectInt(min, max - min + Vector2Int.one), -stairs.Up));
                 }

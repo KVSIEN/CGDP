@@ -1639,6 +1639,8 @@ The kitchen is the first: `KitchenStations` stands two or three low (1.1 m) bloc
 
 Elevation: the Mezzanine, Platform and Sunken Floor rules are now listed in about 45 room functions and layouts (a layout's own structure list replaces its function's, so each carries the rule). `PropZone.Raised` places a prop only on floor above the doorways' level; `GapFillRoomDressing` uses it for crates, shelves and a lamp on raised floor. Rooms without headroom or a level allowance still stay flat.
 
+Storey floors: an Elevation rule's *Rise* lets a platform, island or sunken floor stand several levels from the floor round it in one tier (a mezzanine at level 3, a pit at -3). Its flights are long straight ones (`StairFlight.Rise`): a tile a level, each step standing a level over the one before it, so walking, sight and geometry still read a one-level flight on each tile. `RoomStructure.TryAddElevations` holds an area no further from its neighbours than its flights climb, and lays a long flight only over flat floor, so taking the areas back restores it. An inner tier keeps a tile further in per extra level, room for its longer flights. *Ladder Chance* adds a `LedgeLadder` up a ledge too tall to mantle, as far from the flights as it fits. Both are off by default, so the existing layouts and their seeds are unchanged.
+
 The General Store's `StoreStockroom` builds a walled Stock Room (shelves, boxes, a pallet; weight 0) into the back wall.
 
 Next: the same treatment room by room (morgue, study room, offices, engine room, bedrooms), each as a set of named subrooms.

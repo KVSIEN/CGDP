@@ -9,9 +9,11 @@ namespace CGD.Level
     // for and as fit: a block of floor a level up (a platform, its back to a wall; an island, floor
     // all round it) or down (a sunken floor, floor all round it), then each further tier a smaller block on the one before, a level
     // further up or down, so a stage can climb in steps or a pit deepen like an amphitheatre.
+    // A tier may climb several levels at once (`rise`: a mezzanine a storey up, a deep pit), its
+    // flights then long straight ones, a step a level (StairFlight.Rise), its ledges too high to mantle.
     // Every tier is reached by its own flights from the tier below it (the room's floor for the
-    // first). An inner tier keeps TierInset tiles in from the one below on its open sides, room
-    // for a flight and the flight's landing, and a platform's one tile in from either end. One
+    // first). An inner tier keeps a flight's length and its landing in from the one below on its
+    // open sides (TierInset at one level a tier), and a platform's one tile in from either end. One
     // tier is the plain feature. Each tier is guarded and reached as its role asks (ElevationAccess).
     // A raised block may have its corners cut at 45° (GroundCorner.Sheer): a platform's two front
     // corners, an island's four; the corner tiles turn solid, half up and half down.
@@ -29,7 +31,8 @@ namespace CGD.Level
         private const int BridgedLength = 5;
         // Shrinking never takes a side below this: a flight's landing and something beside it.
         private const int SmallestSide = 2;
-        // Tiles each tier keeps in from the open sides of the one below it: a flight and its landing.
+        // Tiles each tier keeps in from the open sides of the one below it at one level a tier: a
+        // flight and its landing. A tier climbing more levels keeps a tile more for each.
         private const int TierInset = 2;
         // The chance a stage backs onto the wall across from the way in; the rest take any wall, so
         // a doorway in that wall doesn't leave the room without one. Either way it is centred on it.
@@ -69,6 +72,10 @@ namespace CGD.Level
 
         private int Direction => IsRaised ? 1 : -1;
 
+        // Levels the block being built climbs a tier (Build), and the tiles an inner tier keeps in for its flights.
+        private int _rise = 1;
+        private int Inset => TierInset + _rise - 1;
+
         // Raised floor is climbed onto from the floor round it; a sunken floor is climbed out of.
         private bool IsRaised => _kind == ElevationKind.Platform || _kind == ElevationKind.Island;
 
@@ -80,9 +87,11 @@ namespace CGD.Level
         // the role leaves open (a split level's or a pit's: None or Railing).
         // `entrance`: a platform's raisable entrance to stand at, its doorway opening onto the top
         // tier, which is then as high as the entrance's rank in the block reaches (null: anywhere).
+        // `rise`: levels each tier climbs, each flight a long one of as many steps.
         public List<ElevatedArea> Build(RoomStructure structure, RandomStream random, int tiers, LedgeGuard open, int shrink = 0,
-                                        RaisableEntrance? entrance = null)
+                                        RaisableEntrance? entrance = null, int rise = 1)
         {
+            _rise = Mathf.Max(1, rise);
             int depth  = Shrunk(Mathf.Max(1, _depth.Evaluate(random)), shrink / 2);
             int length = Mathf.Max(depth, Shrunk(_length.Evaluate(random), shrink));
 
@@ -139,7 +148,7 @@ namespace CGD.Level
                 List<StairFlight> stairs = ChooseStairs(structure, region, back, below, cuts, random);
                 LedgeGuards? guards = ElevationAccess.Fit(_role, ElevationAccess.Guards(_role, structure, own, open, _wall), stairs.Count);
                 if (guards == null) return null;
-                areas.Add(new ElevatedArea(_kind, Direction * tier, own, stairs, guards.Value, tier == 1 ? Sheer(cuts, region) : null));
+                areas.Add(new ElevatedArea(_kind, Direction * tier * _rise, own, stairs, guards.Value, tier == 1 ? Sheer(cuts, region) : null));
                 below = new HashSet<Vector2Int>(own);
             }
             return areas;
@@ -281,7 +290,7 @@ namespace CGD.Level
                 {
                     Vector2Int tile = start + along * i - back * j;
                     if (!ElevationGround.IsBare(structure, tile)) return null;
-                    int rank = Mathf.Min(Mathf.Min(i + 1, length - i), (depth - 1 - j) / TierInset + 1);
+                    int rank = Mathf.Min(Mathf.Min(i + 1, length - i), (depth - 1 - j) / Inset + 1);
                     tiles.Add((tile, rank));
                 }
             }
@@ -309,7 +318,7 @@ namespace CGD.Level
                 {
                     Vector2Int tile = start + along * i - back * j;
                     if (!IsEntranceGround(structure, tile)) return null;
-                    int rank = Mathf.Min(Mathf.Min(i + 1, length - i), (depth - 1 - j) / TierInset + 1);
+                    int rank = Mathf.Min(Mathf.Min(i + 1, length - i), (depth - 1 - j) / Inset + 1);
                     tiles.Add((tile, rank));
                 }
             }
@@ -349,7 +358,7 @@ namespace CGD.Level
                     if ((longAlongX ? x : y) == bridgeAt) continue;
 
                     int inset = Mathf.Min(Mathf.Min(x, size.x - 1 - x), Mathf.Min(y, size.y - 1 - y));
-                    tiles.Add((tile, bridgeAt >= 0 ? 1 : inset / TierInset + 1));
+                    tiles.Add((tile, bridgeAt >= 0 ? 1 : inset / Inset + 1));
                 }
             return tiles;
         }
@@ -373,8 +382,9 @@ namespace CGD.Level
 
                     // A platform's or an island's flight stands in front of it and climbs onto it; a
                     // sunken floor's stands just inside its rim and climbs out of it.
-                    StairFlight stairs = IsRaised ? new StairFlight(tile + side, -side) : new StairFlight(tile, side);
-                    if (!CanStand(structure, stairs, inside, below) || cuts.Contains(stairs.Tile) || cuts.Contains(stairs.Foot)) continue;
+                    StairFlight stairs = IsRaised ? new StairFlight(tile + side * _rise, -side, rise: _rise)
+                                                  : new StairFlight(tile - side * (_rise - 1), side, rise: _rise);
+                    if (!CanStand(structure, stairs, inside, below) || OnACut(stairs, cuts)) continue;
 
                     float distance = Vector2.Distance(stairs.Tile + Vector2.one * 0.5f, centre);
                     candidates.Add((stairs, distance + random.Value, candidates.Count));
@@ -442,22 +452,43 @@ namespace CGD.Level
             return ElevationAccess.Stage(front, first, last, wide);
         }
 
-        // Whether the flight's three tiles are free floor of the right kind before the block is
-        // raised: its foot and the tile it stands on on one level, its head the tier (a platform)
-        // or the floor round it (a sunken floor), and whatever lies outside the tier on the tier
-        // below. RoomStructure.TryAddElevations checks the rest.
+        // Whether the flight's tiles are free floor of the right kind before the block is raised:
+        // its foot and its steps on one level and one side of the tier, its head the tier (a
+        // platform) or the floor round it (a sunken floor), and whatever lies outside the tier on
+        // the tier below. RoomStructure.TryAddElevations checks the rest.
         // At an entrance a flight may stand on its route and in front of it, off the doorway's landing.
         private bool CanStand(RoomStructure structure, StairFlight stairs, HashSet<Vector2Int> inside, HashSet<Vector2Int> below)
         {
-            bool ground = _entrance.HasValue ? IsEntranceGround(structure, stairs.Tile) && OffTheLanding(stairs.Tile, _entrance.Value.Tile)
-                                             : structure.IsOpen(stairs.Tile);
-            if (!ground || !structure.IsFree(stairs.Foot) || !structure.IsFree(stairs.Head)) return false;
-            if (structure.IsPartitioned(stairs.Foot, stairs.Tile) || structure.IsPartitioned(stairs.Tile, stairs.Head)) return false;
-            bool sameSide = inside.Contains(stairs.Foot) == inside.Contains(stairs.Tile);
-            if (!sameSide || inside.Contains(stairs.Tile) == inside.Contains(stairs.Head)) return false;
+            if (!structure.IsFree(stairs.Foot) || !structure.IsFree(stairs.Head)) return false;
             if (structure.LevelOf(stairs.Foot) != 0 || structure.LevelOf(stairs.Head) != 0) return false;
-            return below == null || (OnTierOrBelow(stairs.Tile, inside, below) && OnTierOrBelow(stairs.Foot, inside, below)
-                                     && OnTierOrBelow(stairs.Head, inside, below));
+            bool side = inside.Contains(stairs.Foot);
+            if (inside.Contains(stairs.Head) == side) return false;
+            if (below != null && (!OnTierOrBelow(stairs.Foot, inside, below) || !OnTierOrBelow(stairs.Head, inside, below))) return false;
+
+            Vector2Int previous = stairs.Foot;
+            for (int step = 0; step < stairs.Rise; step++)
+            {
+                Vector2Int tile = stairs.StepAt(step);
+                bool ground = _entrance.HasValue ? IsEntranceGround(structure, tile) && OffTheLanding(tile, _entrance.Value.Tile)
+                                                 : structure.IsOpen(tile);
+                if (!ground || structure.IsPartitioned(previous, tile) || inside.Contains(tile) != side) return false;
+                if (below != null && !OnTierOrBelow(tile, inside, below)) return false;
+                // A long flight's steps past the first stand on the floor its first does (that
+                // one's level is TryAddElevations' to check, as it always was).
+                if (step > 0 && structure.LevelOf(tile) != structure.LevelOf(stairs.Tile)) return false;
+                previous = tile;
+            }
+            return !structure.IsPartitioned(previous, stairs.Head);
+        }
+
+        // Whether a flight's foot or any of its steps is on one of the block's cut corners.
+        private static bool OnACut(StairFlight stairs, HashSet<Vector2Int> cuts)
+        {
+            if (cuts.Count == 0) return false;
+            if (cuts.Contains(stairs.Foot)) return true;
+            for (int step = 0; step < stairs.Rise; step++)
+                if (cuts.Contains(stairs.StepAt(step))) return true;
+            return false;
         }
 
         private static bool OffTheLanding(Vector2Int tile, Vector2Int entrance) =>

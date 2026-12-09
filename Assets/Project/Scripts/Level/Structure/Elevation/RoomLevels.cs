@@ -66,10 +66,11 @@ namespace CGD.Level
 
         public bool AllowsDeck(int level) => HasHeadroom(level);
 
-        public int TiersAllowed(int direction, int wanted)
+        // How many of `wanted` tiers fit, each `rise` levels over the one before it.
+        public int TiersAllowed(int direction, int wanted, int rise = 1)
         {
             int tiers = 0;
-            while (tiers < wanted && AllowsFloor(direction * (tiers + 1))) tiers++;
+            while (tiers < wanted && AllowsFloor(direction * rise * (tiers + 1))) tiers++;
             return tiers;
         }
 
@@ -149,21 +150,24 @@ namespace CGD.Level
 
         // --- Changes (checked by RoomStructure first) -----------------------------------
 
-        // Raises or sinks the areas' tiles and lays their flights.
+        // Raises or sinks the areas' tiles, then lays their flights: every tile first, so a long
+        // flight's steps climb from its first step's final level, whichever area that is on.
         public void Add(IReadOnlyList<ElevatedArea> areas)
         {
             int first = _elevations.Count;
             for (int i = 0; i < areas.Count; i++)
             {
                 _elevations.Add(areas[i]);
-                Set(areas[i], (short)(first + i + 1), areas[i].Level);
+                SetTiles(areas[i], (short)(first + i + 1), areas[i].Level);
             }
+            foreach (ElevatedArea area in areas) SetStairs(area, true);
         }
 
-        // Takes back areas just added, last first.
+        // Takes back areas just added, last first: their flights, then their tiles.
         public void Remove(IReadOnlyList<ElevatedArea> areas)
         {
-            for (int i = areas.Count - 1; i >= 0; i--) Set(areas[i], 0, 0);
+            for (int i = areas.Count - 1; i >= 0; i--) SetStairs(areas[i], false);
+            for (int i = areas.Count - 1; i >= 0; i--) SetTiles(areas[i], 0, 0);
             _elevations.RemoveRange(_elevations.Count - areas.Count, areas.Count);
         }
 
@@ -179,17 +183,30 @@ namespace CGD.Level
             return null;
         }
 
-        private void Set(ElevatedArea area, short index, int level)
+        private void SetTiles(ElevatedArea area, short index, int level)
         {
             foreach (Vector2Int tile in area.Tiles)
             {
                 _level[_grid.IndexOf(tile)]  = level;
                 _areaOf[_grid.IndexOf(tile)] = index;
             }
+        }
+
+        // Lays (or lifts) an area's flights. A long flight's steps past the first stand a level a
+        // step over it, and go back to its level when lifted (RoomStructure checks they stood
+        // there, flat, before); a one-level flight's tile keeps the level it has.
+        private void SetStairs(ElevatedArea area, bool laying)
+        {
             foreach (StairFlight stairs in area.Stairs)
             {
                 int code = 1 + GridNeighbours.IndexOf(stairs.Up) + (stairs.Slope ? GridNeighbours.Four.Length : 0);
-                _stairUp[_grid.IndexOf(stairs.Tile)] = index != 0 ? (sbyte)code : (sbyte)0;
+                int bottom = _level[_grid.IndexOf(stairs.Tile)];
+                for (int step = 0; step < stairs.Rise; step++)
+                {
+                    int index = _grid.IndexOf(stairs.StepAt(step));
+                    _stairUp[index] = laying ? (sbyte)code : (sbyte)0;
+                    if (step > 0) _level[index] = laying ? bottom + step : bottom;
+                }
             }
         }
     }

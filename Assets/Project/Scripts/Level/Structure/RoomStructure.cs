@@ -727,8 +727,8 @@ namespace CGD.Level
         public bool AllowsDeck(int level) => _levels.AllowsDeck(level);
 
         // The most tiers a feature stepping `direction` (+1 up, -1 down) from the doorways' level
-        // can have here, up to `wanted`; 0 when not even one level that way stands.
-        public int TiersAllowed(int direction, int wanted) => _levels.TiersAllowed(direction, wanted);
+        // can have here, up to `wanted`, each `rise` levels over the one before it; 0 when not even one stands.
+        public int TiersAllowed(int direction, int wanted, int rise = 1) => _levels.TiersAllowed(direction, wanted, rise);
 
         // The tile's floor level (0 off the floor).
         public int LevelOf(Vector2Int tile) => _levels.LevelOf(tile);
@@ -777,10 +777,12 @@ namespace CGD.Level
         //     TryRaiseEntrance alone may lift a raisable one, RaisableEntrances, with the floor in front
         //     of it, no higher than its corridor climbs), no tile in two areas; areas added together may be tiers of one feature, each standing on the
         //     one below it (the lower tier's tiles carrying the upper tier's stairs);
-        //   - no tile ends up more than one level from its neighbour;
-        //   - each flight climbs one level from its foot to its head, with nothing on either
-        //     landing and no wall across it, stands clear of a doorway's front and the centre
-        //     spot, and leads onto or off its own area;
+        //   - no tile of an area ends up more levels from its neighbour than the area's flights climb
+        //     (ElevatedArea.Rise: one, but for an area reached by long flights);
+        //   - each flight climbs a level a step from its foot to its head over flat floor, with
+        //     nothing on either landing and no wall across it, stands clear of a doorway's front and
+        //     the centre spot, and leads onto or off its own area; a long flight's steps all stand
+        //     on the same area as its first (or on none);
         //   - every free tile is still reachable from every doorway, both ways.
         // Routes and the centre spot may be raised or sunk: the stairs carry a route on, and
         // the rules choose whether to (a sunken court round the centrepiece, a lane the route
@@ -809,10 +811,8 @@ namespace CGD.Level
             {
                 foreach (StairFlight stairs in area.Stairs)
                 {
-                    if (Mathf.Abs(stairs.Up.x) + Mathf.Abs(stairs.Up.y) != 1 || Has(stairs.Tile, RoomTileTags.Centre)) return false;
-                    if (Has(stairs.Tile, RoomTileTags.NearDoor) && !(liftsEntrance && InFrontOfRaisedOnly(stairs.Tile, claimed, FlightKeepsOff))) return false;
-                    if (!IsFree(stairs.Tile) || !IsFree(stairs.Foot) || !IsFree(stairs.Head) || !flights.Add(stairs.Tile)) return false;
-                    if (IsPartitioned(stairs.Foot, stairs.Tile) || IsPartitioned(stairs.Tile, stairs.Head)) return false;
+                    if (Mathf.Abs(stairs.Up.x) + Mathf.Abs(stairs.Up.y) != 1) return false;
+                    if (!IsFree(stairs.Foot) || !IsFree(stairs.Head) || !CanLayFlight(stairs, areas, claimed, liftsEntrance, flights)) return false;
                     landings.Add(stairs.Foot);
                     landings.Add(stairs.Head);
                 }
@@ -937,21 +937,26 @@ namespace CGD.Level
         // The gallery whose deck stands above a tile, if one does.
         public Gallery GalleryAbove(Vector2Int tile) => Has(tile, RoomTileTags.Overpass) ? _levels.GalleryAbove(tile) : null;
 
-        // Sets a ladder up the side of a deck (LedgeLadder), if it fits: its top is a gallery's or an
-        // overpass's deck tile at its level, at least LeastRise over its foot; its foot, beside the
-        // top, is free floor (not under a deck, on stairs or kept clear for them) with no wall
-        // between the two; and that side of the deck has no ladder yet. The foot is kept clear
-        // (Landing). It takes no floor, so the room stays as whole as it was.
+        // Sets a ladder up the side of a deck or a tall ledge (LedgeLadder), if it fits: its top is
+        // a gallery's or an overpass's deck tile at its level, or free floor at its level, no
+        // flight on it (a long-flight platform's top, a deep pit's rim); at least LeastRise over its foot; its foot,
+        // beside the top, is free floor (not under a deck, on stairs or kept clear for them) with
+        // no wall between the two; and that side of the top has no ladder yet. The foot is kept
+        // clear (Landing), and on raised floor the top too. It takes no floor, so the room stays as
+        // whole as it was: a way up besides the stairs, never instead of them.
         public bool TryAddLedgeLadder(LedgeLadder ladder)
         {
             if (ladder == null || !IsFree(ladder.Foot) || Mathf.Abs(ladder.Back.x) + Mathf.Abs(ladder.Back.y) != 1) return false;
             if (ladder.Level - LevelOf(ladder.Foot) < LedgeLadder.LeastRise || IsPartitioned(ladder.Foot, ladder.Top)) return false;
             int deck = GalleryAbove(ladder.Top)?.Level ?? OverpassAbove(ladder.Top)?.Level ?? int.MinValue;
+            bool onFloor = deck == int.MinValue && IsFree(ladder.Top) && !_levels.HasStairs(ladder.Top);
+            if (onFloor) deck = LevelOf(ladder.Top);
             if (deck != ladder.Level) return false;
             foreach (LedgeLadder other in _levels.LedgeLadders)
                 if (other.Top == ladder.Top && other.Back == ladder.Back) return false;
 
             Tag(ladder.Foot, RoomTileTags.Landing);
+            if (onFloor) Tag(ladder.Top, RoomTileTags.Landing);
             _levels.AddLedgeLadder(ladder);
             return true;
         }
@@ -1009,7 +1014,39 @@ namespace CGD.Level
             return true;
         }
 
-        // Once raised: no tile two levels from a neighbour, and every flight climbing one level onto or off its area.
+        // Whether a flight's steps can be laid: each on free floor, clear of the centre spot and of
+        // a doorway's front (but lifting a raisable entrance), on a tile no other flight takes, no
+        // wall across the climb from its foot to its head; and a long flight's steps flat, on
+        // the level and the area (of `areas`, or none) its first step is on, so each step can
+        // stand a level over the one before it and go back to that level if the areas are taken back.
+        private bool CanLayFlight(StairFlight stairs, IReadOnlyList<ElevatedArea> areas, HashSet<Vector2Int> claimed, bool liftsEntrance,
+                                  HashSet<Vector2Int> flights)
+        {
+            int bottom = LevelOf(stairs.Tile);
+            int bottomArea = AreaIndexOf(areas, stairs.Tile);
+            Vector2Int previous = stairs.Foot;
+            for (int step = 0; step < stairs.Rise; step++)
+            {
+                Vector2Int tile = stairs.StepAt(step);
+                if (Has(tile, RoomTileTags.Centre) || !IsFree(tile) || !flights.Add(tile) || IsPartitioned(previous, tile)) return false;
+                if (Has(tile, RoomTileTags.NearDoor) && !(liftsEntrance && InFrontOfRaisedOnly(tile, claimed, FlightKeepsOff))) return false;
+                if (step > 0 && (LevelOf(tile) != bottom || AreaIndexOf(areas, tile) != bottomArea)) return false;
+                previous = tile;
+            }
+            return !IsPartitioned(previous, stairs.Head);
+        }
+
+        // Which of `areas` a tile is in, -1 for none.
+        private static int AreaIndexOf(IReadOnlyList<ElevatedArea> areas, Vector2Int tile)
+        {
+            for (int i = 0; i < areas.Count; i++)
+                foreach (Vector2Int t in areas[i].Tiles)
+                    if (t == tile) return i;
+            return -1;
+        }
+
+        // Once raised: no tile of an area more levels from a neighbour than its flights climb, and
+        // every flight climbing a level a step onto or off its area.
         // Free floor; for a section also floor only structure stands on, which rises with it.
         private bool CanChangeLevel(ElevationKind kind, Vector2Int tile) =>
             IsFree(tile) || (kind == ElevationKind.Section && Contains(tile) && (TagsAt(tile) & Taken) == RoomTileTags.Structure);
@@ -1018,14 +1055,17 @@ namespace CGD.Level
         {
             foreach (ElevatedArea area in areas)
             {
+                int rise = area.Rise;
                 foreach (Vector2Int tile in area.Tiles)
                     foreach (Vector2Int side in GridNeighbours.Four)
-                        if (Contains(tile + side) && Mathf.Abs(area.Level - LevelOf(tile + side)) > 1) return false;
+                        if (Contains(tile + side) && Mathf.Abs(area.Level - LevelOf(tile + side)) > rise) return false;
 
                 foreach (StairFlight stairs in area.Stairs)
                 {
                     int low = LevelOf(stairs.Tile);
-                    if (LevelOf(stairs.Foot) != low || LevelOf(stairs.Head) != low + 1) return false;
+                    if (LevelOf(stairs.Foot) != low || LevelOf(stairs.Head) != low + stairs.Rise) return false;
+                    for (int step = 1; step < stairs.Rise; step++)
+                        if (LevelOf(stairs.StepAt(step)) != low + step) return false;
                     if (AreaOf(stairs.Tile) != area && AreaOf(stairs.Head) != area) return false;
                 }
 
@@ -1043,7 +1083,8 @@ namespace CGD.Level
             {
                 foreach (Vector2Int tile in new[] { stairs.Foot, stairs.Head })
                     SetTag(tile, RoomTileTags.Landing, adding);
-                SetTag(stairs.Tile, RoomTileTags.Stairs, adding);
+                for (int step = 0; step < stairs.Rise; step++)
+                    SetTag(stairs.StepAt(step), RoomTileTags.Stairs, adding);
             }
 
             // A corner piece is solid ground, like a pillar.

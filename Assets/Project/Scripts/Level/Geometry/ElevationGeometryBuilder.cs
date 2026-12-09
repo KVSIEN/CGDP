@@ -8,7 +8,8 @@ namespace CGD.Level
     // under each tile reaching down to its lowest neighbour, so a raised floor shows its face and
     // a sunken one its sides; a ramp of stairs on each flight; a ramp of ground the full width of
     // the tile on each slope, so slopes side by side read as one bank, and a diagonal one on each
-    // corner of a mound or crater; a sheer half-tile of ground on a platform's cut corner, its
+    // corner of a mound or crater; a long flight a step a tile, railed where it stands over the
+    // floor beside it; a gap in a ledge's guard where a ladder climbs it; a sheer half-tile of ground on a platform's cut corner, its
     // guard across the diagonal; a railing along each railed ledge; and each overpass's deck,
     // with a flight onto each end and a railing along both sides. Stairs and railings are the
     // settings' prefabs when it has them, plain boxes otherwise; ground and decks are always boxes.
@@ -26,7 +27,7 @@ namespace CGD.Level
         // A half wall: metres thick, its outer face flush with the ledge.
         private const float HalfWallThickness = 0.2f;
         private const float RailInset     = 0.15f;
-        // The gap left in a deck's railing over a ladder up its side (LedgeLadder).
+        // The gap left in a deck's railing, or a ledge's guard, over a ladder up its side (LedgeLadder).
         private const float LadderGap     = 1.1f;
         // The kit's stairs and railing prefabs are made for this tile size (PlaceholderPropBuilder.TileMetres).
         private const float KitTileMetres = 3f;
@@ -66,10 +67,13 @@ namespace CGD.Level
             foreach (ElevatedArea area in structure.Elevations)
             {
                 foreach (StairFlight flight in area.Stairs)
-                {
-                    if (flight.Slope) AddRamp(structure, flight.Tile, flight.Up, 1f, ground);
-                    else AddStairs(structure, flight, stairs, parent);
-                }
+                    for (int step = 0; step < flight.Rise; step++)
+                    {
+                        StairFlight one = flight.Step(step);
+                        if (flight.Slope) AddRamp(structure, one.Tile, one.Up, 1f, ground);
+                        else AddStairs(structure, one, stairs, parent);
+                        if (step > 0) AddRailsOverDrops(structure, one, railings);
+                    }
                 foreach (GroundCorner corner in area.Corners)
                 {
                     if (corner.Sheer) AddCutCorner(structure, area, corner, ground, railings, halfWalls, parent);
@@ -109,14 +113,34 @@ namespace CGD.Level
         // A rail along each side of a flight, following its slope a railing's height above it.
         private void AddFlightRails(RoomStructure structure, StairFlight flight, BoxMeshBuilder boxes)
         {
+            foreach (int sign in new[] { 1, -1 }) AddFlightRail(structure, flight, sign, boxes);
+        }
+
+        // A long flight's step standing over the floor beside it (StairFlight.Rise): a rail on each
+        // side it drops from, so nobody steps off the side of the climb. Not toward a wall, the
+        // floor or flight it is level with (a wide flight), or higher floor.
+        private void AddRailsOverDrops(RoomStructure structure, StairFlight step, BoxMeshBuilder boxes)
+        {
+            var across = new Vector2Int(-step.Up.y, step.Up.x);
+            foreach (int sign in new[] { 1, -1 })
+            {
+                Vector2Int beside = step.Tile + across * sign;
+                if (structure.Contains(beside) && !structure.IsPartitioned(step.Tile, beside)
+                    && structure.LevelOf(beside) < structure.LevelOf(step.Tile))
+                    AddFlightRail(structure, step, sign, boxes);
+            }
+        }
+
+        // A rail along one side of a one-tile flight (`sign` +1: to the left of the climb), following its slope.
+        private void AddFlightRail(RoomStructure structure, StairFlight flight, int sign, BoxMeshBuilder boxes)
+        {
             float run = _layout.TileSize, rise = RoomElevation.StepHeight;
             float low = RoomElevation.HeightOf(structure.LevelOf(flight.Tile));
             Vector3 up = new(flight.Up.x, 0f, flight.Up.y), side = new(-up.z, 0f, up.x);
             Quaternion slope = Quaternion.LookRotation(up) * Quaternion.Euler(-Mathf.Atan2(rise, run) * Mathf.Rad2Deg, 0f, 0f);
             Vector3 middle = _layout.TileToLocal(flight.Tile) + Vector3.up * (low + rise * 0.5f + RailHeight * 0.5f);
             var size = new Vector3(RailThickness, RailHeight, Mathf.Sqrt(run * run + rise * rise));
-            foreach (float sign in new[] { 1f, -1f })
-                boxes.AddBox(middle + side * (sign * (run * 0.5f - RailInset)), size, slope);
+            boxes.AddBox(middle + side * (sign * (run * 0.5f - RailInset)), size, slope);
         }
 
         // A deck slab over each of its tiles, its top at the gallery's level, railed along its open
@@ -255,9 +279,27 @@ namespace CGD.Level
                                  + towardHigh * RailInset + Vector3.up * RoomElevation.HeightOf(structure.LevelOf(high));
                     // Facing the higher floor, the guard's length (its x) runs along the edge.
                     Quaternion facing = Quaternion.LookRotation(towardHigh);
-                    if (guard == LedgeGuard.Railing) AddRailing(foot, facing, railings, parent);
-                    else AddHalfWall(foot - towardHigh * (RailInset - HalfWallThickness * 0.5f), facing, halfWalls);
+                    if (guard == LedgeGuard.HalfWall) foot -= towardHigh * (RailInset - HalfWallThickness * 0.5f);
+                    if (structure.LedgeLadderOnto(high, low - high) == null)
+                    {
+                        AddGuard(guard, foot, facing, railings, halfWalls, parent, 0f);
+                        continue;
+                    }
+
+                    // A gap in its middle where a ladder climbs over it (LedgeLadder).
+                    float piece = (_layout.TileSize - LadderGap) * 0.5f;
+                    var along = new Vector3(-towardHigh.z, 0f, towardHigh.x);
+                    foreach (float sign in new[] { -1f, 1f })
+                        AddGuard(guard, foot + along * (sign * (LadderGap + piece) * 0.5f), facing, railings, halfWalls, parent, piece);
                 }
+        }
+
+        // A ledge's railing or half wall standing at `foot`, `length` metres long (a tile's when 0).
+        private void AddGuard(LedgeGuard guard, Vector3 foot, Quaternion facing, BoxMeshBuilder railings, BoxMeshBuilder halfWalls,
+                              Transform parent, float length)
+        {
+            if (guard == LedgeGuard.Railing) AddRailing(foot, facing, railings, parent, length);
+            else AddHalfWall(foot, facing, halfWalls, length);
         }
 
         // A half wall `length` metres long (a tile's when 0), solid, centred on `middle` at its foot.

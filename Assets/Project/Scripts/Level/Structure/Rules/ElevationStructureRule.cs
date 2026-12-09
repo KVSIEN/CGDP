@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CGD.Algorithms;
 using UnityEngine;
 using CGD.Core;
 
@@ -14,7 +15,9 @@ namespace CGD.Level
     //   - Mound: a round rise of ground sloping down on every side, its corners filled (a hillock);
     //   - Crater: a round hollow sloping down from every side, its corners filled (a blast crater).
     // Each is one level up or down, or with Tiers several, a level per tier: a stage climbing in
-    // steps, a stepped pit, a terraced hill, a crater deepening ring by ring. Each tier is a smaller
+    // steps, a stepped pit, a terraced hill, a crater deepening ring by ring. With Rise above one, a
+    // platform's, island's or sunken floor's tiers climb several levels each, a storey (a mezzanine
+    // or a keep's floor three levels up, a deep pit), reached by long straight flights. Each tier is a smaller
     // copy of the one it stands on, reached from it; as many tiers are built as the room's levels,
     // its ceiling and the feature's size allow (BlockElevationBuilder, RoundElevationBuilder).
     // Role (ElevationRole) says what a Platform, Island or Sunken Floor is for in play, which sets its guards
@@ -53,6 +56,10 @@ namespace CGD.Level
         [SerializeField] private IntRange _count = new(1, 1);
         [Tooltip("Levels each one rises or sinks, a tier per level, each standing on the one before it. Capped by the levels the room allows and its ceiling, and by the feature's size: Platform and Sunken Floor tiers keep two tiles in from the tier below, Mound and Crater tiers two tiles all round")]
         [SerializeField] private IntRange _tiers = new(1, 1);
+        [Tooltip("Platform, Island and Sunken Floor: levels each tier climbs, each flight a long straight one with a step a level (3 is a storey: room to stand under a deck). Above 1 its ledges are too high to mantle, so its flights are the ways on; a tier keeps a tile further in from the one below for each level past the first. Lowered to what the room's levels and ceiling allow. Drawn only when the range leaves a choice")]
+        [SerializeField] private IntRange _rise = new(1, 1);
+        [Tooltip("Platform, Island and Sunken Floor with a Rise of 2 or more: the chance each tier also gets a ladder up its ledge (out of a pit, up its rim), as far from its flights as it can stand: a second way up for the player; enemies take the stairs. Draws a random number for each such tier only when above 0")]
+        [SerializeField, Range(0f, 1f)] private float _ladderChance;
         [Tooltip("Platform, Island and Sunken Floor: tiles across (out from the wall for a platform, the short side for an island or a sunken floor), of the lowest tier")]
         [SerializeField] private IntRange _depth = new(2, 3);
         [Tooltip("Platform, Island and Sunken Floor: tiles long (along the wall for a platform, the long side for an island or a sunken floor), of the lowest tier")]
@@ -100,11 +107,18 @@ namespace CGD.Level
                 RaisableEntrance? entrance = _atDoorway ? PickEntrance(structure, random) : null;
                 if (_atDoorway && entrance == null) return;
                 int tiers = TiersFor(structure, random);
-                if (entrance.HasValue) tiers = Mathf.Min(tiers, entrance.Value.Highest);
+                int rise = RiseFor(structure, random);
+                tiers = Mathf.Max(1, Mathf.Min(tiers, structure.TiersAllowed(Level, tiers, rise)));
+                if (entrance.HasValue)
+                {
+                    // No higher than its corridor climbs.
+                    rise  = Mathf.Max(1, Mathf.Min(rise, entrance.Value.Highest));
+                    tiers = Mathf.Min(tiers, entrance.Value.Highest / rise);
+                }
                 LedgeGuard open = OpenGuard(random);
                 // A round feature's radius already starts at its smallest, so it isn't shrunk.
                 for (int shrink = 0; shrink <= (IsRound ? 0 : MaxShrink); shrink++)
-                    if (TryPlace(structure, random, blocks, rounds, tiers, open, shrink, entrance, ref budget)) break;
+                    if (TryPlace(structure, random, blocks, rounds, tiers, rise, open, shrink, entrance, ref budget)) break;
             }
         }
 
@@ -119,14 +133,16 @@ namespace CGD.Level
         }
 
         private bool TryPlace(RoomStructure structure, RandomStream random, BlockElevationBuilder blocks, RoundElevationBuilder rounds,
-                              int tiers, LedgeGuard open, int shrink, RaisableEntrance? entrance, ref int budget)
+                              int tiers, int rise, LedgeGuard open, int shrink, RaisableEntrance? entrance, ref int budget)
         {
             for (int attempt = 0; attempt < Attempts; attempt++)
             {
                 List<ElevatedArea> areas = IsRound ? rounds.Build(structure, random, tiers)
-                                                   : blocks.Build(structure, random, tiers, open, shrink, entrance);
+                                                   : blocks.Build(structure, random, tiers, open, shrink, entrance, rise);
                 if (!IsRound && HasTooLittleFloor(areas)) continue;
-                if (TryAdd(structure, areas, entrance.HasValue, ref budget)) return true;
+                if (!TryAdd(structure, areas, entrance.HasValue, ref budget)) continue;
+                AddLadders(structure, areas, random);
+                return true;
             }
             return false;
         }
@@ -148,6 +164,17 @@ namespace CGD.Level
             return Mathf.Max(1, structure.TiersAllowed(Level, Mathf.Max(1, wanted)));
         }
 
+        // Levels each tier of a block climbs: drawn only when the range leaves a choice (never for a
+        // mound or crater, whose slopes climb a level a tile), then lowered until a tier that high
+        // stands in the room's levels and under its ceiling (one at least: Apply checked it).
+        private int RiseFor(RoomStructure structure, RandomStream random)
+        {
+            if (IsRound) return 1;
+            int rise = _rise.Max > _rise.Min ? _rise.Evaluate(random) : _rise.Min;
+            while (rise > 1 && !structure.AllowsFloor(Level * rise)) rise--;
+            return Mathf.Max(1, rise);
+        }
+
         private static bool TryAdd(RoomStructure structure, List<ElevatedArea> areas, bool liftsEntrance, ref int budget)
         {
             if (areas == null) return false;
@@ -158,6 +185,52 @@ namespace CGD.Level
             return true;
         }
 
+        // A ladder up each tier too tall to mantle, by Ladder Chance, from the floor below it onto
+        // its ledge (or up a pit's rim), on the spot farthest from its flights that takes one.
+        private void AddLadders(RoomStructure structure, List<ElevatedArea> areas, RandomStream random)
+        {
+            if (_ladderChance <= 0f) return;
+            foreach (ElevatedArea area in areas)
+            {
+                if (area.Rise < LedgeLadder.LeastRise || !random.Chance(_ladderChance)) continue;
+                foreach (LedgeLadder ladder in LadderSpots(structure, area))
+                    if (structure.TryAddLedgeLadder(ladder)) break;
+            }
+        }
+
+        // Every ledge of the area at least LedgeLadder.LeastRise high, as a ladder from its lower
+        // side, farthest from the area's flights first (ties in the area's tile order, so seeded).
+        private static List<LedgeLadder> LadderSpots(RoomStructure structure, ElevatedArea area)
+        {
+            var spots = new List<(LedgeLadder ladder, int distance, int order)>();
+            foreach (Vector2Int tile in area.Tiles)
+                foreach (Vector2Int side in GridNeighbours.Four)
+                {
+                    Vector2Int beside = tile + side;
+                    if (!structure.Contains(beside)) continue;
+                    int drop = structure.LevelOf(tile) - structure.LevelOf(beside);
+                    if (Mathf.Abs(drop) < LedgeLadder.LeastRise) continue;
+                    LedgeLadder ladder = drop > 0 ? new LedgeLadder(beside, tile, structure.LevelOf(tile))
+                                                  : new LedgeLadder(tile, beside, structure.LevelOf(beside));
+                    spots.Add((ladder, DistanceToFlights(area, ladder.Top), spots.Count));
+                }
+            // List.Sort is unstable: ties fall back to the order found.
+            spots.Sort((a, b) => a.distance != b.distance ? b.distance.CompareTo(a.distance) : a.order.CompareTo(b.order));
+            var ladders = new List<LedgeLadder>(spots.Count);
+            foreach (var spot in spots) ladders.Add(spot.ladder);
+            return ladders;
+        }
+
+        // Tiles from `tile` to the nearest end of any of the area's flights.
+        private static int DistanceToFlights(ElevatedArea area, Vector2Int tile)
+        {
+            int nearest = int.MaxValue;
+            foreach (StairFlight flight in area.Stairs)
+                foreach (Vector2Int end in new[] { flight.Foot, flight.Head })
+                    nearest = Mathf.Min(nearest, Mathf.Abs(end.x - tile.x) + Mathf.Abs(end.y - tile.y));
+            return nearest;
+        }
+
         private static bool HasTooLittleFloor(List<ElevatedArea> areas)
         {
             if (areas == null) return false;
@@ -165,7 +238,8 @@ namespace CGD.Level
             {
                 int floor = area.Tiles.Count;
                 foreach (StairFlight flight in area.Stairs)
-                    if (Contains(area.Tiles, flight.Tile)) floor--;
+                    for (int step = 0; step < flight.Rise; step++)
+                        if (Contains(area.Tiles, flight.StepAt(step))) floor--;
                 if (floor < MinFloorTiles) return true;
             }
             return false;
@@ -179,13 +253,17 @@ namespace CGD.Level
         }
 
         // What the feature counts against the budget: every tier's tiles and corners and a raised
-        // feature's flights (as the single-tier features always counted them, so their rolls stay
-        // the same; an upper tier's flights on the tier below are counted twice, erring small).
+        // feature's flights, a tile a step (as the single-tier features always counted them, so their
+        // rolls stay the same; an upper tier's flights on the tier below are counted twice, erring small).
         private static int FloorTaken(List<ElevatedArea> areas)
         {
             int size = 0;
             foreach (ElevatedArea area in areas)
-                size += area.Tiles.Count + area.Corners.Count + (area.Level > 0 ? area.Stairs.Count : 0);
+            {
+                size += area.Tiles.Count + area.Corners.Count;
+                if (area.Level > 0)
+                    foreach (StairFlight flight in area.Stairs) size += flight.Rise;
+            }
             return size;
         }
     }
