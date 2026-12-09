@@ -2143,15 +2143,20 @@ VOID is the American night that seeped through the breach and brought its monste
 
 | Reality | 60 (dominant) | 30 (supporting) | 10 (accent) |
 |---------|---------------|-----------------|-------------|
-| **TECH** | White: clean surfaces `#E6E7E4` | Yellow: warning and signal `#F2C230` | Red: alarms and hostile sensors `#C62E22` |
+| **TECH** | White: clean surfaces `#E6E7E4` | Yellow and orange, shared: warnings, signage, light strips, screens `#F2C230` `#E8761C` | Red: alarms and hostile sensors `#C62E22` |
 | **BIO** | Grey: medieval stone, proposed `#7A766C` | Brown: wood, roots, soil, hide `#6B4A2B` | Green: moss, foliage, bioluminescence `#5E7D32` |
-| **VOID** | Black: the abyss `#0E0F1A` | Icy blue: frost and cold light, a muted surface version proposed `#5B7896`, with `#8FB4FF` as its glow | Violet: the void and curses `#4B2A6E` |
+| **VOID** | Black: the abyss `#0E0F1A` | Violet: the void and curses `#4B2A6E` | Icy blue: frost, wards and cold glow `#8FB4FF` |
+
+The split builds two ladders on purpose:
+
+* **The 60s climb in value.** White, grey and black are bright, middle and dark, so the dominant color alone passes the greyscale test (see Readability Rules).
+* **The 10s are red, green and blue.** Each reality's accent is one primary color: red for TECH, green for BIO, blue for VOID. The rarest color in a room is the one that names its reality. Red and green are the pair most color blind players confuse, so the accents never carry the reality alone: value and shape do (see Faction Concepts, Shape Language).
 
 Where this differs from the reality tables below, to settle before either is final:
 
-* **TECH**: yellow takes the supporting role, and orange (the tables' primary) is not in the split. Either yellow replaces orange, or orange joins yellow in the 30.
 * **BIO**: medieval grey stone is new and leads. It ties BIO to its medieval lead, but green becomes the accent, while the family is named "Earthy greens" and BIO's signal color is green. Grey also sits near TECH's gunmetal, so BIO's stone should stay warm and weathered.
-* **VOID**: icy blue moves from a rare glow to 30% of the room, and violet from secondary to accent. Icy blue is also the Ice status color (see Readability Rules), so the broad version should stay muted and only the small glow should match Ice.
+* **VOID**: black leads where the tables lead with indigo. Indigo can stay as the tint of VOID's dark, part of the 60.
+* **TECH**: the tables make orange the primary. In the split it shares the 30 with yellow, under white.
 
 #### TECH: Warm
 
