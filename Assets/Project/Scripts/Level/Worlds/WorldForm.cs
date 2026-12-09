@@ -10,8 +10,8 @@ namespace CGD.Level
     // place, restyled by the reality.
     //
     // So far a form sets its air and light (Atmosphere), whether its rooms are roofed, props of
-    // its own, and its outside: a share of its rooms built as its streets or plazas, with the
-    // room's place as one of their sites (Outside). What else it builds is added step by step
+    // its own, and its outside: a share of its rooms built as its streets, plazas or grounds, with
+    // the room's place as one of their sites (Outside), and what covers their ground. What else it builds is added step by step
     // (Documentation/Plans/faction_room_rework.md).
     [CreateAssetMenu(fileName = "WorldForm", menuName = "CGD/Level/World Form")]
     public class WorldForm : ScriptableObject
@@ -34,6 +34,8 @@ namespace CGD.Level
         [SerializeField] private Vector2Int _outdoorCells = new(2, 2);
         [Tooltip("Metres high an outdoor room's walls, and so its buildings, rise; under a deck it is held to the space there. 0 = the place's own")]
         [SerializeField, Min(0f)] private float _outdoorWallHeight;
+        [Tooltip("What covers the ground of its outdoor rooms outside their buildings, in place of its faction's overgrowth (TECH's raked gravel). Empty = the faction's")]
+        [SerializeField] private OvergrowthProfile _outdoorGround;
 
         public string DisplayName => string.IsNullOrEmpty(_displayName) ? name : _displayName;
         public AtmosphereProfile Atmosphere => _atmosphere;
@@ -44,5 +46,6 @@ namespace CGD.Level
         public float OutdoorShare => _outdoorShare;
         public Vector2Int OutdoorCells => Vector2Int.Max(_outdoorCells, Vector2Int.one);
         public float OutdoorWallHeight => _outdoorWallHeight;
+        public OvergrowthProfile OutdoorGround => _outdoorGround;
     }
 }

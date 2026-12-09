@@ -25,6 +25,7 @@ namespace CGD.Level
         private const RoomTileTags Taken = Solid | RoomTileTags.Access | RoomTileTags.Stairs | RoomTileTags.Landing | RoomTileTags.Overpass;
 
         private readonly List<StructurePillar> _pillars = new();
+        private readonly List<StructureFixture> _fixtures = new();
         private readonly List<PartitionEdge> _partitions = new();
         private readonly List<DiagonalWall> _diagonals = new();
         // The room's own walls that run off the tile edges (a curved or angled room's outline), in
@@ -87,6 +88,7 @@ namespace CGD.Level
         public float         WallHeight { get; }
 
         public IReadOnlyList<StructurePillar> Pillars    => _pillars;
+        public IReadOnlyList<StructureFixture> Fixtures  => _fixtures;
         public IReadOnlyList<PartitionEdge>   Partitions => _partitions;
         public IReadOnlyList<DiagonalWall>    Diagonals  => _diagonals;
         // Doorways cut through inner walls, framed by a lintel (Height = the clear height).
@@ -124,6 +126,7 @@ namespace CGD.Level
         {
             var copy = new RoomStructure(Footprint, WallHeight);
             copy._pillars.AddRange(_pillars);
+            copy._fixtures.AddRange(_fixtures);
             copy._partitions.AddRange(_partitions);
             copy._diagonals.AddRange(_diagonals);
             foreach (var (half, height) in _halfProps) copy._halfProps[half] = height;
@@ -362,6 +365,9 @@ namespace CGD.Level
             _pillars.Add(new StructurePillar(position, width, prefab, height, freeStanding));
             return true;
         }
+
+        // A prop stood at a set spot (StructureFixture). It takes no floor: the caller keeps what it needs clear.
+        public void AddFixture(StructureFixture fixture) => _fixtures.Add(fixture);
 
         // Moves the free-standing columns a full-height inner or 45° wall passes closer to than a
         // tile from their middle: a column squeezed against a wall reads as a mistake, never as

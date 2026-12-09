@@ -91,16 +91,16 @@ namespace CGD.Level
         }
 
         // A building of one room filling the whole lot, furnished by `place` (arranged by `layout`,
-        // or its own props), its front door in the middle of the `front` side. Null for a lot too
-        // small to walk into.
+        // or its own props), its front door in the middle of the `front` side, named `name` (null =
+        // the place's name). Null for a lot too small to walk into.
         public static BuildingBlueprint OneRoom(RectInt lot, Vector2Int front, RoomFunction place, RoomLayout layout,
-                                                float doorHeight = BuildingPlan.DefaultDoorHeight)
+                                                float doorHeight = BuildingPlan.DefaultDoorHeight, string name = null)
         {
             var frame = new LotFrame(lot, front);
             if (frame.Depth < Min || frame.Across < Min) return null;
 
             var blueprint = new BuildingBlueprint(doorHeight);
-            string name = place != null ? place.DisplayName : "Building";
+            name ??= place != null ? place.DisplayName : "Building";
             blueprint.Spaces.Add(new PlannedSpace(lot, place, name, isHall: false, layout: layout));
             Vector2Int inside = frame.At(0, frame.Across / 2);
             blueprint.FrontDoor = new BuildingDoor(inside, inside + front);

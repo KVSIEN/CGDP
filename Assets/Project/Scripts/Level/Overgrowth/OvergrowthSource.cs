@@ -9,7 +9,9 @@ namespace CGD.Level
     // grows nothing, or grows less than the faction breaching it (a lower Ground Cover leaning:
     // VOID's frost gives way to BIO's moss), is overgrown by the breaching faction: on its own
     // side where the room is split (BreachSplit), all over where it isn't; a holder that grows
-    // keeps to its side the same way. The Room Generator can instead fix one profile, or none,
+    // keeps to its side the same way. A room out in its world's outside with a ground of its own
+    // (WorldForm › Outdoor Ground: TECH's raked gravel) is covered by that instead, outside its
+    // buildings and at full strength. The Room Generator can instead fix one profile, or none,
     // for its room.
     public sealed class OvergrowthSource
     {
@@ -39,6 +41,13 @@ namespace CGD.Level
             {
                 request = new OvergrowthRequest(_fixedProfile);
                 return _fixedProfile != null;
+            }
+
+            if (room.Outdoors && room.Form.OutdoorGround != null)
+            {
+                RoomStructure outdoors = room.Structure;
+                request = new OvergrowthRequest(room.Form.OutdoorGround, 1f, tile => !outdoors.IsRoofed(tile));
+                return true;
             }
 
             FactionDesign holderDesign = _settings.DesignFor(room.Faction);

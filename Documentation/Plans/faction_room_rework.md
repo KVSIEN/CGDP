@@ -11,7 +11,7 @@ look.
 | **TECH** | Vertical utopia city: atriums, balconies, bridges, many routes up and down | Temple and shrine grounds: terraces, gate paths, courtyards, in future materials | Clean, bright, ordered, watched |
 | **VOID** | City: a New York grid of tall buildings, street canyons and alleys | Town: low houses, a main street, empty lots | Dark, cold, misty, nothing clear at a distance |
 
-Status: **steps 1 to 4 in code (not yet run in Unity); the rest not started.** Steps are worked top to bottom; each ends with what has to
+Status: **steps 1 to 5 in code (not yet run in Unity); the rest not started.** Steps are worked top to bottom; each ends with what has to
 be true before the next starts.
 
 **Out of scope for now:** reality shifts. The goal is a good map generation as a base first; when
@@ -278,6 +278,28 @@ Left as they were: storeys you can climb, lit windows and fire escapes (art and 
 a city over three or more decks (step 10), escalators (art).
 
 ### Step 5. TECH shrine grounds
+
+**Status: in code, not yet run in Unity** (ROOM_GENERATION.md › 23).
+
+**Detailed plan, as built.** Like the city, the grounds are composed from what exists (terraces,
+one-room buildings, the hosting system) rather than a new builder:
+
+| Part | What | Where |
+|---|---|---|
+| 5a. Terraces | `TerracedGroundsStructureRule` › *Terraces*: terrace rules tried in order until one raises the floor. A climb away from the doorways (0-1-2 from either end, never shifted, so a doorway can't end up at the top and the grounds sink away from it) first, a mound (0-1-2-1-0) where doorways sit on both ends, flat where neither fits | `Scripts/Level/Structure/Rules/` |
+| 5b. Halls host places | The room's place is a walled, roofed one-room building on the highest terrace, farthest from the way in, its door on its own level. One or two more halls (shrine hall, teahouse, gift shop) stand on the terraces | same, `BuildingLayoutPlanner.OneRoom` |
+| 5c. Gate path | The shortest walk from the arrival doorway to the top hall's door, kept clear as a walkway, a gate over it every three tiles where it runs straight | same |
+| 5d. Fixtures | `StructureFixture`: a prop a structure rule stands at a set spot (the gate), built by the level geometry. New, because pillars are stretched to the room's height and the furnisher places by zone, not along a path | `Scripts/Level/Structure/`, `LevelGeometryBuilder` |
+| 5e. Ground | `WorldForm` › *Outdoor Ground*: an outdoor room's ground outside its buildings, in place of the faction's overgrowth. TECH's is pale raked gravel, flat, with the walkways bare | `WorldForm`, `OvergrowthSource`, `Data/Level/Overgrowth/` |
+| 5f. Data | `TechShrineGroundsStructureRule`; `TechShrineWorldForm` builds half its rooms as grounds, 2×2 cells, 8 m walls | `Data/Level/Structure/`, `Data/Level/Worlds/` |
+
+Changed from the plan: the gate path goes to the place's hall (the plan's "hall at the top")
+rather than climbing through a series of halls; the place's hall is furnished as the place (a
+restaurant's tables, a school's desks), the other halls are filler. The grounds' trees and benches
+are the form's *Dressing* (`TechShrineRoomDressing`), as VOID's lamps are. Left for later: tiered
+roofs, lanterns along the path and a long processional stair of its own (art, and walkable decks).
+
+The original outline:
 
 1. `TerracedGroundsStructureRule`: terraces up the room on `TerraceLayout`, a gate path climbing
    them, halls and pavilions on the terraces as buildings, raked courtyards between them.

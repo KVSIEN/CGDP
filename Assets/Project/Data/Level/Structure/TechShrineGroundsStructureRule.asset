@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a5f6a3c42ddb4fbcb1c348481992219f, type: 3}
+  m_Name: TechShrineGroundsStructureRule
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Level.TerracedGroundsStructureRule
+  _terraces:
+  - {fileID: 11400000, guid: 0d228506f066493eb1c7a8bec6a43958, type: 2}
+  - {fileID: 11400000, guid: b904d299225b4c9a91a150874b579e8d, type: 2}
+  - {fileID: 11400000, guid: ef9b7cee66a045a2afbe551bd4059e04, type: 2}
+  _hostMinSize: {x: 4, y: 4}
+  _hostMaxSize: {x: 5, y: 6}
+  _halls:
+  - Function: {fileID: 11400000, guid: 43cf258f2c4e4842acf63f7cee6c2a19, type: 2}
+    Name: Shrine Hall
+    MinSize: {x: 3, y: 4}
+    MaxSize: {x: 4, y: 5}
+    Weight: 2
+  - Function: {fileID: 11400000, guid: 08cd1e9257174de791f3c87772ab5ce1, type: 2}
+    Name: Teahouse
+    MinSize: {x: 3, y: 3}
+    MaxSize: {x: 4, y: 4}
+    Weight: 1
+  - Function: {fileID: 11400000, guid: 3f55ce29674c4380aa80542bcafef43d, type: 2}
+    Name: Gift Shop
+    MinSize: {x: 3, y: 3}
+    MaxSize: {x: 3, y: 4}
+    Weight: 1
+  _hallCount:
+    Min: 1
+    Max: 2
+    Bias: 0
+  _tilesEach: 120
+  _margin: 1
+  _gate: {fileID: 2702764419844438765, guid: 163fa9691afd41398b72ba1b584fac59, type: 3}
+  _gateSpacing: 3
+  _maxGates: 5

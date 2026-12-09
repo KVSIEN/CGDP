@@ -266,7 +266,7 @@ namespace CGD.Level
             return false;
         }
 
-                // Of `zones` (null = every zone), those not inside a roofed building: an outdoor room's streets.
+        // Of `zones` (null = every zone), those not inside a roofed building: an outdoor room's streets.
         private static ICollection<int> OpenAirZones(RoomStructure structure, ICollection<int> zones)
         {
             var roofed = new HashSet<int>();

@@ -2664,6 +2664,25 @@ looked at again (plan › Review of steps 1 to 4):
 | Noir buildings | Office Block (front desk, offices, a meeting room, now and then a detective's office), Police Station (front desk, holding cells, squad room, armory, surveillance at the back), Bar (saloon across the back) and Diner (diner across the back, kitchen) on VOID's lots |
 | Map Graph pins | The room inspector pins a room's *Form* and *Setting*; locked rooms keep both through a regeneration (`MapNodePin`) |
 
+**Step 5 (in code, not yet run in Unity): TECH's shrine grounds.**
+
+| Piece | Role |
+|---|---|
+| `TerracedGroundsStructureRule` | Terraces, halls and a gate path. Its *Terraces* are other rules tried in order until one raises the floor; as a host, the room's place is a hall on the highest terrace as far from the way in as it fits |
+| Halls | Walled, roofed one-room buildings (`BuildingLayoutPlanner.OneRoom`, now with a name) on floor of one level, the front door onto that level and toward the way in. The others come from *Halls* (`PavilionKind`s), highest terraces first, clear of the path and its gates |
+| Gate path | The shortest walk from the arrival doorway to the top hall's door (without one, to the highest floor farthest in), tagged as walkway. Every *Gate Spacing* tiles where it runs straight between two free tiles on its level, a gate stands over it (`StructureFixture`) and the two tiles beside it are kept clear |
+| `StructureFixture`, `RoomStructure.AddFixture` | A prop a structure rule stands at a set spot, built by `LevelGeometryBuilder` on its tile's floor, turned along its facing. It takes no floor |
+| `WorldForm` › *Outdoor Ground* | What covers an outdoor room's ground outside its buildings, in place of the faction's overgrowth (`OvergrowthSource`) |
+| `TechShrineGroundsStructureRule`, `TechShrineGravelOvergrowthProfile`, `ShrineGate` | TECH's data: a climb from either end (0-1-2 or 2-1-0, top lane twice as wide, up to two tiers, never shifted, so the doorways stay at its foot) or else a mound (0-1-2-1-0, shifted to fit the doorways); the place's hall 4×4–5×6; one or two of shrine hall, teahouse, gift shop; up to five gates three tiles apart; pale gravel; benches and small trees (`TechShrineRoomDressing`, the form's *Dressing*, on the open ground only) |
+
+`TechShrineWorldForm` builds half its rooms as grounds (2×2 cells, 8 m walls), in turns with
+interiors, as the city does.
+
+- **Not yet.** A shrine hall is one storey of the room's wall height; tiered roofs, a hall up a
+  long flight of steps of its own and lanterns along the path wait on art. The gate prefab is made
+  for 3 m tiles. Nesting a shrine terrace in the city, and the city in a shrine's hillside, is
+  step 8.
+
 Running rooms outside Unity was tried and is not possible here: the Unity assemblies available
 are reference assemblies, every method a `throw null`. The fuller stand-ins it took do make the
 outside-Unity compile check exact: the whole runtime and the world tests now compile with no
