@@ -16,6 +16,8 @@ namespace CGD.Level
             public readonly List<Vector3> Vertices  = new();
             public readonly List<Vector3> Normals   = new();
             public readonly List<Vector2> Uvs       = new();
+            // Empty unless every vertex was given one.
+            public readonly List<Color>   Colors    = new();
             public readonly List<int>     Triangles = new();
 
             public void Add(Vector3 vertex, Vector3 normal, Vector2 uv)
@@ -23,6 +25,12 @@ namespace CGD.Level
                 Vertices.Add(vertex);
                 Normals.Add(normal);
                 Uvs.Add(uv);
+            }
+
+            public void Add(Vector3 vertex, Vector3 normal, Vector2 uv, Color color)
+            {
+                Add(vertex, normal, uv);
+                Colors.Add(color);
             }
         }
 
@@ -65,6 +73,7 @@ namespace CGD.Level
                 mesh.SetVertices(chunk.Vertices);
                 mesh.SetNormals(chunk.Normals);
                 mesh.SetUVs(0, chunk.Uvs);
+                if (chunk.Colors.Count == chunk.Vertices.Count) mesh.SetColors(chunk.Colors);
                 mesh.SetTriangles(chunk.Triangles, 0);
                 mesh.RecalculateBounds();
                 yield return mesh;

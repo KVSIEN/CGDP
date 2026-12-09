@@ -7,7 +7,8 @@ namespace CGD.Level
     // Builds rooms' rolling ground (RoomStructure.HasGround: BIO's highlands) as meshes: each tile a
     // grid of quads lying on the ground's surface (GroundSurface, relief included), so the land
     // slopes from one level to the next where the floor slabs under it step. Normals come from the
-    // surface itself, so it runs on without a seam.
+    // surface itself, so it runs on without a seam. Each vertex carries the ground's blend weights
+    // (GroundBlend) for its shader: rock, heather, earth and grass by slope, height and the paths.
     //
     // Each tile is worked out from its own side (its home), so where two tiles disagree along their
     // shared edge (a cliff, more than a level between them) a face is put up between the two
@@ -36,10 +37,12 @@ namespace CGD.Level
         public void AddRoom(LevelLayout layout, LevelRoom room)
         {
             if (room.Structure == null || !room.Structure.HasGround) return;
+            int highest = 0;
+            foreach (Vector2Int tile in room.Footprint.Tiles) highest = Mathf.Max(highest, room.Structure.LevelOf(tile));
             foreach (Vector2Int tile in room.Footprint.Tiles)
             {
                 Chunk chunk = _chunks.At(new Vector3(tile.x + 0.5f, 0f, tile.y + 0.5f) * layout.TileSize);
-                AddTile(chunk, layout, room, tile);
+                AddTile(chunk, layout, room, tile, highest);
                 AddStep(chunk, layout, room, tile, Vector2Int.right);
                 AddStep(chunk, layout, room, tile, Vector2Int.up);
             }
@@ -48,7 +51,7 @@ namespace CGD.Level
         // A mesh per chunk, named after `name` and the chunk.
         public IEnumerable<Mesh> ToMeshes(string name) => _chunks.ToMeshes(name);
 
-        private static void AddTile(Chunk chunk, LevelLayout layout, LevelRoom room, Vector2Int tile)
+        private static void AddTile(Chunk chunk, LevelLayout layout, LevelRoom room, Vector2Int tile, int highest)
         {
             float size = layout.TileSize, deckBase = layout.DeckBase(room.Deck);
             int start = chunk.Vertices.Count, side = Samples + 1;
@@ -57,7 +60,9 @@ namespace CGD.Level
                 {
                     var point = new Vector2(tile.x + (float)column / Samples, tile.y + (float)row / Samples);
                     var vertex = new Vector3(point.x * size, deckBase + GroundSurface.HeightAt(room.Structure, point, tile) + Lift, point.y * size);
-                    chunk.Add(vertex, NormalAt(room.Structure, point, tile, size), new Vector2(vertex.x, vertex.z));
+                    Vector3 normal = NormalAt(room.Structure, point, tile, size);
+                    Color blend = GroundBlend.At(room.Structure, point, normal, GroundSurface.LevelAt(room.Structure, point, tile), highest);
+                    chunk.Add(vertex, normal, new Vector2(vertex.x, vertex.z), blend);
                 }
 
             for (int row = 0; row < Samples; row++)
@@ -109,10 +114,10 @@ namespace CGD.Level
         {
             int start = chunk.Vertices.Count;
             // UVs in metres along the face and up it, so a texture runs the same way on every face.
-            chunk.Add(a, normal, new Vector2(a.x + a.z, a.y));
-            chunk.Add(b, normal, new Vector2(b.x + b.z, b.y));
-            chunk.Add(c, normal, new Vector2(c.x + c.z, c.y));
-            chunk.Add(d, normal, new Vector2(d.x + d.z, d.y));
+            chunk.Add(a, normal, new Vector2(a.x + a.z, a.y), GroundBlend.Face);
+            chunk.Add(b, normal, new Vector2(b.x + b.z, b.y), GroundBlend.Face);
+            chunk.Add(c, normal, new Vector2(c.x + c.z, c.y), GroundBlend.Face);
+            chunk.Add(d, normal, new Vector2(d.x + d.z, d.y), GroundBlend.Face);
             // From the diagonals, which keep the quad's turn even where one end closes to a point.
             bool facing = Vector3.Dot(Vector3.Cross(c - a, d - b), normal) >= 0f;
             int i1 = facing ? 1 : 2, i2 = facing ? 2 : 1;

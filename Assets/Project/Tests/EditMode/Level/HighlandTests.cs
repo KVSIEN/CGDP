@@ -214,6 +214,26 @@ namespace CGD.Tests
             Assert.AreEqual(0f, GroundSurface.LevelAt(room, new Vector2(0.1f, 12.5f)), 1e-4f, "against the wall, the tile's own level");
         }
 
+        [Test]
+        public void TheGroundIsEarthOnPathsRockOnCliffsAndTopsAndGrassElsewhere()
+        {
+            RoomStructure room = Land();
+            room.TrySetGround(Hill);
+            var path = new Vector2Int(5, 5);
+            room.Tag(path, RoomTileTags.Walkway);
+            Vector2 middle = path + Vector2.one * 0.5f;
+
+            Color onPath = GroundBlend.At(room, middle, Vector3.up, 0f, 10);
+            Assert.Greater(onPath.b, 0.9f, "earth on a path");
+            Color low = GroundBlend.At(room, new Vector2(20.5f, 20.5f), Vector3.up, 0f, 10);
+            Assert.Less(low.r + low.g + low.b, 0.2f, "grass on low, flat ground");
+            Color top = GroundBlend.At(room, new Vector2(20.5f, 20.5f), Vector3.up, 10f, 10);
+            Assert.Greater(top.g, 0.8f, "rock on the highest ground");
+            Color steep = GroundBlend.At(room, new Vector2(20.5f, 20.5f), new Vector3(0.8f, 0.6f, 0f), 0f, 10);
+            Assert.Greater(steep.g, 0.8f, "rock on a steep face");
+            Assert.AreEqual(1f, GroundBlend.Face.g, "a cliff's face is bare rock");
+        }
+
         // --- The pieces -------------------------------------------------------------------
 
         [Test]

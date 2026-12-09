@@ -22,4 +22,4 @@ MonoBehaviour:
   _outdoorWallHeight: 14
   _outsideOpenToSky: 1
   _outsideName: Highlands
-  _outdoorGround: {fileID: 11400000, guid: c26d74a54b9245839a8b1b0d3dd2f53d, type: 2}
+  _outdoorGround: {fileID: 11400000, guid: 9d8d3ec5dbcf4a138fdda26b92c0766b, type: 2}
