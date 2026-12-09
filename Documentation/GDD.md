@@ -2137,6 +2137,22 @@ VOID is the American night that seeped through the breach and brought its monste
 | **BIO** | Earthy: green, brown | Middle | Muted | Matte materials: moss, bark, soil, hide |
 | **VOID** | Dark: blue, purple | Dark | Low, with rare cold glow | Shadow first, light as the exception |
 
+#### 60:30:10 Split
+
+**Proposed.** How much of a room each color covers, by the same 60:30:10 rule as room traits and resources: 60% dominant, 30% supporting, 10% accent. Light (fill lighting) sits outside the split, since it tints the whole scene.
+
+| Reality | 60 (dominant) | 30 (supporting) | 10 (accent) |
+|---------|---------------|-----------------|-------------|
+| **TECH** | White: clean surfaces `#E6E7E4` | Yellow: warning and signal `#F2C230` | Red: alarms and hostile sensors `#C62E22` |
+| **BIO** | Grey: medieval stone, proposed `#7A766C` | Brown: wood, roots, soil, hide `#6B4A2B` | Green: moss, foliage, bioluminescence `#5E7D32` |
+| **VOID** | Black: the abyss `#0E0F1A` | Icy blue: frost and cold light, a muted surface version proposed `#5B7896`, with `#8FB4FF` as its glow | Violet: the void and curses `#4B2A6E` |
+
+Where this differs from the reality tables below, to settle before either is final:
+
+* **TECH**: yellow takes the supporting role, and orange (the tables' primary) is not in the split. Either yellow replaces orange, or orange joins yellow in the 30.
+* **BIO**: medieval grey stone is new and leads. It ties BIO to its medieval lead, but green becomes the accent, while the family is named "Earthy greens" and BIO's signal color is green. Grey also sits near TECH's gunmetal, so BIO's stone should stay warm and weathered.
+* **VOID**: icy blue moves from a rare glow to 30% of the room, and violet from secondary to accent. Icy blue is also the Ice status color (see Readability Rules), so the broad version should stay muted and only the small glow should match Ice.
+
 #### TECH: Warm
 
 | Role | Color | Hex | Use |
