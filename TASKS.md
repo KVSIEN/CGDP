@@ -4,6 +4,9 @@ Scope: the prototype is built with basic shapes and text as placeholders, and th
 
 ## Open
 
+### Faction room rework (the owner's direction: each reality a world of its own, in two nesting forms; GDD › Three Worlds Aboard)
+The step-by-step plan is in `Documentation/Plans/faction_room_rework.md`. Not started; step 0 there is verifying the systems it builds on (towns, buildings, decks, galleries, terraces, sky dome).
+
 ### Stacked decks (the owner's direction: rooms interconnected on several storeys, stairs up and down to more rooms to explore; the route changes deck now and then and optional rooms lie on other decks)
 Approach, from how multi-floor generators do it (Tatami, Recursive Tile Map Growth, the donjon 3D extension): each deck is laid out as its own 2D floor plan, and decks are joined by stairwells standing at the same spot on both. Phase 1 is in (see Verify in the editor). Still to do, in order:
 - Phase 2 (layout) is in, see Verify. Left over from it: the stairwell is a straight shaft one deck long (8 tiles at 8 m, a metre a tile), entries at its two ends; a switchback or a lift would take less room. A room on a deck under another room isn't held under the deck above's floor: a function taller than Deck Height − slab would poke into the room over it (keep tall places off decks with a deck above, or cap their walls). Rooms are stacked by moving each deck's group so its first link toward deck 0 stands right over (or under) the room it comes from; the other rooms of the group follow at their editor spacing, so later links between decks may need long corridors to their shaft.

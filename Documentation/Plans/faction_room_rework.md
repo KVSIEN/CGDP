@@ -1,0 +1,341 @@
+# Faction Room Rework
+
+The plan for building the GDD's **Three Worlds Aboard** concept (GDD › 11. Proposed Concepts)
+into room generation. Each reality gets a world of its own, in two forms that nest inside each
+other. Every place (restaurant, casino, school…) can appear in every form, in that reality's
+look.
+
+| Reality | First form | Second form | Shared atmosphere |
+|---|---|---|---|
+| **BIO** | Open highlands: mountains, grass, boulders, woods, castles and villages under a simulated sky | Depths: castle interiors, caves, dungeons | Wild, overgrown, alive |
+| **TECH** | Vertical utopia city: atriums, balconies, bridges, many routes up and down | Temple and shrine grounds: terraces, gate paths, courtyards, in future materials | Clean, bright, ordered, watched |
+| **VOID** | City: a New York grid of tall buildings, street canyons and alleys | Town: low houses, a main street, empty lots | Dark, cold, misty, nothing clear at a distance |
+
+Status: **plan only, nothing built.** Steps are worked top to bottom; each ends with what has to
+be true before the next starts.
+
+---
+
+## 1. Audit: what room generation has today
+
+### The pipeline
+
+A map is a graph of rooms (`MapGraph`, 15 to 20 nodes on Easy). `LevelLayoutBuilder` places each
+node as a room on a grid of 3 m tiles (`LevelBuildSettings` › *Tile Size*, a single-cell room is
+about 12 tiles across), on one of five stacked decks 8 m apart. Each room is then built in
+layers (ROOM_GENERATION.md › 1. Layers):
+
+| Layer | Decides | Data |
+|---|---|---|
+| Function | What the room is on the ship: size, plan, anchor, furniture | `RoomFunction` |
+| Layout | Which arrangement of the place | `RoomLayout` |
+| Ship side | Guest first class, steerage or crew | `ShipSideDesign` |
+| Reality | How the holder changes it: shapes, structure, additions, dressing, light, overgrowth, leanings | `FactionDesign` (blended by `FactionStyle` and `TerritoryDepth`) |
+| Content | Cover, concealment, enemies, loot | `RoomContentRule`, dressings |
+| Checks | Doorways fit, floor reachable, priorities met | Room Lab, Room Sweep |
+
+The principle is **build the ship first, then let the realities change it**: a casino is always
+a casino, and the reality only restyles it.
+
+### What the rework can reuse
+
+| System | Today | Reuse for |
+|---|---|---|
+| `TownStructureRule`, `TownLot`, `BuildingPlan`, `BuildingLayoutPlanner`, `BuildingBlueprintWriter` | A Town Square room: streets, a grid of lots, walled and roofed buildings, each inner room furnished by its own place | VOID city and town, BIO villages, TECH shrine halls: any form that hosts places as buildings |
+| `SkyDomeBuilder`, `RoomFunction` › *Open Ceiling* | A gradient dome over parks and towns | BIO's simulated sky, VOID's dark "sky", TECH's open atriums |
+| Decks, `DeckStacking`, tall rooms spanning two decks | Rooms on five decks; a tall room with an entrance gallery | TECH's vertical city |
+| `Gallery`, `Overpass`, `StairFlight`, lifts, ladders | Balconies, bridges, stairs and lifts inside a room | TECH's balconies, bridges and many routes up and down |
+| `TerracesStructureRule`, `TerraceLayout`, `RoomStructure.TryAddElevations` | Floor levels at 1 m steps, terraces, mounds, craters | TECH's shrine terraces, BIO's ridges and castle mounds |
+| `PavilionStructureRule` (annex spaces) | A space inside a room furnished by its own place | A pocket of the other form inside a room |
+| `OvergrowthProfile`, `RoomLightingProfile` | Per-faction ground cover and lighting | Each form's ground and light |
+| Algorithms library | `FractalNoise`, `DomainWarpNoise`, `CellularAutomaton`, `DrunkardsWalk`, `PoissonDiskSampler`, `GridSlopeLimit`, `MinimumSpanningTree` | Highland height, caves, scatter of trees and boulders, paths between sites |
+| `RoomCuller`, `RoomPortals` | Culling room by room through doorways | Large areas need finer culling inside them |
+| Room Lab, Room Sweep, `RoomGallery` scene | Building and measuring rooms outside a map | Previewing and measuring forms |
+
+### Gaps
+
+* **No form layer.** A reality restyles a place, but it can't decide what kind of space the room
+  is (a landscape, a stack of levels, a street grid).
+* **Scale.** Rooms are at most a few cells of about 36 m. A highland or a city needs areas of
+  150 to 300 m across. The room planners work tile by tile, so a 100 × 100 tile room costs
+  roughly 70 times a normal one.
+* **No terrain.** Floors are flat tiles with 1 m levels. Hills, slopes and mountains need a
+  heightfield.
+* **No fog or per-area atmosphere.** No code sets fog or a post-processing volume. VOID's
+  "can't see far" and BIO's sky both need it. (TASKS.md already notes that VOID's dark is
+  blocked by the scene's sun.)
+* **One room per map node.** An area that holds several encounters (a valley with a castle, a
+  cave and a camp) has no map representation yet.
+* **Places assume a room.** A place is furnished as one room or as a building on a lot. There is
+  no way yet for a place to be "a level of the TECH city" or "a chamber in a cave".
+
+### Constraints
+
+* **A large backlog has not been checked in Unity.** TASKS.md › Verify in the editor holds
+  about 290 items, and nearly every roadmap phase in ROOM_GENERATION.md is "done in code, not yet
+  run in Unity". This rework builds on towns, buildings, decks, galleries, terraces and the sky
+  dome, all unverified. **Step 0 is to verify them first.**
+* **Seeded output.** Seeds must keep producing the same maps until a form is switched on.
+  Everything new draws from its own seed stream and sits behind a build setting.
+* **The GDD concept is still Proposed.** It should be moved to Designed once the owner accepts
+  this plan.
+
+---
+
+## 2. Architecture
+
+### A new layer: the form
+
+```
+Reality (FactionDesign)  →  Form (WorldForm)  →  Function / Layout (the place)  →  Side  →  Content
+```
+
+The form sits between the reality and the place. **For rooms that have a form, the principle
+becomes "world first, places inside it".** Rooms without a form keep "ship first".
+
+* **`WorldForm`** (ScriptableObject, `Scripts/Level/Worlds/`, assets in `Data/Level/Worlds/`,
+  menu `CGD/Level/World Form`). One asset per form: `BioHighlandsWorldForm`,
+  `BioDepthsWorldForm`, `TechCityWorldForm`, `TechShrineWorldForm`, `VoidCityWorldForm`,
+  `VoidTownWorldForm`. It holds data only:
+  * **Space**: which kind of space it builds (open land, stacked levels, street grid, chambers),
+    as a reference to one **space builder** (below), and its size range in cells.
+  * **Atmosphere**: an `AtmosphereProfile` (sky, fog, light).
+  * **Hosting**: how places sit in it (a building on a lot, a level of a stack, a chamber, a
+    ruin in the open), with weights.
+  * **Pockets**: the sibling form it can hold, how often and at what size.
+  * **Ground and light**: its `OvergrowthProfile` and `RoomLightingProfile` (moved from
+    `FactionDesign` so that two forms of one reality can differ; the design keeps them as the
+    fallback).
+* **`FactionDesign` › *Forms***: a weighted list of the reality's forms, the first being its
+  first form. Empty means no form, and the room is built as today.
+* **Space builders** are `RoomStructureRule`s, so they plug into `RoomStructurePlanner`, the Room
+  Lab and the existing checks:
+  * `StreetGridStructureRule`: a generalised `TownStructureRule` (street width, lot size, lot
+    height in storeys, alleys). VOID city and town are two settings of one rule.
+  * `StackedLevelsStructureRule`: atrium voids, ring galleries, bridges and vertical links over
+    several levels, built on `Gallery`, `Overpass` and `StairFlight`. TECH city.
+  * `TerracedGroundsStructureRule`: built on `TerraceLayout`, with a processional route of gates
+    and halls on the terraces as buildings. TECH shrine.
+  * `ChamberNetworkStructureRule`: chambers joined by passages, carved with `CellularAutomaton`
+    and `DrunkardsWalk` (caves) or laid out on a grid (dungeons, castle halls). BIO depths.
+  * `OpenLandStructureRule`: a heightfield, scattered sites and paths between them. BIO
+    highlands.
+* **Hosting places.** One shared interface, `IPlaceHost`: a space builder hands out
+  **sites** (a lot, a level, a chamber, a clearing), and the place picked for the room is put on
+  one site. The site is furnished by the place's own props in its own zone, the way
+  `BuildingBlueprintWriter` and pavilions already do. The other sites get filler places that
+  suit the form. This is one system for every form, not six.
+* **Atmosphere** (`AtmosphereProfile`, `Scripts/Level/Worlds/`): sky (none, dome, dark),
+  fog colour and distance, ambient light and sun strength. Applied by one
+  `AtmosphereController` when the player enters a room, blending over a second or so. It sits
+  beside the culling system, which already knows which room the player is in.
+
+### Two scales
+
+1. **Room scale (steps 1 to 9).** A map node is still one room. A room with a form is built as
+   that form at a size the planners can take (a few cells). Map graph, objectives, pacing and
+   encounters are unchanged.
+2. **Area scale (step 10).** Several neighbouring map nodes of one reality merge into one
+   **area**: one continuous space where each node becomes a site. This changes the map, so it
+   comes last, once the forms are proven at room scale.
+
+### Rules every step follows
+
+* Plain C# planners (no `MonoBehaviour`), driven by ScriptableObject data, with EditMode tests.
+* New seed streams only. With *Build World Forms* off in `LevelBuildSettings`, every existing
+  seed builds what it builds today, and a test checks that.
+* No parallel systems: extend `TownStructureRule`, `Gallery`, `TerraceLayout`,
+  `OvergrowthProfile` and `RoomLightingProfile` rather than copying them.
+* Each step updates ROOM_GENERATION.md (a new section, 23. World forms), SETUP.md (new assets
+  and settings), FEATURES.md (what the player sees) and TASKS.md (what is left to verify).
+
+---
+
+## 3. Steps
+
+### Step 0. Verify the base in Unity
+
+**Why:** every form builds on systems not yet run in Unity.
+
+1. Open the project and fix compile errors.
+2. Run the EditMode tests for the systems the forms reuse: `BuildingLayoutTests`,
+   `DeckLayoutTests`, `DeckClearanceTests`, `GalleryTests`, `OverpassTests`, `OvergrowthTests`,
+   `RaisedEntranceTests`, and the elevation and terrace tests.
+3. Build the Town Square, School, Hospital and Library Floor layouts, a tall room spanning two
+   decks, a gallery room and a terraced room in the Room Lab. Walk them in the `RoomGallery`
+   scene.
+4. Tick off or fix the matching TASKS.md › Verify in the editor entries.
+
+**Done when** those systems build and play as documented.
+
+### Step 1. The form layer, with no visible change
+
+1. Add `WorldForm`, `AtmosphereProfile` (empty for now) and `IPlaceHost` in
+   `Scripts/Level/Worlds/`.
+2. Add *Forms* to `FactionDesign`, *Form* to `LevelRoom` and `RoomRecipe` (pinned or picked),
+   and *Build World Forms* (off) to `LevelBuildSettings`.
+3. Pick a room's form in the layout builder from its own seed stream, weighted by the design's
+   *Forms* and thinned by `TerritoryDepth` (frontier rooms fall back to no form).
+4. Room Lab: a *Form* pin and a form name on the room card.
+5. Create the six form assets with no space builder yet.
+6. Tests: form choice is seeded and weighted; with the setting off, a map's rooms and props match
+   a stored snapshot.
+
+**Done when** forms are picked and shown, and nothing else changes.
+
+### Step 2. Atmosphere
+
+The cheapest big change in identity, and it can be tested on today's rooms.
+
+1. Fill `AtmosphereProfile`: sky kind, fog colour, fog start and end distance, ambient colour,
+   sun strength.
+2. `AtmosphereController`: blend to the current room's form profile on entering it.
+3. Settle VOID's dark (owner's call, see 4. Decisions): fog alone, or roofs over VOID rooms with
+   the sky dome kept for city and town.
+4. Profiles: VOID dense icy fog that closes the view after a few streets, BIO a clear sky,
+   TECH bright and even.
+
+**Done when** walking from a BIO room into a VOID room reads as a change of world.
+
+### Step 3. VOID city and town
+
+These come first because the town system already exists.
+
+1. Generalise `TownStructureRule` into `StreetGridStructureRule`: street and alley widths,
+   storeys per lot, lots joined into blocks. Keep `TownStructureRule`'s fields and assets
+   working, either by having it stay as a thin preset or by migrating its assets.
+2. Lots several storeys high: walls up past the room's wall height, lit windows high up, and
+   tops lost in fog. Only the ground floor is entered at first.
+3. VOID city: narrow streets, alleys between blocks, fire escapes as galleries on walls,
+   storefronts on the street. VOID town: today's Town Square, retuned (low lots, a main street,
+   empty lots).
+4. Implement `IPlaceHost` for street grids: the room's place becomes one building (an office, a
+   bar, a police station) through `BuildingPlan`, its neighbours fillers.
+5. The **in, out, in** rhythm: VOID rooms switch between a street grid and an interior. A rule
+   in the form choice keeps neighbouring VOID rooms from all being streets.
+6. Room Sweep and Expressive Range per form: streets must still give cover and concealment at
+   VOID's priorities.
+
+**Done when** a VOID map alternates interiors with misty city streets and town streets.
+
+### Step 4. TECH vertical city
+
+1. `StackedLevelsStructureRule`: an atrium through several levels, ring galleries on its walls,
+   bridges across it (`Overpass`), and stairs, escalators (`StairFlight` runs) and lifts between
+   levels. Needs the *walkable decks* item from TASKS.md › Doorways on other levels.
+2. Make the tall room span three or more decks where the form asks for it (today: two).
+3. `IPlaceHost`: each level's shopfronts are sites. The room's place is one shopfront or one whole
+   level, its neighbours fillers.
+4. Enemies: posts on balconies and bridges. Check that the NavMesh links between levels hold.
+5. Review TECH's high ground leaning (60%) against a space that is vertical everywhere.
+
+**Done when** a TECH city room has at least three levels and several routes between each pair.
+
+### Step 5. TECH shrine grounds
+
+1. `TerracedGroundsStructureRule`: terraces up the room on `TerraceLayout`, a gate path climbing
+   them, halls and pavilions on the terraces as buildings, raked courtyards between them.
+2. Vermilion gate props along the path. Ground is stone and raked gravel (an
+   `OvergrowthProfile` in TECH's colours, not living growth).
+3. `IPlaceHost`: halls host places (a teahouse as a restaurant, a hall as a school).
+
+**Done when** a shrine room climbs from its entrance to a hall at the top along a gate path.
+
+### Step 6. BIO depths
+
+1. `ChamberNetworkStructureRule` in two modes:
+   * **Cave**: an organic outline carved with `CellularAutomaton`, passages with
+     `DrunkardsWalk`, chambers at the ends, and pits and shafts as sunken floor.
+   * **Dungeon and castle**: rooms and corridors on a grid, using `BuildingLayoutPlanner` for
+     halls and cells.
+2. `IPlaceHost`: chambers are sites, so a castle kitchen or a dungeon storeroom hosts its place.
+3. Light from torches, glowing growth and shafts from above (a `RoomLightingProfile`).
+
+**Done when** BIO rooms come out as caves, dungeons or castle halls, each still a place.
+
+### Step 7. BIO highlands (room scale)
+
+The hardest form, so it comes last.
+
+1. Decide the ground (owner's call, see 4. Decisions): Unity Terrain per room, or a heightfield
+   mesh built by the level's own meshing. Recommended: a heightfield on a coarse grid (one sample
+   every tile) from `FractalNoise` and `DomainWarpNoise`, held to walkable slopes by
+   `GridSlopeLimit`, meshed by the level geometry. It keeps one geometry path, and the tile model
+   (`RoomStructure`) still knows the height of every tile.
+2. `OpenLandStructureRule`: sites spread with `PoissonDiskSampler` (a castle, ruins, a village,
+   a camp), paths between them with `MinimumSpanningTree`, and boulders and woods as concealment.
+3. Sky dome with fractured edges: a rim that cracks or repeats (a material effect on
+   `SkyDomeBuilder`'s dome).
+4. Vegetation in bulk: instanced grass and trees, not one GameObject each.
+5. Larger rooms: raise the size cap for this form only, and measure planner time and frame time.
+
+**Done when** a BIO highland room is open ground with hills, a structure to climb and a sky
+that gives the ship away.
+
+### Step 8. Forms inside forms
+
+1. A generic **pocket**: a form reserves part of its space for its sibling form, through the
+   pavilion and annex system. One code path for every pair:
+   * BIO: a cave mouth or a castle in the highlands, a hidden valley in a cave.
+   * TECH: a shrine terrace in the city, a city level in a shrine's hillside.
+   * VOID: a town street inside the city, a tower at the edge of a town.
+2. The pocket uses its own form's builder, ground and light. Atmosphere stays the room's.
+
+**Done when** each of the six nestings can be produced and pinned in the Room Lab.
+
+### Step 9. Every place in every form
+
+1. A coverage report in the Room Lab: for each place and each form, whether it has a host, and
+   how it looks there.
+2. Places with no host in a form get weight 0 in that form until one is made, so nothing breaks.
+3. Fill in the most used places first: restaurant, casino, school, hospital, bar, offices,
+   police station, store.
+4. A test that every place is either hosted or explicitly weighted out in every form.
+
+**Done when** the report shows no gaps that weren't deliberate.
+
+### Step 10. Areas (map scale)
+
+1. Map: a pass after `MapFactionPainter` groups neighbouring nodes of one reality into **areas**
+   (2 to 5 nodes). Each node keeps its type, tier, objectives and encounter, and becomes a site
+   of the area.
+2. Layout: an area is placed as one large room. The doorways between its nodes become open
+   thresholds inside it.
+3. Encounters, room isolation, the pacing director and repopulation keyed to sites instead of
+   rooms. Check every unique room type (Lockdown seals a site, not the whole area).
+4. Culling inside an area by site (extending `RoomPortals`), and loading the highlands in
+   chunks if frame time needs it.
+5. Fog of war and the map screen: an area drawn as one space with its sites marked.
+
+**Done when** a BIO valley holds two or three encounters in one continuous space, and pacing
+and objectives still work.
+
+### Step 11. Retune and update the design
+
+1. Faction splits: TECH is now the most vertical and BIO's height comes from land and depth.
+   Retune `FactionLeanings` (high ground, loops, dead ends) per form, not only per reality.
+2. Room Sweep by form: each form should read its reality's priorities.
+3. GDD: move Three Worlds Aboard from Proposed to Designed, and update More Faction Splits
+   (layout and scale row) and Map Structure (areas).
+
+---
+
+## 4. Decisions for the owner
+
+| Decision | Options | Recommended |
+|---|---|---|
+| Start now or verify first | Start with step 1, or verify the base (step 0) first | Verify first |
+| Ground for highlands | Unity Terrain, or a heightfield mesh in the level geometry | Heightfield mesh |
+| VOID's dark | Fog only, or roofs over VOID rooms (sky only in the city and town) | Roofs and fog |
+| Areas | Merge map nodes into areas (step 10), or keep one room per node with bigger rooms | Merge, after steps 1 to 9 prove the forms |
+| Do forms change seeded maps | Off until verified, then on by default | Off until each form is verified |
+| Shifts in an area | A whole area shifts, or one site at a time | Whole area, telegraphed (later, with Live Reality Shifts) |
+
+## 5. Risks
+
+* **Cost.** Tile planners at highland size, and the NavMesh, sight readings and culling over
+  large areas. Each step measures build time and frame time before it is called done.
+* **Readability.** Large open spaces dilute the cover and concealment priorities. The Room Sweep
+  has to read each form, not just each reality.
+* **Scope.** Six forms, nesting, hosting every place and areas is a lot of work. Steps 1 to 3
+  (form layer, atmosphere, VOID) are a useful stopping point on their own.

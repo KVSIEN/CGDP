@@ -2738,7 +2738,7 @@ This reshapes room generation for all three realities, and with it work that is 
 * **Shifts.** A Live Reality Shift (see above) inside a highland or a city is much bigger than a shift in a room. It may need to happen at area edges, or one reality's world may give way to another's in stages.
 * **Cost.** Open BIO spaces and deep TECH stacks need streaming, level of detail and occlusion work that small rooms do not. Enemy navigation and stealth also have to work at the larger scale.
 
-**What the prototype already has toward it:** a sky dome over parks and towns, towns of walled and roofed buildings (school, hospital, library), five stacked decks with stair links, and floor levels inside a room (see Map Generation).
+**What the prototype already has toward it:** a sky dome over parks and towns, towns of walled and roofed buildings (school, hospital, library), five stacked decks with stair links, and floor levels inside a room (see Map Generation). The build plan is in [faction_room_rework.md](Plans/faction_room_rework.md).
 
 ### How the Concepts Fit
 
