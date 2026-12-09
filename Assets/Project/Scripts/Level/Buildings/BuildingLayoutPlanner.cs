@@ -81,8 +81,9 @@ namespace CGD.Level
             int middle = hallFrom + hall / 2;
             if (backDepth > 0)
             {
-                blueprint.Spaces.Add(new PlannedSpace(frame.Rect(flank, frame.Depth, 0, frame.Across), back.Function, back.Name, isHall: false,
-                                                      layout: back.RollLayout(random)));
+                RectInt backRoom = frame.Rect(flank, frame.Depth, 0, frame.Across);
+                blueprint.Spaces.Add(new PlannedSpace(backRoom, back.Function, back.Name, isHall: false, layout: back.RollLayout(random)));
+                blueprint.BackRoom = backRoom;
                 blueprint.Doors.Add(new BuildingDoor(frame.At(flank - 1, middle), frame.At(flank, middle)));
             }
             Vector2Int inside = frame.At(0, middle);

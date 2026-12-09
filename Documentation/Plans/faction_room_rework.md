@@ -11,7 +11,7 @@ look.
 | **TECH** | Vertical utopia city: atriums, balconies, bridges, many routes up and down | Temple and shrine grounds: terraces, gate paths, courtyards, in future materials | Clean, bright, ordered, watched |
 | **VOID** | City: a New York grid of tall buildings, street canyons and alleys | Town: low houses, a main street, empty lots | Dark, cold, misty, nothing clear at a distance |
 
-Status: **steps 1 to 5 in code (not yet run in Unity); the rest not started.** Steps are worked top to bottom; each ends with what has to
+Status: **steps 1 to 6 in code (not yet run in Unity); the rest not started.** Steps are worked top to bottom; each ends with what has to
 be true before the next starts.
 
 **Out of scope for now:** reality shifts. The goal is a good map generation as a base first; when
@@ -310,6 +310,24 @@ The original outline:
 **Done when** a shrine room climbs from its entrance to a hall at the top along a gate path.
 
 ### Step 6. BIO depths
+
+**Status: in code, not yet run in Unity** (ROOM_GENERATION.md › 23).
+
+**Detailed plan, as built.** The two modes became separate rules, picked per room by a new
+composite, because they share nothing but the hosting interface:
+
+| Part | What | Where |
+|---|---|---|
+| 6a. Cave | `CaveStructureRule`: cellular-automaton rock, drunkard's-walk chambers, rock as full-height blocks kept only where the floor stays whole. `BioCaveStructureRule` layers an open pit (the existing crater rule) after it | `Scripts/Level/Structure/Rules/`, `Data/Level/Structure/` |
+| 6b. Dungeon and castle | `BuildingStructureRule` hosts: the place takes the back room. Two plans: `BioDungeonBuildingPlan` and `BioCastleBuildingPlan` | same, `Data/Level/Buildings/` |
+| 6c. One of several | `ChoiceStructureRule`: a rule by weight per room, hosting through it. Cave 2, dungeon 1, castle 1 | same |
+| 6d. Underground outside | `WorldForm` › *Outside Open To Sky* (off for the depths: roofed, no dome) and *Outside Name* for labels | `WorldForm`, `LevelLayout.IsOpenToTheSky`, `RoomLabel` |
+| 6e. Light | Not new: braziers and candles (`BioDepthsRoomDressing`, from the review). Torches, glowing growth and shafts from above wait on art | |
+
+Changed from the plan: shafts as sunken floor are the existing crater rule's pit; a cave's place
+is furnished through the passages rather than in a chamber of its own.
+
+The original outline:
 
 1. `ChamberNetworkStructureRule` in two modes:
    * **Cave**: an organic outline carved with `CellularAutomaton`, passages with

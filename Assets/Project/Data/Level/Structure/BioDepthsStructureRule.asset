@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7ecb46fda42c4c37aa4b1bdfe01f58b2, type: 3}
+  m_Name: BioDepthsStructureRule
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Level.ChoiceStructureRule
+  _choices:
+  - Rule: {fileID: 11400000, guid: 8e82c2fb0319406499e1da6c939705bb, type: 2}
+    Weight: 2
+  - Rule: {fileID: 11400000, guid: b9c7fbded2764faf95bb3e3fbeaa573f, type: 2}
+    Weight: 1
+  - Rule: {fileID: 11400000, guid: 6e92ada1b042427bb4b73188739e17fd, type: 2}
+    Weight: 1

@@ -2683,6 +2683,27 @@ interiors, as the city does.
   for 3 m tiles. Nesting a shrine terrace in the city, and the city in a shrine's hillside, is
   step 8.
 
+**Step 6 (in code, not yet run in Unity): BIO's depths.**
+
+| Piece | Role |
+|---|---|
+| `CaveStructureRule` | Rock grown by `CellularAutomaton` from noise, chambers opened by `DrunkardsWalk` from the centre and a few spots spread out, each rock tile a full-height block (a free-standing pillar a tile wide). A block is only taken where the floor stays whole, so pockets stay open as nooks; the routes in, doorway fronts and the centre are never rock |
+| `BioCaveStructureRule` | A `LayeredStructureRule`: the rock, then an open pit (`CraterElevationStructureRule`) on what is left |
+| `BuildingStructureRule` as a host | The room's place takes the room across the far end of the hall (`BuildingBlueprint.BackRoom`), or the largest; nothing else changes and no random draw is added |
+| `BioDungeonBuildingPlan`, `BioCastleBuildingPlan` | A dungeon (narrow hall, guardroom, cells, storerooms, armory, a deep chamber) and a castle (wide hall, kitchen, barracks, chapel, storerooms, armory, a great hall) |
+| `ChoiceStructureRule` | One of several rules by weight per room; as a host, hands the place to the picked rule if it can host. `BioDepthsStructureRule`: cave 2, dungeon 1, castle 1 |
+| `WorldForm` › *Outside Open To Sky*, *Outside Name* | A world's outside can be underground: no sky dome, roofed as the world says. And it names its outdoor rooms (labels read "Caves and halls", "City plaza", "Shrine grounds" rather than "… streets" for every world) |
+
+`BioDepthsWorldForm` builds half its rooms this way (2×2 cells, 6 m walls), in turns with
+interiors. In a cave the place has no site of its own, so its furniture stands through the
+passages (the fallback of the review of steps 1–4).
+
+- **Not yet.** Rock is square blocks a tile wide: rounder rock (45° pieces, `DiagonalWall`) and a
+  rock prefab wait on art. Torches, glowing growth and light shafts from above wait on art too; the
+  depths are lit by their braziers and candles (`BioDepthsRoomDressing`). A cave's place in a
+  chamber of its own (walled to a zone) is left out: finding a chamber's mouth to close is a step
+  of its own.
+
 Running rooms outside Unity was tried and is not possible here: the Unity assemblies available
 are reference assemblies, every method a `throw null`. The fuller stand-ins it took do make the
 outside-Unity compile check exact: the whole runtime and the world tests now compile with no

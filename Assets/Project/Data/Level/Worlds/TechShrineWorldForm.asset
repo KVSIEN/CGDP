@@ -20,4 +20,6 @@ MonoBehaviour:
   _outdoorShare: 0.5
   _outdoorCells: {x: 2, y: 2}
   _outdoorWallHeight: 8
+  _outsideOpenToSky: 1
+  _outsideName: Shrine grounds
   _outdoorGround: {fileID: 11400000, guid: 1e1da89febee44f7ab6b240bafa1df41, type: 2}

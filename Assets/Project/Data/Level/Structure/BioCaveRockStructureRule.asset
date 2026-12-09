@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 24de76b734af46b4afd254bc70c331af, type: 3}
+  m_Name: BioCaveRockStructureRule
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Level.CaveStructureRule
+  _rockChance: 0.45
+  _rounds: 4
+  _chambers:
+    Min: 2
+    Max: 3
+    Bias: 0
+  _chamberSteps: 40
+  _rockWidth: 3
+  _rockPrefab: {fileID: 0}

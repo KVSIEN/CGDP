@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using UnityEngine;
 
 namespace CGD.Level
 {
@@ -24,6 +25,8 @@ namespace CGD.Level
         public List<BuildingDoor> Doors { get; } = new();
         // Tile inside the building, then the tile outside it.
         public BuildingDoor FrontDoor { get; set; }
+        // The room across the far end of the hall (BuildingSpacePlacement.Back), if the plan has one.
+        public RectInt? BackRoom { get; set; }
         // Rooms the plan asked for that didn't fit.
         public List<string> Missing { get; } = new();
     }

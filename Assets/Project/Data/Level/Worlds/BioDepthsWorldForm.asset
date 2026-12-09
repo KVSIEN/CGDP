@@ -16,3 +16,10 @@ MonoBehaviour:
   _atmosphere: {fileID: 11400000, guid: 02a586465c9347d382e68b6baeeaec09, type: 2}
   _roofed: 1
   _dressing: {fileID: 11400000, guid: 44afb9aae8974af5ad15cec0523cdf24, type: 2}
+  _outside: {fileID: 11400000, guid: 2e2af5c79fd8446c9a33fcad529e4e83, type: 2}
+  _outdoorShare: 0.5
+  _outdoorCells: {x: 2, y: 2}
+  _outdoorWallHeight: 6
+  _outsideOpenToSky: 0
+  _outsideName: Caves and halls
+  _outdoorGround: {fileID: 0}

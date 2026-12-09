@@ -125,11 +125,12 @@ namespace CGD.Level
         };
 
         // Whether a room has the sky over it (RoomFunction.OpenCeiling: a park, a town; or a room out
-        // in its world's streets, LevelRoom.Outdoors): not when a
+        // in its world's streets, LevelRoom.Outdoors, unless that world's outside is underground): not when a
         // deck above has floor anywhere over its bounds, which its sky (SkyDomeBuilder) would rise into.
         public bool IsOpenToTheSky(LevelRoom room)
         {
-            if (!room.Outdoors && (room.Function == null || !room.Function.OpenCeiling)) return false;
+            bool outside = room.Outdoors && room.Form.OutsideOpenToSky;
+            if (!outside && (room.Function == null || !room.Function.OpenCeiling)) return false;
             foreach (int deck in _decks.Keys)
                 if (deck > room.Deck && HasFloorWithin(deck, room.Footprint.Bounds)) return false;
             return true;
