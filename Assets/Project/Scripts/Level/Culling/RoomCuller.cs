@@ -6,8 +6,9 @@ namespace CGD.Level
     // Stops drawing the furniture of rooms the camera can't see into (RoomPortals): the level's
     // walls and floors are merged meshes in spatial chunks, left to the camera's own frustum and
     // occlusion culling, but each room's props are separate renderers, hundreds in a big level,
-    // and those in rooms behind walls are switched off until a doorway toward them comes into view. Only how they are drawn changes; colliders,
-    // lights and enemies are untouched. Added by LevelBuilder; disabling it shows everything,
+    // and those in rooms behind walls are switched off until a doorway toward them comes into view. Only how they are drawn changes,
+    // and the props' own lights (PracticalLight: a VOID street's lamps) go dark with them; colliders,
+    // room lights and enemies are untouched. Added by LevelBuilder; disabling it shows everything,
     // so it can be compared on and off (/cull in the dev console) while profiling.
     public class RoomCuller : MonoBehaviour
     {
@@ -16,6 +17,7 @@ namespace CGD.Level
         private const int MaxDepth = 4;
 
         private readonly Dictionary<int, Renderer[]> _renderers = new();
+        private readonly Dictionary<int, PracticalLight[]> _lights = new();
         private readonly Dictionary<int, bool> _shown = new();
         private readonly HashSet<int> _visible = new();
         private readonly Plane[] _planes = new Plane[6];
@@ -47,6 +49,10 @@ namespace CGD.Level
                 foreach (GameObject placed in room.Value)
                     if (placed != null) renderers.AddRange(placed.GetComponentsInChildren<Renderer>(true));
                 _renderers[room.Key] = renderers.ToArray();
+                var lights = new List<PracticalLight>();
+                foreach (GameObject placed in room.Value)
+                    if (placed != null) lights.AddRange(placed.GetComponentsInChildren<PracticalLight>(true));
+                _lights[room.Key] = lights.ToArray();
                 _shown[room.Key] = true;
             }
         }
@@ -88,6 +94,8 @@ namespace CGD.Level
             _shown[room] = show;
             foreach (Renderer renderer in _renderers[room])
                 if (renderer != null) renderer.forceRenderingOff = !show;
+            foreach (PracticalLight light in _lights[room])
+                if (light != null) light.SetShown(show);
         }
 
         // A box in the level's space as the world-space box round it, whatever the level's turn.

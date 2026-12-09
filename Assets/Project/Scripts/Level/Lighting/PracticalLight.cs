@@ -43,6 +43,14 @@ namespace CGD.Level
             enabled = _flicker > 0f;
         }
 
+        // Off while its room is out of sight (RoomCuller), back on when it can be seen again.
+        public void SetShown(bool shown)
+        {
+            if (_light == null) return;
+            _light.enabled = shown;
+            enabled = shown && _flicker > 0f;
+        }
+
         private void Update()
         {
             float wave = Mathf.PerlinNoise(_phase, Time.time * 6f) * 2f - 1f;
