@@ -23,3 +23,6 @@ MonoBehaviour:
   _ownSky: 0
   _skyHorizon: {r: 0.78, g: 0.89, b: 1, a: 1}
   _skyZenith: {r: 0.27, g: 0.52, b: 0.92, a: 1}
+  _rimFracture: 0
+  _hullColor: {r: 0.17, g: 0.18, b: 0.2, a: 1}
+  _seamColor: {r: 0.75, g: 0.92, b: 1, a: 1}

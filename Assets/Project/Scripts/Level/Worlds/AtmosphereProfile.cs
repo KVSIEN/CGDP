@@ -35,6 +35,12 @@ namespace CGD.Level
         [SerializeField] private bool _ownSky;
         [SerializeField] private Color _skyHorizon = new(0.78f, 0.89f, 1f);
         [SerializeField] private Color _skyZenith  = new(0.27f, 0.52f, 0.92f);
+        [Tooltip("Share of the dome's height, up from its rim, that breaks into shards showing the hull behind (SkyRimPattern): the sky giving the ship away. 0 = whole")]
+        [SerializeField, Range(0f, 0.5f)] private float _rimFracture;
+        [Tooltip("The hull plating where shards have fallen")]
+        [SerializeField] private Color _hullColor = new(0.17f, 0.18f, 0.2f);
+        [Tooltip("The light in the seams between shards")]
+        [SerializeField] private Color _seamColor = new(0.75f, 0.92f, 1f);
 
         public bool  Fog       => _fog;
         public Color FogColor  => _fogColor;
@@ -47,5 +53,8 @@ namespace CGD.Level
         public bool  OwnSky    => _ownSky;
         public Color SkyHorizon => _skyHorizon;
         public Color SkyZenith  => _skyZenith;
+        public float RimFracture => _rimFracture;
+        public Color HullColor  => _hullColor;
+        public Color SeamColor  => _seamColor;
     }
 }

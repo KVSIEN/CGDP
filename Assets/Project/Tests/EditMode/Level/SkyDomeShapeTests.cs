@@ -50,9 +50,23 @@ namespace CGD.Tests
             foreach (int index in dome.Triangles) Assert.That(index, Is.InRange(0, dome.Vertices.Length - 1));
 
             for (int k = 1; k < dome.Rings; k++)
-                Assert.Greater(dome.Elevation[k * dome.Segments], dome.Elevation[(k - 1) * dome.Segments]);
+                Assert.Greater(dome.Elevation[k * dome.Columns], dome.Elevation[(k - 1) * dome.Columns]);
             Assert.AreEqual(0f, dome.Elevation[0]);
             Assert.AreEqual(1f, dome.Elevation[dome.Crown]);
+        }
+
+        [Test]
+        public void ATextureWrapsOnceRoundWithASeamColumnOnTheFirst()
+        {
+            SkyDomeShape dome = Dome();
+            for (int k = 0; k < dome.Rings; k++)
+            {
+                int first = k * dome.Columns, last = first + dome.Segments;
+                Assert.AreEqual(dome.Vertices[first], dome.Vertices[last], $"ring {k}: the seam stands on the first column");
+                Assert.AreEqual(0f, dome.Around[first]);
+                Assert.AreEqual(1f, dome.Around[last]);
+                for (int j = 1; j <= dome.Segments; j++) Assert.Greater(dome.Around[first + j], dome.Around[first + j - 1]);
+            }
         }
     }
 }

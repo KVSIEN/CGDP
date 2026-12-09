@@ -7,8 +7,10 @@ namespace CGD.Level
     // up toward the crown, each ring a scaled copy of the rim, so the dome meets the room's top
     // edge all round instead of overhanging it like a round dome over a long room would.
     //
-    // Plain geometry (arrays, no Mesh) so it can be checked without a scene. Vertices are
-    // relative to the middle of the rim: x and z across the room, y up from the rim.
+    // Each ring has a column more than it has segments: the last stands where the first does, so
+    // a texture can wrap once round the dome (Around runs 0 to 1) without a seam smeared across
+    // one segment. Plain geometry (arrays, no Mesh) so it can be checked without a scene. Vertices
+    // are relative to the middle of the rim: x and z across the room, y up from the rim.
     public sealed class SkyDomeShape
     {
         public const int MinSegments = 8;
@@ -22,33 +24,42 @@ namespace CGD.Level
             Segments = segments;
             Rings    = rings;
 
-            int count = segments * rings + 1;
+            int columns = segments + 1;
+            int count = columns * rings + 1;
             Vertices  = new Vector3[count];
             Elevation = new float[count];
+            Around    = new float[count];
             for (int k = 0; k < rings; k++)
             {
                 float lift = (float)k / rings * Mathf.PI * 0.5f;
-                for (int j = 0; j < segments; j++)
+                for (int j = 0; j < columns; j++)
                 {
-                    float around = j * Mathf.PI * 2f / segments;
+                    // The last column stands exactly on the first.
+                    float around = (j % segments) * Mathf.PI * 2f / segments;
                     float reach  = RimReach(size, around) * Mathf.Cos(lift);
-                    int i = k * segments + j;
+                    int i = k * columns + j;
                     Vertices[i]  = new Vector3(Mathf.Cos(around) * reach, height * Mathf.Sin(lift), Mathf.Sin(around) * reach);
                     Elevation[i] = (float)k / rings;
+                    Around[i]    = (float)j / segments;
                 }
             }
             Crown = count - 1;
             Vertices[Crown]  = new Vector3(0f, height, 0f);
             Elevation[Crown] = 1f;
+            Around[Crown]    = 0.5f;
 
             Triangles = BuildTriangles(segments, rings);
         }
 
         public int Segments { get; }
+        // Vertices per ring: a segment's worth more, for the seam.
+        public int Columns  => Segments + 1;
         public int Rings    { get; }
         public Vector3[] Vertices  { get; }
         // 0 at the rim to 1 at the crown, for each vertex: what the sky's colour is read from.
         public float[] Elevation   { get; }
+        // 0 to 1 once round the dome, for each vertex (the seam's column 1, the crown 0.5).
+        public float[] Around      { get; }
         // Wound to face the inside of the dome.
         public int[] Triangles     { get; }
         public int Crown           { get; }
@@ -64,22 +75,23 @@ namespace CGD.Level
 
         private static int[] BuildTriangles(int segments, int rings)
         {
+            int columns = segments + 1;
             var triangles = new int[((rings - 1) * 2 * segments + segments) * 3];
             int t = 0;
             for (int k = 0; k < rings - 1; k++)
                 for (int j = 0; j < segments; j++)
                 {
-                    int a = k * segments + j, b = k * segments + (j + 1) % segments;
-                    int c = a + segments,     d = b + segments;
+                    int a = k * columns + j, b = a + 1;
+                    int c = a + columns,     d = b + columns;
                     triangles[t++] = a; triangles[t++] = b; triangles[t++] = c;
                     triangles[t++] = b; triangles[t++] = d; triangles[t++] = c;
                 }
 
-            int crown = segments * rings, top = (rings - 1) * segments;
+            int crown = columns * rings, top = (rings - 1) * columns;
             for (int j = 0; j < segments; j++)
             {
                 triangles[t++] = top + j;
-                triangles[t++] = top + (j + 1) % segments;
+                triangles[t++] = top + j + 1;
                 triangles[t++] = crown;
             }
             return triangles;
