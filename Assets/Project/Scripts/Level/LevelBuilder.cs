@@ -174,7 +174,8 @@ namespace CGD.Level
             AnnounceRooms(playerRoom);
             AddAtmosphere(playerRoom);
             AddRoomTravel(populator);
-            AddRoomCulling(populator, playerRoom);
+            RoomCuller culler = AddRoomCulling(populator, playerRoom);
+            AddGroundCover(culler);
             // Last, so neither the NavMesh nor the cover map ever sees it.
             if (_roomOverview) AddOverviewCommand(BuildOverview());
         }
@@ -253,20 +254,30 @@ namespace CGD.Level
 
         // Hundreds of props a level; the GPU's occlusion culling skips hidden ones too, but this
         // spares even sending them (RoomCuller).
-        private void AddRoomCulling(RoomPopulator populator, PlayerRoomTracker playerRoom)
+        private RoomCuller AddRoomCulling(RoomPopulator populator, PlayerRoomTracker playerRoom)
         {
-            if (_cullingCamera == null) return;
+            if (_cullingCamera == null) return null;
 
             var culler = gameObject.AddComponent<RoomCuller>();
             culler.Begin(Layout, transform, _cullingCamera, playerRoom, populator.RoomObjects);
             culler.enabled = _cullHiddenRooms;
-            if (!TryGetConsole(out DevCommands commands)) return;
+            if (!TryGetConsole(out DevCommands commands)) return culler;
             commands.Console.Register("cull", "", "Switch drawing only the rooms the camera can see into on or off",
                 _ =>
                 {
                     culler.enabled = !culler.enabled;
                     return culler.enabled ? "Hidden rooms' furniture is no longer drawn." : "Every room is drawn.";
                 });
+            return culler;
+        }
+
+        // The grass over rolling ground (World Form › Ground Cover), drawn instanced and hidden with
+        // its room while the culler hides it.
+        private void AddGroundCover(RoomCuller culler)
+        {
+            var cover = gameObject.AddComponent<GroundCoverRenderer>();
+            cover.Begin(Layout, transform, _cullingCamera, culler, LevelSeeds.GroundCover(Seed));
+            if (!cover.enabled) Destroy(cover);
         }
 
         // The dev console the level's commands go on: the player's, when it carries one.

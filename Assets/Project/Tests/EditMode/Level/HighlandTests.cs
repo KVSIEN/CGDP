@@ -234,6 +234,50 @@ namespace CGD.Tests
             Assert.AreEqual(1f, GroundBlend.Face.g, "a cliff's face is bare rock");
         }
 
+        private GroundCoverProfile Grass()
+        {
+            var grass = Make<GroundCoverProfile>();
+            typeof(GroundCoverProfile).GetField("_tuftsPerTile", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(grass, 6f);
+            return grass;
+        }
+
+        [Test]
+        public void GrassGrowsOverTheLandButNotOnPathsOrInBuildings()
+        {
+            var rule = Make<HighlandStructureRule>();
+            for (int seed = 1; seed <= 4; seed++)
+            {
+                RoomStructure room = Land();
+                rule.Apply(room, Stream(seed), new HostedPlace(Make<RoomFunction>(), null));
+                room.AssignZones();
+                List<GroundCoverPlanner.Tuft> tufts = GroundCoverPlanner.Plan(room, 3f, point => GroundSurface.HeightAt(room, point), Grass(), Stream(seed));
+                Assert.Greater(tufts.Count, room.Footprint.Count, $"seed {seed}: grass over much of the land");
+                foreach (GroundCoverPlanner.Tuft tuft in tufts)
+                {
+                    var tile = new Vector2Int(Mathf.FloorToInt(tuft.Position.x / 3f), Mathf.FloorToInt(tuft.Position.z / 3f));
+                    Assert.IsFalse(room.Has(tile, RoomTileTags.Walkway | RoomTileTags.Structure), $"seed {seed}: not on a path or rock at {tile}");
+                    Assert.IsFalse(room.IsRoofed(tile), $"seed {seed}: not inside a building at {tile}");
+                    Vector2 point = new Vector2(tuft.Position.x, tuft.Position.z) / 3f;
+                    Assert.AreEqual(GroundSurface.HeightAt(room, point), tuft.Position.y, 1e-4f, $"seed {seed}: on the ground");
+                }
+            }
+        }
+
+        [Test]
+        public void GrassIsTheSameForTheSameSeedAndNoneOnFlatFloor()
+        {
+            var rule = Make<HighlandStructureRule>();
+            RoomStructure room = Land();
+            rule.Apply(room, Stream(2), new HostedPlace(Make<RoomFunction>(), null));
+            room.AssignZones();
+            List<GroundCoverPlanner.Tuft> a = GroundCoverPlanner.Plan(room, 3f, point => GroundSurface.HeightAt(room, point), Grass(), Stream(9));
+            List<GroundCoverPlanner.Tuft> b = GroundCoverPlanner.Plan(room, 3f, point => GroundSurface.HeightAt(room, point), Grass(), Stream(9));
+            Assert.AreEqual(a.Count, b.Count);
+            for (int i = 0; i < a.Count; i++) Assert.AreEqual(a[i].Position, b[i].Position);
+
+            Assert.AreEqual(0, GroundCoverPlanner.Plan(Land(), 3f, point => 0f, Grass(), Stream(9)).Count, "a room without rolling ground grows none");
+        }
+
         // --- The pieces -------------------------------------------------------------------
 
         [Test]

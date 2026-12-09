@@ -41,6 +41,8 @@ namespace CGD.Level
         [SerializeField] private string _outsideName;
         [Tooltip("What covers the ground of its outdoor rooms outside their buildings, in place of its faction's overgrowth (TECH's raked gravel). Empty = the faction's")]
         [SerializeField] private OvergrowthProfile _outdoorGround;
+        [Tooltip("Grass drawn over its rolling ground (BIO's highlands), instanced; decoration only. Empty = none")]
+        [SerializeField] private GroundCoverProfile _groundCover;
 
         public string DisplayName => string.IsNullOrEmpty(_displayName) ? name : _displayName;
         public AtmosphereProfile Atmosphere => _atmosphere;
@@ -52,6 +54,7 @@ namespace CGD.Level
         public Vector2Int OutdoorCells => Vector2Int.Max(_outdoorCells, Vector2Int.one);
         public float OutdoorWallHeight => _outdoorWallHeight;
         public OvergrowthProfile OutdoorGround => _outdoorGround;
+        public GroundCoverProfile GroundCover => _groundCover;
         public bool OutsideOpenToSky => _outsideOpenToSky;
 
         // The name shown for one of its rooms: its outdoor rooms' own, or the world's.

@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fd21224799b94e018f0f393f99897eef, type: 3}
+  m_Name: BioHighlandsGroundCover
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Level.GroundCoverProfile
+  _material: {fileID: 2100000, guid: 9590965f59e14812b29a6c5b42a85fdf, type: 2}
+  _blades: 7
+  _tuftsPerTile: 8
+  _height:
+    Min: 0.3
+    Max: 0.6
+    Bias: 0
+  _patchSize: 4
+  _thinnest: 0.2
+  _steepest: 0.2
+  _drawDistance: 45

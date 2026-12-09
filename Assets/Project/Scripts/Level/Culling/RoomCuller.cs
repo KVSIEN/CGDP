@@ -32,6 +32,10 @@ namespace CGD.Level
 
         public int RoomsHidden { get; private set; }
 
+        // Whether the room's furniture is being drawn: true while culling is off, and for a room it
+        // has nothing of (so what else is drawn per room, such as its grass, can follow it).
+        public bool IsShown(int room) => !enabled || !_shown.TryGetValue(room, out bool shown) || shown;
+
         // `roomObjects`: what was placed in each room, by room id.
         // `player`: where the player is, or null when there is none.
         public void Begin(LevelLayout layout, Transform level, Camera viewer, PlayerRoomTracker player,
