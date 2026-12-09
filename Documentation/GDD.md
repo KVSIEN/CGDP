@@ -1946,7 +1946,7 @@ The deeper into VOID, the more the player loses. The anomaly does not attack dir
 
 ### Aesthetic
 
-Cult classic horror noir: something old, haunted and ritualistic aboard a ship from the future. Smoke, cold, shadows, mirrors, shrines, symbols and candlelight in steel corridors, with ghosts, poltergeists and demons in spaces that feel ancient and watched. See Art and Audio, Cultural Influence.
+Cult classic horror noir: something old, haunted and ritualistic aboard a ship from the future. Icy mist, cold, shadows, mirrors, shrines, symbols and candlelight in steel corridors, with ghosts, poltergeists and demons in spaces that feel ancient and watched. See Art and Audio, Cultural Influence.
 
 ### The Breach
 
@@ -2008,14 +2008,14 @@ Three visual languages share one space. Each reality must be immediately readabl
 |---------|-----------|---------|----------------|
 | **TECH** | Japanese: a near future, authoritarian Japan. Organized, electronic, artificial, form follows function | White with yellow, orange and red | Clean white and light gray surfaces, modular and repeating panels, uniform design language across every room, labeled and color coded systems, exposed conduits and wiring, screens and terminals, drones and automation, hazard striping, orange and red warning accents |
 | **BIO** | European: medieval Europe, overgrown nature and biomutation | Stone grey, earthy browns and greens | Flora and fauna taking over: thick vegetation through bulkheads, roots and vines, fungal and spore growth, fleshy walls and sinew, nests and dens, bones and carcasses, mutated animals and plants, territorial markings, a food chain in plain sight |
-| **VOID** | American: cult classic horror noir | Dark slate, violet and plum, icy blues | Noir lighting (hard light through slats, long shadows, smoke and fog, near black rooms, cold) with the haunted house and occult horror of classic films: poltergeists, ghosts, demons, cursed artifacts, mirrors, shrines, candles, seances and rituals |
+| **VOID** | American: cult classic horror noir | Dark slate, violet and plum, icy blues | Noir lighting (hard light through slats, long shadows, icy mist and fog, near black rooms, cold) with the haunted house and occult horror of classic films: poltergeists, ghosts, demons, cursed artifacts, mirrors, shrines, candles, seances and rituals |
 
 * **TECH** is the ship as designed: ordered, practical and unified. Every element looks like it exists for a reason, with no ornament. Rooms share one consistent kit, so signage, panels, lighting and layouts repeat and the whole faction reads as one system working together. It is electronic and artificial, all screens, circuits, drones and machines, with nothing organic in it. Keep that order visible so damage and breakdown stand out against it.
 * **Near future authoritarian Japan** is TECH's cultural lead: white and red/orange liveries, dense labeled signage with kanji or bilingual text, tidy cable and conduit runs, minimalist modular surfaces, mascot style warning stickers. It is the high tech, corporate or lab side of Japan, not the ceremonial or historical one, pushed into a state where politeness is how order is enforced. Pick one specific reference (for example Japanese industrial design) and avoid a generic "Asia" blend. See Faction Concepts.
 * **BIO** is a living ecosystem that has swallowed the ship. Plants and animals are the architecture: vegetation splits the walls, flesh and sinew bind the structure, and mutated creatures and plants have grown into it. Everything shows that something feeds and something is fed on, such as nests, kill sites, scavenged remains and scent trails. The player is prey as often as predator (hunt or be hunted). Keep it grounded in the ship, with metal visible under the growth.
 * **Medieval Europe** (ruined stone, broken arches, rotted timber, forged iron, heraldry and the hunt) is BIO's cultural lead for its structures, weapons, survivors and hierarchy. The growth takes medieval shapes rather than the ship turning into a castle, so it never reads as generic fantasy. See Faction Concepts.
-* **VOID** is the haunted, occult side of the ship, lit like noir. Smoke and fog hang in the corridors, breath shows in the cold, and light is hard and directional. Its hauntings are physical and unsettling: objects that move on their own, reflections that do not match, cold spots, whispers, shrines and ritual circles, and figures at the edge of sight. Mirrors and shrines are the signature props, and artifacts (see Relics, Curses and Rituals) are the horror made tangible. Lean on the stillness before something happens, and keep gore secondary to dread.
-* **American** is VOID's cultural lead: film noir (venetian blind light, trench coat silhouettes, smoke filled rooms, revolvers) and the haunted house and occult horror of classic American cult films. Every classic horror archetype has a place in it (see VOID, Entity Files).
+* **VOID** is the haunted, occult side of the ship, lit like noir. Icy mist hangs low in the corridors and fog fills the distance, breath shows in the cold, and light is hard and directional. Its hauntings are physical and unsettling: objects that move on their own, reflections that do not match, cold spots, whispers, shrines and ritual circles, and figures at the edge of sight. Mirrors and shrines are the signature props, and artifacts (see Relics, Curses and Rituals) are the horror made tangible. Lean on the stillness before something happens, and keep gore secondary to dread.
+* **American** is VOID's cultural lead: film noir (venetian blind light, trench coat silhouettes, revolvers, with noir's smoke turned to icy mist) and the haunted house and occult horror of classic American cult films. Every classic horror archetype has a place in it (see VOID, Entity Files).
 * **Respect over costume.** Use specific, real references (a type of ruin, a kind of shrine, a design movement) and avoid stereotype props.
 
 #### Places Are Strict, Portable Things Are Loose
@@ -2067,7 +2067,7 @@ Three visual languages share one space. Each reality must be immediately readabl
 | **Light and shadow** | 60 lit, 30 soft shade, 10 dark corners. Even overhead light, almost no shadows | 60 dappled light, 30 deep shade, 10 sunbeams. Light from above, broken by leaves | 60 shadow, 30 dim, 10 hard pools of light. Low, directional light through slats |
 | **Ambient sound** | 60 hum and fans, 30 chimes and announcements, 10 alarms | 60 wind, leaves and insects, 30 creature calls, 10 a predator's roar | 60 near silence, 30 creaks and whispers, 10 a sudden sound |
 | **Music** | Synths, clean electronics, polite jingles | Medieval instruments: hurdy gurdy, lute, horns, drums | Noir jazz (muted trumpet, upright bass, piano), with a theremin or music box for the horror |
-| **Particles and effects** | Sparks, steam, scan lines | Pollen, spores, insects, falling leaves | Dust motes, ash, breath vapor, snow drifting indoors |
+| **Particles and effects** | Sparks, steam, scan lines | Pollen, spores, insects, falling leaves | Icy mist, dust motes, ash, breath vapor, snow drifting indoors |
 
 **Contrasts**
 
@@ -2081,7 +2081,7 @@ Three visual languages share one space. Each reality must be immediately readabl
 | **Lettering** | Clean sans serif with Japanese text, pictograms | Carved and hand lettered, blackletter on bestiary pages | Typewriter text, stamps, noir title cards |
 | **Lore format** | Official notices, memos, surveillance logs | Bestiary pages | Case files (see VOID, Entity Files) |
 | **Wear and age** | Kept maintained, so damage tells a story | Reclaimed and overgrown | Antique, kept and haunted |
-| **How enemies die** | Shut down, spark, collapse into parts | Bleed and fall, become food for others | Dissolve into smoke, or are simply gone when you look back |
+| **How enemies die** | Shut down, spark, collapse into parts | Bleed and fall, become food for others | Dissolve into icy mist, or are simply gone when you look back |
 
 * **Music differs from Audio Direction.** Audio Direction gives VOID atonal, sparse, dissonant music. Noir jazz is an alternative to weigh against it, or a layer on top: jazz in the intrusions, dissonance in the breach.
 * **Where to start.** Light and shadow first: it carries readability and VOID's darkness (see Palette), and it can be tested with lighting alone, before new art. Then materials, which give the color ranges surfaces to sit on, then sound and music, which make a shift audible before it is visible (see Audio Direction). How things move and the fear each reality plays on shape enemy design directly, so they are worth settling when enemies are designed.
@@ -2165,11 +2165,38 @@ VOID is the American night that seeped through the breach and brought its monste
   * *The farmhouse*: dry stalks through the deck plating, a porch light, stick figures tied to the railings.
   * *The detective's office*: the investigator's room, a case board covered in VOID's files, the one VOID room that feels safe and is the player's best clue.
   * *The funeral parlor*: viewing room, rows of chairs, flowers, a casket that is not closed.
+  * *The alley*: a New York back alley between brick walls too tall to see over, fire escapes, one lit sign, icy mist over wet cobbles, and a "sky" that is only more dark.
 * **Enemies.** Silhouettes first: noir figures in hats and long coats, the wrong posture, faces lost in shadow. The Affected look like people who stayed too long: cultists in robes over 1940s clothes, the possessed with their heads at an angle, the risen dead in what they were buried in. Manifested and Entities each have one signature look tied to their file.
 * **Survivors.** Investigators, priests, mediums, cultists, the haunted and the lost. They speak in clipped noir voice, keep their own notes and trade in rumors.
 * **Lore voice: the case file.** VOID is documented in containment style case files (see VOID, Entity Files): typed, stamped, redacted, with handwritten notes in the margins. The clinical voice of the file against the horror of what it describes is the tone.
 * **Signs and symbols.** The eye and the crack, chalk circles, salt lines, an evidence tag, a case number stamped in red, candles, crucifixes, playing cards, a motel key with a room number.
 * **Not this.** Gore for its own sake, jump scare spam, and real films' characters, masks or names. Archetypes are free to use, specific monsters are not.
+
+#### VOID: Architecture
+
+**Proposed. Idea bank, nothing here is decided.** VOID's rooms are built from squares and rectangles that make a boxy, liminal space: familiar, empty and quietly wrong. This is the Shape Language primary (rectangles) scaled up to rooms, and the off-putting part is in the proportions, not in decoration. Where film noir has smoke in the streets, VOID has an icy mist.
+
+| Reference | What to take from it |
+|-----------|----------------------|
+| [Alley](References/VOID/Alley.jpg) | A narrow alley between tall, flat walls, wet cobbles, a few lit signs and a figure at the far end. The shape of an outside space. Its warm neon and brand signs stay out: VOID's signs are few and cold |
+| [Grand staircase](References/VOID/GrandStaircase.jpg) | A symmetrical hall, a stair climbing into dark arches, one chandelier. Grandeur that is empty and too still |
+| [Library](References/VOID/Library.jpg) | Tall, identical stacks in rows, a single lamp over a table in the middle. Repetition, and one object in a pool of light |
+| [Deco apartment](References/VOID/DecoApartment.jpg) | A lived in room under a dark mezzanine, rectangular panels and shelves framed into the walls. The intrusion as a home |
+| [Penthouse](References/VOID/Penthouse.jpg) | Hard light through tall windows, nested rectangular door frames, a doorway into a second room. Light that cuts the room into shapes |
+| [Detective's office](References/VOID/DetectiveOffice.jpg) | Venetian blind light on a bare wall, a desk lamp, filing shelves, a frosted glass door. The noir frame at its simplest |
+| [Hospital corridor](References/VOID/HospitalCorridor.jpg) | A long corridor of identical doors and handrails, a ceiling grid, cold light, an exit sign, and something left in the hall. The liminal corridor |
+| [Dark parlour](References/VOID/DarkParlour.jpg) | Near black paneled walls in rectangles inside rectangles, a gilt mirror, a chandelier. Dark surfaces that still read, picked out by a few warm points |
+| [Locker hallway](References/VOID/LockerHallway.jpg) | Rows of identical lockers, a line of ceiling lights shrinking into the distance, a floor polished to a mirror. Repetition with no end in sight |
+
+* **Rectangles all the way down.** Rooms are boxes, walls are panels, panels hold smaller panels, and doors, windows, mirrors, lockers, shelves and ceiling tiles repeat the shape. Nested frames (a doorway inside a doorway, a panel inside a panel) pull the eye deeper into a room than it should go.
+* **Liminal, not ruined.** VOID's spaces are the in-between places people pass through: corridors, lobbies, stairwells, waiting rooms, school and hospital halls. They are tidy and recognizable, but empty, and they go on a little too long. The unease comes from a familiar place with no one in it, not from damage.
+* **Proportions that are slightly off.** Ceilings a little too high or too low, a corridor longer than the room it is in, one more door than there should be, a frame a few degrees off true (see Shape Language). Each one is small enough to doubt.
+* **Repetition with one break.** Rows of identical doors, lockers, shelves or ceiling lights set up a rhythm, and the eye catches the one that breaks it: a door ajar, a light out, a wheelchair left in the hall. That break is where to put a tell or a threat.
+* **Enclosed spaces and outside spaces.** VOID has both. Enclosed spaces are rooms and corridors. Outside spaces are VOID's intrusions turned outward: a street, a back alley or a courtyard, simulated by the ship or made by the shift. They stay narrow and are walled in by tall buildings, like a New York alley: brick and stone walls, fire escapes, lit windows high up, doorways set into the walls. The "sky" is darkness or a ceiling too high to see, so the outside feels as closed in as any corridor. Being outside should feel more exposed, never more free.
+* **Icy mist instead of smoke.** Noir's street smoke becomes a cold, low mist: it lies along floors and cobbles, pools in alleys and stairwells, and thins with height. It picks up the light that hits it, so a pool of light or a lit sign glows inside it. It belongs with VOID's frost, breath vapor and snow drifting indoors (see More Faction Splits). It also carries VOID's stealth and visibility rule: mist hides the far end of a corridor and what is in it.
+* **Light in hard pools and long rows.** Light is hard and comes from a few sources: a lamp over a table, slats of blind light, a single sign, a row of ceiling lights with dark between them. Floors are polished or wet, so each light comes back as a reflection. Most of the room stays in shadow (see Palette, VOID: Dark).
+* **Dark, but readable.** Surfaces are dark (paneling, wallpaper, brick, painted steel, dark wood) and kept just above black, so detail still reads in the light. Warm points (a chandelier, a gilt mirror, a desk lamp) are rare and small, like the candle flame, so they never read as TECH's warm fills.
+* **Take the space, not the setting.** The Alley's signs are East Asian neon and real brands, and a Library or Grand staircase could pass for BIO's abbeys and keeps. VOID borrows their geometry and lighting only: its signs are 1940s American, its materials painted, papered and polished rather than hewn, and no real brands appear.
 
 ### Overlap Zones
 
