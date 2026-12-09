@@ -167,9 +167,10 @@ namespace CGD.Level
             StartObjectives(objectives, populator, geometry);
             PlacePlayer(populator);
             FitWorldMap();
-            AnnounceRooms();
+            PlayerRoomTracker playerRoom = TrackPlayer();
+            AnnounceRooms(playerRoom);
             AddRoomTravel(populator);
-            AddRoomCulling(populator);
+            AddRoomCulling(populator, playerRoom);
             // Last, so neither the NavMesh nor the cover map ever sees it.
             if (_roomOverview) AddOverviewCommand(BuildOverview());
         }
@@ -221,23 +222,32 @@ namespace CGD.Level
                 });
         }
 
-        private void AnnounceRooms()
+        // Which room the player is in, worked out once for everything that follows them; null without a player.
+        private PlayerRoomTracker TrackPlayer()
         {
-            if (!_announceRooms || _player == null) return;
+            if (_player == null) return null;
+            var tracker = gameObject.AddComponent<PlayerRoomTracker>();
+            tracker.Begin(Layout, transform, _player);
+            return tracker;
+        }
+
+        private void AnnounceRooms(PlayerRoomTracker playerRoom)
+        {
+            if (!_announceRooms || playerRoom == null) return;
 
             var announcer = gameObject.AddComponent<RoomArrivalAnnouncer>();
-            if (_source.IsGallery) announcer.BeginGallery(Layout, transform, _player, _settings.TerritoryDepth);
-            else                  announcer.Begin(Layout, transform, _player);
+            if (_source.IsGallery) announcer.BeginGallery(playerRoom, _settings.TerritoryDepth);
+            else                  announcer.Begin(playerRoom);
         }
 
         // Hundreds of props a level; the GPU's occlusion culling skips hidden ones too, but this
         // spares even sending them (RoomCuller).
-        private void AddRoomCulling(RoomPopulator populator)
+        private void AddRoomCulling(RoomPopulator populator, PlayerRoomTracker playerRoom)
         {
             if (_cullingCamera == null) return;
 
             var culler = gameObject.AddComponent<RoomCuller>();
-            culler.Begin(Layout, transform, _cullingCamera, _player, populator.RoomObjects);
+            culler.Begin(Layout, transform, _cullingCamera, playerRoom, populator.RoomObjects);
             culler.enabled = _cullHiddenRooms;
             if (!TryGetConsole(out DevCommands commands)) return;
             commands.Console.Register("cull", "", "Switch drawing only the rooms the camera can see into on or off",

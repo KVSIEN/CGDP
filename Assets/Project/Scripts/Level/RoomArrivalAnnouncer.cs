@@ -8,60 +8,60 @@ namespace CGD.Level
     // who holds it and its tier (as its door signs do). Corridors and rooms already visited
     // stay quiet. In the Room Gallery every room is an exhibit: its fuller placard
     // (RoomLabel.Exhibit) shows each time the player walks in, so a room can be re-read on
-    // the way back. Added and started by LevelBuilder once the level exists.
+    // the way back. Follows the player through the level's PlayerRoomTracker; added and started
+    // by LevelBuilder once the level exists.
     public class RoomArrivalAnnouncer : MonoBehaviour
     {
-        private const float CheckEvery = 0.25f;
-
-        private LevelLayout _layout;
-        private Transform _level;
-        private Transform _player;
+        private PlayerRoomTracker _tracker;
         // Gallery only: names each room's depth in its faction's territory. Null = a level.
         private TerritoryDepth _exhibitDepth;
         private readonly HashSet<int> _visited = new();
-        private int _currentRoom = -1;
+        // The last room the player was in: walking out into a corridor and back in isn't a new arrival.
+        private int _lastRoom = -1;
         private string _currentSpace;
-        private float _nextCheck;
 
-        public void Begin(LevelLayout layout, Transform level, Transform player)
+        public void Begin(PlayerRoomTracker tracker)
         {
-            _layout = layout;
-            _level  = level;
-            _player = player;
+            _tracker = tracker;
+            _tracker.RoomChanged += OnRoomChanged;
+            _tracker.TileChanged += AnnounceSubroom;
         }
 
-        public void BeginGallery(LevelLayout layout, Transform level, Transform player, TerritoryDepth depth)
+        public void BeginGallery(PlayerRoomTracker tracker, TerritoryDepth depth)
         {
-            Begin(layout, level, player);
+            Begin(tracker);
             _exhibitDepth = depth;
         }
 
-        private void Update()
+        private void OnDestroy()
         {
-            if (_player == null || Time.time < _nextCheck) return;
-            _nextCheck = Time.time + CheckEvery;
+            if (_tracker == null) return;
+            _tracker.RoomChanged -= OnRoomChanged;
+            _tracker.TileChanged -= AnnounceSubroom;
+        }
 
-            LevelRoom room = _layout.RoomAtLocal(_level.InverseTransformPoint(_player.position));
+        private void OnRoomChanged(LevelRoom left, LevelRoom room)
+        {
             if (room == null) return;
 
-            int previous = _currentRoom;
-            _currentRoom = room.Node.Id;
+            int previous = _lastRoom;
+            _lastRoom = room.Node.Id;
             if (_exhibitDepth != null)
             {
                 if (room.Node.Id != previous) FeedbackBus.Notify($"{RoomLabel.Name(room)} — {RoomLabel.Exhibit(room, _exhibitDepth)}");
                 return;
             }
-
             if (_visited.Add(room.Node.Id)) FeedbackBus.Notify($"{RoomLabel.Name(room)} — {RoomLabel.Details(room)}");
-            AnnounceSubroom(room);
         }
 
         // Walking into one of the room's named places (a kitchen's walk-in fridge) names it; leaving it clears it.
-        private void AnnounceSubroom(LevelRoom room)
+        private void AnnounceSubroom()
         {
-            Vector3 local = _level.InverseTransformPoint(_player.position);
-            var tile = new Vector2Int(Mathf.FloorToInt(local.x / _layout.TileSize), Mathf.FloorToInt(local.z / _layout.TileSize));
-            StructureSpace? space = room.Structure?.SpaceAt(tile);
+            if (_exhibitDepth != null) return;
+            LevelRoom room = _tracker.Room;
+            if (room == null) return;
+
+            StructureSpace? space = room.Structure?.SpaceAt(_tracker.Tile);
             string name = space.HasValue ? space.Value.Name : null;
             if (name == _currentSpace) return;
 

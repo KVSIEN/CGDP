@@ -23,7 +23,7 @@ namespace CGD.Level
         private LevelLayout _layout;
         private Transform _level;
         private Camera _camera;
-        private Transform _player;
+        private PlayerRoomTracker _player;
         private RoomPortals _portals;
         private System.Predicate<Bounds> _inView;
         private float _nextCheck;
@@ -31,7 +31,8 @@ namespace CGD.Level
         public int RoomsHidden { get; private set; }
 
         // `roomObjects`: what was placed in each room, by room id.
-        public void Begin(LevelLayout layout, Transform level, Camera viewer, Transform player,
+        // `player`: where the player is, or null when there is none.
+        public void Begin(LevelLayout layout, Transform level, Camera viewer, PlayerRoomTracker player,
                           IReadOnlyDictionary<int, List<GameObject>> roomObjects)
         {
             _layout  = layout;
@@ -74,12 +75,7 @@ namespace CGD.Level
 
         private void OnDisable() => ShowAll();
 
-        private int PlayerRoom()
-        {
-            if (_player == null) return -1;
-            LevelRoom room = _layout.RoomAtLocal(_level.InverseTransformPoint(_player.position));
-            return room != null ? room.Node.Id : -1;
-        }
+        private int PlayerRoom() => _player != null && _player.Room != null ? _player.Room.Node.Id : -1;
 
         private void ShowAll()
         {
