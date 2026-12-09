@@ -146,10 +146,14 @@ namespace CGD.Level
             if (room.Landmark == null)
             {
                 // A building's or a town's rooms are furnished by their own places; the place's own
-                // props would land in a hall or a street. Round annexes the room is still its place,
-                // unless it is out in its world's outside, where its place has a site of its own.
-                bool placeHasItsSite = room.Outdoors && structure.Spaces.Count > 0;
-                if (!placeHasItsSite && (structure.Spaces.Count == 0 || floor != null)) planner.Add(room.FunctionProps, zones: floor);
+                // props would land in a hall or a street. Round annexes the room is still its place.
+                // Out in its world's outside the place has a site of its own (a building, a shopfront),
+                // furnished there; where no site could hold it, it is furnished over the open floor.
+                if (room.Outdoors)
+                {
+                    if (!HasSiteFor(structure, room.Function)) planner.Add(room.FunctionProps, zones: OpenAirZones(structure, floor));
+                }
+                else if (structure.Spaces.Count == 0 || floor != null) planner.Add(room.FunctionProps, zones: floor);
                 AddSpaces(planner, structure);
                 if (side != null && side.Dressing != null) planner.Add(side.Dressing.Props, zones: floor);
                 AddFoothold(planner, room, structure, rule, style, swaps, floor);
@@ -255,7 +259,14 @@ namespace CGD.Level
             if (room.BreachFaction != null) AddFactionProps(planner, breachDesign, breachZones, 1f);
         }
 
-        // Of `zones` (null = every zone), those not inside a roofed building: an outdoor room's streets.
+        private static bool HasSiteFor(RoomStructure structure, RoomFunction place)
+        {
+            foreach (StructureSpace space in structure.Spaces)
+                if (space.Function == place) return true;
+            return false;
+        }
+
+                // Of `zones` (null = every zone), those not inside a roofed building: an outdoor room's streets.
         private static ICollection<int> OpenAirZones(RoomStructure structure, ICollection<int> zones)
         {
             var roofed = new HashSet<int>();

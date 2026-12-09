@@ -74,6 +74,10 @@ namespace CGD.Level
                 if (outdoors) span = Vector2Int.Max(span, form.OutdoorCells);
                 if (TilesOf(BlockArea(new RectInt(Vector2Int.zero, span))) > tileLimit) span = Vector2Int.one;
                 RectInt block = ClaimBlock(cells[node.Id], span, claimed.On(node.Deck), random);
+                // Held to less than its world's outside needs (beside a set piece, or with its neighbouring
+                // cells taken), it stays an interior, where its place has the room to itself, unless pinned outdoors.
+                if (outdoors && node.FormSetting != FormSetting.Outdoors && !Holds(block.size, form.OutdoorCells))
+                    outdoors = false;
                 connections.TryGetValue(node.Id, out int count);
                 RoomBeat beat = direction.BeatOf(node.Id);
 
@@ -118,7 +122,11 @@ namespace CGD.Level
             return _settings.BuildWorldForms ? style.PickForm(seed.Derive(node.Id).Derive("form").Stream()) : null;
         }
 
-        // Whether the room is out in its world's streets: as the node pins it, otherwise by the
+        // Whether a block of `cells` holds `wanted` either way round.
+        private static bool Holds(Vector2Int cells, Vector2Int wanted) =>
+            (cells.x >= wanted.x && cells.y >= wanted.y) || (cells.x >= wanted.y && cells.y >= wanted.x);
+
+                // Whether the room is out in its world's streets: as the node pins it, otherwise by the
         // world's outdoor share, but never beside a room of the same world that is already
         // outdoors, so interiors and streets take turns (in, out, in). The share is drawn from a
         // seed layer of its own.
