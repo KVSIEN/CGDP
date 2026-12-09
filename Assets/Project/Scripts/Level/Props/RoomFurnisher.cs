@@ -146,8 +146,10 @@ namespace CGD.Level
             if (room.Landmark == null)
             {
                 // A building's or a town's rooms are furnished by their own places; the place's own
-                // props would land in a hall or a street. Round annexes the room is still its place.
-                if (structure.Spaces.Count == 0 || floor != null) planner.Add(room.FunctionProps, zones: floor);
+                // props would land in a hall or a street. Round annexes the room is still its place,
+                // unless it is out in its world's outside, where its place has a site of its own.
+                bool placeHasItsSite = room.Outdoors && structure.Spaces.Count > 0;
+                if (!placeHasItsSite && (structure.Spaces.Count == 0 || floor != null)) planner.Add(room.FunctionProps, zones: floor);
                 AddSpaces(planner, structure);
                 if (side != null && side.Dressing != null) planner.Add(side.Dressing.Props, zones: floor);
                 AddFoothold(planner, room, structure, rule, style, swaps, floor);

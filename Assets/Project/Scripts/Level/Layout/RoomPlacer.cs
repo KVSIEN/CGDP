@@ -124,7 +124,7 @@ namespace CGD.Level
         // seed layer of its own.
         private static bool IsOutdoors(MapGraph graph, MapNode node, WorldForm form, LevelLayout layout, Seed seed)
         {
-            if (form == null || form.Streets == null) return false;
+            if (form == null || form.Outside == null) return false;
             switch (node.FormSetting)
             {
                 case FormSetting.Indoors:  return false;

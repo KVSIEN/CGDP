@@ -17,7 +17,7 @@ namespace CGD.Level
             bool outdoors = false)
         {
             Form          = form;
-            Outdoors      = outdoors && form != null && form.Streets != null;
+            Outdoors      = outdoors && form != null && form.Outside != null;
             Beat          = beat;
             LandmarkTurns = landmarkTurns;
             RoomLayout    = roomLayout;
@@ -47,8 +47,8 @@ namespace CGD.Level
         public RoomLayout    RoomLayout { get; }
         // The holder's world the room is built as (FactionDesign › Forms); null for a room built as the ship's place.
         public WorldForm     Form       { get; }
-        // Out in its world's streets (WorldForm › Streets) rather than one of its interiors: open
-        // to the sky, its place a building among the streets.
+        // Out in its world's outside (WorldForm › Outside: VOID's streets, TECH's city plaza) rather
+        // than one of its interiors: open to the sky, its place one of the outside's sites.
         public bool          Outdoors   { get; }
         public float         WallHeight { get; private set; }    // metres
         public RoomStructure Structure  { get; private set; }
@@ -87,9 +87,9 @@ namespace CGD.Level
         public string LayoutName => RoomLayout != null ? $"{DisplayName}: {RoomLayout.DisplayName}" : DisplayName;
 
         // What this room's structure rules, set pieces and furniture come from.
-        // Outdoors, its world's streets, which give the place a building of its own.
+        // Outdoors, its world's outside, which gives the place a site of its own.
         public IReadOnlyList<RoomStructureRule> StructureRules =>
-            Outdoors ? new RoomStructureRule[] { Form.Streets }
+            Outdoors ? new RoomStructureRule[] { Form.Outside }
             : Function != null ? Function.StructureWith(RoomLayout) : Array.Empty<RoomStructureRule>();
 
         // What this room is furnished with, in order (RoomFunction.PropsWith).

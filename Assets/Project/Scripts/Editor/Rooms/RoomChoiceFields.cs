@@ -276,7 +276,7 @@ namespace CGD.Editor
                 _form.stringValue = chosen == 0 ? string.Empty : _forms[chosen - 1].name;
                 EditButton(chosen == 0 ? null : _forms[chosen - 1], "Select the world form asset");
             }
-            EditorGUILayout.PropertyField(_setting, new GUIContent("Setting", "Whether the room is one of its world's interiors or out in its streets (World Form › Streets), its place a building there. Any = as a level picks"));
+            EditorGUILayout.PropertyField(_setting, new GUIContent("Setting", "Whether the room is one of its world's interiors or out in its outside (World Form › Outside: streets, a city plaza), its place one of its sites. Any = as a level picks"));
         }
 
         private void DrawElevation(LevelBuildSettings settings)

@@ -2610,7 +2610,7 @@ light or sky changes.
 
 | Piece | Role |
 |---|---|
-| `WorldForm` › *Streets*, *Outdoor Share*, *Outdoor Cells*, *Outdoor Wall Height* | The world's outside: a street grid (`TownStructureRule`), the share of its rooms built there, the cells they span at least and how high their walls (and so their buildings) rise |
+| `WorldForm` › *Outside* (was *Streets*), *Outdoor Share*, *Outdoor Cells*, *Outdoor Wall Height* | The world's outside: a street grid (`TownStructureRule`) or, from step 4, any hosting rule, the share of its rooms built there, the cells they span at least and how high their walls (and so their buildings) rise |
 | `RoomPlacer.IsOutdoors`, `LevelRoom.Outdoors` | Pinned (`MapNode` › *Form Setting*: Any, Indoors, Outdoors), otherwise drawn by the share from its own seed layer, but never beside an outdoor room of the same world: in, out, in |
 | `IPlaceHost`, `HostedPlace` | A structure rule that can give the room's place a site of its own. `RoomStructurePlanner` hands an outdoor room's place to the first rule that implements it |
 | `TownStructureRule` as a host | The place gets a one-room building (`BuildingLayoutPlanner.OneRoom`) on the clear lot nearest the room's middle, its front door on a street; the other lots are the town's own buildings |
@@ -2629,4 +2629,23 @@ light or sky changes.
   plans only; offices, bars and police stations as whole buildings need plans of their own. When
   no lot can hold the place (a street room held to one cell), the place is left out and the room
   is streets alone.
+
+**Step 4 (in code, not yet run in Unity): TECH's city goes up.**
+
+| Piece | Role |
+|---|---|
+| `WorldForm` › *Outside* | Any structure rule (was *Streets*, a town rule only; the saved field carries over) |
+| `LayeredStructureRule` | Rules applied in order as one; as a host, the room's place goes to the first layer that can host it |
+| `PavilionStructureRule` as a host | The room's place is the first pavilion (*Host Min/Max Size*); with *Against Wall*, a shopfront built into the edge. Without a place it draws exactly as before |
+| `TechCityPlazaStructureRule` | Raised walks (1-0-1), a bridge over the middle lane, two galleries (levels 3–6, stairs at one or both ends, a lift or a ladder) and 2–4 shopfronts (store, counter bar, kiosk) |
+| `RoomFurnisher` | An outdoor room's place is furnished at its site only, not also spread over the floor round its annexes |
+
+`TechCityWorldForm` builds half its rooms as plazas (2×2 cells, 10 m walls), in turns with
+interiors as VOID's streets do. TECH's atmosphere keeps the ship's sky, so a plaza is bright
+under the build settings' dome.
+
+- **Not yet.** A city many storeys deep needs a tall room over three or more decks and walkable
+  decks that are areas, not straight runs (TASKS.md › Doorways on other levels); both come with
+  areas (plan step 10). Escalators are stairs until there is art. TECH's high ground leaning is
+  retuned in step 11.
 

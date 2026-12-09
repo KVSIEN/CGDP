@@ -17,7 +17,7 @@ namespace CGD.Level
     // furnished by Street Function. Some gaps between lots can be narrow alleys instead of streets
     // (Alley Tiles). Use it on a large room with an open ceiling.
     //
-    // As a world's streets (WorldForm › Streets, IPlaceHost) the room's own place gets the lot
+    // As a world's streets (WorldForm › Outside, IPlaceHost) the room's own place gets the lot
     // nearest the room's middle: a building of one room it furnishes, its front door on the street.
     [CreateAssetMenu(fileName = "TownStructureRule", menuName = "CGD/Level/Structure/Town")]
     public class TownStructureRule : RoomStructureRule, IPlaceHost

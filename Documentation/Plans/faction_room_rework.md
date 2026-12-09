@@ -11,7 +11,7 @@ look.
 | **TECH** | Vertical utopia city: atriums, balconies, bridges, many routes up and down | Temple and shrine grounds: terraces, gate paths, courtyards, in future materials | Clean, bright, ordered, watched |
 | **VOID** | City: a New York grid of tall buildings, street canyons and alleys | Town: low houses, a main street, empty lots | Dark, cold, misty, nothing clear at a distance |
 
-Status: **steps 1 to 3 in code (not yet run in Unity); the rest not started.** Steps are worked top to bottom; each ends with what has to
+Status: **steps 1 to 4 in code (not yet run in Unity); the rest not started.** Steps are worked top to bottom; each ends with what has to
 be true before the next starts.
 
 **Out of scope for now:** reality shifts. The goal is a good map generation as a base first; when
@@ -238,16 +238,24 @@ art and on walkable decks (step 4).
 
 ### Step 4. TECH vertical city
 
-1. `StackedLevelsStructureRule`: an atrium through several levels, ring galleries on its walls,
-   bridges across it (`Overpass`), and stairs, escalators (`StairFlight` runs) and lifts between
-   levels. Needs the *walkable decks* item from TASKS.md › Doorways on other levels.
-2. Make the tall room span three or more decks where the form asks for it (today: two).
-3. `IPlaceHost`: each level's shopfronts are sites. The room's place is one shopfront or one whole
-   level, its neighbours fillers.
-4. Enemies: posts on balconies and bridges. Check that the NavMesh links between levels hold.
-5. Review TECH's high ground leaning (60%) against a space that is vertical everywhere.
+**Status: in code, not yet run in Unity** (ROOM_GENERATION.md › 23).
 
-**Done when** a TECH city room has at least three levels and several routes between each pair.
+**Detailed plan, as built.** At room scale the city is one tall open room composed from the
+elevation features that already exist, rather than a new builder:
+
+| Part | What | Where |
+|---|---|---|
+| 4a. A world's outside is any hosting rule | `WorldForm` › *Streets* becomes *Outside*: any structure rule, the town rule for VOID, a composed one for TECH (the field keeps its saved data) | `WorldForm` |
+| 4b. Composing | `LayeredStructureRule`: several rules in order (raised walks, a bridge, galleries, shopfronts); the first that can host the room's place gets it. BIO's highlands reuse it later (ground, then sites) | `Scripts/Level/Structure/Rules/` |
+| 4c. Shopfronts host the place | `PavilionStructureRule` hosts: the room's place is the first pavilion, sized by *Host Size*; with *Against Wall* the pavilions are shopfronts built into the room's edge | same |
+| 4d. Furnishing outdoors | An outdoor room's place is furnished at its site only, not also spread over the open floor round its annexes (a fix to the furnisher's annex rule) | `RoomFurnisher` |
+| 4e. Data | `TechCityPlazaStructureRule`: raised walks (1-0-1), a bridge over the middle lane, two galleries with stairs, lifts and ladders, and TECH shopfronts (kiosks, bar huts, stores); `TechCityWorldForm` builds half its rooms as plazas, 2×2 cells and 10 m tall | `Data/Level/Structure/`, `Data/Level/Worlds/` |
+
+**Left for later, on purpose:** a city spanning three or more decks (today a tall room spans
+two) and walkable decks that are areas rather than straight runs (TASKS.md › Doorways on other
+levels) are what make the city truly many storeys deep. Both belong with areas (step 10), where a
+city can take several map nodes stacked over each other. Escalators are stairs until there is art.
+TECH's high ground leaning is retuned with the others in step 11.
 
 ### Step 5. TECH shrine grounds
 

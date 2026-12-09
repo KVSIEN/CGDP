@@ -14,8 +14,11 @@ namespace CGD.Level
     // A pavilion only goes on open floor (no route, doorway, centre spot or pillar) with free
     // floor all round it, and its walls go in through TryAddPartition, so the room stays whole.
     // List it after the room's pillar rules, so no pillar lands inside one.
+    //
+    // As a world's host (IPlaceHost: TECH's city) the room's own place is the first pavilion,
+    // sized by Host Size: with Against Wall, a shopfront built into the city's edge.
     [CreateAssetMenu(fileName = "PavilionStructureRule", menuName = "CGD/Level/Structure/Pavilions")]
-    public class PavilionStructureRule : RoomStructureRule
+    public class PavilionStructureRule : RoomStructureRule, IPlaceHost
     {
         // Spots looked at for each pavilion, best first by its placement, before giving up.
         private const int SpotsTried = 16;
@@ -33,25 +36,45 @@ namespace CGD.Level
         [SerializeField] private bool _againstWall;
         [Tooltip("Metres; 0 = the room's full wall height. Pulled into the low or high cover band: a hut wants high (2.2+)")]
         [SerializeField, Min(0f)] private float _wallHeight = 2.6f;
+        [Tooltip("Smallest and largest inside, in tiles, of the pavilion that holds the room's own place when it is a world's host")]
+        [SerializeField] private Vector2Int _hostMinSize = new(3, 3);
+        [SerializeField] private Vector2Int _hostMaxSize = new(4, 5);
 
-        public override void Apply(RoomStructure structure, RandomStream random)
+        public override void Apply(RoomStructure structure, RandomStream random) => Build(structure, random, new List<RectInt>());
+
+        public void Apply(RoomStructure structure, RandomStream random, HostedPlace place)
+        {
+            var placed = new List<RectInt>();
+            if (place.Function != null)
+            {
+                var host = new PavilionKind { Function = place.Function, Name = place.Function.DisplayName, MinSize = _hostMinSize, MaxSize = _hostMaxSize };
+                TryPlace(structure, host, place.Layout, placed, random);
+            }
+            Build(structure, random, placed);
+        }
+
+        private void Build(RoomStructure structure, RandomStream random, List<RectInt> placed)
         {
             if (_kinds.Length == 0) return;
 
             int wanted = Mathf.Min(_count.Evaluate(random), structure.Footprint.Count / _tilesEach);
-            var placed = new List<RectInt>();
             for (int i = 0; i < wanted; i++)
             {
                 PavilionKind kind = random.PickWeighted(_kinds, k => k != null && k.Function != null ? k.Weight : 0f);
                 if (kind == null || kind.Function == null) return;
 
-                Vector2Int size = RollSize(kind, random);
-                foreach (RectInt spot in BestSpots(structure, size, placed, random))
-                {
-                    if (!TryBuild(structure, spot, kind)) continue;
-                    placed.Add(spot);
-                    break;
-                }
+                TryPlace(structure, kind, null, placed, random);
+            }
+        }
+
+        private void TryPlace(RoomStructure structure, PavilionKind kind, RoomLayout layout, List<RectInt> placed, RandomStream random)
+        {
+            Vector2Int size = RollSize(kind, random);
+            foreach (RectInt spot in BestSpots(structure, size, placed, random))
+            {
+                if (!TryBuild(structure, spot, kind, layout)) continue;
+                placed.Add(spot);
+                return;
             }
         }
 
@@ -118,7 +141,7 @@ namespace CGD.Level
         // Walls the rect in with a doorway on the side facing the room's middle, and registers
         // its inside as an annex furnished by the kind's place. False when the walls would cut
         // floor off; nothing is built then.
-        private bool TryBuild(RoomStructure structure, RectInt rect, PavilionKind kind)
+        private bool TryBuild(RoomStructure structure, RectInt rect, PavilionKind kind, RoomLayout layout)
         {
             if (!TryDoor(structure, rect, out PartitionEdge door)) return false;
 
@@ -138,7 +161,7 @@ namespace CGD.Level
             structure.Tag(door.Tile, RoomTileTags.Access);
             structure.Tag(door.Other, RoomTileTags.Access);
             BuildingBlueprintWriter.TagWalls(structure, rect);
-            structure.AddSpace(rect.min, kind.Function, kind.Name, annex: true, area: rect);
+            structure.AddSpace(rect.min, kind.Function, kind.Name, layout, annex: true, area: rect);
             return true;
         }
 

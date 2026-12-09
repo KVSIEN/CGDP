@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace CGD.Level
 {
@@ -9,8 +10,8 @@ namespace CGD.Level
     // place, restyled by the reality.
     //
     // So far a form sets its air and light (Atmosphere), whether its rooms are roofed, props of
-    // its own, and its outside: a share of its rooms built as streets whose buildings hold the
-    // room's place (Streets). What else it builds is added step by step
+    // its own, and its outside: a share of its rooms built as its streets or plazas, with the
+    // room's place as one of their sites (Outside). What else it builds is added step by step
     // (Documentation/Plans/faction_room_rework.md).
     [CreateAssetMenu(fileName = "WorldForm", menuName = "CGD/Level/World Form")]
     public class WorldForm : ScriptableObject
@@ -25,9 +26,9 @@ namespace CGD.Level
         [SerializeField] private RoomDressing _dressing;
 
         [Header("Outdoors")]
-        [Tooltip("The world's outside: a street grid whose buildings hold the room's place (a Town structure rule). Empty = every room is an interior")]
-        [SerializeField] private TownStructureRule _streets;
-        [Tooltip("Share of the world's rooms built outdoors in its streets. A room beside an outdoor room of the world is always an interior, so the two take turns")]
+        [Tooltip("The world's outside, built in place of the room's own structure: VOID's street grid (a Town rule), TECH's city plaza (a Layered rule). A rule that can host (Town, Pavilions, Layered) gives the room's place a site of its own. Empty = every room is an interior")]
+        [SerializeField, FormerlySerializedAs("_streets")] private RoomStructureRule _outside;
+        [Tooltip("Share of the world's rooms built outside. A room beside an outdoor room of the world is always an interior, so the two take turns")]
         [SerializeField, Range(0f, 1f)] private float _outdoorShare = 0.5f;
         [Tooltip("Grid cells an outdoor room spans at least, so its streets have room for a few buildings")]
         [SerializeField] private Vector2Int _outdoorCells = new(2, 2);
@@ -38,8 +39,8 @@ namespace CGD.Level
         public AtmosphereProfile Atmosphere => _atmosphere;
         public bool Roofed => _roofed;
         public RoomDressing Dressing => _dressing;
-        public TownStructureRule Streets => _streets;
-        public bool HasOutdoors => _streets != null && _outdoorShare > 0f;
+        public RoomStructureRule Outside => _outside;
+        public bool HasOutdoors => _outside != null && _outdoorShare > 0f;
         public float OutdoorShare => _outdoorShare;
         public Vector2Int OutdoorCells => Vector2Int.Max(_outdoorCells, Vector2Int.one);
         public float OutdoorWallHeight => _outdoorWallHeight;

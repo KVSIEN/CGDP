@@ -234,7 +234,7 @@ namespace CGD.Tests
                 {
                     if (!room.Outdoors) continue;
                     outdoors++;
-                    Assert.AreSame(form.Streets, room.StructureRules[0], "an outdoor room is built as its world's streets");
+                    Assert.AreSame(form.Outside, room.StructureRules[0], "an outdoor room is built as its world's streets");
                 }
             }
             Assert.Greater(outdoors, 0, "some rooms are out in the streets");
