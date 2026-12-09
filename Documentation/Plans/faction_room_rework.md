@@ -14,6 +14,9 @@ look.
 Status: **plan only, nothing built.** Steps are worked top to bottom; each ends with what has to
 be true before the next starts.
 
+**Out of scope for now:** reality shifts. The goal is a good map generation as a base first; when
+shifts come, a whole area shifts at once, telegraphed (owner's direction).
+
 ---
 
 ## 1. Audit: what room generation has today
@@ -190,9 +193,16 @@ The cheapest big change in identity, and it can be tested on today's rooms.
 1. Fill `AtmosphereProfile`: sky kind, fog colour, fog start and end distance, ambient colour,
    sun strength.
 2. `AtmosphereController`: blend to the current room's form profile on entering it.
-3. Settle VOID's dark (owner's call, see 4. Decisions): fog alone, or roofs over VOID rooms with
-   the sky dome kept for city and town.
-4. Profiles: VOID dense icy fog that closes the view after a few streets, BIO a clear sky,
+3. **VOID's dark: roofs and fog** (decided). VOID interiors get ceilings, so the scene's sun
+   never reaches them. VOID streets get a dark sky dome with no sun, and dense icy fog. Today
+   ceilings are off for every room because the world map is drawn from above
+   (`LevelBuildSettings` › *Build Ceilings*), so the map has to draw a VOID room's outline
+   without its roof.
+4. **VOID's light comes from things in the world**, never from the sky: streetlamps, dumpster
+   fires, candles, office lights, a single sign. Each is a prop that carries its own light, placed
+   by the form's dressing (a `RoomLightingProfile` with no overhead grid), so the light sources
+   are also where the player looks. Fog picks up each light as a glowing pool.
+5. Profiles: VOID dense icy fog that closes the view after a few streets, BIO a clear sky,
    TECH bright and even.
 
 **Done when** walking from a BIO room into a VOID room reads as a change of world.
@@ -207,7 +217,8 @@ These come first because the town system already exists.
 2. Lots several storeys high: walls up past the room's wall height, lit windows high up, and
    tops lost in fog. Only the ground floor is entered at first.
 3. VOID city: narrow streets, alleys between blocks, fire escapes as galleries on walls,
-   storefronts on the street. VOID town: today's Town Square, retuned (low lots, a main street,
+   storefronts on the street, streetlamps along the kerbs and a dumpster fire in an alley as the
+   only light. VOID town: today's Town Square, retuned (low lots, a main street,
    empty lots).
 4. Implement `IPlaceHost` for street grids: the room's place becomes one building (an office, a
    bar, a police station) through `BuildingPlan`, its neighbours fillers.
@@ -255,19 +266,50 @@ These come first because the town system already exists.
 
 ### Step 7. BIO highlands (room scale)
 
-The hardest form, so it comes last.
+The hardest form, so it comes last. The ground is a **heightfield mesh** built by the level's
+own geometry (decided), generated **gameplay first, terrain second**: the places that matter are
+laid out, then the land is shaped to serve them (see 5. Research notes).
 
-1. Decide the ground (owner's call, see 4. Decisions): Unity Terrain per room, or a heightfield
-   mesh built by the level's own meshing. Recommended: a heightfield on a coarse grid (one sample
-   every tile) from `FractalNoise` and `DomainWarpNoise`, held to walkable slopes by
-   `GridSlopeLimit`, meshed by the level geometry. It keeps one geometry path, and the tile model
-   (`RoomStructure`) still knows the height of every tile.
-2. `OpenLandStructureRule`: sites spread with `PoissonDiskSampler` (a castle, ruins, a village,
-   a camp), paths between them with `MinimumSpanningTree`, and boulders and woods as concealment.
-3. Sky dome with fractured edges: a rim that cracks or repeats (a material effect on
-   `SkyDomeBuilder`'s dome).
-4. Vegetation in bulk: instanced grass and trees, not one GameObject each.
-5. Larger rooms: raise the size cap for this form only, and measure planner time and frame time.
+1. **Skeleton.** `OpenLandStructureRule` places the sites first: a castle, ruins, a village, a
+   camp, spread with `PoissonDiskSampler`. Paths join them along a `MinimumSpanningTree`, plus one
+   or two extra edges so there are loops. The entrance doorways are sites too.
+2. **Base shape.** A `HeightfieldGenerator` (plain C#, `Scripts/Level/Worlds/Terrain/`) sums:
+   * rolling hills: `FractalNoise` (fBm) at low amplitude;
+   * mountains: ridged multifractal noise, scaled up by a **mountain mask** that rises toward the
+     room's edge, so a ring of mountains bounds the highland and hides where the sky dome meets the
+     floor;
+   * `DomainWarpNoise` over both, to break up the regular look of plain noise.
+   What matters most is the balance between large and small bumps, not the type of noise, so the
+   octave weights are data on the form asset.
+3. **Stamps.** The skeleton is pressed into the heightfield:
+   * a **plateau** under each site, flattened to its average height (a castle mound, a village
+     shelf);
+   * each **path** carved as a corridor, blended into the ground beside it and held to a walkable
+     slope, with ramps where it changes height;
+   * **cliffs** as stepped stamps where the form wants height (BIO's verticality), with a way up
+     beside each one.
+4. **Erosion, light.** A few passes of thermal erosion (soft slopes under cliffs) and a short
+   droplet hydraulic pass (gullies), seeded. At this resolution it costs little and removes the
+   "noise" look.
+5. **Walkable or not.** `GridSlopeLimit` holds the paths, plateaus and sites to a walkable slope.
+   Steeper ground is left steep and marked as climbable rock or not walkable.
+6. **Into the tile model.** Each 3 m tile takes the height at its centre, rounded to a floor level
+   in `RoomStructure`, so the existing planners (concealment, cover, posts, sight, routes) keep
+   working. The mesh uses the full-precision heights.
+7. **Mesh.** Chunks of about 32 × 32 quads, one sample every 1.5 m, all sampled from one
+   heightfield so neighbouring chunks share their edge vertices and need no stitching. Colliders
+   through `MeshColliderBaker`, NavMesh through `RuntimeNavMesh`. Level of detail per chunk only if
+   frame time asks for it, with skirts on chunk edges to hide cracks between levels of detail.
+8. **Surface.** A shader blends grass, heather, rock and earth by slope and height, so no per-tile
+   materials are needed. Grass, trees and boulders are drawn instanced (`Graphics.RenderMeshInstanced`),
+   their density from noise, slope and distance to paths. Trees and boulders near paths also
+   count as concealment and cover.
+9. **Sky dome with fractured edges.** The rim cracks or repeats (a material effect on
+   `SkyDomeBuilder`'s dome) just above the mountain ring.
+10. **Size.** Raise the size cap for this form only, and measure planner time, mesh time and
+    frame time.
+11. Tests: the same seed gives the same heightfield; every site and path is walkable and joined
+    to every entrance; no tile is steeper than the limit on a path.
 
 **Done when** a BIO highland room is open ground with hills, a structure to climb and a sky
 that gives the ship away.
@@ -296,9 +338,21 @@ that gives the ship away.
 
 ### Step 10. Areas (map scale)
 
-1. Map: a pass after `MapFactionPainter` groups neighbouring nodes of one reality into **areas**
-   (2 to 5 nodes). Each node keeps its type, tier, objectives and encounter, and becomes a site
-   of the area.
+**Decided:** areas merge map nodes, but only where the form is open, and they stay small.
+
+* **Open forms make areas:** BIO highlands, TECH city, VOID city and town streets. Enclosed
+  forms (BIO depths, TECH shrine halls, VOID interiors) stay one room per node, so the map keeps
+  a rhythm of open areas and closed rooms.
+* **2 to 4 nodes per area.** Big enough to feel like a world, small enough that pacing,
+  objectives and the boss path still read.
+* **Never in an area:** the Start, the Boss, the Exit, and unique rooms that seal (Lockdown,
+  Holdout, Ambush, Siege, Gauntlet). They stay rooms off the area's edge.
+* **The map graph is unchanged.** An area is a grouping over existing nodes, so seeds,
+  objectives and the critical path are the same as without areas.
+
+1. Map: a pass after `MapFactionPainter` groups neighbouring nodes of one reality and an open
+   form into areas, following the rules above. Each node keeps its type, tier, objectives and
+   encounter, and becomes a site of the area.
 2. Layout: an area is placed as one large room. The doorways between its nodes become open
    thresholds inside it.
 3. Encounters, room isolation, the pacing director and repopulation keyed to sites instead of
@@ -320,16 +374,16 @@ and objectives still work.
 
 ---
 
-## 4. Decisions for the owner
+## 4. Decisions
 
-| Decision | Options | Recommended |
-|---|---|---|
-| Start now or verify first | Start with step 1, or verify the base (step 0) first | Verify first |
-| Ground for highlands | Unity Terrain, or a heightfield mesh in the level geometry | Heightfield mesh |
-| VOID's dark | Fog only, or roofs over VOID rooms (sky only in the city and town) | Roofs and fog |
-| Areas | Merge map nodes into areas (step 10), or keep one room per node with bigger rooms | Merge, after steps 1 to 9 prove the forms |
-| Do forms change seeded maps | Off until verified, then on by default | Off until each form is verified |
-| Shifts in an area | A whole area shifts, or one site at a time | Whole area, telegraphed (later, with Live Reality Shifts) |
+| Decision | Outcome |
+|---|---|
+| Start now or verify first | Recommended: verify first (step 0). Open |
+| Ground for highlands | **Heightfield mesh** in the level geometry (step 7) |
+| VOID's dark | **Roofs and fog**; light from streetlamps, dumpster fires, candles and office lights (step 2) |
+| Areas | **Merge map nodes**, open forms only, 2 to 4 nodes, never the Start, Boss, Exit or sealing rooms (step 10) |
+| Do forms change seeded maps | Off until each form is verified, then on by default. Open |
+| Reality shifts | **Put off.** When they come, a whole area shifts at once |
 
 ## 5. Risks
 
@@ -339,3 +393,27 @@ and objectives still work.
   has to read each form, not just each reality.
 * **Scope.** Six forms, nesting, hosting every place and areas is a lot of work. Steps 1 to 3
   (form layer, atmosphere, VOID) are a useful stopping point on their own.
+
+## 6. Research notes
+
+How terrain is generated in games and terrain tools, and what this plan takes from it:
+
+* **Noise, then shaping, then erosion.** Tools build a base from noise and then erode it, often
+  in passes at large, middle and small scale ([Houdini heightfield erosion](https://www.sidefx.com/docs/houdini/heightfields/erosion.html),
+  [Terragen: detail, warp, erode](https://planetside.co.uk/?p=1294995)).
+* **Ridged noise for mountains, domain warping against regularity.** Ridged noise gives smooth
+  plains and sharp ridges; warping the domain breaks the grid look of summed noise
+  ([Galin et al., A Review of Digital Terrain Modeling](https://www.cs.purdue.edu/homes/bbenes/papers/Galin19CGF.pdf),
+  [Three.js terrain lab](https://discourse.threejs.org/t/terrain-generation-lab-10-procedural-terrain-generation-erosion-algorithms/95345.md)).
+* **The balance of scales matters more than the noise type**
+  ([eroded terrain field notes](https://getbutterfly.com/procedural-eroded-terrain-in-three-js-theory-techniques-field-notes/)).
+* **Layout first, terrain second.** Map the areas and paths, flatten under what is placed, clamp
+  heights into plateaus, and generate paths between points of interest with ramps
+  ([Unity terrain guide](https://unity.com/blog/video-game-terrain-guide),
+  [heightmap generator with stamps and roads](https://github.com/andrehrferreira/Heightmap-Generator),
+  [Survival Kids level layout](https://unity.com/blog/level-layout-and-terrain-workflows-in-survival-kids)).
+* **Chunks share their edges; skirts only for level of detail.** Chunks sampled from one source
+  match at their seams; skirts hide cracks between levels of detail
+  ([Unity forum: skirts at seams](https://discussions.unity.com/t/how-to-join-skirt-to-lod-terrain-mesh-chunk-to-ensure-it-matches-at-seams/1537065)).
+* **NavMesh per chunk** can be added and removed at runtime if the highlands ever need streaming
+  ([Unity forum: connecting NavMesh chunks](https://discussions.unity.com/t/connecting-chunks-of-navmesh/698458)).
