@@ -245,6 +245,21 @@ namespace CGD.Tests
         }
 
         [Test]
+        public void TheDepthsAreLitByTorchesGlowingCapsAndShaftsFromAbove()
+        {
+            var form = AssetDatabase.LoadAssetAtPath<WorldForm>("Assets/Project/Data/Level/Worlds/BioDepthsWorldForm.asset");
+            Assert.IsNotNull(form.OutdoorGround, "caves and halls are floored with glowing growth");
+            Assert.IsTrue(form.Atmosphere.LitByProps, "their props are the light");
+
+            var lit = new HashSet<string>();
+            foreach (RoomPropPlacement placement in form.Dressing.Props)
+                foreach (GameObject prefab in placement.Prefabs)
+                    if (prefab != null && prefab.GetComponent<PracticalLight>() != null) lit.Add(prefab.name);
+            foreach (string name in new[] { "BurningBarrel", "Candles", "TorchStand", "GlowCaps", "LightShaft" })
+                Assert.IsTrue(lit.Contains(name), $"{name} lights the depths");
+        }
+
+        [Test]
         public void EveryWorldNamesItsOutside()
         {
             foreach (string guid in AssetDatabase.FindAssets("t:WorldForm", new[] { "Assets/Project/Data/Level/Worlds" }))

@@ -22,4 +22,4 @@ MonoBehaviour:
   _outdoorWallHeight: 6
   _outsideOpenToSky: 0
   _outsideName: Caves and halls
-  _outdoorGround: {fileID: 0}
+  _outdoorGround: {fileID: 11400000, guid: 3e13faf5f5f14d3097f6be39ebf8126c, type: 2}
