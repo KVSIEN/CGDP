@@ -31,6 +31,7 @@ Tests: `Tests/EditMode/Algorithms/`.
 | | `CellularAutomaton` | Cells living or dying by their neighbours, in rounds | Caves, lakes, patches of spreading growth |
 | | `DrunkardsWalk` | A random walk that keeps every tile it stood on | Tunnels, connected blobs, creep spreading from a point |
 | | `GridSlopeLimit` | Lowers a height grid until no slope is steeper than a limit; also a distance field | Walkable generated ground (the overgrowth), distance from walls |
+| | `ThermalErosion` | Ground too steep to rest slides down to its lower neighbours, pass by pass | Weathering noise terrain: soft peaks, scree under cliffs |
 | | `GridNeighbours` | The 4 and 8 steps to a tile's neighbours | Shared by the grid algorithms |
 | Spatial | `SpatialHashGrid` | Buckets by position, so "what's near here?" checks only a few | Crowds, flocking, separation, hearing, pick-ups |
 | Curves | `Easing` | Reshaped 0..1 progress: ease in, out, overshoot, bounce | Polish on any movement or UI transition |

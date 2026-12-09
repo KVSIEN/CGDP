@@ -35,7 +35,9 @@ namespace CGD.Level
         public bool TryGet(LevelRoom room, out OvergrowthRequest request)
         {
             request = default;
-            if (room?.Structure == null) return false;
+            // Rolling ground (BIO's highlands) is a surface of its own: growth on the stepped floor
+            // under it would stand in steps.
+            if (room?.Structure == null || room.Structure.HasGround) return false;
 
             if (_fixed)
             {

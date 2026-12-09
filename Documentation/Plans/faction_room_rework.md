@@ -11,7 +11,7 @@ look.
 | **TECH** | Vertical utopia city: atriums, balconies, bridges, many routes up and down | Temple and shrine grounds: terraces, gate paths, courtyards, in future materials | Clean, bright, ordered, watched |
 | **VOID** | City: a New York grid of tall buildings, street canyons and alleys | Town: low houses, a main street, empty lots | Dark, cold, misty, nothing clear at a distance |
 
-Status: **steps 1 to 6 in code (not yet run in Unity); the rest not started.** Steps are worked top to bottom; each ends with what has to
+Status: **steps 1 to 7 in code (not yet run in Unity); the rest not started.** Steps are worked top to bottom; each ends with what has to
 be true before the next starts.
 
 **Out of scope for now:** reality shifts. The goal is a good map generation as a base first; when
@@ -340,6 +340,27 @@ The original outline:
 **Done when** BIO rooms come out as caves, dungeons or castle halls, each still a place.
 
 ### Step 7. BIO highlands (room scale)
+
+**Status: in code, not yet run in Unity; the structure and its tests run outside Unity**
+(ROOM_GENERATION.md › 23).
+
+**As built, against the outline below:**
+
+| Point | Built | Left for later |
+|---|---|---|
+| 1. Skeleton | `HighlandSkeleton`: Poisson sites, MST paths plus one loop, doorways as nodes | Castles, ruins, villages and camps as kinds of site (today a site holds one building by chance) |
+| 2. Base shape | `HighlandHeights`: fBm hills, ridged mountains under an edge mask, both domain-warped; weights in `HighlandShape` | |
+| 3. Stamps | Plateaus at sites, level 0 at doorways, paths eased between ends | Cliffs with a way up beside each |
+| 4. Erosion | `ThermalErosion` (new in Algorithms) | Hydraulic droplets |
+| 5. Walkable | Every neighbour at most a level apart, so all of it is walkable | Steep, unwalkable rock |
+| 6. Tile model | Decided differently: the tiles' levels *are* the ground, and the mesh is drawn through them (`GroundSurface`), so planners, props and the mesh agree exactly at every tile's centre. Rolling ground is a new kind of floor in `RoomStructure` (`TrySetGround`), its one-level steps walkable slopes | Full-precision heights between levels |
+| 7. Mesh | `GroundMeshBuilder`: one mesh, a 1 m grid, MeshCollider through the usual baker, in the NavMesh | Chunks and level of detail |
+| 8. Surface | The world's *Outdoor Ground* material (BIO's green); rocks and trees from the form's dressing | The slope-blended shader; instanced vegetation that counts as cover |
+| 9. Sky rim | | All of it (a material effect) |
+| 10. Size | 3×2 cells for this form | Larger, once frame time is measured |
+| 11. Tests | `HighlandTests`: same seed same land, every tile walkable and reachable, doorways on level 0, mountains over the middle, the place hosted, sites spaced and joined, erosion conserves ground | |
+
+The original outline:
 
 The hardest form, so it comes last. The ground is a **heightfield mesh** built by the level's
 own geometry (decided), generated **gameplay first, terrain second**: the places that matter are

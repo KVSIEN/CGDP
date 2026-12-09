@@ -102,21 +102,9 @@ namespace CGD.Level
             Vector2Int size = RollSize(minSize, maxSize, random);
             foreach (RectInt spot in BestSpots(structure, size, from, host, halls, path, random))
             {
-                var fronts = new List<Vector2Int>(GridNeighbours.Four);
-                Vector2 toWayIn = from - spot.center;
-                fronts.Sort((a, b) => Vector2.Dot(b, toWayIn).CompareTo(Vector2.Dot(a, toWayIn)));
-                int level = structure.LevelOf(spot.min);
-                foreach (Vector2Int front in fronts)
-                {
-                    BuildingBlueprint blueprint = BuildingLayoutPlanner.OneRoom(spot, front, function, layout, name: name);
-                    if (blueprint == null) continue;
-                    Vector2Int step = blueprint.FrontDoor.B;
-                    if (!structure.Contains(step) || structure.LevelOf(step) != level || structure.Has(step, RoomTileTags.Structure)) continue;
-                    if (!BuildingBlueprintWriter.Write(structure, blueprint, shell: true, keepRoutesOpen: false)) continue;
-                    halls.Add(spot);
-                    doorStep = step;
-                    return true;
-                }
+                if (!SiteBuilding.TryBuild(structure, spot, function, layout, name, from, out doorStep)) continue;
+                halls.Add(spot);
+                return true;
             }
             return false;
         }

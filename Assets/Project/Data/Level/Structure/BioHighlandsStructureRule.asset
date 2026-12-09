@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 94c22d3e63b04a379dbc04a165480ec5, type: 3}
+  m_Name: BioHighlandsStructureRule
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Level.HighlandStructureRule
+  _shape:
+    HillHeight: 2.5
+    HillSize: 9
+    Octaves: 4
+    MountainHeight: 7
+    MountainReach: 5
+    RidgeSize: 6
+    Warp: 2.5
+    ErosionPasses: 6
+    Talus: 0.8
+  _sites:
+    Min: 3
+    Max: 5
+    Bias: 0
+  _siteSpacing: 7
+  _edge: 4
+  _plateauRadius: 3
+  _doorRadius: 2
+  _loops: 1
+  _hostMinSize: {x: 4, y: 4}
+  _hostMaxSize: {x: 5, y: 5}
+  _buildings:
+  - Function: {fileID: 11400000, guid: f1a29d511be545d8a4c85396a4afaaa1, type: 2}
+    Name: Cottage
+    MinSize: {x: 3, y: 3}
+    MaxSize: {x: 4, y: 4}
+    Weight: 3
+  - Function: {fileID: 11400000, guid: 782df1e371424af1b6fbfc4877054fbf, type: 2}
+    Name: Ruined Chapel
+    MinSize: {x: 4, y: 4}
+    MaxSize: {x: 4, y: 5}
+    Weight: 1
+  - Function: {fileID: 11400000, guid: 9e2b25a37d6840708ece6e4401d21a4c, type: 2}
+    Name: Hunting Lodge
+    MinSize: {x: 4, y: 4}
+    MaxSize: {x: 5, y: 4}
+    Weight: 1
+  - Function: {fileID: 11400000, guid: b3d42bb6e6d6481283d78fa14413f453, type: 2}
+    Name: Barn
+    MinSize: {x: 3, y: 4}
+    MaxSize: {x: 4, y: 5}
+    Weight: 1
+  _buildingChance: 0.5

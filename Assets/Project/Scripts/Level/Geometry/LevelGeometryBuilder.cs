@@ -64,6 +64,7 @@ namespace CGD.Level
             // 3. Make the deck's solid parts, then what is built apart from them.
             CreateParts(layout, wallPlan, solids, parent);
             BuildOvergrowth(layout, parent);
+            BuildGround(layout, parent);
             new FloorStripeBuilder(_settings, layout).Build(_assets, parent);
             bool roofedBuildings = HasRoofedBuildings(layout);
             if (_settings.BuildCeilings || roofedBuildings || HasRoofedForms(layout)) BuildCeilings(layout, outerRing, wallPlan, parent);
@@ -225,6 +226,35 @@ namespace CGD.Level
             if (part != null) part.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
         }
 
+        // The smooth surface of rolling ground (GroundMeshBuilder), one mesh per look: a world's
+        // outdoor ground material (WorldForm › Outdoor Ground) or the floor's.
+        private void BuildGround(LevelLayout layout, Transform parent)
+        {
+            var looks = new List<(Material material, GroundMeshBuilder mesh)>();
+            foreach (LevelRoom room in layout.Rooms.Values)
+            {
+                if (room.Structure == null || !room.Structure.HasGround) continue;
+
+                Material material = room.Form?.OutdoorGround != null && room.Form.OutdoorGround.Material != null
+                    ? room.Form.OutdoorGround.Material
+                    : _settings.FloorMaterial;
+                int look = looks.FindIndex(entry => entry.material == material);
+                if (look < 0)
+                {
+                    looks.Add((material, new GroundMeshBuilder()));
+                    look = looks.Count - 1;
+                }
+                looks[look].mesh.AddRoom(layout, room);
+            }
+
+            foreach (var (material, mesh) in looks)
+            {
+                if (mesh.IsEmpty) continue;
+                string name = material != null ? $"Ground_{material.name}" : "Ground";
+                CreatePart(name, _assets.Track(mesh.ToMesh(name)), material, parent);
+            }
+        }
+
         // The growth lying on overgrown rooms' floors (LevelRoom.Overgrowth): one mesh per look,
         // walked on and in the NavMesh like the floor under it.
         private void BuildOvergrowth(LevelLayout layout, Transform parent)
@@ -255,14 +285,34 @@ namespace CGD.Level
         }
 
         // A tile's slab: its floor's thickness under it, reaching down to the lowest floor beside
-        // it in a room with raised or sunken floor (ElevationGeometryBuilder.FloorSpan).
+        // it in a room with raised or sunken floor (ElevationGeometryBuilder.FloorSpan). Rolling
+        // ground lies on a slab at the lowest level round the tile, under the smooth surface.
         private void AddFloorTile(TileSlabs slabs, BoxMeshBuilder floors, Vector2Int t, RoomStructure structure)
         {
             float floor = _settings.FloorThickness;
+            if (structure != null && structure.HasGround && structure.Contains(t))
+            {
+                float under = RoomElevation.HeightOf(LowestAround(structure, t));
+                slabs.Add(floors, t, under - floor, under);
+                return;
+            }
             (float bottom, float top) = structure != null && structure.HasElevation
                 ? ElevationGeometryBuilder.FloorSpan(structure, t, floor)
                 : (-floor, 0f);
             slabs.Add(floors, t, bottom, top);
+        }
+
+        // The lowest level of the tile and the eight round it in the room: the surface never dips below it there.
+        private static int LowestAround(RoomStructure structure, Vector2Int tile)
+        {
+            int lowest = structure.LevelOf(tile);
+            for (int dy = -1; dy <= 1; dy++)
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    var near = new Vector2Int(tile.x + dx, tile.y + dy);
+                    if (structure.Contains(near)) lowest = Mathf.Min(lowest, structure.LevelOf(near));
+                }
+            return lowest;
         }
 
         // A corridor tile's slab: solid from under its deck's floor up to its own (a corridor climbing

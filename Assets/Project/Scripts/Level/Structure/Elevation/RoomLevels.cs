@@ -23,6 +23,9 @@ namespace CGD.Level
         private readonly int[] _level;
         private readonly sbyte[] _stairUp;
         private readonly short[] _areaOf;
+        // Tiles whose level is rolling ground (SetGround) rather than a raised or sunken area:
+        // neighbours a level apart meet in a walkable slope of the ground itself. Null when none.
+        private bool[] _ground;
 
         public RoomLevels(TileGrid grid, float wallHeight)
         {
@@ -39,6 +42,7 @@ namespace CGD.Level
         public IReadOnlyList<Overpass> Overpasses => _overpasses;
         public IReadOnlyList<Gallery> Galleries => _galleries;
         public IReadOnlyList<LedgeLadder> LedgeLadders => _ledgeLadders;
+        public bool HasGround => _ground != null;
 
         // Makes `copy` (of a room of the same footprint) hold these levels.
         public void CopyTo(RoomLevels copy)
@@ -50,6 +54,7 @@ namespace CGD.Level
             System.Array.Copy(_level, copy._level, _level.Length);
             System.Array.Copy(_stairUp, copy._stairUp, _stairUp.Length);
             System.Array.Copy(_areaOf, copy._areaOf, _areaOf.Length);
+            copy._ground = (bool[])_ground?.Clone();
             copy.LowestLevel  = LowestLevel;
             copy.HighestLevel = HighestLevel;
         }
@@ -118,6 +123,7 @@ namespace CGD.Level
 
             int la = _level[ia], lb = _level[ib];
             if (la == lb) return true;
+            if (_ground != null && _ground[ia] && _ground[ib] && Mathf.Abs(la - lb) == 1) return true;
             if (la + 1 == lb) return _stairUp[ia] != 0 && UpAt(ia) == step;
             if (lb + 1 == la) return _stairUp[ib] != 0 && UpAt(ib) == -step;
             return false;
@@ -149,6 +155,14 @@ namespace CGD.Level
         private Vector2Int UpAt(int index) => GridNeighbours.Four[(_stairUp[index] - 1) % GridNeighbours.Four.Length];
 
         // --- Changes (checked by RoomStructure first) -----------------------------------
+
+        // Makes a tile rolling ground at `level` (RoomStructure.TrySetGround).
+        public void SetGround(Vector2Int tile, int level)
+        {
+            int index = _grid.IndexOf(tile);
+            (_ground ??= new bool[_level.Length])[index] = true;
+            _level[index] = level;
+        }
 
         // Raises or sinks the areas' tiles, then lays their flights: every tile first, so a long
         // flight's steps climb from its first step's final level, whichever area that is on.

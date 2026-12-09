@@ -112,7 +112,9 @@ namespace CGD.Level
         public int HighestLevel => _levels.HighestLevel;
         // The raised and sunken parts of the floor, with their stairs.
         public IReadOnlyList<ElevatedArea> Elevations => _levels.Elevations;
-        public bool HasElevation => _levels.Elevations.Count > 0;
+        public bool HasElevation => _levels.Elevations.Count > 0 || _levels.HasGround;
+        // Whether the floor is rolling ground (TrySetGround: BIO's highlands).
+        public bool HasGround => _levels.HasGround;
         // Decks crossing the room above its floor (TryAddOverpass).
         public IReadOnlyList<Overpass> Overpasses => _levels.Overpasses;
         // The zone with the most floor (0 when the room is one zone).
@@ -770,6 +772,28 @@ namespace CGD.Level
 
         // Raises or sinks `area`'s tiles to its level with its stairs, if the room stays sound
         // (see TryAddElevations).
+        // Lays the whole floor as rolling ground, each tile at `levelOf`'s level: hills where
+        // neighbours a level apart meet in a walkable slope (CanStep crosses it both ways, with no
+        // stairs). All or nothing, and only on a floor not yet raised or sunk anywhere: every level
+        // one the room allows, every doorway on level 0, and no two neighbours more than a level
+        // apart, so the room stays as whole as it was.
+        public bool TrySetGround(System.Func<Vector2Int, int> levelOf)
+        {
+            if (HasElevation) return false;
+            foreach (Vector2Int tile in Footprint.Tiles)
+            {
+                int level = levelOf(tile);
+                if (!AllowsFloor(level)) return false;
+                foreach (Vector2Int side in GridNeighbours.Four)
+                    if (Contains(tile + side) && Mathf.Abs(levelOf(tile + side) - level) > 1) return false;
+            }
+            foreach (Vector2Int entrance in _entrances)
+                if (levelOf(entrance) != 0) return false;
+
+            foreach (Vector2Int tile in Footprint.Tiles) _levels.SetGround(tile, levelOf(tile));
+            return true;
+        }
+
         public bool TryAddElevation(ElevatedArea area) => area != null && TryAddElevations(new[] { area });
 
         // As TryAddElevations, for areas built to lift a raisable entrance (a landing at a doorway

@@ -15,4 +15,11 @@ MonoBehaviour:
   _displayName: Highlands
   _atmosphere: {fileID: 11400000, guid: efc9e400050749dc95ddd442a10e703e, type: 2}
   _roofed: 0
-  _dressing: {fileID: 0}
+  _dressing: {fileID: 11400000, guid: cea3956a51014697a6116fc7811e4de3, type: 2}
+  _outside: {fileID: 11400000, guid: 57d71b1102dd46d6b00dbd9b2ba426f6, type: 2}
+  _outdoorShare: 0.5
+  _outdoorCells: {x: 3, y: 2}
+  _outdoorWallHeight: 14
+  _outsideOpenToSky: 1
+  _outsideName: Highlands
+  _outdoorGround: {fileID: 11400000, guid: c26d74a54b9245839a8b1b0d3dd2f53d, type: 2}

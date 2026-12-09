@@ -2704,6 +2704,32 @@ passages (the fallback of the review of steps 1–4).
   chamber of its own (walled to a zone) is left out: finding a chamber's mouth to close is a step
   of its own.
 
+**Step 7 (in code, not yet run in Unity; its structure and tests run outside Unity): BIO's highlands.**
+
+Gameplay first, terrain second: the places that matter are laid out, then the land is shaped
+to serve them.
+
+| Piece | Role |
+|---|---|
+| `HighlandSkeleton` | The doorways, and 3–5 sites spread by `PoissonDiskSampler` (kept off the walls, the doorways and each other), joined by paths along a `MinimumSpanningTree` plus the shortest link it left out, for a loop |
+| `HighlandHeights`, `HighlandShape` | One height per tile in levels: warped fractal hills, a ridged mountain ring rising toward the walls (a distance field from `GridSlopeLimit`), plateaus flat under the sites, level 0 round the doorways, paths eased between their ends, `ThermalErosion`, then whole levels held one apart at most, the flats flattened again until both hold |
+| `RoomStructure.TrySetGround`, `RoomLevels` | Rolling ground: each tile's level set directly, and neighbours a level apart joined by the ground's own slope (`CanStep` both ways, no stairs, no ledge). Refused, with nothing changed, on a floor already raised, above what the room takes, with a doorway off level 0, or two neighbours more than a level apart |
+| `GroundSurface` | The smooth surface: each tile's level at its centre, blended straight between centres. `LevelLayout.GroundHeight` reads it, so what stands at a tile's middle stands on it |
+| `GroundMeshBuilder`, `LevelGeometryBuilder` | The surface as a mesh (a 1 m grid on 3 m tiles), in the world's *Outdoor Ground* material, over slabs kept at the lowest level round each tile. Collided with and in the NavMesh like the floor. Rolling ground grows no overgrowth |
+| `HighlandStructureRule` | All of it; as a host, the place in a roofed building on the site farthest from the way in; other sites a cottage, barn, lodge or ruined chapel by chance; the paths kept clear of furniture |
+| `SiteBuilding` | One roofed one-room building on flat ground, door onto its own level toward a point: shared by the shrine's halls and the highland's sites |
+
+`BioHighlandsWorldForm` builds half its rooms as highlands (3×2 cells, 14 m walls), in turns
+with interiors; its dressing stands rocks and trees about.
+
+- **Checked outside Unity.** The structure code, the step 5–7 rules and their tests were run on
+  .NET against working stand-ins for Unity's math types, with their assets read from their YAML
+  (39 tests pass, the terrace tests among them). Geometry, NavMesh and play are not covered.
+- **Not yet.** Cliffs (two levels or more, with a way up beside each), hydraulic erosion, finer
+  detail than the 1 m levels, a shader blending grass, heather, rock and earth by slope, instanced
+  grass, trees and boulders that count as cover, the sky's fractured rim, chunks and levels of
+  detail, and larger rooms (frame time to be measured first).
+
 Running rooms outside Unity was tried and is not possible here: the Unity assemblies available
 are reference assemblies, every method a `throw null`. The fuller stand-ins it took do make the
 outside-Unity compile check exact: the whole runtime and the world tests now compile with no
