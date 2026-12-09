@@ -2008,7 +2008,7 @@ Three visual languages share one space. Each reality must be immediately readabl
 |---------|-----------|---------|----------------|
 | **TECH** | Japanese: a near future, authoritarian Japan. Organized, electronic, artificial, form follows function | White with yellow, orange and red | Clean white and light gray surfaces, modular and repeating panels, uniform design language across every room, labeled and color coded systems, exposed conduits and wiring, screens and terminals, drones and automation, hazard striping, orange and red warning accents |
 | **BIO** | European: medieval Europe, overgrown nature and biomutation | Stone grey, earthy browns and greens | Flora and fauna taking over: thick vegetation through bulkheads, roots and vines, fungal and spore growth, fleshy walls and sinew, nests and dens, bones and carcasses, mutated animals and plants, territorial markings, a food chain in plain sight |
-| **VOID** | American: cult classic horror noir | Black, violets and icy blues | Noir lighting (hard light through slats, long shadows, smoke and fog, near black rooms, cold) with the haunted house and occult horror of classic films: poltergeists, ghosts, demons, cursed artifacts, mirrors, shrines, candles, seances and rituals |
+| **VOID** | American: cult classic horror noir | Dark slate, violets and icy blues | Noir lighting (hard light through slats, long shadows, smoke and fog, near black rooms, cold) with the haunted house and occult horror of classic films: poltergeists, ghosts, demons, cursed artifacts, mirrors, shrines, candles, seances and rituals |
 
 * **TECH** is the ship as designed: ordered, practical and unified. Every element looks like it exists for a reason, with no ornament. Rooms share one consistent kit, so signage, panels, lighting and layouts repeat and the whole faction reads as one system working together. It is electronic and artificial, all screens, circuits, drones and machines, with nothing organic in it. Keep that order visible so damage and breakdown stand out against it.
 * **Near future authoritarian Japan** is TECH's cultural lead: white and red/orange liveries, dense labeled signage with kanji or bilingual text, tidy cable and conduit runs, minimalist modular surfaces, mascot style warning stickers. It is the high tech, corporate or lab side of Japan, not the ceremonial or historical one, pushed into a state where politeness is how order is enforced. Pick one specific reference (for example Japanese industrial design) and avoid a generic "Asia" blend. See Faction Concepts.
@@ -2135,7 +2135,7 @@ VOID is the American night that seeped through the breach and brought its monste
 |---------|--------|-------|------------|----------------------|
 | **TECH** | White, with yellow, orange and red | Bright | High | Emissive: lights, screens, warning strips, alarms |
 | **BIO** | Earthy: stone grey, brown, green | Middle | Muted | Matte materials: stone, bark, soil, hide, moss |
-| **VOID** | Dark: black, violet, icy blue | Dark | Low, with rare cold glow | Shadow first, light as the exception |
+| **VOID** | Dark: indigo slate, violet, icy blue | Dark | Low, with rare cold glow | Shadow first, light as the exception |
 
 #### 60:30:10 Split
 
@@ -2145,11 +2145,11 @@ How much of a room each color covers, by the same 60:30:10 rule as room traits a
 |---------|---------------|-----------------|-------------|
 | **TECH** | White | Yellow and orange, shared | Red |
 | **BIO** | Grey stone | Brown | Green |
-| **VOID** | Black | Violet | Icy blue |
+| **VOID** | Dark indigo slate | Violet | Icy blue |
 
 The split builds two ladders on purpose:
 
-* **The 60s climb in value.** White, grey and black are bright, middle and dark, so the dominant color alone passes the greyscale test (see Readability Rules).
+* **The 60s climb in value.** White, stone grey and dark slate are bright, middle and dark, so the dominant color alone passes the greyscale test (see Readability Rules).
 * **The 10s are red, green and blue.** Each reality's accent is one primary color: red for TECH, green for BIO, blue for VOID. The rarest color in a room is the one that names its reality. Red and green are the pair most color blind players confuse, so the accents never carry the reality alone: value and shape do (see Faction Concepts, Shape Language).
 
 #### TECH: Warm
@@ -2178,11 +2178,14 @@ The split builds two ladders on purpose:
 
 | Role | Color | Hex | Use |
 |------|-------|-----|-----|
-| Dominant (60) | Abyss | `#0E0F1A` | Near black: walls, fog, what the light doesn't reach |
-| Dominant tint | Indigo | `#2B2A6B` | The color the dark takes where light reaches it. Part of the 60 |
+| Dominant (60) | Indigo slate | `#2A2C3E` | Walls and floors: dark painted steel, wet concrete, old wallpaper, dark wood paneling in the intrusions |
 | Supporting (30) | Deep violet | `#4B2A6E` | The void and curses: cracks, rifts, ritual cloth |
 | Accent (10) | Cold glow | `#8FB4FF` | Frost, wards and glyphs, Ice |
 | Light | Candle flame | `#E0A458` | Small point lights only, never a fill. Lantern and candle light in steel corridors |
+| Fog | Indigo | `#2B2A6B` | Fog, haze and the color the dark takes in the distance |
+| Base | Abyss | `#0E0F1A` | Near black: shadow, what the light doesn't reach. Never a surface color |
+
+VOID is dark because of its lighting, not its materials: little fill light, hard pools of light, slats and fog over surfaces that are dark but still readable. A near black surface swallows the light that hits it and loses its detail, so black is kept for shadow.
 
 VOID's candle flame is the one warm color outside TECH. It stays a tiny, isolated point in darkness, so it never reads as TECH's bright warm fills.
 
