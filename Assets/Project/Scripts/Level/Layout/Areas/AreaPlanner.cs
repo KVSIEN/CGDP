@@ -55,21 +55,24 @@ namespace CGD.Level
                         open.Enqueue(to);
                     }
                 }
-                if (rooms.Count < 2)
+                if (rooms.Count < LevelArea.MinRooms)
                 {
                     // Left to join a later area that reaches it.
                     taken.Remove(start.Id);
                     continue;
                 }
-                areas.Add(new LevelArea(areas.Count, forms[start.Id], rooms, links));
+                areas.Add(new LevelArea(forms[start.Id], rooms, links));
             }
             return areas;
         }
 
+        // A pinned place must be one the world can stand outside (WorldForm.BuildsOutside: no landmark,
+        // nothing it keeps indoors); a room whose place is drawn later and turns out not to be leaves
+        // its area then (LevelLayout.LeaveArea).
         private static bool CanJoin(MapNode node, IReadOnlyDictionary<int, WorldForm> forms) =>
             node.HasFaction && node.Type.JoinsAreas() && node.FormSetting != FormSetting.Indoors
-            && !(node.Place is RoomFunction place && place.Landmark != null)
-            && forms.TryGetValue(node.Id, out WorldForm form) && form != null && form.MakesAreas;
+            && forms.TryGetValue(node.Id, out WorldForm form) && form != null && form.MakesAreas
+            && form.BuildsOutside(node.Place as RoomFunction);
 
         private static bool CanLink(MapGraph graph, MapConnection connection, IReadOnlyDictionary<int, WorldForm> forms)
         {

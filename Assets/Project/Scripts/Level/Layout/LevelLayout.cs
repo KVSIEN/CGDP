@@ -289,6 +289,17 @@ namespace CGD.Level
 
         public void AddArea(LevelArea area) => _areas.Add(area);
 
+        // Takes a room out of its area (one that won't stand out in the area's world after all): the
+        // area gives way to what is left of it (LevelArea.Without), maybe nothing.
+        public void LeaveArea(int room)
+        {
+            int index = _areas.FindIndex(area => area.Holds(room));
+            if (index < 0) return;
+            List<LevelArea> parts = _areas[index].Without(room);
+            _areas.RemoveAt(index);
+            _areas.InsertRange(index, parts);
+        }
+
         // The area a room is a site of, or null.
         public LevelArea AreaOf(int room)
         {

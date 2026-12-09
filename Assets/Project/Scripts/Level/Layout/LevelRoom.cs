@@ -14,9 +14,8 @@ namespace CGD.Level
             LandmarkRoomDefinition landmark = null, FactionDefinition faction = null,
             FactionDefinition breachFaction = null, int chamfer = 0, ShipSide side = ShipSide.None, float designStrength = 1f,
             RoomLayout roomLayout = null, int landmarkTurns = 0, RoomBeat beat = RoomBeat.None, WorldForm form = null,
-            bool outdoors = false, WorldPocket pocket = null, LevelArea area = null)
+            bool outdoors = false, WorldPocket pocket = null)
         {
-            Area          = area;
             Form          = form;
             Outdoors      = outdoors && form != null && form.Outside != null;
             Pocket        = Outdoors ? pocket : null;
@@ -38,7 +37,7 @@ namespace CGD.Level
         // The same room shifted by `offset` tiles. Only before its structure and outline are
         // planned, which depend on where the doorways end up.
         public LevelRoom Translated(Vector2Int offset) =>
-            new(Node, Footprint.Translated(offset), Function, WallHeight, Landmark, Faction, BreachFaction, Chamfer, Side, DesignStrength, RoomLayout, LandmarkTurns, Beat, Form, Outdoors, Pocket, Area);
+            new(Node, Footprint.Translated(offset), Function, WallHeight, Landmark, Faction, BreachFaction, Chamfer, Side, DesignStrength, RoomLayout, LandmarkTurns, Beat, Form, Outdoors, Pocket) { Area = Area };
 
         public MapNode       Node       { get; }
         // The deck it stands on (MapNode.Deck): 0 is the Start room's, each one up DeckHeight higher.
@@ -55,24 +54,25 @@ namespace CGD.Level
         // The sibling world to build a pocket of in its outside (WorldPocketBuilder); null for none.
         // Whether one was built, and where, is the structure's (RoomStructure.Pockets).
         public WorldPocket   Pocket     { get; }
-        // The area it is a site of (LevelArea: neighbouring rooms of an open world as one space), or null.
-        public LevelArea     Area       { get; }
+        // The area it is a site of (LevelArea: neighbouring rooms of an open world as one space), or
+        // null. Set once every room is placed and the areas are settled (JoinArea).
+        public LevelArea     Area       { get; private set; }
 
         // The world a tile is built as: a pocket's inside one (RoomStructure.Pockets), else the room's.
         public WorldForm FormAt(Vector2Int tile) => Structure?.PocketAt(tile)?.Form ?? Form;
 
         // How its world reads on labels and placards: "Highlands", "City streets", and with a pocket
-        // built in it, "Highlands round Caves and halls". Null for a room built as the ship's place.
+        // built in it, "Highlands round Caves and halls", and as a site of an area "(area of 3)".
+        // Null for a room built as the ship's place.
         public string WorldName
         {
             get
             {
                 if (Form == null) return null;
                 string name = Form.NameOf(Outdoors);
-                if (Structure == null) return Area != null ? $"{name} (area of {Area.Rooms.Count})" : name;
-                foreach (StructurePocket pocket in Structure.Pockets) name += " round " + pocket.Name;
-                if (Area != null) name += $" (area of {Area.Rooms.Count})";
-                return name;
+                if (Structure != null)
+                    foreach (StructurePocket pocket in Structure.Pockets) name += " round " + pocket.Name;
+                return Area != null ? $"{name} (area of {Area.Rooms.Count})" : name;
             }
         }
         public float         WallHeight { get; private set; }    // metres
@@ -156,6 +156,14 @@ namespace CGD.Level
         public void AttachOutline(RoomOutlinePlan outline) => Outline = outline;
 
         public void AttachBreachEntrances(IReadOnlyList<Vector2Int> entrances) => BreachEntrances = entrances ?? Array.Empty<Vector2Int>();
+
+        // A site of `area` (RoomPlacer, once the areas are settled); an area's rooms are out in its world.
+        public void JoinArea(LevelArea area)
+        {
+            if (Area != null) throw new InvalidOperationException("Room is already in an area.");
+            if (!Outdoors || area.Form != Form) throw new ArgumentException("An area's rooms stand out in its world.", nameof(area));
+            Area = area;
+        }
 
         public void AttachStructure(RoomStructure structure)
         {

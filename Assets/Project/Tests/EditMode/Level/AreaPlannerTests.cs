@@ -72,6 +72,13 @@ namespace CGD.Tests
             return types;
         }
 
+        private T Make<T>() where T : ScriptableObject
+        {
+            var made = ScriptableObject.CreateInstance<T>();
+            _made.Add(made);
+            return made;
+        }
+
         private static List<LevelArea> Plan(MapGraph graph, Dictionary<int, WorldForm> forms, AreaSettings settings, int seed = 1) =>
             AreaPlanner.Plan(graph, forms, settings, new Seed((ulong)seed));
 
@@ -84,9 +91,10 @@ namespace CGD.Tests
                 List<LevelArea> areas = Plan(graph, forms, On(), seed);
                 Assert.Greater(areas.Count, 0, $"seed {seed}");
                 var seen = new HashSet<int>();
-                foreach (LevelArea area in areas)
+                for (int a = 0; a < areas.Count; a++)
                 {
-                    Assert.That(area.Rooms.Count, Is.InRange(2, 4), $"seed {seed}: area {area.Id}'s size");
+                    LevelArea area = areas[a];
+                    Assert.That(area.Rooms.Count, Is.InRange(2, 4), $"seed {seed}: area {a}'s size");
                     Assert.AreEqual(area.Rooms.Count - 1, area.Links.Count, $"seed {seed}: its links are a tree");
                     foreach (MapConnection link in area.Links)
                         Assert.IsTrue(area.Holds(link.A) && area.Holds(link.B), $"seed {seed}: a link between two of its rooms");
@@ -132,6 +140,54 @@ namespace CGD.Tests
             MapGraph worlds = Row(out var worldForms, a, Fights(4));
             for (int i = 1; i < worlds.Nodes.Count; i += 2) worldForms[worlds.Nodes[i].Id] = b;
             Assert.AreEqual(0, Plan(worlds, worldForms, On()).Count, "neighbours of two worlds");
+        }
+
+        // A pinned place the world can't stand outside keeps its room out of every area: a landmark
+        // (its own interior) or a place the world keeps indoors (WorldForm.BuildsOutside).
+        [Test]
+        public void RoomsPinnedToAPlaceTheWorldKeepsIndoorsStayOut()
+        {
+            WorldForm world = World(open: true);
+            var kept = Make<RoomFunction>();
+            var landmark = Make<RoomFunction>();
+            Set(landmark, "_landmark", Make<LandmarkRoomDefinition>());
+            Set(world, "_keptIndoors", new[] { kept });
+
+            foreach (RoomFunction place in new[] { kept, landmark })
+            {
+                MapGraph graph = Row(out var forms, world, Fights(3));
+                graph.Nodes[1].Place = place;
+                for (int seed = 1; seed <= 10; seed++)
+                    foreach (LevelArea area in Plan(graph, forms, On(), seed))
+                        Assert.IsFalse(area.Holds(graph.Nodes[1].Id), $"seed {seed}: the room pinned to {place.name}");
+            }
+        }
+
+        // A room leaving its area splits it where it stood: the pieces of two rooms or more stay
+        // areas, with the links among them; a piece of one is none.
+        [Test]
+        public void ARoomLeavingSplitsTheAreaWhereItStood()
+        {
+            MapGraph graph = Row(out var forms, World(open: true), Fights(5));
+            var links = new List<MapConnection>(graph.Connections);
+            var rooms = new List<int>();
+            foreach (MapNode node in graph.Nodes) rooms.Add(node.Id);
+            var area = new LevelArea(forms[rooms[0]], rooms, links);
+
+            List<LevelArea> middle = area.Without(rooms[2]);
+            Assert.AreEqual(2, middle.Count, "two pieces of two");
+            CollectionAssert.AreEqual(new[] { rooms[0], rooms[1] }, middle[0].Rooms);
+            CollectionAssert.AreEqual(new[] { rooms[3], rooms[4] }, middle[1].Rooms);
+            CollectionAssert.AreEqual(new[] { links[0] }, middle[0].Links);
+            CollectionAssert.AreEqual(new[] { links[3] }, middle[1].Links);
+
+            List<LevelArea> nearEnd = area.Without(rooms[1]);
+            Assert.AreEqual(1, nearEnd.Count, "the room cut off at the end is no area");
+            CollectionAssert.AreEqual(new[] { rooms[2], rooms[3], rooms[4] }, nearEnd[0].Rooms);
+            Assert.AreEqual(2, nearEnd[0].Links.Count);
+
+            var pair = new LevelArea(area.Form, new[] { rooms[0], rooms[1] }, new[] { links[0] });
+            Assert.AreEqual(0, pair.Without(rooms[0]).Count, "one room left is no area");
         }
 
         [Test]

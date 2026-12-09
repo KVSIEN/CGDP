@@ -2809,11 +2809,13 @@ side, open thresholds between them.
 | `LevelBuildSettings` › *Areas* (`AreaSettings`) | On or off (off by default), rooms per area (2–4), threshold width (5 tiles at most) |
 | `WorldForm` › *Makes Areas* | The open worlds: BIO highlands, TECH city, VOID city and town |
 | `AreaPlanner`, `LevelArea`, `MapNodeType.JoinsAreas` | Groups the rooms (see the plan's rules) once their worlds are drawn; `LevelLayout.Areas`, `AreaOf`, `AreaJoinedBy`, `LevelRoom.Area` |
+| `WorldForm.BuildsOutside`, `LevelLayout.LeaveArea`, `LevelArea.Without` | Whether a place can stand out in a world (never a landmark, nor a place it keeps indoors): a room pinned to one never joins an area, and a room that won't stand outdoors once placed (no site for its drawn place, or held smaller than its world's outside needs) leaves its area, which splits where it stood into the pieces of two rooms or more |
 | `LevelLayout.JoinsDirectly` | A map link marked direct, or an area's: the aligner fits both door to door |
 | `AreaThresholds`, `LevelThreshold`, `LevelDoorway.IsThreshold`, `LevelLayout.CorridorTop` | The link opened along the shared wall: doorway pairs without gates, walls and ceiling as high as the taller room, open to the sky where both are |
 
 - **Seeded output.** Unchanged with *Areas* off. With it on, an area's rooms are outdoors in its
-  world and draw their places among those it has a site for.
+  world and draw their places among those it has a site for; `LevelRoom.Area` is set once every
+  room is placed, so it only names areas whose rooms all stand outdoors.
 
 **Step 11 (in code, not yet run in Unity; compiled outside Unity, tests not run): each world leans as itself.**
 

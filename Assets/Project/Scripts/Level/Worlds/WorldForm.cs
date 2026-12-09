@@ -82,9 +82,10 @@ namespace CGD.Level
         public WorldPocket Pocket => _pocket != null && _pocket.IsUsed ? _pocket : null;
 
         // Whether a room of `place` may be built out in this world's outside, rather than only as
-        // one of its interiors (null = no place: streets alone).
+        // one of its interiors (null = no place: streets alone). Never a landmark, which brings its
+        // own hand-built interior, nor a place it keeps indoors.
         public bool BuildsOutside(RoomFunction place) =>
-            HasOutdoors && (place == null || Array.IndexOf(_keptIndoors, place) < 0);
+            HasOutdoors && (place == null || (place.Landmark == null && Array.IndexOf(_keptIndoors, place) < 0));
 
         // The name shown for one of its rooms: its outdoor rooms' own, or the world's.
         public string NameOf(bool outdoors) =>

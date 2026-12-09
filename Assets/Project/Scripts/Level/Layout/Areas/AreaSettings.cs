@@ -17,7 +17,7 @@ namespace CGD.Level
         [SerializeField, Min(1)] private int _thresholdTiles = 5;
 
         public bool     Enabled        => _enabled;
-        public IntRange Rooms          => new(Mathf.Max(2, _rooms.Min), Mathf.Max(2, _rooms.Min, _rooms.Max), _rooms.Bias);
+        public IntRange Rooms          => new(Mathf.Max(LevelArea.MinRooms, _rooms.Min), Mathf.Max(LevelArea.MinRooms, _rooms.Min, _rooms.Max), _rooms.Bias);
         public int      ThresholdTiles => Mathf.Max(1, _thresholdTiles);
     }
 }

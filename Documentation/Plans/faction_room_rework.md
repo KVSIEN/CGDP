@@ -548,6 +548,12 @@ one space is the threshold.
 | 5. Map screen | Sites drawn as the rooms they are, touching; drawing an area's outline is left open | — |
 | Tests | `AreaPlannerTests` (sizes, tree links, the rules, off, seeds), `AreaLayoutTests` (rooms outdoors and side by side, thresholds without gates, wider than a doorway) | `Tests/EditMode/Level/` |
 
+**After the audit:** a room pinned to a place its world can't stand outside (a landmark, a place
+it keeps indoors) never joins an area, and a room that won't stand outdoors once placed (no site
+for its drawn place, or held smaller than its world's outside needs, as any outdoor room) leaves
+its area, which splits where it stood (`LevelLayout.LeaveArea`). Before, such a room stayed in the
+area's plan with its walls opened as thresholds, or was built outdoors with a place kept indoors.
+
 Left open: a link the aligner could not fit door to door stays a routed hallway; a threshold is one
 tile deep (a strip between two walls' worth of gap), not a seamless floor, and the ground either side
 meets it at level 0; the map screen's area outline; streaming the highlands in chunks (only if frame
