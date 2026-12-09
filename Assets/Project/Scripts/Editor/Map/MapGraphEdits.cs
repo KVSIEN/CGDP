@@ -213,6 +213,16 @@ namespace CGD.Editor
             Changed();
         }
 
+        // Pins which of the holder's worlds the room is built as (null = picked by weight when the
+        // build makes forms), and whether it is an interior or out in the world's outside.
+        public void SetForm(MapNode node, ScriptableObject form, FormSetting setting)
+        {
+            Record("Change Map Node Form");
+            node.Form = form;
+            node.FormSetting = setting;
+            Changed();
+        }
+
         public void SetModifiers(IEnumerable<MapRunModifier> modifiers)
         {
             Record("Change Run Modifiers");

@@ -81,6 +81,8 @@ namespace CGD.Map
                 pinned.Category = pin.Category;
                 pinned.Place    = pin.Place;
                 pinned.Layout   = pin.Layout;
+                pinned.Form        = pin.Form;
+                pinned.FormSetting = pin.Setting;
             }
             return best.NodeId;
         }

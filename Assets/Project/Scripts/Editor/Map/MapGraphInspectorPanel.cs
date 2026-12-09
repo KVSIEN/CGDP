@@ -96,6 +96,7 @@ namespace CGD.Editor
             DrawPlace(node, session);
             DrawLayout(node, session);
             DrawFaction(node, session);
+            DrawForm(node, session);
             DrawSection(node, session);
 
             EditorGUI.BeginChangeCheck();
@@ -150,6 +151,33 @@ namespace CGD.Editor
             int index = EditorGUILayout.Popup(new GUIContent("Layout", "Pin which of the place's arrangements the level builds. Pick = by weight from the seed"),
                                               Mathf.Max(0, layouts.IndexOf(node.Layout as RoomLayout)), labels.ToArray());
             if (EditorGUI.EndChangeCheck()) session.SetLayout(node, layouts[Mathf.Max(0, index)]);
+        }
+
+        // Only for a room held by a faction whose design has worlds: which one the room is built
+        // as, and whether it is an interior or out in the world's outside (streets, a city plaza).
+        private static void DrawForm(MapNode node, MapGraphEditorSession session)
+        {
+            MapContentSettings content = session.Asset.Content;
+            LevelBuildSettings settings = session.BuildSettings;
+            if (!node.HasFaction || content == null || settings == null || node.Faction >= content.Factions.Count) return;
+            FactionDesign design = settings.DesignFor(content.Factions[node.Faction]);
+            if (design == null || design.Forms.Count == 0) return;
+
+            var forms  = new List<WorldForm> { null };
+            var labels = new List<string> { settings.BuildWorldForms ? "(pick by weight)" : "(none: forms off)" };
+            foreach (FormPreference preference in design.Forms)
+            {
+                if (preference?.Form == null) continue;
+                forms.Add(preference.Form);
+                labels.Add(preference.Form.DisplayName);
+            }
+
+            EditorGUI.BeginChangeCheck();
+            int index = EditorGUILayout.Popup(new GUIContent("Form", "Pin which of the faction's worlds the room is built as. Pinned forms are built even with the build settings' Build World Forms off"),
+                                              Mathf.Max(0, forms.IndexOf(node.Form as WorldForm)), labels.ToArray());
+            var setting = (FormSetting)EditorGUILayout.EnumPopup(new GUIContent("Setting", "One of the world's interiors, or out in its outside (streets, a city plaza) with its place as one of the sites there. Any = as the level builder picks"),
+                                                                 node.FormSetting);
+            if (EditorGUI.EndChangeCheck()) session.SetForm(node, forms[Mathf.Max(0, index)], setting);
         }
 
         private static void DrawFaction(MapNode node, MapGraphEditorSession session)
