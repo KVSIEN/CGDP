@@ -249,13 +249,33 @@ elevation features that already exist, rather than a new builder:
 | 4b. Composing | `LayeredStructureRule`: several rules in order (raised walks, a bridge, galleries, shopfronts); the first that can host the room's place gets it. BIO's highlands reuse it later (ground, then sites) | `Scripts/Level/Structure/Rules/` |
 | 4c. Shopfronts host the place | `PavilionStructureRule` hosts: the room's place is the first pavilion, sized by *Host Size*; with *Against Wall* the pavilions are shopfronts built into the room's edge | same |
 | 4d. Furnishing outdoors | An outdoor room's place is furnished at its site only, not also spread over the open floor round its annexes (a fix to the furnisher's annex rule) | `RoomFurnisher` |
-| 4e. Data | `TechCityPlazaStructureRule`: raised walks (1-0-1), a bridge over the middle lane, two galleries with stairs, lifts and ladders, and TECH shopfronts (kiosks, bar huts, stores); `TechCityWorldForm` builds half its rooms as plazas, 2×2 cells and 10 m tall | `Data/Level/Structure/`, `Data/Level/Worlds/` |
+| 4e. Data | `TechCityPlazaStructureRule`: a raised middle walk (0-1-0; was 1-0-1 with a bridge, changed in the review), two galleries with stairs, lifts and ladders, and TECH shopfronts (kiosks, bar huts, stores); `TechCityWorldForm` builds half its rooms as plazas, 2×2 cells and 10 m tall | `Data/Level/Structure/`, `Data/Level/Worlds/` |
 
 **Left for later, on purpose:** a city spanning three or more decks (today a tall room spans
 two) and walkable decks that are areas rather than straight runs (TASKS.md › Doorways on other
 levels) are what make the city truly many storeys deep. Both belong with areas (step 10), where a
 city can take several map nodes stacked over each other. Escalators are stairs until there is art.
 TECH's high ground leaning is retuned with the others in step 11.
+
+### Review of steps 1 to 4
+
+**Status: in code, not yet run in Unity** (ROOM_GENERATION.md › 23).
+
+A look back at every limit and caveat the first four steps left, and what could be solved now.
+
+| Point (step) | Finding | Fix |
+|---|---|---|
+| Galleries in the TECH plaza (4) | Read from the code: a gallery needs a run of level-0 floor along a wall, and its rule takes only the single highest level the ceiling allows. The plaza's 1-0-1 raised walks lift the floor along both long walls and the bridge takes the middle lane, so the galleries, the plaza's height, would rarely stand | R1: raised middle (0-1-0) instead, keeping both long walls flat; galleries may fall back to a lower level that fits (opt-in, so other rooms are unchanged) |
+| A street room held to one cell (3) | The map director can hold a room beside a set piece to one cell; then no lot may fit the place, and the room loses its place | R2: such a room stays an interior unless pinned outdoors |
+| No site for the place (3, 4) | When no lot or shopfront could hold the place, its furniture went nowhere | R3: the place is then furnished over the open floor, as a town square's is |
+| Lamp performance (2) | Every lamp, candle and fire is a light, also in rooms the player can't see into | R4: the room culler switches practical lights off with the rest of a hidden room |
+| BIO depths unlit (2) | Lit by props, but places none of its own | R5: a dressing of candles and braziers (the burning barrel) |
+| Noir buildings (3) | VOID's lots only had the town's plans (houses, stores, school, hospital, library) | R6: office block, police station, bar and diner plans on VOID's lots |
+| Map Graph pins (1, 3) | Form and setting could be pinned in the Room Lab only | R7: the Map Graph window's room inspector pins both |
+| Running the rooms outside Unity | Tried: the Unity assemblies available here are reference assemblies (every body is `throw null`), so no room can be built outside Unity without a stand-in for Unity's core types | Not done; the review relies on reading the code. A Unity pass is still the real check |
+
+Left as they were: storeys you can climb, lit windows and fire escapes (art and walkable decks),
+a city over three or more decks (step 10), escalators (art).
 
 ### Step 5. TECH shrine grounds
 

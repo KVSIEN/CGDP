@@ -2637,7 +2637,7 @@ light or sky changes.
 | `WorldForm` › *Outside* | Any structure rule (was *Streets*, a town rule only; the saved field carries over) |
 | `LayeredStructureRule` | Rules applied in order as one; as a host, the room's place goes to the first layer that can host it |
 | `PavilionStructureRule` as a host | The room's place is the first pavilion (*Host Min/Max Size*); with *Against Wall*, a shopfront built into the edge. Without a place it draws exactly as before |
-| `TechCityPlazaStructureRule` | Raised walks (1-0-1), a bridge over the middle lane, two galleries (levels 3–6, stairs at one or both ends, a lift or a ladder) and 2–4 shopfronts (store, counter bar, kiosk) |
+| `TechCityPlazaStructureRule` | A raised walk down the middle (0-1-0), two galleries along the flat long walls (levels 3–6, the highest whose stairs fit, stairs at one or both ends, a lift or a ladder) and 2–4 shopfronts (store, counter bar, kiosk). Changed in the review below: it was raised walks (1-0-1) with a bridge, which left the galleries no flat wall |
 | `RoomFurnisher` | An outdoor room's place is furnished at its site only, not also spread over the floor round its annexes |
 
 `TechCityWorldForm` builds half its rooms as plazas (2×2 cells, 10 m walls), in turns with
@@ -2648,4 +2648,22 @@ under the build settings' dome.
   decks that are areas, not straight runs (TASKS.md › Doorways on other levels); both come with
   areas (plan step 10). Escalators are stairs until there is art. TECH's high ground leaning is
   retuned in step 11.
+
+**Review of steps 1 to 4 (in code, not yet run in Unity).** Each limit the four steps left was
+looked at again (plan › Review of steps 1 to 4):
+
+| Fix | What changed |
+|---|---|
+| Galleries in the plaza | Read from the code: a gallery needs flat level-0 floor along a wall and took only the highest level. The plaza now raises its middle (0-1-0) so the long walls stay flat, and `GalleryStructureRule` › *Fit Lower Levels* (off by default, on for TECH) tries each lower level whose stairs fit a shorter wall. No random draw is added, so rooms without it build as before |
+| Room for the outside | A room held to fewer cells than its world's *Outdoor Cells* (beside a set piece, or its neighbouring cells taken) stays an interior, unless pinned outdoors (`RoomPlacer`) |
+| A place with no site | When no lot or shopfront held the place, it is furnished over the open floor outside the buildings (`RoomFurnisher.HasSiteFor`), as a town square's is |
+| Lights out of sight | `RoomCuller` switches a hidden room's practical lights off with its props (`PracticalLight.SetShown`) |
+| BIO depths lit | `BioDepthsRoomDressing`: braziers (the burning barrel) and candles |
+| Noir buildings | Office Block (front desk, offices, a meeting room, now and then a detective's office), Police Station (front desk, holding cells, squad room, armory, surveillance at the back), Bar (saloon across the back) and Diner (diner across the back, kitchen) on VOID's lots |
+| Map Graph pins | The room inspector pins a room's *Form* and *Setting*; locked rooms keep both through a regeneration (`MapNodePin`) |
+
+Running rooms outside Unity was tried and is not possible here: the Unity assemblies available
+are reference assemblies, every method a `throw null`. The fuller stand-ins it took do make the
+outside-Unity compile check exact: the whole runtime and the world tests now compile with no
+errors at all, rather than against a list of known ones.
 
