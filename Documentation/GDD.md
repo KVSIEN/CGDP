@@ -2038,6 +2038,23 @@ Three visual languages share one space. Each reality must be immediately readabl
 | **Order shown as** | Rules, queues, ranks, compliance scores | Heraldry, trophies, marked territory | Case files, rules nobody wrote down, bargains |
 | **Its people** | Uniform citizens and their machines | Hunters, herders, hermits, the feral | Investigators, cultists, the haunted, the lost |
 
+#### Shape Language
+
+**Proposed. Idea bank, nothing here is decided.** Each reality owns a family of shapes, so a room, a prop or an enemy reads from its silhouette alone, without color. The shapes split 60:30:10 like the palette: a primary shape that dominates, a secondary that supports it and a rare accent.
+
+| Reality | Primary (60) | Secondary (30) | Accent (10) |
+|---------|--------------|----------------|-------------|
+| **TECH** | Circles, capsules, cylinders, rounded corners | The square grid: modular panels, floor markings, numbered rows | Triangles: hazard signs, warning chevrons, Authority armor |
+| **BIO** | Curved triangles: thorns, fangs, claws, horns, pointed arches | Spirals and organic curves: vines, shells, coiled roots | Rough blocks: hewn stone, crude timber |
+| **VOID** | Rectangles: doors, windows, mirrors, frames, screens, coffins, file folders | Thin lines: blind slats, light shafts, cracks | Circles: the eye, ritual circles, candle flames, the moon |
+
+* **TECH is soft on the outside, square underneath.** Rounded shapes read as friendly and safe, which suits bowing service bots and Japanese industrial design. The grid beneath them is the rigid order. Shapes sharpen as the threat rises: Service bots are round and soft, Authority units add angles, Cutting Edge machines are the most angular TECH gets.
+* **BIO's triangles are grown, not cut.** Pure geometric triangles would fight the organic look, so BIO's are drawn with curves: tapering, hooked and uneven. They carry the danger of teeth and thorns and echo medieval Europe through pointed gothic arches, spires and antlers. The spiral is already BIO's proposed symbol.
+* **VOID is rectangles that fail to stay square.** Noir is built from rectangles: door frames, blinds, picture frames, screens, and the doorways of the intrusions. The wrongness comes from rectangles that are slightly off: a door too tall, a frame tilted a few degrees like a noir camera angle, a hallway longer than the room it is in. VOID's impossible angles are its squares going wrong.
+* **Silhouette test.** An enemy's reality should read from its silhouette alone, the way a room's reality reads in the greyscale test (see Palette, Readability Rules).
+* **Overlap zones mix the families**: round TECH machinery split by thorns, rectangles of VOID doorways overgrown with spirals, a tilted frame around a round screen.
+* **A cheap prototype test**: the placeholder enemies are all capsules, which already read as TECH. A cone for BIO and a tall box for VOID would test whether the shapes alone tell the realities apart.
+
 #### TECH: Polite Authority
 
 The central AI did not make the ship cruel. It made it efficient, courteous and impossible to argue with. Everything is clean, on time and labeled, and every rule is delivered with a bow. The horror is that nothing is out of place.
@@ -2179,7 +2196,7 @@ Where two realities meet, their families blend.
 #### Readability Rules
 
 * **Reality color is for the world.** Lighting, emissives, materials, decals and map chips. HUD status keeps its own meanings (health, damage, status effects), and a reality color never means good or bad.
-* **Never color alone.** Each reality also has a shape language and a symbol, so it reads without color. Proposed symbols: a gear or circuit for TECH, a leaf or spiral for BIO, an eye or crack for VOID.
+* **Never color alone.** Each reality also has a shape language (see Faction Concepts, Shape Language) and a symbol, so it reads without color. Proposed symbols: a gear or circuit for TECH, a leaf or spiral for BIO, an eye or crack for VOID.
 * **Greyscale test.** A screenshot in greyscale should still tell TECH, BIO and VOID rooms apart: bright, middle, dark.
 * **Watch the collisions.** TECH's alarm red sits close to Bleed and low health, so red stays a rare TECH accent and orange leads. BIO's lichen is near Poison, which is BIO's own affinity, but the health bar keeps a distinct green. VOID's cold glow matches Ice, one of its affinities.
 
