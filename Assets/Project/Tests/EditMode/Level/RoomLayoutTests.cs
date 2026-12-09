@@ -3,6 +3,7 @@ using NUnit.Framework;
 using UnityEditor;
 using CGD.Core;
 using CGD.Editor;
+using CGD.Factions;
 using CGD.Level;
 using CGD.Map;
 
@@ -24,6 +25,20 @@ namespace CGD.Tests
                 Assert.IsNotNull(settings, $"Missing {SettingsPath}");
                 return settings;
             }
+        }
+
+        // TECH, BIO and VOID's designs.
+        private static FactionDesign[] Designs()
+        {
+            var designs = new FactionDesign[3];
+            string[] names = { "Tech", "Bio", "Void" };
+            for (int i = 0; i < names.Length; i++)
+            {
+                string path = $"Assets/Project/Data/Level/Designs/{names[i]}FactionDesign.asset";
+                designs[i] = AssetDatabase.LoadAssetAtPath<FactionDesign>(path);
+                Assert.IsNotNull(designs[i], $"Missing {path}");
+            }
+            return designs;
         }
 
         private static IEnumerable<RoomFunction> PlacesWithLayouts()
@@ -49,6 +64,8 @@ namespace CGD.Tests
             }
         }
 
+        // Every shared layout comes round in a room no faction holds; a faction's own layout
+        // (RoomLayout › Factions) only in that faction's rooms, and never in anyone else's.
         [Test]
         public void EveryLayoutComesRound()
         {
@@ -56,7 +73,109 @@ namespace CGD.Tests
             {
                 var seen = new HashSet<RoomLayout>();
                 for (int seed = 0; seed < 200; seed++) seen.Add(place.PickLayout(new RandomStream(new Seed((ulong)seed))));
-                Assert.AreEqual(place.Layouts.Count, seen.Count, place.DisplayName);
+                foreach (RoomLayout layout in place.Layouts)
+                    Assert.AreEqual(!layout.IsFactionOwn, seen.Contains(layout), $"{place.DisplayName}: {layout.DisplayName}");
+
+                foreach (RoomLayout layout in place.Layouts)
+                {
+                    if (!layout.IsFactionOwn) continue;
+                    FactionDefinition owner = layout.Factions[0];
+                    var style = new FactionStyle(Settings.DesignFor(owner));
+                    bool comes = false;
+                    for (int seed = 0; seed < 200 && !comes; seed++)
+                        comes = place.PickLayout(new RandomStream(new Seed((ulong)seed)), owner, style) == layout;
+                    Assert.IsTrue(comes, $"{place.DisplayName}: {layout.DisplayName} never comes round for {owner.name}");
+                }
+            }
+        }
+
+        // A faction's own take on a place is used by none of the others, fades out toward the
+        // frontier of its territory, and the layouts a faction favours come up more often there.
+        [Test]
+        public void FactionsArrangePlacesTheirOwnWay()
+        {
+            int ownLayouts = 0;
+            foreach (RoomFunction place in PlacesWithLayouts())
+                foreach (RoomLayout layout in place.Layouts)
+                {
+                    if (!layout.IsFactionOwn) continue;
+                    ownLayouts++;
+                    FactionDefinition owner = layout.Factions[0];
+                    foreach (FactionDesign design in Designs())
+                    {
+                        if (design.Faction == owner) continue;
+                        for (int seed = 0; seed < 100; seed++)
+                            Assert.AreNotSame(layout, place.PickLayout(new RandomStream(new Seed((ulong)seed)), design.Faction, new FactionStyle(design)),
+                                              $"{design.Faction.name} used {owner.name}'s {layout.DisplayName}");
+                    }
+
+                    var frontier = new FactionStyle(Settings.DesignFor(owner), 0f);
+                    for (int seed = 0; seed < 100; seed++)
+                        Assert.AreNotSame(layout, place.PickLayout(new RandomStream(new Seed((ulong)seed)), owner, frontier),
+                                          $"{layout.DisplayName} at the very edge of {owner.name}'s territory");
+                }
+            Assert.Greater(ownLayouts, 0, "no faction has a layout of its own");
+        }
+
+        [Test]
+        public void AFavouredLayoutComesUpMoreOften()
+        {
+            RoomFunction restaurant = null;
+            foreach (RoomFunction place in PlacesWithLayouts())
+                if (place.name == "RestaurantRoomFunction") restaurant = place;
+            Assert.IsNotNull(restaurant);
+            RoomLayout diner = null;
+            foreach (RoomLayout layout in restaurant.Layouts)
+                if (layout.name == "DinerRoomLayout") diner = layout;
+            Assert.IsNotNull(diner);
+
+            FactionDesign voidDesign = Designs()[2];
+            Assert.Greater(voidDesign.LayoutWeight(diner), 1f, "VOID doesn't favour the diner");
+
+            int plain = 0, held = 0;
+            for (int seed = 0; seed < 400; seed++)
+            {
+                if (restaurant.PickLayout(new RandomStream(new Seed((ulong)seed))) == diner) plain++;
+                if (restaurant.PickLayout(new RandomStream(new Seed((ulong)seed)), voidDesign.Faction, new FactionStyle(voidDesign)) == diner) held++;
+            }
+            Assert.Greater(held, plain * 2, $"diners: {held} in VOID's rooms, {plain} in plain ones");
+        }
+
+        // A place whose layouts are all faction-own keeps its plain arrangement as a choice.
+        [Test]
+        public void APlacesOwnArrangementStaysWhenOnlyAFactionsLayoutFits()
+        {
+            var faction = UnityEngine.ScriptableObject.CreateInstance<FactionDefinition>();
+            var layout = UnityEngine.ScriptableObject.CreateInstance<RoomLayout>();
+            var place = UnityEngine.ScriptableObject.CreateInstance<RoomFunction>();
+            try
+            {
+                var so = new SerializedObject(layout);
+                SerializedProperty factions = so.FindProperty("_factions");
+                factions.arraySize = 1;
+                factions.GetArrayElementAtIndex(0).objectReferenceValue = faction;
+                so.ApplyModifiedPropertiesWithoutUndo();
+                var placeSo = new SerializedObject(place);
+                SerializedProperty layouts = placeSo.FindProperty("_layouts");
+                layouts.arraySize = 1;
+                layouts.GetArrayElementAtIndex(0).objectReferenceValue = layout;
+                placeSo.ApplyModifiedPropertiesWithoutUndo();
+
+                bool own = false, plain = false;
+                for (int seed = 0; seed < 100; seed++)
+                {
+                    RoomLayout picked = place.PickLayout(new RandomStream(new Seed((ulong)seed)), faction, new FactionStyle(null));
+                    own |= picked == layout;
+                    plain |= picked == null;
+                }
+                Assert.IsTrue(own && plain, $"own {own}, plain {plain}");
+                Assert.IsNull(place.PickLayout(new RandomStream(new Seed(1UL))), "a room no faction holds used a faction's layout");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(place);
+                UnityEngine.Object.DestroyImmediate(layout);
+                UnityEngine.Object.DestroyImmediate(faction);
             }
         }
 

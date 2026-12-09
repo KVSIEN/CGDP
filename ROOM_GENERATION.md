@@ -198,6 +198,7 @@ cover from fire but not a barrier to a flank; only full-height walls shape where
 | **Fortified entrances** (leaning: share of doorways) | Low, 10%: a low root wall | Medium, 30%: a full-height baffle | High, 60%: a low checkpoint line |
 | **Loops** (leaning: share of rooms) | High, 60%: a full-height thicket wall, 3 tiles | Low, 10%: a full-height fold, 2 tiles | Medium, 30%: a 2.4 m server bank, 2 tiles |
 | **Dead ends** (leaning: chance per 64 tiles) | Medium, 30%: a hollow 2 wide, 2 deep | High, 60%: a dark pocket 2 wide, 3 deep | Low, 10%: a bay 1 wide, 2 deep |
+| **Places** (`FactionDesign` › *Layouts*, `RoomLayout` › *Factions*) | Favours the Grove, Orchard, Nave, Grow Hall, Garden and Command Dais; its own Larder and Tannery (Storage) and Village of the Herd (Cargo Bay) | Favours the Cabin Corridor (a motel), Dormitory, Twin Cabin, Media Lounge, Diner, Fields and Executive Suite; its own Funeral Parlour (Chapel) | Favours the Customs Hall, Waiting Lounge, Checkpoint, Capsule Hotel, Bunk Comb, General Store, Clean Rooms and Auditorium; its own Ration Point (Store) |
 | **Light** (leaning: share of the floor lit) | Medium, 30%: scattered golden patches | Low, 10%: a few hard cold pools with shadows | High, 60%: an even grid of soft warm-white pools |
 | **Ground cover** (leaning: who grows in a shared room) | High: dirt and moss (`BioOvergrowthProfile`) | Medium: a thin frost on the walls and corners (`VoidFrostOvergrowthProfile`) | Low: bare floor |
 
@@ -303,6 +304,31 @@ look: nothing in the game (sight, stealth, the director) reads how lit a tile is
 With the scene's sun still lighting every room, the pools read as colour and brightness on top of it;
 VOID's dark only reads fully under ceilings (`LevelBuildSettings` › *Build Ceilings*).
 `LevelBuildSettings` › *Light Faction Rooms* switches it off.
+
+**Places: the rooms each reality draws** (GDD › Faction Concepts, *Rooms to draw*). A reality
+also decides how the ship's places are arranged in the rooms it holds, in two ways:
+- **Favoured layouts** (`FactionDesign` › *Layouts*, `LayoutPreference`): a weight multiplier on a
+  place's existing layouts, like its favoured floor plans, so its rooms come out as the GDD's rooms
+  more often: TECH's transit concourse (Customs Hall ×4, Waiting Lounge ×2), police box (Checkpoint
+  ×4), capsule barracks (Capsule Hotel ×4, Bunk Comb ×2), ration point (General Store ×2), clean room
+  lab (Clean Rooms ×4) and assembly hall (Auditorium ×2); BIO's Greenwood (Grove ×4, Orchard ×3), bone
+  chapel (Nave ×3), abbey garden (Grow Hall ×3, Garden ×3) and keep (Command Dais ×4); VOID's motel
+  (Cabin Corridor ×4), cabin (Dormitory ×2, Twin Cabin ×2), living room (Media Lounge ×4), diner
+  (Diner ×4), farmhouse (Fields ×4) and detective's office (Executive Suite ×4).
+- **Its own layouts** (`RoomLayout` › *Factions*): an arrangement only its rooms use, for a GDD room
+  no shared layout fits. TECH's *Ration Point* (Store: the General Store's shelf rows behind a
+  checkpoint line, a vending alcove), BIO's *Larder and Tannery* (Storage: racks of hanging carcasses
+  in aisles, barrels, a butcher's table) and *Village of the Herd* (Cargo Bay: shelters among the
+  pavilions, crate pens, barrels), VOID's *Funeral Parlour* (Chapel: rows of seats before the altar,
+  votive candles, flowers at the doors). Each is built from the closest shared layout, so it keeps
+  its structure and placement rules.
+
+Both move toward plain with the rest of the design (§10): a favoured weight toward 1, and an own
+layout's weight is multiplied by the room's design strength, so the frontier mostly keeps the
+ship's arrangements. Where a place has no layouts but a reality's own, the place's plain arrangement
+stays a choice. A place with no layouts for the holder rolls exactly as before (`RoomFunction.PickLayout`);
+a Breach room's holder decides. The Room Gallery shows a reality's own layout in a room that reality
+holds, and the Room Generator builds a pinned one in its reality's room when *Faction* is Any.
 
 **Ground cover** (the design's *Overgrowth*, §19). BIO grows dirt and moss; VOID a thin frost
 (`VoidFrostOvergrowthProfile`: 0.12 m, one or two small patches, piled against the walls and corners,
@@ -727,6 +753,8 @@ Two things make that work:
 
 A `RoomFunction` can list `RoomLayout`s (*Layouts*), and each room of that function picks one
 by weight. The pick has its own seed layer, so places without layouts roll exactly as before.
+The room's holder joins in: its own layouts become candidates and its favoured ones weigh more (§5,
+*Places*).
 A layout overrides only what it sets: floor plans, cells, size and structure. It also adds its
 own set pieces. The function keeps what every arrangement of the place shares. The rule is:
 

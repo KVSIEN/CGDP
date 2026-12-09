@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using CGD.Core;
+using CGD.Factions;
 using CGD.Loot;
 using CGD.Map;
 
@@ -79,16 +80,39 @@ namespace CGD.Level
         public IReadOnlyList<RoomPropSet>       Sets      => _sets;
         public IReadOnlyList<RoomLayout>        Layouts   => _layouts;
 
-        // A layout picked by weight, or null when the function has none. `pinned` (a map node's
-        // choice) wins when it is one of this function's.
-        public RoomLayout PickLayout(RandomStream random, RoomLayout pinned = null)
+        // A layout picked by weight, or null when the function has none, for a room no faction
+        // holds. `pinned` (a map node's choice) wins when it is one of this function's.
+        public RoomLayout PickLayout(RandomStream random, RoomLayout pinned = null) =>
+            PickLayout(random, null, new FactionStyle(null), pinned);
+
+        // As above, for a room `holder` holds as `style` shows it: its own takes on the place
+        // (RoomLayout › Factions) join the others, fewer toward its frontier, and each layout's
+        // weight is scaled by how much the design favours it (FactionDesign › Layouts). Where the
+        // place has no layouts but the holder's own, the place's plain arrangement stays one of
+        // the choices. A place without layouts for the holder draws exactly as it always did.
+        public RoomLayout PickLayout(RandomStream random, FactionDefinition holder, FactionStyle style, RoomLayout pinned = null)
         {
             if (pinned != null && Array.IndexOf(_layouts, pinned) >= 0) return pinned;
 
             var candidates = new List<RoomLayout>();
+            bool anyShared = false;
             foreach (RoomLayout layout in _layouts)
-                if (layout != null && layout.Weight > 0f) candidates.Add(layout);
-            return candidates.Count > 0 ? random.PickWeighted(candidates, l => l.Weight) : null;
+            {
+                if (layout == null || layout.Weight <= 0f || !layout.Suits(holder)) continue;
+                candidates.Add(layout);
+                anyShared |= !layout.IsFactionOwn;
+            }
+            if (candidates.Count == 0) return null;
+            // null stands for the place's own arrangement.
+            if (!anyShared) candidates.Add(null);
+            return random.PickWeighted(candidates, layout => LayoutWeight(layout, style));
+        }
+
+        private static float LayoutWeight(RoomLayout layout, FactionStyle style)
+        {
+            if (layout == null) return 1f;
+            float weight = layout.Weight * style.LayoutWeight(layout);
+            return layout.IsFactionOwn ? weight * style.Strength : weight;
         }
 
         // What a room of this function arranged by `layout` (null = the function alone) is built from.

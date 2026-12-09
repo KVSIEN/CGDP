@@ -29,6 +29,23 @@ MonoBehaviour:
   - Shape: {fileID: 11400000, guid: ab825d68623d4d908c1f0c3cf462451d, type: 2}
     Weight: 0.4
   _roomSizeScale: 1.0
+  _layouts:
+  - Layout: {fileID: 11400000, guid: 2eacee6701a248b0ab15231a84d08b7d, type: 2}
+    Weight: 4
+  - Layout: {fileID: 11400000, guid: a092c058e5bf4416bf2d0ca944df96e4, type: 2}
+    Weight: 2
+  - Layout: {fileID: 11400000, guid: 98e7e18bc3984f91bbf48fa1fb34c9d6, type: 2}
+    Weight: 4
+  - Layout: {fileID: 11400000, guid: 0568447b2627405c99ca785ee10ce1e1, type: 2}
+    Weight: 4
+  - Layout: {fileID: 11400000, guid: acc9f4ef5ba040dea3c56430d39cb29e, type: 2}
+    Weight: 2
+  - Layout: {fileID: 11400000, guid: a439dafc39ee4638be82bd8e34805afe, type: 2}
+    Weight: 2
+  - Layout: {fileID: 11400000, guid: 8c6fd185b80342db8e1380963724bd36, type: 2}
+    Weight: 4
+  - Layout: {fileID: 11400000, guid: ae61db1c0b3a464788bc3464d587b821, type: 2}
+    Weight: 2
   _structure:
   - {fileID: 11400000, guid: cfc4a1bb8f6b4fc6bd52a2ef8c909112, type: 2}
   - {fileID: 11400000, guid: 4008da655368435398193d1e79d8910c, type: 2}

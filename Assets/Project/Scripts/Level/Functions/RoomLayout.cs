@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using CGD.Core;
+using CGD.Factions;
 
 namespace CGD.Level
 {
@@ -18,6 +19,8 @@ namespace CGD.Level
         [SerializeField] private string _displayName = "Layout";
         [Tooltip("How often this layout is picked relative to the function's others")]
         [SerializeField, Min(0f)] private float _weight = 1f;
+        [Tooltip("Only rooms held by one of these factions are arranged this way: the faction's own take on the place (VOID's funeral parlour in a chapel). Less often toward the frontier of its territory. Empty = any room")]
+        [SerializeField] private FactionDefinition[] _factions = Array.Empty<FactionDefinition>();
         [Tooltip("Floor plans for this layout. Empty = the function's")]
         [SerializeField] private RoomShape[] _shapes = Array.Empty<RoomShape>();
         [Tooltip("Grid cells the room spans (1 or 2 each way). 0 = the function's")]
@@ -45,6 +48,22 @@ namespace CGD.Level
 
         public string DisplayName => _displayName;
         public float  Weight      => _weight;
+        public IReadOnlyList<FactionDefinition> Factions => _factions;
+
+        // A faction's own take on the place, used only in its rooms.
+        public bool IsFactionOwn
+        {
+            get
+            {
+                foreach (FactionDefinition faction in _factions)
+                    if (faction != null) return true;
+                return false;
+            }
+        }
+
+        // Whether a room `holder` holds (null = none) may be arranged this way.
+        public bool Suits(FactionDefinition holder) =>
+            !IsFactionOwn || (holder != null && Array.IndexOf(_factions, holder) >= 0);
         public IReadOnlyList<RoomShape>         Shapes    => _shapes;
         public IReadOnlyList<RoomStructureRule> Structure => _structure;
         public IReadOnlyList<RoomPropPlacement> Props     => _props;

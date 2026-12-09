@@ -33,6 +33,13 @@ namespace CGD.Level
             return weight <= 0f ? 0f : Toward(1f, weight);
         }
 
+        // A layout the design never uses stays unused; others move toward their plain weight.
+        public float LayoutWeight(RoomLayout layout)
+        {
+            float weight = Design != null ? Design.LayoutWeight(layout) : 1f;
+            return weight <= 0f ? 0f : Toward(1f, weight);
+        }
+
         public float ConcealmentScale(TraitPriority priority) => Toward(1f, ConceptShare.ScaleOf(priority));
 
         // What its hazards' counts are multiplied by: its Hazards priority's share against Medium's,

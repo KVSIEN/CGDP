@@ -6,7 +6,8 @@ using CGD.Factions;
 namespace CGD.Level
 {
     // The design principles of one faction's architecture, applied to every room it holds:
-    //   - floor plans: which shapes it favours and how big its rooms are
+    //   - floor plans: which shapes it favours, how big its rooms are, and which arrangements
+    //     of the ship's places read as its own (its layouts: VOID's diner, TECH's capsule hotel)
     //   - structure: the columns and walls it builds where a room's function brings none, and
     //     what it adds to every room it holds (a ruin's wall stubs, a fold of corridors)
     //   - ground: what grows over the floor of the rooms it holds (overgrowth: moss, frost)
@@ -32,6 +33,8 @@ namespace CGD.Level
         [SerializeField] private List<ShapePreference> _shapes = new();
         [Tooltip("Single-cell rooms of a function are this share of their usual width and depth (landmarks and multi-cell halls keep theirs)")]
         [SerializeField, Range(0.5f, 1.25f)] private float _roomSizeScale = 1f;
+        [Tooltip("How much more or less often its rooms are arranged by a layout: the arrangements of the ship's places that read as its own (VOID's diner, TECH's capsule hotel). Layouts made for this faction alone (RoomLayout › Factions) need no entry. Layouts not listed keep their weight")]
+        [SerializeField] private List<LayoutPreference> _layouts = new();
 
         [Header("Structure")]
         [Tooltip("Columns and walls, applied in order to rooms whose function has none of its own (a function with its own structure keeps it)")]
@@ -109,6 +112,13 @@ namespace CGD.Level
         {
             foreach (ShapePreference preference in _shapes)
                 if (preference != null && preference.Shape == shape) return preference.Weight;
+            return 1f;
+        }
+
+        public float LayoutWeight(RoomLayout layout)
+        {
+            foreach (LayoutPreference preference in _layouts)
+                if (preference != null && preference.Layout == layout) return preference.Weight;
             return 1f;
         }
 

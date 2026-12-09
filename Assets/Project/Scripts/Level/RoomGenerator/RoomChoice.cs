@@ -120,6 +120,8 @@ namespace CGD.Level
                 DoorSouth    = DoorSouth,
                 DoorWest     = DoorWest,
             };
+            // A faction's own layout, with the faction left on Any, is built in that faction's room.
+            if (Faction == Any) rolledFaction = OwnFactionOf(recipe.Layout, content, rolledFaction);
             PickFactions(recipe, type, rolledFaction, rolledSecond, factions);
             PickLinks(recipe, seed);
             return recipe;
@@ -199,6 +201,15 @@ namespace CGD.Level
             recipe.BreachFaction = pinnedSecond != MapNode.NoFaction && pinnedSecond != recipe.Faction
                 ? pinnedSecond
                 : PickOther(recipe.Faction, rolledSecond, factions);
+        }
+
+        // The index of the faction `layout` is made for, or `rolled` for a layout any room may use.
+        private static int OwnFactionOf(RoomLayout layout, MapContentSettings content, int rolled)
+        {
+            if (layout == null || !layout.IsFactionOwn || content == null) return rolled;
+            for (int i = 0; i < content.Factions.Count; i++)
+                if (layout.Suits(content.Factions[i])) return i;
+            return rolled;
         }
 
         private static bool IsIndex(int choice, int count) => choice >= 0 && choice < count;

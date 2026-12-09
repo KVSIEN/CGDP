@@ -10,7 +10,7 @@ namespace CGD.Level
     // Combat rooms at its depth steps, frontier first, then its showcase fights — and the
     // Exit, in a grid of rows joined in a snake so the walk visits every room once. Node
     // positions are in cells (lay it out with a node spacing of one), as the Room Lab's
-    // one-room graphs are.
+    // one-room graphs are. A layout made for one faction is shown in a room that faction holds.
     public static class RoomGalleryGraph
     {
         public static MapGraph Build(RoomGallerySettings gallery, LevelBuildSettings settings)
@@ -36,7 +36,7 @@ namespace CGD.Level
                     node.Layout   = layouts.Count > 0 ? layouts[i % layouts.Count] : null;
                     node.Category = place.Category;
                     node.Section  = placeSections[i % placeSections.Count];
-                    if (factions > 0) node.SetFaction(turn % factions, 1f);
+                    if (factions > 0) node.SetFaction(FactionFor(node.Layout as RoomLayout, content, turn % factions), 1f);
                     previous = Link(graph, previous, node);
                 }
                 turn++;
@@ -97,6 +97,15 @@ namespace CGD.Level
             foreach (RoomLayout layout in place.Layouts)
                 if (layout != null) layouts.Add(layout);
             return layouts;
+        }
+
+        // A faction's own layout is shown in a room that faction holds; any other in the turn's.
+        private static int FactionFor(RoomLayout layout, MapContentSettings content, int turnFaction)
+        {
+            if (layout == null || !layout.IsFactionOwn) return turnFaction;
+            for (int i = 0; i < content.Factions.Count; i++)
+                if (layout.Suits(content.Factions[i])) return i;
+            return turnFaction;
         }
 
         private static int SectionOf(MapContentSettings content, ShipSide side)

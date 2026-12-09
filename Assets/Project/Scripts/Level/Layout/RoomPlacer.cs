@@ -57,9 +57,13 @@ namespace CGD.Level
                     float repeat = _settings.Director != null ? _settings.Director.RepeatNeighbour : 1f;
                     function = random.PickWeighted(candidates, f => f == null ? 0f : f.WeightIn(section) * (beside.Contains(f) ? repeat : 1f));
                 }
-                // Its own seed layer, so a function without layouts rolls exactly as before.
+                FactionDefinition faction = content != null && node.HasFaction ? content.GetFaction(node.Faction) : null;
+                float strength = faction != null ? _settings.TerritoryDepth.StrengthOf(node.FactionInfluence) : 1f;
+                var style = new FactionStyle(_settings.DesignFor(faction), strength);
+                // Its own seed layer, so a function without layouts rolls exactly as before. The
+                // holder's own takes on the place join the choice (RoomFunction.PickLayout).
                 RoomLayout roomLayout = function != null
-                    ? function.PickLayout(seed.Derive(node.Id).Derive("layout").Stream(), node.Layout as RoomLayout) : null;
+                    ? function.PickLayout(seed.Derive(node.Id).Derive("layout").Stream(), faction, style, node.Layout as RoomLayout) : null;
                 // Beside a set piece already placed, an ordinary fight spans one cell rather than
                 // come out bigger than it.
                 int tileLimit = MapDirector.AreaLimit(graph, node.Id, direction, placedTiles, neighbours);
@@ -73,11 +77,9 @@ namespace CGD.Level
                 // Under a deck its ceiling keeps below the floor above; one with nothing of that deck over
                 // it gets its own height back once every room is in place (DeckClearance.LiftCeilings).
                 if (decks.Contains(node.Deck + 1)) height = Mathf.Min(height, _settings.MostHeightUnderADeck);
-                FactionDefinition faction = content != null && node.HasFaction ? content.GetFaction(node.Faction) : null;
                 FactionDefinition breach  = content != null && node.HasBreachFaction ? content.GetFaction(node.BreachFaction) : null;
                 ShipSide side = function != null ? function.SideIn(section) : section != null ? section.Side : ShipSide.None;
                 LandmarkRoomDefinition landmark = function != null ? function.Landmark : null;
-                float strength = faction != null ? _settings.TerritoryDepth.StrengthOf(node.FactionInfluence) : 1f;
                 if (function != null && function.IsUnique) usedUnique.Add(function);
                 if (landmark != null && TryPlaceLandmark(landmark, BlockArea(block), count, toward[node.Id], seed.Derive(node.Id).Derive("turn").Stream(),
                                                          out RoomFootprint landmarkFootprint, out int landmarkTurns))
@@ -90,7 +92,6 @@ namespace CGD.Level
                 if (landmark != null)
                     layout.Warnings.Add($"Landmark '{landmark.name}' doesn't fit {node.Type} #{node.Id} (too big, or fewer doorways than its {count} connections); generated instead.");
 
-                var style = new FactionStyle(_settings.DesignFor(faction), strength);
                 RectInt area = WithinLimit(RoomArea(block, function, roomLayout, random, style, _settings.DesignFor(side), direction.SizeScaleOf(node.Id)), tileLimit);
                 IReadOnlyList<RoomShape> functionShapes = function != null ? function.ShapesWith(roomLayout) : null;
                 IReadOnlyList<RoomShape> shapeList = functionShapes != null && functionShapes.Count > 0 ? functionShapes : _settings.DefaultShapes;
