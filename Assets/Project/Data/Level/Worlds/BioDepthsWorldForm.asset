@@ -15,4 +15,4 @@ MonoBehaviour:
   _displayName: Depths
   _atmosphere: {fileID: 11400000, guid: 02a586465c9347d382e68b6baeeaec09, type: 2}
   _roofed: 1
-  _dressing: {fileID: 0}
+  _dressing: {fileID: 11400000, guid: 44afb9aae8974af5ad15cec0523cdf24, type: 2}
