@@ -2566,6 +2566,7 @@ Unresolved decisions, grouped by area.
 * Which VOID entities make the first cut, and is each one a domain boss, a Haunt room, a random encounter or a mix? (See VOID, Entity Files.)
 * How much of an entity file can be filled in a single run, and does a finished file make its entity easier or only better understood?
 * Do VOID's intrusions (motel, cabin, diner) replace a room's wall kit, or sit inside it as a set? (See Art and Audio, Faction Concepts.)
+* Does each reality get a world of its own scale (BIO highlands, TECH vertical city, VOID noir town), and if so, is a BIO highland one region or several rooms, and do ship places sit inside each reality's world? (See Three Worlds Aboard.)
 
 ### Design versus Prototype
 
@@ -2668,6 +2669,56 @@ Defeating it recovers part of the lost gear. The body also carries a log in the 
 ### Reality Anchors
 
 **Pillar: Unstable Ground.** A rare consumable that pins a room to a chosen reality for the rest of the run: making a VOID room TECH so its terminal works, or keeping a BIO room from tipping. Would answer the influence question: yes, locally and at a cost.
+
+### Three Worlds Aboard
+
+**Pillars: The Environment Tells the Story, Unstable Ground.** Each reality stops being a style laid over ship rooms and becomes a world of its own, with its own scale, layout and way of moving through it. Stepping from one reality into another should feel like stepping into another world, while every one of them is still contained in the ship.
+
+| | BIO | TECH | VOID |
+|---|-----|------|------|
+| **Pitch** | European highlands under a simulated sky | A vertical Japanese utopia city built inside the ship | A noir horror town, enclosed and uneasy |
+| **Space** | Large and open, semi open world | Stacked and dense, many levels in one space | Narrow and enclosed, switching between interiors and tall, narrow outside spaces |
+| **Verticality** | Natural and built: mountains, ruins, wooden houses, castles | Everywhere: the city is built upward | Tall but narrow: alleys open to the sky, multi floor buildings |
+| **Routes** | Free roaming over terrain, many ways to a goal | Many routes up and down: stairs, escalators, lifts, walkways, balconies | Few, tight routes: corridors, stairwells, alleys between buildings |
+| **Feeling** | Wonder, and being small in a wild place | Awe at a perfect city, and being watched in it | Unease, closed in, never sure what waits around the corner |
+| **Touchstones** | Breath of the Wild, Horizon Zero Dawn | The Finals, Warframe | Silent Hill, Control, the Outlast series |
+
+The touchstones are for space and pacing only: how big a place is, how it is traversed and how it feels. Their settings, art and characters stay theirs.
+
+#### BIO: The Highlands
+
+* **Large, open spaces.** A BIO area is a landscape rather than a room: a highland valley or plateau with mountains, grass fields, boulders and woods, big enough to roam freely. It plays as a semi open world pocket, open inside but bounded.
+* **European highlands.** Rolling grass, heather and rock, stands of trees, rivers and lakes, cliffs and ridges. The medieval lead stays (see BIO: The Green Kingdom), now as structures standing in the land: castles and keeps, broken ruins, wooden houses and villages, abbeys and watchtowers.
+* **Verticality from land and stone.** Height comes from mountains and ridges, and from the structures: climbing a ruin, a castle wall or a watchtower to look out over the valley. High ground sees far, but leaves the player in the open (as the ridge in BIO: Architecture does at room scale).
+* **A sky that should not be there.** A simulated skydome covers the highlands: a sky, a sun and weather projected inside the hull. Its edges give the ship away, the way fractured reality does: the sky cracks or pixelates near its rim, a horizon repeats, a mountain ends in a bulkhead, a cloud stutters. It is another world, and still a ship.
+* **Life spread over the land.** The food chain plays out at landscape scale: herds grazing the fields, predators in the woods, nests in the ruins, survivor camps inside castles. The player can see a hunt across the valley before it reaches them.
+
+#### TECH: The Vertical City
+
+* **A city built upward.** A TECH area is a vertical city inside the colonial starship, a near future Japanese utopia: towers, plazas and atriums stacked over many levels, clean, bright and orderly (see TECH: Polite Authority).
+* **Like a mall, many floors deep.** Open atriums several levels high, ringed by balconies and shopfronts, crossed by bridges and walkways. The player can always see levels above and below them.
+* **Many routes up and down.** Stairs, escalators, lifts, ramps, ledges and drops give several ways between any two levels. Fights move vertically: flanking from a balcony, falling back up a stair, cutting across a bridge.
+* **Order in the stack.** Each level repeats the same modular kit, signage and lighting, so the city reads as one system even when the player is lost in it. TECH's round shells and vermilion gates (see TECH: Architecture) scale up to city blocks.
+
+#### VOID: The Noir Town
+
+* **Enclosed interiors.** Offices, schools, bars, hospitals and police stations: familiar, empty, too quiet places (see VOID: Architecture). Dark, narrow, with tight sight lines.
+* **Narrow outside spaces.** Between interiors, the player crosses back alleys between tall buildings, open to the sky but narrow, so the outside is never a relief.
+* **Fog bound towns.** Larger VOID areas are a foggy, icy city or small town, abandoned or seemingly so. Icy mist hides anything beyond a few streets, so the town feels bigger than what can be seen and nothing at a distance can be trusted.
+* **Rhythm: in, out, in.** VOID switches between enclosed interiors and the alleys and streets between them. Each switch changes the threat: corners and doors inside, open fog and high windows outside.
+
+#### What It Would Change
+
+This reshapes room generation for all three realities, and with it work that is already built:
+
+* **Room scale.** BIO areas are far larger than the ship's rooms, TECH areas are many levels deep and VOID alternates small interiors with outside spaces. A reality would set the scale and layout of its space, not only restyle a ship place (see Realities in ROOM_GENERATION.md).
+* **Rooms versus regions.** A BIO highland may be one region instead of several rooms joined by doors, which changes the map graph, doors, room isolation, pacing rules and map objectives (see Map Structure).
+* **Ship places.** Today rooms are ship places (Quarters, Park, Casino and so on) held by a reality. In this concept the reality's world comes first, and ship places appear inside it: a TECH Food Court as one level of the city, a VOID Police Station as a building in the town, a BIO hydroponics bay as a valley under the skydome.
+* **Faction splits.** It inverts the layout contrast in More Faction Splits: TECH goes from wide and low to the most vertical, and BIO's verticality comes from landscape rather than canopies and pits. The prototype's high ground leanings (BIO 10%, TECH 60%) would need the same review.
+* **Shifts.** A Live Reality Shift (see above) inside a highland or a city is much bigger than a shift in a room. It may need to happen at area edges, or one reality's world may give way to another's in stages.
+* **Cost.** Open BIO spaces and deep TECH stacks need streaming, level of detail and occlusion work that small rooms do not. Enemy navigation and stealth also have to work at the larger scale.
+
+**What the prototype already has toward it:** a sky dome over parks and towns, towns of walled and roofed buildings (school, hospital, library), five stacked decks with stair links, and floor levels inside a room (see Map Generation).
 
 ### How the Concepts Fit
 
