@@ -24,3 +24,4 @@ MonoBehaviour:
   _doubleStairChance: 0.6
   _liftChance: 0.7
   _ladderChance: 0.5
+  _fitLowerLevels: 1

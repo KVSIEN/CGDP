@@ -10,7 +10,8 @@ namespace CGD.Level
     // onto one end, or onto both (a double stair) where the chance falls and the wall is long
     // enough, or else, by chance, a lift at the far end (Gallery.HasLift), so the way up and the way
     // down differ, or, failing both, often a ladder up its far end (LedgeLadder). The highest level
-    // the ceiling leaves headroom for, within Level, is used. The longest
+    // the ceiling leaves headroom for, within Level, is used (with Fit Lower Levels, the highest
+    // whose stairs still fit the wall). The longest
     // stretches of flat wall-side floor are tried first, each placed in their middle, then from
     // either end; RoomStructure.TryAddGallery keeps doorways, the centre and the room's routes clear.
     // List it after the rules that raise or sink floor, which it keeps off.
@@ -30,6 +31,8 @@ namespace CGD.Level
         [SerializeField, Range(0f, 1f)] private float _liftChance = 0.5f;
         [Tooltip("The chance, with a stair at one end only and no lift, of a ladder up the deck's open side at its far end (LedgeLadder), so the gallery makes a loop")]
         [SerializeField, Range(0f, 1f)] private float _ladderChance = 0.6f;
+        [Tooltip("Where a wall is too short for a gallery at the highest level (its stairs climb a tile a level), try each lower level down to the lowest. Off = the highest level or none")]
+        [SerializeField] private bool _fitLowerLevels;
 
         public override void Apply(RoomStructure structure, RandomStream random)
         {
@@ -49,9 +52,7 @@ namespace CGD.Level
             foreach ((List<Vector2Int> run, Vector2Int wall) in runs)
             {
                 if (laid >= _count) break;
-                // Falling back to a single stair where a second stair or a lift will not fit.
-                if (TryLay(structure, run, wall, level, deck, _deck.Min, both, lift)
-                    || ((both || lift) && TryLay(structure, run, wall, level, deck, _deck.Min, false, false)))
+                if (TryLayAnyLevel(structure, run, wall, level, deck, both, lift))
                 {
                     AddLadder(structure, structure.Galleries[structure.Galleries.Count - 1], ladders.Chance(_ladderChance));
                     laid++;
@@ -66,6 +67,19 @@ namespace CGD.Level
             if (!chance || gallery.StairsBothEnds || gallery.HasLift || gallery.Deck.Count == 0) return;
             Vector2Int end = gallery.Deck[gallery.Deck.Count - 1];
             structure.TryAddLedgeLadder(new LedgeLadder(end - gallery.Wall, end, gallery.Level));
+        }
+
+        // At `level`, or with Fit Lower Levels at each level below it in turn (shorter stairs fit
+        // shorter walls); at each, falling back to a single stair where a second stair or a lift
+        // will not fit. No random draw, so trying more levels moves nothing else.
+        private bool TryLayAnyLevel(RoomStructure structure, List<Vector2Int> run, Vector2Int wall, int level, int deck, bool both, bool lift)
+        {
+            int lowest = _fitLowerLevels ? Mathf.Max(_level.Min, RoomElevation.GalleryClearance) : level;
+            for (int at = level; at >= lowest; at--)
+                if (TryLay(structure, run, wall, at, deck, _deck.Min, both, lift)
+                    || ((both || lift) && TryLay(structure, run, wall, at, deck, _deck.Min, false, false)))
+                    return true;
+            return false;
         }
 
         // The highest deck level within Level that leaves headroom under the ceiling; 0 when none does.
