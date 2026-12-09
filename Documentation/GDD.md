@@ -2055,6 +2055,37 @@ Three visual languages share one space. Each reality must be immediately readabl
 * **Overlap zones mix the families**: round TECH machinery split by thorns, rectangles of VOID doorways overgrown with spirals, a tilted frame around a round screen.
 * **A cheap prototype test**: the placeholder enemies are all capsules, which already read as TECH. A cone for BIO and a tall box for VOID would test whether the shapes alone tell the realities apart.
 
+#### More Faction Splits
+
+**Proposed. Idea bank, nothing here is decided.** More ways to set the realities apart, beside shapes, palette and cultural leads. Some split 60:30:10 like the palette and shapes, others are a plain contrast between the three.
+
+**Splits by 60:30:10**
+
+| Split | TECH | BIO | VOID |
+|-------|------|-----|------|
+| **Materials** | 60 smooth painted panels and plastic, 30 glass and screens, 10 exposed wiring | 60 stone, 30 wood and hide, 10 living tissue | 60 painted steel and wallpaper, 30 velvet and fabric, 10 glass and mirrors |
+| **Light and shadow** | 60 lit, 30 soft shade, 10 dark corners. Even overhead light, almost no shadows | 60 dappled light, 30 deep shade, 10 sunbeams. Light from above, broken by leaves | 60 shadow, 30 dim, 10 hard pools of light. Low, directional light through slats |
+| **Ambient sound** | 60 hum and fans, 30 chimes and announcements, 10 alarms | 60 wind, leaves and insects, 30 creature calls, 10 a predator's roar | 60 near silence, 30 creaks and whispers, 10 a sudden sound |
+| **Music** | Synths, clean electronics, polite jingles | Medieval instruments: hurdy gurdy, lute, horns, drums | Noir jazz (muted trumpet, upright bass, piano), with a theremin or music box for the horror |
+| **Particles and effects** | Sparks, steam, scan lines | Pollen, spores, insects, falling leaves | Dust motes, ash, breath vapor, snow drifting indoors |
+
+**Contrasts**
+
+| Contrast | TECH | BIO | VOID |
+|----------|------|-----|------|
+| **The fear it plays on** | Paranoia: being watched | Predation: being hunted | Dread: not knowing |
+| **How things move** | Precise and snappy, robotic and synchronized | Fluid, breathing, idle swaying | Still, then sudden. Slightly wrong timing, stutters |
+| **Layout and scale** | Wide, low, grid aligned, symmetrical | Vertical: canopies, pits, uneven ground | Tall and narrow, near symmetrical but off, hallways too long |
+| **How full rooms are** | Sparse and ordered, everything in its place | Dense and overgrown | Sparse but staged: one object in a pool of light |
+| **Time of day** | None: permanent fluorescent noon | Dawn and dusk, light that shifts | Always night, rain on windows that should not exist |
+| **Lettering** | Clean sans serif with Japanese text, pictograms | Carved and hand lettered, blackletter on bestiary pages | Typewriter text, stamps, noir title cards |
+| **Lore format** | Official notices, memos, surveillance logs | Bestiary pages | Case files (see VOID, Entity Files) |
+| **Wear and age** | Kept maintained, so damage tells a story | Reclaimed and overgrown | Antique, kept and haunted |
+| **How enemies die** | Shut down, spark, collapse into parts | Bleed and fall, become food for others | Dissolve into smoke, or are simply gone when you look back |
+
+* **Music differs from Audio Direction.** Audio Direction gives VOID atonal, sparse, dissonant music. Noir jazz is an alternative to weigh against it, or a layer on top: jazz in the intrusions, dissonance in the breach.
+* **Where to start.** Light and shadow first: it carries readability and VOID's darkness (see Palette), and it can be tested with lighting alone, before new art. Then materials, which give the color ranges surfaces to sit on, then sound and music, which make a shift audible before it is visible (see Audio Direction). How things move and the fear each reality plays on shape enemy design directly, so they are worth settling when enemies are designed.
+
 #### TECH: Polite Authority
 
 The central AI did not make the ship cruel. It made it efficient, courteous and impossible to argue with. Everything is clean, on time and labeled, and every rule is delivered with a bow. The horror is that nothing is out of place.
