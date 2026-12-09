@@ -11,7 +11,7 @@ look.
 | **TECH** | Vertical utopia city: atriums, balconies, bridges, many routes up and down | Temple and shrine grounds: terraces, gate paths, courtyards, in future materials | Clean, bright, ordered, watched |
 | **VOID** | City: a New York grid of tall buildings, street canyons and alleys | Town: low houses, a main street, empty lots | Dark, cold, misty, nothing clear at a distance |
 
-Status: **step 1 in code (not yet run in Unity); the rest not started.** Steps are worked top to bottom; each ends with what has to
+Status: **steps 1 and 2 in code (not yet run in Unity); the rest not started.** Steps are worked top to bottom; each ends with what has to
 be true before the next starts.
 
 **Out of scope for now:** reality shifts. The goal is a good map generation as a base first; when
@@ -128,10 +128,10 @@ becomes "world first, places inside it".** Rooms without a form keep "ship first
   one site. The site is furnished by the place's own props in its own zone, the way
   `BuildingBlueprintWriter` and pavilions already do. The other sites get filler places that
   suit the form. This is one system for every form, not six.
-* **Atmosphere** (`AtmosphereProfile`, `Scripts/Level/Worlds/`): sky (none, dome, dark),
-  fog colour and distance, ambient light and sun strength. Applied by one
-  `AtmosphereController` when the player enters a room, blending over a second or so. It sits
-  beside the culling system, which already knows which room the player is in.
+* **Atmosphere** (`AtmosphereProfile`, `Scripts/Level/Worlds/`): sky colours, fog colour and
+  distance, ambient light and sun strength, and whether props are the light. Applied by one
+  `AtmosphereDirector` when the player enters a room, blending over a second or so. It follows
+  the player through `PlayerRoomTracker`, which the culler and the room announcer share.
 
 ### Two scales
 
@@ -197,22 +197,23 @@ positions (`WorldFormTests`).
 
 The cheapest big change in identity, and it can be tested on today's rooms.
 
-1. Fill `AtmosphereProfile`: sky kind, fog colour, fog start and end distance, ambient colour,
-   sun strength.
-2. `AtmosphereController`: blend to the current room's form profile on entering it.
-3. **VOID's dark: roofs and fog** (decided). VOID interiors get ceilings, so the scene's sun
-   never reaches them. VOID streets get a dark sky dome with no sun, and dense icy fog. Today
-   ceilings are off for every room because the world map is drawn from above
-   (`LevelBuildSettings` › *Build Ceilings*), so the map has to draw a VOID room's outline
-   without its roof.
-4. **VOID's light comes from things in the world**, never from the sky: streetlamps, dumpster
-   fires, candles, office lights, a single sign. Each is a prop that carries its own light, placed
-   by the form's dressing (a `RoomLightingProfile` with no overhead grid), so the light sources
-   are also where the player looks. Fog picks up each light as a glowing pool.
-5. Profiles: VOID dense icy fog that closes the view after a few streets, BIO a clear sky,
-   TECH bright and even.
+**Status: in code, not yet run in Unity** (ROOM_GENERATION.md › 23).
 
-**Done when** walking from a BIO room into a VOID room reads as a change of world.
+**Detailed plan, as built:**
+
+| Part | What | Where |
+|---|---|---|
+| 2a. One tracker for the player's room | `PlayerRoomTracker` works out the player's room and tile once and raises an event on a change. `RoomCuller` and `RoomArrivalAnnouncer` each polled it on their own; both move onto it, and atmosphere uses it too (an improvement on the way) | `Scripts/Level/` |
+| 2b. Atmosphere data | `AtmosphereProfile`: fog (colour, start, end), ambient strength, sun strength and tint, sky colours, and whether things in the room are the light. `WorldForm` › *Atmosphere* names one | `Scripts/Level/Worlds/`, `Data/Level/Worlds/Atmosphere/` |
+| 2c. Blending | `AtmosphereState` (plain C#: capture, blend, apply) and `AtmosphereDirector` (a thin component): on entering a room it blends from the current state to the room's form's profile, or back to the scene's own when the room has none | same |
+| 2d. Sky colours | `SkyDomeBuilder` colours each dome with its room's atmosphere sky (one material per sky), so a VOID town square gets a dark sky | `Scripts/Level/Geometry/` |
+| 2e. Roofs | `WorldForm` › *Roofed*: the room is ceiled even when the level builds no ceilings, unless it is open to the sky. The sun no longer reaches VOID interiors | `LevelGeometryBuilder` |
+| 2f. Light from things | `PracticalLight` on light-giving props (street lamp, floor lamp, candles, a new burning barrel): off when built, switched on in rooms whose atmosphere is lit by them. `WorldForm` › *Dressing* places the form's own props, such as VOID's lamps, candles and fires | `Scripts/Level/Lighting/`, prefabs, `RoomFurnisher` |
+| 2g. Wiring | `LevelBuilder` › *Sun* (the scene's directional light) in the three level scenes | scenes |
+
+Profiles: one per shared atmosphere, not per form. VOID's city and town share one (the GDD's
+"one atmosphere over both"). TECH's city and shrine share one. BIO's highlands and depths differ
+(open sky against underground), so BIO has two.
 
 ### Step 3. VOID city and town
 

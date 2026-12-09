@@ -13,3 +13,6 @@ MonoBehaviour:
   m_Name: VoidCityWorldForm
   m_EditorClassIdentifier: CGD.Runtime::CGD.Level.WorldForm
   _displayName: City
+  _atmosphere: {fileID: 11400000, guid: 7358e6b3067e4c178ead0142dc140788, type: 2}
+  _roofed: 1
+  _dressing: {fileID: 11400000, guid: 765114a1d1ae422e82a63a0310f1f5f8, type: 2}

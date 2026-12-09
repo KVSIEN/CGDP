@@ -224,7 +224,7 @@ namespace CGD.Level
             if (split != null) planner.Add(Dressed(_settings.DesignFor(room.BreachFaction), stealth).Props, zones: Within(split.Zones(breachSide: true), floor));
         }
 
-        // The room type's cover and clutter, then the factions' own props. A Breach room split
+        // The room type's cover and clutter, then the factions' own props and the holder's world's. A Breach room split
         // into zones (BreachSplit) has each side dressed by its own faction: the cover in that
         // faction's pieces, then its props. Otherwise the holder's version covers the room and
         // both factions' props go anywhere. The holder's props come in at its strength; the
@@ -246,6 +246,8 @@ namespace CGD.Level
             if (rule != null && rule.ExtraDressing != null) planner.Add(rule.ExtraDressing.Props, exactConcealment: true, zones: floor);
 
             AddFactionProps(planner, design, holderZones, style.Strength);
+            // The holder's world's own props (VOID's street lamps and fires), on its side of the room.
+            if (room.Form != null && room.Form.Dressing != null) planner.Add(room.Form.Dressing.Props, zones: holderZones, refinable: true);
             if (room.BreachFaction != null) AddFactionProps(planner, breachDesign, breachZones, 1f);
         }
 

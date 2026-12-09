@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 769fec0a50094dd8b31415ffe3a5153a, type: 3}
+  m_Name: VoidAtmosphereProfile
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Level.AtmosphereProfile
+  _fog: 1
+  _fogColor: {r: 0.2, g: 0.24, b: 0.3, a: 1}
+  _fogStart: 3
+  _fogEnd: 35
+  _ambient: 0.25
+  _sun: 0.1
+  _sunTint: {r: 0.75, g: 0.82, b: 1, a: 1}
+  _litByProps: 1
+  _ownSky: 1
+  _skyHorizon: {r: 0.12, g: 0.14, b: 0.2, a: 1}
+  _skyZenith: {r: 0.02, g: 0.02, b: 0.05, a: 1}

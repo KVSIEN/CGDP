@@ -1,0 +1,51 @@
+using UnityEngine;
+
+namespace CGD.Level
+{
+    // How the air and light of one of a reality's worlds feel (WorldForm › Atmosphere): fog that
+    // closes the view, how strong the sun and the ambient light are, the colours of its sky, and
+    // whether the things standing in its rooms (street lamps, candles, fires) are the light. The
+    // AtmosphereDirector blends to it as the player walks into a room of the form, and back to the
+    // scene's own on leaving for a room without one. Strengths are shares of the scene's own, so
+    // a profile reads the same whatever the scene is lit with.
+    [CreateAssetMenu(fileName = "AtmosphereProfile", menuName = "CGD/Level/Atmosphere Profile")]
+    public class AtmosphereProfile : ScriptableObject
+    {
+        [Header("Fog")]
+        [Tooltip("Fog that thickens with distance. Off = the scene's own fog")]
+        [SerializeField] private bool _fog;
+        [SerializeField] private Color _fogColor = new(0.55f, 0.6f, 0.68f);
+        [Tooltip("Metres from the camera where the fog starts")]
+        [SerializeField, Min(0f)] private float _fogStart = 5f;
+        [Tooltip("Metres from the camera where nothing shows through it")]
+        [SerializeField, Min(0.1f)] private float _fogEnd = 60f;
+
+        [Header("Light")]
+        [Tooltip("The scene's ambient light times this: low for a dark world")]
+        [SerializeField, Range(0f, 2f)] private float _ambient = 1f;
+        [Tooltip("The scene's sun times this. 0 = no sun at all")]
+        [SerializeField, Range(0f, 2f)] private float _sun = 1f;
+        [Tooltip("Multiplies the sun's colour (white = unchanged)")]
+        [SerializeField] private Color _sunTint = Color.white;
+        [Tooltip("Lamps, candles, fires and other props with a Practical Light give light in this world's rooms. Off = they stand unlit")]
+        [SerializeField] private bool _litByProps;
+
+        [Header("Sky")]
+        [Tooltip("Colour the sky domes over this world's open-air rooms (a town square, a park) with the two colours below. Off = the build settings' sky")]
+        [SerializeField] private bool _ownSky;
+        [SerializeField] private Color _skyHorizon = new(0.78f, 0.89f, 1f);
+        [SerializeField] private Color _skyZenith  = new(0.27f, 0.52f, 0.92f);
+
+        public bool  Fog       => _fog;
+        public Color FogColor  => _fogColor;
+        public float FogStart  => _fogStart;
+        public float FogEnd    => Mathf.Max(_fogEnd, _fogStart + 0.1f);
+        public float Ambient   => _ambient;
+        public float Sun       => _sun;
+        public Color SunTint   => _sunTint;
+        public bool  LitByProps => _litByProps;
+        public bool  OwnSky    => _ownSky;
+        public Color SkyHorizon => _skyHorizon;
+        public Color SkyZenith  => _skyZenith;
+    }
+}

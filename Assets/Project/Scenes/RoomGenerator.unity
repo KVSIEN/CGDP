@@ -414,6 +414,7 @@ MonoBehaviour:
   _cullHiddenRooms: 1
   _reinforcements: {fileID: 1482240653}
   _announceRooms: 1
+  _sun: {fileID: 410087040}
   _roomOverview: 1
 --- !u!224 &1369094378
 RectTransform:

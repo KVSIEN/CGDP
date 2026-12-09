@@ -1293,6 +1293,7 @@ Rooms with rules of their own, mixed into generated maps alongside the usual fig
   - **BIO**: olive-green walls
   - **VOID**: near-black walls
   A room wears the kit of the faction that holds it, so the reality is readable from the walls alone
+- **Worlds (off by default, switched on in the build settings).** Each faction room can be built as one of its faction's two worlds. Walking into one changes the air and light over a second or so: VOID's city and town close in with icy mist, a dim cold sun and roofs overhead, lit only by street lamps, candles and fires in barrels; BIO's highlands have a far haze and a warm sun, its depths are dim and close; TECH is bright and even. Open-air VOID rooms have a near-black sky. Corridors keep the last room's air
 - **Planned look (not in the game yet; see the GDD's Art Direction).** The placeholder kits stand in for three distinct styles, each with its own colours, cultural influence and weapons:
   - **TECH** — white and warm colours, organized and unified, form follows function, with a modern Japanese industrial feel: clean white panels with orange and red trim, labelled signage, tidy conduits. Its melee weapons are engineered blades, staffs and batons, and its guns are modern and energy weapons
   - **BIO** — earthy greens, overgrown nature and biomutation with a European medieval flavour: vegetation and fleshy growth through the walls, nests and carcasses, "hunt or be hunted". Its melee weapons are forged medieval arms and shields, and its ranged weapons are bows, crossbows and early black powder guns

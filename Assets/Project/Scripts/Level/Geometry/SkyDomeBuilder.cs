@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using CGD.Core;
 using Unity.AI.Navigation;
@@ -7,7 +8,9 @@ namespace CGD.Level
     // Puts a simulated sky over every open-air room (RoomFunction.OpenCeiling: parks, towns):
     // a dome rising from the room's wall height, shaded from a pale horizon to a deeper zenith,
     // as on the habitat decks of a colony ship. It is only to be seen: no collider, no shadows,
-    // and out of the NavMesh. One gradient texture and one material copy serve every dome.
+    // and out of the NavMesh. A room of a world with a sky of its own (World Form › Atmosphere:
+    // VOID's dark sky) gets that world's colours; one gradient texture and material serve every
+    // dome of one sky.
     public class SkyDomeBuilder
     {
         private const int Segments = 48, Rings = 10, GradientSteps = 32;
@@ -23,11 +26,12 @@ namespace CGD.Level
 
         public void Build(LevelLayout layout, Transform parent)
         {
-            Material sky = null;
+            var skies = new Dictionary<(Color, Color), Material>();
             foreach (LevelRoom room in layout.Rooms.Values)
             {
                 if (!layout.IsOpenToTheSky(room)) continue;
-                sky ??= MakeSkyMaterial();
+                (Color, Color) colours = SkyOf(room);
+                if (!skies.TryGetValue(colours, out Material sky)) skies[colours] = sky = MakeSkyMaterial(colours.Item1, colours.Item2);
                 BuildDome(layout, room, sky, parent);
             }
         }
@@ -60,9 +64,18 @@ namespace CGD.Level
             go.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
         }
 
+        // Horizon and zenith: the room's world's, or the build settings'.
+        private (Color, Color) SkyOf(LevelRoom room)
+        {
+            AtmosphereProfile atmosphere = room.Form != null ? room.Form.Atmosphere : null;
+            return atmosphere != null && atmosphere.OwnSky
+                ? (atmosphere.SkyHorizon, atmosphere.SkyZenith)
+                : (_settings.SkyHorizon, _settings.SkyZenith);
+        }
+
         // The settings' sky material with a horizon-to-zenith gradient as its texture: the dome's
         // uv.y is its elevation, so the gradient needs no special shader.
-        private Material MakeSkyMaterial()
+        private Material MakeSkyMaterial(Color horizon, Color zenith)
         {
             var gradient = new Texture2D(1, GradientSteps, TextureFormat.RGBA32, false)
             {
@@ -74,7 +87,7 @@ namespace CGD.Level
             {
                 // Eased, so the haze hugs the horizon and the zenith takes over quickly.
                 float t = Mathf.Sqrt((float)y / (GradientSteps - 1));
-                gradient.SetPixel(0, y, Color.Lerp(_settings.SkyHorizon, _settings.SkyZenith, t));
+                gradient.SetPixel(0, y, Color.Lerp(horizon, zenith, t));
             }
             gradient.Apply(false, true);
             _assets.Track(gradient);

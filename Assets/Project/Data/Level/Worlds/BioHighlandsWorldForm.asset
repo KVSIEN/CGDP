@@ -13,3 +13,6 @@ MonoBehaviour:
   m_Name: BioHighlandsWorldForm
   m_EditorClassIdentifier: CGD.Runtime::CGD.Level.WorldForm
   _displayName: Highlands
+  _atmosphere: {fileID: 11400000, guid: efc9e400050749dc95ddd442a10e703e, type: 2}
+  _roofed: 0
+  _dressing: {fileID: 0}

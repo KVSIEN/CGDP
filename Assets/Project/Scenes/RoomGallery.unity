@@ -1139,6 +1139,7 @@ MonoBehaviour:
   _blueprintMap: 1
   _coverMap: {fileID: 2100000903}
   _announceRooms: 1
+  _sun: {fileID: 410087040}
 --- !u!114 &1211864641
 MonoBehaviour:
   m_ObjectHideFlags: 0

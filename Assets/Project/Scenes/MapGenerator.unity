@@ -1141,6 +1141,7 @@ MonoBehaviour:
   _cullHiddenRooms: 1
   _reinforcements: {fileID: 1482240653}
   _announceRooms: 1
+  _sun: {fileID: 410087040}
 --- !u!114 &1211864641
 MonoBehaviour:
   m_ObjectHideFlags: 0

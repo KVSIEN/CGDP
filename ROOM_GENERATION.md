@@ -23,7 +23,7 @@ two rules.
 | **Layout**: which arrangement of the place | Its floor plans, size, structure and set pieces (section 12) | `RoomLayout` (`Data/Level/Functions/Layouts/`) |
 | **Ship side**: who the room is for | How large, full and decorated it is. Back-of-house doors | `ShipSideDesign` (`Data/Level/Sides/`); section and function sides |
 | **Reality**: who holds it now | Shape bias, size scale, extra structure, dressing swaps, how full it gets, priorities | `FactionDesign` (`Data/Level/Designs/`) |
-| **Form**: which of the reality's worlds the room is built as | Nothing yet: picked and shown only (section 23) | `WorldForm` (`Data/Level/Worlds/`), listed by `FactionDesign` › *Forms* |
+| **Form**: which of the reality's worlds the room is built as | Its air and light, whether it is roofed, props of its own (section 23) | `WorldForm` (`Data/Level/Worlds/`), listed by `FactionDesign` › *Forms* |
 | **Content**: what you do there | Cover, concealment, enemies, loot, objectives | `RoomContentRule` plus the dressings (`Data/Level/Dressing/`) |
 | **Checks**: did it work | Doorways fit, all floor reachable, nothing came up short, priorities met | Room Lab (`Window/CGD/Room Lab`) |
 
@@ -2585,6 +2585,24 @@ a reality holds can be built as one of them, with its place inside it. The full 
 - **Seeing it.** The Room Lab's *Faction* section has a *Form* row listing the chosen faction's
   forms (every faction's while the faction is Any, and a pinned form then rolls its own
   faction). The room's overhead label and the Room Gallery placard name the form.
-- **Not yet:** pinning a form in the Map Graph window, and anything a form builds (steps 2
-  onward: atmosphere, then VOID's city and town).
+- **Not yet:** pinning a form in the Map Graph window.
+
+**Step 2 (in code, not yet run in Unity): atmosphere, roofs and light from things.**
+
+| Piece | Role |
+|---|---|
+| `AtmosphereProfile` (`Data/Level/Worlds/Atmosphere/`), `WorldForm` › *Atmosphere* | Fog (linear, start and end in metres), ambient and sun strength as shares of the scene's own, a sun tint, the colours of the sky domes over the world's open-air rooms, and whether its props are the light |
+| `AtmosphereState` | The blendable values: captured from the scene, laid over by a profile (`Of`), blended (`Lerp`) and applied. No fog is fog at 5 km, so fog draws in from afar in its own colour |
+| `AtmosphereDirector` | Blends to the room's world's state when the player walks in (`LevelBuildSettings` › *Atmosphere Blend Seconds*, 1.5), back to the scene's in a room without a world; corridors keep the last room's. Puts the scene back when destroyed |
+| `PlayerRoomTracker` | The player's room and tile, worked out every 0.1 s for the culler, the arrival announcer and the director (each used to poll on its own) |
+| `WorldForm` › *Roofed* | Ceiled even with the build settings' ceilings off, unless open to the sky: VOID's city and town and BIO's depths |
+| `WorldForm` › *Dressing* | The world's own props, after the faction's, on the holder's side of a Breach room |
+| `PracticalLight`, `PracticalLights` | A light on a prop (street lamp, floor lamp, candles, burning barrel), left off when placed and switched on in the rooms of a world lit by its props |
+| `SkyDomeBuilder` | Colours each dome with its world's sky; one material per sky |
+
+The four profiles: BIO highlands (far haze, warm sun), BIO depths (close, dim, lit by props),
+TECH (no fog, a little more ambient) and VOID (icy mist at 3–35 m, almost no sun or ambient,
+lit by props, a near-black sky). VOID's two worlds share one, as the GDD's one atmosphere over
+both. With *Build World Forms* off nothing changes: no room has a world, so no fog, roof, lamp
+light or sky changes.
 

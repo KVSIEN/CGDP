@@ -72,6 +72,8 @@ namespace CGD.Level
         [SerializeField] private ReinforcementSpawner _reinforcements;
         [Tooltip("Name each room in the HUD feed (place, faction, tier) the first time the player walks in; in a gallery, every time, with its side, depth and fight type too. Needs a FeedbackPlayer in the scene")]
         [SerializeField] private bool _announceRooms = true;
+        [Tooltip("Optional — the scene's directional light. Dimmed and tinted with the world the player is in (World Form › Atmosphere); empty = the sun stays as it is")]
+        [SerializeField] private Light _sun;
         [Tooltip("Outline every room along its wall tops in its room type's colour and label it from above (id, place, room type, layout, faction, tier), for reading a generated map in the Scene view. /overview in the dev console hides or shows it")]
         [SerializeField] private bool _roomOverview = true;
 
@@ -165,10 +167,12 @@ namespace CGD.Level
                                      LevelSeeds.Encounters(Seed), LootLuck).Build();
 
             StartObjectives(objectives, populator, geometry);
+            PracticalLights.SwitchOn(Layout, populator.RoomObjects);
             PlacePlayer(populator);
             FitWorldMap();
             PlayerRoomTracker playerRoom = TrackPlayer();
             AnnounceRooms(playerRoom);
+            AddAtmosphere(playerRoom);
             AddRoomTravel(populator);
             AddRoomCulling(populator, playerRoom);
             // Last, so neither the NavMesh nor the cover map ever sees it.
@@ -238,6 +242,13 @@ namespace CGD.Level
             var announcer = gameObject.AddComponent<RoomArrivalAnnouncer>();
             if (_source.IsGallery) announcer.BeginGallery(playerRoom, _settings.TerritoryDepth);
             else                  announcer.Begin(playerRoom);
+        }
+
+        // The fog, sun and ambient light of the world the player is in (World Form › Atmosphere).
+        private void AddAtmosphere(PlayerRoomTracker playerRoom)
+        {
+            if (playerRoom == null) return;
+            gameObject.AddComponent<AtmosphereDirector>().Begin(playerRoom, _sun, _settings.AtmosphereBlendSeconds);
         }
 
         // Hundreds of props a level; the GPU's occlusion culling skips hidden ones too, but this

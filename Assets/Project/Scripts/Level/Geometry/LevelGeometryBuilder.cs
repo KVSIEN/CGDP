@@ -66,7 +66,7 @@ namespace CGD.Level
             BuildOvergrowth(layout, parent);
             new FloorStripeBuilder(_settings, layout).Build(_assets, parent);
             bool roofedBuildings = HasRoofedBuildings(layout);
-            if (_settings.BuildCeilings || roofedBuildings) BuildCeilings(layout, outerRing, wallPlan, parent);
+            if (_settings.BuildCeilings || roofedBuildings || HasRoofedForms(layout)) BuildCeilings(layout, outerRing, wallPlan, parent);
             if (roofedBuildings && _settings.LightBuildings) new BuildingLightBuilder(_settings).Build(layout, parent);
             if (_settings.BuildSkyDomes && _settings.SkyDomeMaterial != null) new SkyDomeBuilder(_settings, _assets).Build(layout, parent);
             PlaceDoors(layout, parent);
@@ -175,10 +175,17 @@ namespace CGD.Level
             return false;
         }
 
+        private static bool HasRoofedForms(LevelLayout layout)
+        {
+            foreach (LevelRoom room in layout.Rooms.Values)
+                if (room.Form != null && room.Form.Roofed) return true;
+            return false;
+        }
+
         // A slab on top of every tile at its room's wall height (corridors at the default),
         // merged into as few boxes as it can (TileSlabs). Rooms with an open ceiling stay open,
         // except for the buildings standing in them (a town's), which are roofed even when the
-        // level builds no ceilings. The ceiling is left out of the NavMesh so nothing walks on
+        // level builds no ceilings, as are the rooms of a roofed world (WorldForm › Roofed). The ceiling is left out of the NavMesh so nothing walks on
         // the roof.
         private void BuildCeilings(LevelLayout layout, Dictionary<Vector2Int, LevelRoom> outerRing, LevelWallPlan wallPlan, Transform parent)
         {
@@ -194,8 +201,10 @@ namespace CGD.Level
                 if (layout.StairwellAt(t) is { } stairwell && stairwell.LowerDeck == layout.PlanDeck) return;
                 // And over a hatch ladder, up through the room above.
                 if (layout.LadderAt(layout.PlanDeck, t) is { } ladder && ladder.LowerDeck == layout.PlanDeck) return;
-                bool roofed = room != null && room.Structure != null && room.Structure.IsRoofed(t);
-                if (!roofed && (!_settings.BuildCeilings || (room != null && openToTheSky.Contains(room)))) return;
+                bool open = room != null && openToTheSky.Contains(room);
+                bool roofed = room != null && ((room.Structure != null && room.Structure.IsRoofed(t))
+                                               || (!open && room.Form != null && room.Form.Roofed));
+                if (!roofed && (!_settings.BuildCeilings || open)) return;
                 float height = room != null ? room.WallHeight : _settings.WallHeight + layout.CorridorRise(t);
                 slabs.Add(ceilings, t, height, height + thickness);
             }

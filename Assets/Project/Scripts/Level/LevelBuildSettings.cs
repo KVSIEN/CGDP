@@ -91,6 +91,8 @@ namespace CGD.Level
         [SerializeField] private List<FactionDesign> _factionDesigns = new();
         [Tooltip("Build each faction room as one of its faction's worlds (Faction Design › Forms): highlands, a vertical city, a misty street… Off: every room is the ship's place, restyled by its faction, and maps build as they always have. A form pinned in the Room Lab is built either way")]
         [SerializeField] private bool _buildWorldForms;
+        [Tooltip("Seconds the fog, sun and ambient light take to turn into the next world's as the player walks into one of its rooms (World Form › Atmosphere)")]
+        [SerializeField, Min(0f)] private float _atmosphereBlendSeconds = 1.5f;
         [Tooltip("What each side of the ship (guest first class, guest steerage, crew) does to its rooms, on top of the faction's design. A side without one changes nothing")]
         [SerializeField] private List<ShipSideDesign> _sideDesigns = new();
 
@@ -241,6 +243,7 @@ namespace CGD.Level
 
         public bool  BuildWorldForms => _buildWorldForms;
         public IReadOnlyList<FactionDesign> FactionDesigns => _factionDesigns;
+        public float AtmosphereBlendSeconds => _atmosphereBlendSeconds;
         public bool  BuildCeilings  => _buildCeilings;
         public Material CeilingMaterial => _ceilingMaterial != null ? _ceilingMaterial : _wallMaterial;
         public int   CeilingLayer   => _ceilingLayer;

@@ -13,3 +13,6 @@ MonoBehaviour:
   m_Name: TechShrineWorldForm
   m_EditorClassIdentifier: CGD.Runtime::CGD.Level.WorldForm
   _displayName: Shrine Grounds
+  _atmosphere: {fileID: 11400000, guid: f5f6f2627fee49239a427a083698c4ee, type: 2}
+  _roofed: 0
+  _dressing: {fileID: 0}
