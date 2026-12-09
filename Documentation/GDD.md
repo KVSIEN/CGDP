@@ -2040,7 +2040,7 @@ Three visual languages share one space. Each reality must be immediately readabl
 
 #### Shape Language
 
-**Proposed. Idea bank, nothing here is decided.** Each reality owns a family of shapes, so a room, a prop or an enemy reads from its silhouette alone, without color. The shapes split 60:30:10 like the palette: a primary shape that dominates, a secondary that supports it and a rare accent.
+**Proposed. Idea bank, nothing here is decided.** Each reality owns a family of shapes, so a room, a prop or an enemy reads from its silhouette alone, without color. The shapes split by the 60:30:10 rule the GDD uses elsewhere (room traits, resources): a primary shape that dominates, a secondary that supports it and a rare accent.
 
 | Reality | Primary (60) | Secondary (30) | Accent (10) |
 |---------|--------------|----------------|-------------|
