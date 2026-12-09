@@ -323,7 +323,7 @@ namespace CGD.Tests
             var rule = AssetDatabase.LoadAssetAtPath<HighlandStructureRule>("Assets/Project/Data/Level/Structure/BioHighlandsStructureRule.asset");
             Assert.IsNotNull(rule);
             var place = Make<RoomFunction>();
-            int buildings = 0;
+            int buildings = 0, built = 0;
             for (int seed = 1; seed <= 10; seed++)
             {
                 RoomStructure room = Land();
@@ -332,8 +332,10 @@ namespace CGD.Tests
                 AssertWalkable(room, $"seed {seed}");
                 foreach (StructureSpace space in room.Spaces)
                     if (space.Function != place) buildings++;
+                built += room.Partitions.Count > 0 || room.Fixtures.Count > 0 ? 1 : 0;
             }
-            Assert.Greater(buildings, 5, "other sites get cottages, barns and the like");
+            Assert.Greater(buildings, 5, "other sites get cottages, keeps' rooms, hamlets' houses");
+            Assert.AreEqual(10, built, "every highland has something standing on its sites");
         }
 
         [Test]

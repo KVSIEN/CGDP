@@ -379,12 +379,12 @@ namespace CGD.Level
                 (CoverHeights.IsLow(h) ? lowCover : boxes).AddBox(foot + Vector3.up * (h * 0.5f), new Vector3(pillar.Width, h, pillar.Width));
             }
 
-            // Fixtures (a gate over a path) stand on their own tile's floor, turned the way they face.
+            // Fixtures (a gate over a path, a camp's tent) stand on the ground at their spot, as
+            // props do, turned the way they face.
             foreach (StructureFixture fixture in room.Structure.Fixtures)
             {
                 if (fixture.Prefab == null) continue;
-                var at = new Vector2Int(Mathf.FloorToInt(fixture.Position.x), Mathf.FloorToInt(fixture.Position.y));
-                Vector3 foot = new Vector3(fixture.Position.x * tile, layout.FloorHeight(at), fixture.Position.y * tile);
+                Vector3 foot = new Vector3(fixture.Position.x * tile, layout.GroundHeight(room.Deck, fixture.Position), fixture.Position.y * tile);
                 Quaternion turn = Quaternion.LookRotation(new Vector3(fixture.Facing.x, 0f, fixture.Facing.y));
                 Object.Instantiate(fixture.Prefab, parent.TransformPoint(foot), parent.rotation * turn, parent);
             }

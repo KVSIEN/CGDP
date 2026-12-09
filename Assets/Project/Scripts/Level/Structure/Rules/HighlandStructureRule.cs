@@ -12,17 +12,16 @@ namespace CGD.Level
     // and cliffs round a crag or two (a site raised on sheer sides with a ramp up). Buildings then
     // stand on the plateaus (SiteBuilding), and the paths are kept clear of furniture.
     //
-    // As a world's outside (IPlaceHost) the room's own place is a building on the site farthest
-    // from the way in, the first raised as a crag: a keep, a hall, a cottage, furnished as the
-    // place. The other sites get a building of the rule's own by chance, or stay open plateaus
-    // (a camp, a clearing).
+    // Each site is one kind (HighlandSiteKind: a cottage, a keep, a hamlet, ruins, a camp) picked
+    // by weight, or left an open plateau. As a world's outside (IPlaceHost) the room's own place
+    // stands on the site farthest from the way in, the first raised as a crag, built by a kind
+    // that can host it (in a keep's back room, as one of a hamlet's houses), or else as a one-room
+    // building of its own.
     //
     // Does nothing in a room already raised or sunk anywhere, or one that allows no level above 0.
     [CreateAssetMenu(fileName = "HighlandStructureRule", menuName = "CGD/Level/Structure/Highland")]
     public class HighlandStructureRule : RoomStructureRule, IPlaceHost
     {
-        private const RoomTileTags KeepOut = RoomTileTags.NearDoor | RoomTileTags.Centre | RoomTileTags.Structure;
-
         [SerializeField] private HighlandShape _shape = new();
 
         [Header("Sites")]
@@ -45,14 +44,14 @@ namespace CGD.Level
         [Tooltip("Levels a crag stands over the ground at its foot; under 2 is no cliff and is left flat")]
         [SerializeField] private IntRange _cragRise = new(2, 3);
 
-        [Header("Buildings")]
-        [Tooltip("Smallest and largest inside, in tiles, of the building that holds the room's own place")]
+        [Header("What stands on the sites")]
+        [Tooltip("Kinds of site, one picked by weight for each site; the place's own site picks among those that can host it")]
+        [SerializeField] private HighlandSiteChoice[] _siteKinds = Array.Empty<HighlandSiteChoice>();
+        [Tooltip("Weight of a site left an open plateau (a clearing), against the kinds' weights")]
+        [SerializeField, Min(0f)] private float _openWeight = 1f;
+        [Tooltip("Smallest and largest inside, in tiles, of the one-room building that holds the room's own place when no kind of site can")]
         [SerializeField] private Vector2Int _hostMinSize = new(4, 4);
         [SerializeField] private Vector2Int _hostMaxSize = new(5, 5);
-        [Tooltip("What may stand on the other sites, one picked by weight for each that gets one")]
-        [SerializeField] private PavilionKind[] _buildings = Array.Empty<PavilionKind>();
-        [Tooltip("Chance each other site gets a building; the rest stay open plateaus")]
-        [SerializeField, Range(0f, 1f)] private float _buildingChance = 0.5f;
 
         public override void Apply(RoomStructure structure, RandomStream random) => Build(structure, random, null);
 
@@ -74,20 +73,44 @@ namespace CGD.Level
 
             Vector2 wayIn = WayIn(structure);
             var built = new List<RectInt>();
-            for (int site = 0; site < skeleton.SiteCount; site++)
+            for (int index = 0; index < skeleton.SiteCount; index++)
             {
-                if (site == hostSite && place.HasValue && place.Value.Function != null)
-                {
-                    TryBuilding(structure, skeleton.SiteAt(site), place.Value.Function, place.Value.Layout, null, _hostMinSize, _hostMaxSize, wayIn, built, random);
-                    continue;
-                }
-                if (_buildings.Length == 0 || !random.Chance(_buildingChance)) continue;
-                PavilionKind kind = random.PickWeighted(_buildings, k => k != null && k.Function != null ? k.Weight : 0f);
-                if (kind != null && kind.Function != null)
-                    TryBuilding(structure, skeleton.SiteAt(site), kind.Function, null, kind.Name, kind.MinSize, kind.MaxSize, wayIn, built, random);
+                // A crag's top reaches a tile past its plateau; kinds only build where it is flat.
+                var site = new HighlandSite(structure, skeleton.SiteAt(index), _plateauRadius + 1, wayIn, built);
+                if (index == hostSite && place.HasValue && place.Value.Function != null) Host(site, place.Value, random);
+                else PickKind(random, hostsOnly: false)?.TryBuild(site, null, random);
             }
             KeepPathsClear(structure, skeleton, built);
         }
+
+        // The place on its site: built by a kind that can host it, or else as a one-room building.
+        private void Host(HighlandSite site, HostedPlace place, RandomStream random)
+        {
+            HighlandSiteKind kind = PickKind(random, hostsOnly: true);
+            if (kind != null && kind.TryBuild(site, place, random)) return;
+            site.TryMiddleBuilding(place.Function, place.Layout, null, _hostMinSize, _hostMaxSize, random);
+        }
+
+        // A kind of site by weight, or null for an open plateau (never, among hosts only).
+        private HighlandSiteKind PickKind(RandomStream random, bool hostsOnly)
+        {
+            float total = hostsOnly ? 0f : _openWeight;
+            foreach (HighlandSiteChoice choice in _siteKinds)
+                if (Counts(choice, hostsOnly)) total += choice.Weight;
+            if (total <= 0f) return null;
+
+            float roll = random.Range(0f, total);
+            foreach (HighlandSiteChoice choice in _siteKinds)
+            {
+                if (!Counts(choice, hostsOnly)) continue;
+                if (roll < choice.Weight) return choice.Kind;
+                roll -= choice.Weight;
+            }
+            return null;
+        }
+
+        private static bool Counts(HighlandSiteChoice choice, bool hostsOnly) =>
+            choice != null && choice.Kind != null && choice.Weight > 0f && (!hostsOnly || choice.Kind.CanHost);
 
         private static Vector2 WayIn(RoomStructure structure) =>
             structure.Arrival ?? (structure.Entrances.Count > 0 ? structure.Entrances[0] : structure.Footprint.Anchor);
@@ -125,35 +148,6 @@ namespace CGD.Level
                 distance = d;
             }
             return farthest;
-        }
-
-        // A building centred on the site, as large as it rolls or smaller down to the least, on
-        // flat clear ground; its door faces the way in where it can.
-        private static void TryBuilding(RoomStructure structure, Vector2Int site, RoomFunction function, RoomLayout layout, string name,
-                                        Vector2Int minSize, Vector2Int maxSize, Vector2 wayIn, List<RectInt> built, RandomStream random)
-        {
-            var min = Vector2Int.Max(Vector2Int.one * BuildingPlan.MinRoomTiles, minSize);
-            var max = Vector2Int.Max(min, maxSize);
-            var size = new Vector2Int(random.Range(min.x, max.x + 1), random.Range(min.y, max.y + 1));
-            for (; size.x >= min.x && size.y >= min.y; size -= Vector2Int.one)
-            {
-                var spot = new RectInt(site.x - size.x / 2, site.y - size.y / 2, size.x, size.y);
-                if (!IsFlatAndClear(structure, spot, built)) continue;
-                if (!SiteBuilding.TryBuild(structure, spot, function, layout, name, wayIn, out _)) continue;
-                built.Add(spot);
-                return;
-            }
-        }
-
-        private static bool IsFlatAndClear(RoomStructure structure, RectInt spot, List<RectInt> built)
-        {
-            int level = structure.LevelOf(spot.min);
-            foreach (Vector2Int tile in spot.allPositionsWithin)
-                if (!structure.IsFree(tile) || structure.Has(tile, KeepOut) || structure.LevelOf(tile) != level) return false;
-            var apart = new RectInt(spot.x - 1, spot.y - 1, spot.width + 2, spot.height + 2);
-            foreach (RectInt other in built)
-                if (apart.Overlaps(other)) return false;
-            return true;
         }
 
         // Each path's tiles outside the buildings, kept as walkway so no furniture stands on them.

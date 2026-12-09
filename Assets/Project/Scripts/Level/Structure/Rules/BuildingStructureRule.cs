@@ -30,31 +30,10 @@ namespace CGD.Level
             foreach (Vector2Int front in FrontsNearestFirst(structure, bounds, random))
             {
                 BuildingBlueprint blueprint = planner.Plan(bounds, front, random);
-                if (blueprint != null && place.HasValue && place.Value.Function != null) Host(blueprint, place.Value);
+                if (blueprint != null && place.HasValue && place.Value.Function != null) BuildingHosting.TryHostInBackRoom(blueprint, place.Value);
                 if (blueprint != null && BuildingBlueprintWriter.Write(structure, blueprint, shell: false, keepRoutesOpen: true)) return;
             }
         }
-
-        // The place takes the back room, or the largest room; the hall stays the hall.
-        private static void Host(BuildingBlueprint blueprint, HostedPlace place)
-        {
-            int chosen = -1;
-            for (int i = 0; i < blueprint.Spaces.Count; i++)
-            {
-                PlannedSpace space = blueprint.Spaces[i];
-                if (space.IsHall) continue;
-                if (chosen < 0 || IsBack(blueprint, space) || (!IsBack(blueprint, blueprint.Spaces[chosen]) && Area(space) > Area(blueprint.Spaces[chosen])))
-                    chosen = i;
-            }
-            if (chosen < 0) return;
-
-            RectInt rect = blueprint.Spaces[chosen].Rect;
-            blueprint.Spaces[chosen] = new PlannedSpace(rect, place.Function, place.Function.DisplayName, isHall: false, layout: place.Layout);
-        }
-
-        private static int Area(PlannedSpace space) => space.Rect.width * space.Rect.height;
-
-        private static bool IsBack(BuildingBlueprint blueprint, PlannedSpace space) => blueprint.BackRoom.HasValue && space.Rect.Equals(blueprint.BackRoom.Value);
 
         // The sides of the room, nearest the first doorway first (random order without one).
         private static List<Vector2Int> FrontsNearestFirst(RoomStructure structure, RectInt bounds, RandomStream random)

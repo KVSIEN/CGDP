@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 56c9ce679aa14cdbad411e959d725254, type: 3}
+  m_Name: BioCampSiteKind
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Level.CampSiteKind
+  _displayName: Camp
+  _fire: {fileID: 4620974575252721621, guid: 78259fcd5a4c4a2e887731a33f21d002, type: 3}
+  _fireHeight: 0.5
+  _tent: {fileID: 547720857848513016, guid: b482649aaad5496799c19b96ea2be56c, type: 3}
+  _tentHeight: 1.8
+  _tents:
+    Min: 2
+    Max: 3
+    Bias: 0

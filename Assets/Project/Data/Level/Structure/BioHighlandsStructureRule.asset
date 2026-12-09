@@ -50,27 +50,17 @@ MonoBehaviour:
     Min: 2
     Max: 3
     Bias: 0
+  _siteKinds:
+  - Kind: {fileID: 11400000, guid: 0b98a4a3151e44d9bc71dd5b9c9d79b0, type: 2}
+    Weight: 2
+  - Kind: {fileID: 11400000, guid: 1ead2823d0fb4e848544f2fb013154b2, type: 2}
+    Weight: 1
+  - Kind: {fileID: 11400000, guid: f5c02c2ac4554b81a9f7afcb28b7d108, type: 2}
+    Weight: 1
+  - Kind: {fileID: 11400000, guid: 120d9703b19646b49585ad4349533b99, type: 2}
+    Weight: 1
+  - Kind: {fileID: 11400000, guid: 24fc1de7a2004e85b1ce2701165a8c7c, type: 2}
+    Weight: 1
+  _openWeight: 1
   _hostMinSize: {x: 4, y: 4}
   _hostMaxSize: {x: 5, y: 5}
-  _buildings:
-  - Function: {fileID: 11400000, guid: f1a29d511be545d8a4c85396a4afaaa1, type: 2}
-    Name: Cottage
-    MinSize: {x: 3, y: 3}
-    MaxSize: {x: 4, y: 4}
-    Weight: 3
-  - Function: {fileID: 11400000, guid: 782df1e371424af1b6fbfc4877054fbf, type: 2}
-    Name: Ruined Chapel
-    MinSize: {x: 4, y: 4}
-    MaxSize: {x: 4, y: 5}
-    Weight: 1
-  - Function: {fileID: 11400000, guid: 9e2b25a37d6840708ece6e4401d21a4c, type: 2}
-    Name: Hunting Lodge
-    MinSize: {x: 4, y: 4}
-    MaxSize: {x: 5, y: 4}
-    Weight: 1
-  - Function: {fileID: 11400000, guid: b3d42bb6e6d6481283d78fa14413f453, type: 2}
-    Name: Barn
-    MinSize: {x: 3, y: 4}
-    MaxSize: {x: 4, y: 5}
-    Weight: 1
-  _buildingChance: 0.5

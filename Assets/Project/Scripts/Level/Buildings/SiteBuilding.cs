@@ -5,8 +5,8 @@ using UnityEngine;
 namespace CGD.Level
 {
     // A walled, roofed building of one room on a spot of floor all of one level, furnished by its
-    // place: a shrine's hall on a terrace, a keep or a cottage on a highland's plateau. Its front
-    // door opens onto floor of the same level, on the side facing `toward` where it can.
+    // place: a shrine's hall on a terrace, a cottage on a highland's plateau. Its front door opens
+    // onto floor of the same level, on the side facing `toward` where it can.
     public static class SiteBuilding
     {
         // `doorStep`: the floor just outside the front door. False, with nothing built, when no
@@ -15,21 +15,32 @@ namespace CGD.Level
                                     Vector2 toward, out Vector2Int doorStep)
         {
             doorStep = default;
-            var fronts = new List<Vector2Int>(GridNeighbours.Four);
-            Vector2 way = toward - spot.center;
-            fronts.Sort((a, b) => Vector2.Dot(b, way).CompareTo(Vector2.Dot(a, way)));
-            int level = structure.LevelOf(spot.min);
-            foreach (Vector2Int front in fronts)
+            foreach (Vector2Int front in FrontsToward(spot, toward))
             {
                 BuildingBlueprint blueprint = BuildingLayoutPlanner.OneRoom(spot, front, function, layout, name: name);
-                if (blueprint == null) continue;
-                Vector2Int step = blueprint.FrontDoor.B;
-                if (!structure.Contains(step) || structure.LevelOf(step) != level || structure.Has(step, RoomTileTags.Structure)) continue;
+                if (blueprint == null || !OpensOntoItsLevel(structure, spot, blueprint)) continue;
                 if (!BuildingBlueprintWriter.Write(structure, blueprint, shell: true, keepRoutesOpen: false)) continue;
-                doorStep = step;
+                doorStep = blueprint.FrontDoor.B;
                 return true;
             }
             return false;
+        }
+
+        // The four sides of a spot, the one facing `toward` first.
+        public static List<Vector2Int> FrontsToward(RectInt spot, Vector2 toward)
+        {
+            var fronts = new List<Vector2Int>(GridNeighbours.Four);
+            Vector2 way = toward - spot.center;
+            fronts.Sort((a, b) => Vector2.Dot(b, way).CompareTo(Vector2.Dot(a, way)));
+            return fronts;
+        }
+
+        // Whether a building planned on `spot` has its front door onto floor of the spot's own level,
+        // not built over: somewhere to step out onto.
+        public static bool OpensOntoItsLevel(RoomStructure structure, RectInt spot, BuildingBlueprint blueprint)
+        {
+            Vector2Int step = blueprint.FrontDoor.B;
+            return structure.Contains(step) && structure.LevelOf(step) == structure.LevelOf(spot.min) && !structure.Has(step, RoomTileTags.Structure);
         }
     }
 }
