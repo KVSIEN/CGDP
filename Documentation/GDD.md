@@ -2006,9 +2006,9 @@ Three visual languages share one space. Each reality must be immediately readabl
 
 | Reality | Influence | Palette | What it brings |
 |---------|-----------|---------|----------------|
-| **TECH** | Japanese: a near future, authoritarian Japan. Organized, electronic, artificial, form follows function | White and warm colors | Clean white and light gray surfaces, modular and repeating panels, uniform design language across every room, labeled and color coded systems, exposed conduits and wiring, screens and terminals, drones and automation, hazard striping, orange and red warning accents |
-| **BIO** | European: medieval Europe, overgrown nature and biomutation | Earthy greens | Flora and fauna taking over: thick vegetation through bulkheads, roots and vines, fungal and spore growth, fleshy walls and sinew, nests and dens, bones and carcasses, mutated animals and plants, territorial markings, a food chain in plain sight |
-| **VOID** | American: cult classic horror noir | Gloomy blues and violets | Noir lighting (hard light through slats, long shadows, smoke and fog, near black rooms, cold) with the haunted house and occult horror of classic films: poltergeists, ghosts, demons, cursed artifacts, mirrors, shrines, candles, seances and rituals |
+| **TECH** | Japanese: a near future, authoritarian Japan. Organized, electronic, artificial, form follows function | White with yellow, orange and red | Clean white and light gray surfaces, modular and repeating panels, uniform design language across every room, labeled and color coded systems, exposed conduits and wiring, screens and terminals, drones and automation, hazard striping, orange and red warning accents |
+| **BIO** | European: medieval Europe, overgrown nature and biomutation | Stone grey, earthy browns and greens | Flora and fauna taking over: thick vegetation through bulkheads, roots and vines, fungal and spore growth, fleshy walls and sinew, nests and dens, bones and carcasses, mutated animals and plants, territorial markings, a food chain in plain sight |
+| **VOID** | American: cult classic horror noir | Black, violets and icy blues | Noir lighting (hard light through slats, long shadows, smoke and fog, near black rooms, cold) with the haunted house and occult horror of classic films: poltergeists, ghosts, demons, cursed artifacts, mirrors, shrines, candles, seances and rituals |
 
 * **TECH** is the ship as designed: ordered, practical and unified. Every element looks like it exists for a reason, with no ornament. Rooms share one consistent kit, so signage, panels, lighting and layouts repeat and the whole faction reads as one system working together. It is electronic and artificial, all screens, circuits, drones and machines, with nothing organic in it. Keep that order visible so damage and breakdown stand out against it.
 * **Near future authoritarian Japan** is TECH's cultural lead: white and red/orange liveries, dense labeled signage with kanji or bilingual text, tidy cable and conduit runs, minimalist modular surfaces, mascot style warning stickers. It is the high tech, corporate or lab side of Japan, not the ceremonial or historical one, pushed into a state where politeness is how order is enforced. Pick one specific reference (for example Japanese industrial design) and avoid a generic "Asia" blend. See Faction Concepts.
@@ -2129,53 +2129,48 @@ VOID is the American night that seeped through the breach and brought its monste
 
 ### Palette
 
-**Designed.** Each reality owns a color family: TECH is warm, BIO is earthy, VOID is dark. The families stay apart by value and saturation as much as by hue, so a reality still reads in greyscale and for color blind players. Hex values are starting points to tune in engine.
+**Designed.** Each reality owns a color family: TECH is white with warm signals, BIO is stone and earth, VOID is dark. The families stay apart by value and saturation as much as by hue, so a reality still reads in greyscale and for color blind players. Hex values are starting points to tune in engine.
 
 | Reality | Family | Value | Saturation | How it carries color |
 |---------|--------|-------|------------|----------------------|
-| **TECH** | Warm: yellow, orange, red | Bright | High | Emissive: lights, screens, warning strips, alarms |
-| **BIO** | Earthy: green, brown | Middle | Muted | Matte materials: moss, bark, soil, hide |
-| **VOID** | Dark: blue, purple | Dark | Low, with rare cold glow | Shadow first, light as the exception |
+| **TECH** | White, with yellow, orange and red | Bright | High | Emissive: lights, screens, warning strips, alarms |
+| **BIO** | Earthy: stone grey, brown, green | Middle | Muted | Matte materials: stone, bark, soil, hide, moss |
+| **VOID** | Dark: black, violet, icy blue | Dark | Low, with rare cold glow | Shadow first, light as the exception |
 
 #### 60:30:10 Split
 
-**Proposed.** How much of a room each color covers, by the same 60:30:10 rule as room traits and resources: 60% dominant, 30% supporting, 10% accent. Light (fill lighting) sits outside the split, since it tints the whole scene.
+How much of a room each color covers, by the same 60:30:10 rule as room traits and resources: 60% dominant, 30% supporting, 10% accent. The reality tables below follow it. Light (fill lighting) and Base (the deepest shadow tone) sit outside the split, since they tint the whole scene rather than cover surfaces.
 
 | Reality | 60 (dominant) | 30 (supporting) | 10 (accent) |
 |---------|---------------|-----------------|-------------|
-| **TECH** | White: clean surfaces `#E6E7E4` | Yellow and orange, shared: warnings, signage, light strips, screens `#F2C230` `#E8761C` | Red: alarms and hostile sensors `#C62E22` |
-| **BIO** | Grey: medieval stone, proposed `#7A766C` | Brown: wood, roots, soil, hide `#6B4A2B` | Green: moss, foliage, bioluminescence `#5E7D32` |
-| **VOID** | Black: the abyss `#0E0F1A` | Violet: the void and curses `#4B2A6E` | Icy blue: frost, wards and cold glow `#8FB4FF` |
+| **TECH** | White | Yellow and orange, shared | Red |
+| **BIO** | Grey stone | Brown | Green |
+| **VOID** | Black | Violet | Icy blue |
 
 The split builds two ladders on purpose:
 
 * **The 60s climb in value.** White, grey and black are bright, middle and dark, so the dominant color alone passes the greyscale test (see Readability Rules).
 * **The 10s are red, green and blue.** Each reality's accent is one primary color: red for TECH, green for BIO, blue for VOID. The rarest color in a room is the one that names its reality. Red and green are the pair most color blind players confuse, so the accents never carry the reality alone: value and shape do (see Faction Concepts, Shape Language).
 
-Where this differs from the reality tables below, to settle before either is final:
-
-* **BIO**: medieval grey stone is new and leads. It ties BIO to its medieval lead, but green becomes the accent, while the family is named "Earthy greens" and BIO's signal color is green. Grey also sits near TECH's gunmetal, so BIO's stone should stay warm and weathered.
-* **VOID**: black leads where the tables lead with indigo. Indigo can stay as the tint of VOID's dark, part of the 60.
-* **TECH**: the tables make orange the primary. In the split it shares the 30 with yellow, under white.
-
 #### TECH: Warm
 
 | Role | Color | Hex | Use |
 |------|-------|-----|-----|
-| Surface | Clean white | `#E6E7E4` | Walls, panels, ceilings. White and light gray lead, warm colors accent them |
-| Primary | Signal orange | `#E8761C` | Light strips, screens, signage, interface frames |
-| Secondary | Alarm red | `#C62E22` | Alarms, hostile sensors, lockdowns. Used sparingly |
-| Accent | Warning yellow | `#F2C230` | Hazard striping, highlights, Lightning |
+| Dominant (60) | Clean white | `#E6E7E4` | Walls, panels, ceilings. White and light gray lead |
+| Supporting (30) | Warning yellow | `#F2C230` | Hazard striping, highlights, Lightning |
+| Supporting (30) | Signal orange | `#E8761C` | Light strips, screens, signage, interface frames |
+| Accent (10) | Alarm red | `#C62E22` | Alarms, hostile sensors, lockdowns |
 | Light | Sodium white | `#FFE2B0` | Fill lighting: fluorescent and LED, warm white |
-| Base | Gunmetal | `#3A3D42` | Plating, panels, frames |
+| Base | Gunmetal | `#3A3D42` | Plating, frames, the shadow side of the white |
 
 #### BIO: Earthy
 
 | Role | Color | Hex | Use |
 |------|-------|-----|-----|
-| Primary | Moss | `#5E7D32` | Overgrowth, foliage, nests |
-| Secondary | Bark | `#6B4A2B` | Wood, roots, soil, hide |
-| Accent | Lichen | `#A3B84A` | Bioluminescence, spores, Poison |
+| Dominant (60) | Stone grey | `#7A766C` | Medieval stone: ruined walls, arches, worn floors. Warm and weathered, never clean |
+| Supporting (30) | Bark | `#6B4A2B` | Wood, roots, soil, hide |
+| Accent (10) | Moss | `#5E7D32` | Overgrowth, foliage, nests |
+| Accent glow | Lichen | `#A3B84A` | Bioluminescence, spores, Poison. The bright form of the green accent, used sparingly |
 | Light | Filtered sun | `#D9C9A0` | Soft daylight through canopy and vents |
 | Base | Loam | `#2F2A1E` | Earth, mud, shadowed growth |
 
@@ -2183,11 +2178,11 @@ Where this differs from the reality tables below, to settle before either is fin
 
 | Role | Color | Hex | Use |
 |------|-------|-----|-----|
-| Primary | Indigo | `#2B2A6B` | Walls, fog, the dark itself |
-| Secondary | Deep violet | `#4B2A6E` | Cracks, rifts, ritual cloth |
-| Accent | Cold glow | `#8FB4FF` | Frost, wards and glyphs, Ice |
+| Dominant (60) | Abyss | `#0E0F1A` | Near black: walls, fog, what the light doesn't reach |
+| Dominant tint | Indigo | `#2B2A6B` | The color the dark takes where light reaches it. Part of the 60 |
+| Supporting (30) | Deep violet | `#4B2A6E` | The void and curses: cracks, rifts, ritual cloth |
+| Accent (10) | Cold glow | `#8FB4FF` | Frost, wards and glyphs, Ice |
 | Light | Candle flame | `#E0A458` | Small point lights only, never a fill. Lantern and candle light in steel corridors |
-| Base | Abyss | `#0E0F1A` | Near black: what the light doesn't reach |
 
 VOID's candle flame is the one warm color outside TECH. It stays a tiny, isolated point in darkness, so it never reads as TECH's bright warm fills.
 
@@ -2219,7 +2214,7 @@ Where two realities meet, their families blend.
 * **Reality color is for the world.** Lighting, emissives, materials, decals and map chips. HUD status keeps its own meanings (health, damage, status effects), and a reality color never means good or bad.
 * **Never color alone.** Each reality also has a shape language (see Faction Concepts, Shape Language) and a symbol, so it reads without color. Proposed symbols: a gear or circuit for TECH, a leaf or spiral for BIO, an eye or crack for VOID.
 * **Greyscale test.** A screenshot in greyscale should still tell TECH, BIO and VOID rooms apart: bright, middle, dark.
-* **Watch the collisions.** TECH's alarm red sits close to Bleed and low health, so red stays a rare TECH accent and orange leads. BIO's lichen is near Poison, which is BIO's own affinity, but the health bar keeps a distinct green. VOID's cold glow matches Ice, one of its affinities.
+* **Watch the collisions.** TECH's alarm red sits close to Bleed and low health, so red stays TECH's 10 and white leads. BIO's stone grey sits near TECH's gunmetal, so BIO's stone stays warm and weathered. BIO's lichen is near Poison, which is BIO's own affinity, but the health bar keeps a distinct green. VOID's cold glow matches Ice, one of its affinities.
 
 ### Camera and Perspective
 
