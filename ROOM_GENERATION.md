@@ -2777,3 +2777,21 @@ the outside, where the place needs a site of its own.
   on, a room of a kept place that would have been drawn outdoors is an interior, and the eight
   places with a plan of their own get their building in VOID's streets (another lot draw).
 
+**Step 8 (in code, not yet run in Unity; compiled outside Unity, tests not run): forms inside forms.**
+
+An outdoor room can hold a **pocket** of its reality's other world: a cave mouth or a castle in
+the highlands, a hidden valley in a cave, a shrine terrace in the city, a city level on a
+shrine's hillside, a town street in the city, a tower block at the edge of a town.
+
+| Piece | Role |
+|---|---|
+| `WorldForm` › *Pocket* (`WorldPocket`) | The world nested, how often (*Chance*, 0.35 shipped), how big (*Min/Max Size*), its walls' and doorway's height |
+| `FormSetting.OutdoorsWithPocket`, `LevelRoom.Pocket` | A pin for one; otherwise drawn by the chance from a seed layer of its own (`pocket`) for each outdoor room |
+| `WorldPocketBuilder` | Places the rectangle against a wall, sets it aside while the room's world builds round its doorway, walls it, builds its inside with the pocket world's outside and takes that in; falls back to a room without a pocket |
+| `RoomStructure.SetAside`, `TakeBackSetAside`, `PartOf`, `Absorb`, `Pockets`, `PocketAt`; `StructurePocket` | The structure operations, and what was built: area, world, doorway and the tile before it |
+| `LevelRoom.FormAt`, `WorldName` | The world a tile is built as; labels read "Highlands round Caves and halls" |
+| `RoomStructure.IsGround`, `LevelRoom.Overgrowths`, `RoomStructure.HasRoofs` (was `HasRoofedSpaces`) | Ground, growth and roofs per tile or field rather than per room, so each part of a room is its own world's |
+
+- **Seeded output.** Unchanged with *Build World Forms* off and no form pinned. With forms on, a
+  share of outdoor rooms holds a pocket and is built round it.
+

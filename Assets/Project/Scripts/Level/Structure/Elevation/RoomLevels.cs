@@ -44,6 +44,8 @@ namespace CGD.Level
         public IReadOnlyList<LedgeLadder> LedgeLadders => _ledgeLadders;
         public bool HasGround => _ground != null;
 
+        public bool IsGround(Vector2Int tile) => _ground != null && _grid.Contains(tile) && _ground[_grid.IndexOf(tile)];
+
         // Makes `copy` (of a room of the same footprint) hold these levels.
         public void CopyTo(RoomLevels copy)
         {
@@ -57,6 +59,25 @@ namespace CGD.Level
             copy._ground = (bool[])_ground?.Clone();
             copy.LowestLevel  = LowestLevel;
             copy.HighestLevel = HighestLevel;
+        }
+
+        // Takes in the levels of a part of the room built on its own (RoomStructure.Absorb), on the
+        // same grid: its tiles' levels, flights, areas and ground, and its decks and ladders.
+        public void Absorb(RoomLevels part, IEnumerable<Vector2Int> tiles)
+        {
+            int offset = _elevations.Count;
+            _elevations.AddRange(part._elevations);
+            _overpasses.AddRange(part._overpasses);
+            _galleries.AddRange(part._galleries);
+            _ledgeLadders.AddRange(part._ledgeLadders);
+            foreach (Vector2Int tile in tiles)
+            {
+                int index = _grid.IndexOf(tile);
+                _level[index]   = part._level[index];
+                _stairUp[index] = part._stairUp[index];
+                _areaOf[index]  = part._areaOf[index] > 0 ? (short)(part._areaOf[index] + offset) : (short)0;
+                if (part._ground != null && part._ground[index]) (_ground ??= new bool[_level.Length])[index] = true;
+            }
         }
 
         // --- Which levels the room takes ------------------------------------------------

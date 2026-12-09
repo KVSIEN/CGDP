@@ -13,7 +13,8 @@ namespace CGD.Level
     // (ElevationBudget, leaning as the faction does), then works out the zones their inner
     // walls make. A Breach room left in one piece gets the breach faction's divider. A room built
     // outdoors in its world (LevelRoom.Outdoors) runs its world's streets instead, which give its
-    // place a building of its own (IPlaceHost).
+    // place a building of its own (IPlaceHost), round a pocket of the sibling world when it has one
+    // (LevelRoom.Pocket, WorldPocketBuilder).
     // Then the room's flow from the doorway a player arrives by (RoomFlowPlanner), and last the
     // windows and crawlspaces cut through its full-height inner walls (WallGapPlanner).
     // A landmark room brings its own interior: its furniture tiles are marked instead.
@@ -85,7 +86,10 @@ namespace CGD.Level
                 // (a town square is already streets, not a building in them).
                 bool hosts = room.Outdoors && room.Function != null && !room.Function.IsTown;
                 HostedPlace? host = hosts ? new HostedPlace(room.Function, room.RoomLayout) : null;
-                Apply(rules, structure, random, host: host);
+                // With a pocket of its world's sibling standing in it, built round that (WorldPocketBuilder).
+                if (room.Outdoors && room.Pocket != null)
+                    structure = WorldPocketBuilder.Build(structure, room.Pocket, random, (outside, draws) => Apply(rules, outside, draws, host: host));
+                else Apply(rules, structure, random, host: host);
                 Apply(factionAdditions, structure, random, additionChance);
                 FortifyEntrances(structure, random, style);
                 CarveDeadEnds(structure, random, style);
@@ -186,6 +190,15 @@ namespace CGD.Level
         public RoomStructure Prepare(RoomFootprint footprint, float wallHeight, IReadOnlyList<Vector2Int> entrances)
         {
             var structure = new RoomStructure(footprint, wallHeight);
+            PrepareTags(structure, entrances);
+            return structure;
+        }
+
+        // Tags a bare structure's walls, centre, entrances and the walkways between them, as
+        // Prepare does: also for a part of a room built on its own (WorldPocketBuilder).
+        public static void PrepareTags(RoomStructure structure, IReadOnlyList<Vector2Int> entrances)
+        {
+            RoomFootprint footprint = structure.Footprint;
             Vector2Int centre = new(Mathf.FloorToInt(footprint.Anchor.x), Mathf.FloorToInt(footprint.Anchor.y));
 
             TagWalls(structure);
@@ -196,7 +209,6 @@ namespace CGD.Level
                 TagNearDoor(structure, entrance);
                 TagWalkway(structure, entrance, centre);
             }
-            return structure;
         }
 
         private static void TagLandmark(RoomStructure structure, LevelRoom room)

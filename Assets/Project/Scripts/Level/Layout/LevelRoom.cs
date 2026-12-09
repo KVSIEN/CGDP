@@ -14,10 +14,11 @@ namespace CGD.Level
             LandmarkRoomDefinition landmark = null, FactionDefinition faction = null,
             FactionDefinition breachFaction = null, int chamfer = 0, ShipSide side = ShipSide.None, float designStrength = 1f,
             RoomLayout roomLayout = null, int landmarkTurns = 0, RoomBeat beat = RoomBeat.None, WorldForm form = null,
-            bool outdoors = false)
+            bool outdoors = false, WorldPocket pocket = null)
         {
             Form          = form;
             Outdoors      = outdoors && form != null && form.Outside != null;
+            Pocket        = Outdoors ? pocket : null;
             Beat          = beat;
             LandmarkTurns = landmarkTurns;
             RoomLayout    = roomLayout;
@@ -36,7 +37,7 @@ namespace CGD.Level
         // The same room shifted by `offset` tiles. Only before its structure and outline are
         // planned, which depend on where the doorways end up.
         public LevelRoom Translated(Vector2Int offset) =>
-            new(Node, Footprint.Translated(offset), Function, WallHeight, Landmark, Faction, BreachFaction, Chamfer, Side, DesignStrength, RoomLayout, LandmarkTurns, Beat, Form, Outdoors);
+            new(Node, Footprint.Translated(offset), Function, WallHeight, Landmark, Faction, BreachFaction, Chamfer, Side, DesignStrength, RoomLayout, LandmarkTurns, Beat, Form, Outdoors, Pocket);
 
         public MapNode       Node       { get; }
         // The deck it stands on (MapNode.Deck): 0 is the Start room's, each one up DeckHeight higher.
@@ -50,10 +51,40 @@ namespace CGD.Level
         // Out in its world's outside (WorldForm › Outside: VOID's streets, TECH's city plaza) rather
         // than one of its interiors: open to the sky, its place one of the outside's sites.
         public bool          Outdoors   { get; }
+        // The sibling world to build a pocket of in its outside (WorldPocketBuilder); null for none.
+        // Whether one was built, and where, is the structure's (RoomStructure.Pockets).
+        public WorldPocket   Pocket     { get; }
+
+        // The world a tile is built as: a pocket's inside one (RoomStructure.Pockets), else the room's.
+        public WorldForm FormAt(Vector2Int tile) => Structure?.PocketAt(tile)?.Form ?? Form;
+
+        // How its world reads on labels and placards: "Highlands", "City streets", and with a pocket
+        // built in it, "Highlands round Caves and halls". Null for a room built as the ship's place.
+        public string WorldName
+        {
+            get
+            {
+                if (Form == null) return null;
+                string name = Form.NameOf(Outdoors);
+                if (Structure == null) return name;
+                foreach (StructurePocket pocket in Structure.Pockets) name += " round " + pocket.Name;
+                return name;
+            }
+        }
         public float         WallHeight { get; private set; }    // metres
         public RoomStructure Structure  { get; private set; }
-        // The growth lying on its floor, if it is overgrown (OvergrowthPlanner); null otherwise.
-        public OvergrowthField Overgrowth { get; private set; }
+        // The growth lying on its floor (OvergrowthPlanner): its own, and its pockets' ground; none
+        // when it isn't overgrown. Each covers its own tiles.
+        public IReadOnlyList<OvergrowthField> Overgrowths => _overgrowths;
+        private readonly List<OvergrowthField> _overgrowths = new();
+
+        // The growth lying on a tile, or null.
+        public OvergrowthField OvergrowthAt(Vector2Int tile)
+        {
+            foreach (OvergrowthField field in _overgrowths)
+                if (field.Covers(tile)) return field;
+            return null;
+        }
         // Tiles cut off each outside corner at 45° (0 = sharp corners).
         public int           Chamfer    { get; }
         // The wall line when it leaves the tile edges (curved or chamfered rooms); null otherwise.
@@ -128,11 +159,11 @@ namespace CGD.Level
             Structure = structure;
         }
 
-        // Set once the room is furnished, so the growth knows which floor its furniture stands on.
+        // Added once the room is furnished, so the growth knows which floor its furniture stands on.
         public void AttachOvergrowth(OvergrowthField overgrowth)
         {
-            if (Overgrowth != null) throw new InvalidOperationException("Room overgrowth is already set.");
-            Overgrowth = overgrowth;
+            if (overgrowth == null) throw new ArgumentNullException(nameof(overgrowth));
+            _overgrowths.Add(overgrowth);
         }
     }
 }

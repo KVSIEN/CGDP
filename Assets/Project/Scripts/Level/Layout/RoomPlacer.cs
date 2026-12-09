@@ -76,7 +76,7 @@ namespace CGD.Level
                 RectInt block = ClaimBlock(cells[node.Id], span, claimed.On(node.Deck), random);
                 // Held to less than its world's outside needs (beside a set piece, or with its neighbouring
                 // cells taken), it stays an interior, where its place has the room to itself, unless pinned outdoors.
-                if (outdoors && node.FormSetting != FormSetting.Outdoors && !Holds(block.size, form.OutdoorCells))
+                if (outdoors && !PinnedOutdoors(node) && !Holds(block.size, form.OutdoorCells))
                     outdoors = false;
                 connections.TryGetValue(node.Id, out int count);
                 RoomBeat beat = direction.BeatOf(node.Id);
@@ -107,7 +107,8 @@ namespace CGD.Level
                 RoomFootprint footprint = _shapes.Build(shapeList, count, area, random, style);
                 layout.AddRoom(new LevelRoom(node, footprint, function, height, faction: faction, breachFaction: breach,
                                              chamfer: function != null ? function.ChamferOr(_settings.RoomChamfer) : _settings.RoomChamfer, side: side,
-                                             designStrength: strength, roomLayout: roomLayout, beat: beat, form: form, outdoors: outdoors));
+                                             designStrength: strength, roomLayout: roomLayout, beat: beat, form: form, outdoors: outdoors,
+                                             pocket: outdoors ? PocketOf(node, form, seed) : null));
                 placedTiles[node.Id] = footprint.Count;
             }
         }
@@ -121,6 +122,19 @@ namespace CGD.Level
             if (node.Form is WorldForm pinned && style.Design.HasForm(pinned)) return pinned;
             return _settings.BuildWorldForms ? style.PickForm(seed.Derive(node.Id).Derive("form").Stream()) : null;
         }
+
+        // The sibling world to nest in an outdoor room: always when the node pins one, otherwise by
+        // the world's pocket chance, drawn from a seed layer of its own.
+        private static WorldPocket PocketOf(MapNode node, WorldForm form, Seed seed)
+        {
+            WorldPocket pocket = form.Pocket;
+            if (pocket == null) return null;
+            if (node.FormSetting == FormSetting.OutdoorsWithPocket) return pocket;
+            return seed.Derive(node.Id).Derive("pocket").Stream().Chance(pocket.Chance) ? pocket : null;
+        }
+
+        private static bool PinnedOutdoors(MapNode node) =>
+            node.FormSetting == FormSetting.Outdoors || node.FormSetting == FormSetting.OutdoorsWithPocket;
 
         // Whether a block of `cells` holds `wanted` either way round.
         private static bool Holds(Vector2Int cells, Vector2Int wanted) =>
@@ -136,7 +150,8 @@ namespace CGD.Level
             switch (node.FormSetting)
             {
                 case FormSetting.Indoors:  return false;
-                case FormSetting.Outdoors: return true;
+                case FormSetting.Outdoors:
+                case FormSetting.OutdoorsWithPocket: return true;
             }
             if (!form.BuildsOutside(function)) return false;
             foreach (MapConnection connection in graph.Connections)

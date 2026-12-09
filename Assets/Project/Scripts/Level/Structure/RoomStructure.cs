@@ -39,6 +39,11 @@ namespace CGD.Level
         private readonly List<RaisableEntrance> _raisable = new();
         private readonly List<StructureSpace> _spaces = new();
         private readonly List<string> _leftOut = new();
+        private readonly List<StructurePocket> _pockets = new();
+        // The whole floor while part of it is set aside (SetAside), and the set-aside tiles' tags
+        // as they were; null otherwise.
+        private RoomFootprint _wholeFootprint;
+        private Dictionary<int, RoomTileTags> _setAsideTags;
         // Doorways that still divide zones: the gap in a building's wall opens onto the next
         // room, but the two stay separate places.
         private readonly HashSet<(Vector2Int, Vector2Int)> _sealedOpenings = new();
@@ -68,12 +73,16 @@ namespace CGD.Level
         private readonly bool[] _reached;
         private readonly Stack<Vector2Int> _open = new();
 
-        public RoomStructure(RoomFootprint footprint, float wallHeight)
+        public RoomStructure(RoomFootprint footprint, float wallHeight) : this(footprint, wallHeight, new TileGrid(footprint.Bounds)) { }
+
+        // On `grid` rather than the footprint's own bounds: a part of a room (PartOf) shares the
+        // room's grid, so it is absorbed tile for tile.
+        private RoomStructure(RoomFootprint footprint, float wallHeight, TileGrid grid)
         {
             Footprint  = footprint;
             WallHeight = wallHeight;
 
-            _grid      = new TileGrid(footprint.Bounds);
+            _grid      = grid;
             _floor     = new bool[_grid.Count];
             _tags      = new RoomTileTags[_floor.Length];
             _zones     = new int[_floor.Length];
@@ -88,7 +97,7 @@ namespace CGD.Level
             foreach (Vector2Int tile in footprint.Tiles) _floor[IndexOf(tile)] = true;
         }
 
-        public RoomFootprint Footprint  { get; }
+        public RoomFootprint Footprint  { get; private set; }
         public float         WallHeight { get; }
 
         public IReadOnlyList<StructurePillar> Pillars    => _pillars;
@@ -106,6 +115,8 @@ namespace CGD.Level
         public IReadOnlyList<StructureSpace> Spaces => _spaces;
         // Rooms a building's plan asked for that its floor had no space for (the Room Lab says so).
         public IReadOnlyList<string> LeftOut => _leftOut;
+        // Parts of the room built as another world (WorldPocketBuilder: a cave mouth in the highlands).
+        public IReadOnlyList<StructurePocket> Pockets => _pockets;
         // The floor tile inside the doorway a player comes in by (RoomFlowPlanner): null when no
         // doorway leads back toward Start (the Start room itself), so nothing reads the room's flow.
         public Vector2Int? Arrival { get; private set; }
@@ -119,6 +130,8 @@ namespace CGD.Level
         public bool HasElevation => _levels.Elevations.Count > 0 || _levels.HasGround;
         // Whether the floor is rolling ground (TrySetGround: BIO's highlands).
         public bool HasGround => _levels.HasGround;
+        // Whether this tile is rolling ground: in a room with a pocket, part of the floor may be.
+        public bool IsGround(Vector2Int tile) => Contains(tile) && _levels.IsGround(tile);
         // Rolling ground's detail finer than its levels (GroundSurface), or null.
         public GroundRelief Relief { get; private set; }
         // Decks crossing the room above its floor (TryAddOverpass).
@@ -132,7 +145,7 @@ namespace CGD.Level
         // An independent copy, to try a furnishing on without touching this structure.
         public RoomStructure Copy()
         {
-            var copy = new RoomStructure(Footprint, WallHeight);
+            var copy = new RoomStructure(Footprint, WallHeight, _grid);
             copy._pillars.AddRange(_pillars);
             copy._fixtures.AddRange(_fixtures);
             copy._partitions.AddRange(_partitions);
@@ -144,6 +157,7 @@ namespace CGD.Level
             copy._raisable.AddRange(_raisable);
             copy._spaces.AddRange(_spaces);
             copy._leftOut.AddRange(_leftOut);
+            copy._pockets.AddRange(_pockets);
             _levels.CopyTo(copy._levels);
             copy._sealedOpenings.UnionWith(_sealedOpenings);
             System.Array.Copy(_zones, copy._zones, _zones.Length);
@@ -169,6 +183,115 @@ namespace CGD.Level
             System.Array.Copy(other._solid, _solid, _solid.Length);
             System.Array.Copy(other._propHeight, _propHeight, _propHeight.Length);
             _solidCount = other._solidCount;
+        }
+
+        // --- Parts built on their own (WorldPocketBuilder) ------------------------------
+
+        // Takes `tiles` (free floor) out of the room until TakeBackSetAside: whatever is built
+        // meanwhile (a world's outside) sees no floor there and leaves them as they were.
+        public void SetAside(IReadOnlyCollection<Vector2Int> tiles)
+        {
+            if (_wholeFootprint != null) throw new System.InvalidOperationException("Part of the room is already set aside.");
+            foreach (Vector2Int tile in tiles)
+                if (!IsFree(tile)) throw new System.ArgumentException($"{tile} is not free floor.", nameof(tiles));
+
+            _wholeFootprint = Footprint;
+            _setAsideTags = new Dictionary<int, RoomTileTags>(tiles.Count);
+            Footprint = Footprint.Without(tiles);
+            foreach (Vector2Int tile in tiles)
+            {
+                int index = IndexOf(tile);
+                _floor[index] = false;
+                _setAsideTags[index] = _tags[index];
+            }
+        }
+
+        // The floor set aside is the room's again, as bare as it was: whatever was tagged on it
+        // meanwhile (a rule marking round its own work) is undone.
+        public void TakeBackSetAside()
+        {
+            if (_wholeFootprint == null) return;
+            foreach (Vector2Int tile in _wholeFootprint.Tiles) _floor[IndexOf(tile)] = true;
+            foreach (var (index, tags) in _setAsideTags) _tags[index] = tags;
+            Footprint = _wholeFootprint;
+            _wholeFootprint = null;
+            _setAsideTags = null;
+        }
+
+        public void RemoveEntrance(Vector2Int tile)
+        {
+            _entrances.Remove(tile);
+            _raisable.RemoveAll(raisable => raisable.Tile == tile);
+            if (Arrival == tile) Arrival = null;
+        }
+
+        // A bare structure for `area` of this room (its floor tiles there), on this room's grid, its
+        // walls as high and its floor allowed the same levels: built on its own, then Absorbed.
+        public RoomStructure PartOf(RectInt area)
+        {
+            var tiles = new List<Vector2Int>();
+            foreach (Vector2Int tile in area.allPositionsWithin)
+                if (Contains(tile)) tiles.Add(tile);
+            var part = new RoomStructure(new RoomFootprint(tiles), WallHeight, _grid);
+            part.AllowLevels(LowestLevel, HighestLevel);
+            return part;
+        }
+
+        // Takes in what was built on a part of this room (PartOf), tile for tile: its tags, solid
+        // floor, blocks, walls, levels, ground and relief, and its pillars, fixtures, walls, doorways,
+        // spaces and pockets. Its entrances and arrival were its own and are left out. Zones are
+        // assigned afresh afterwards (AssignZones). The part's floor must be bare here.
+        public void Absorb(RoomStructure part)
+        {
+            if (!part._grid.Bounds.Equals(_grid.Bounds)) throw new System.ArgumentException("Not a part of this room.", nameof(part));
+
+            foreach (Vector2Int tile in part.Footprint.Tiles)
+            {
+                int index = IndexOf(tile);
+                _tags[index] |= part._tags[index];
+                _propHeight[index] = part._propHeight[index];
+                _blocks[index] |= part._blocks[index];
+                if (part._solid[index] && !_solid[index] && _floor[index])
+                {
+                    _solid[index] = true;
+                    _solidCount++;
+                }
+            }
+            AbsorbWalls(part._wallEast, _wallEast);
+            AbsorbWalls(part._wallNorth, _wallNorth);
+            _levels.Absorb(part._levels, part.Footprint.Tiles);
+            Relief ??= part.Relief;
+
+            _pillars.AddRange(part._pillars);
+            _fixtures.AddRange(part._fixtures);
+            _partitions.AddRange(part._partitions);
+            _diagonals.AddRange(part._diagonals);
+            foreach (var (half, height) in part._halfProps) _halfProps[half] = height;
+            _openings.AddRange(part._openings);
+            _sealedOpenings.UnionWith(part._sealedOpenings);
+            _spaces.AddRange(part._spaces);
+            _leftOut.AddRange(part._leftOut);
+            _pockets.AddRange(part._pockets);
+        }
+
+        private void AbsorbWalls(bool[] from, bool[] into)
+        {
+            for (int i = 0; i < from.Length; i++)
+            {
+                if (!from[i] || into[i]) continue;
+                into[i] = true;
+                _blockedCount++;
+            }
+        }
+
+        public void AddPocket(StructurePocket pocket) => _pockets.Add(pocket);
+
+        // The pocket covering this tile, or null.
+        public StructurePocket? PocketAt(Vector2Int tile)
+        {
+            foreach (StructurePocket pocket in _pockets)
+                if (pocket.Area.Contains(tile)) return pocket;
+            return null;
         }
 
         public RoomTileTags TagsAt(Vector2Int tile) => InBounds(tile) ? _tags[IndexOf(tile)] : RoomTileTags.None;
@@ -706,21 +829,26 @@ namespace CGD.Level
 
         public void NoteLeftOut(string room) => _leftOut.Add(room);
 
-        // Whether any space has a roof of its own.
-        public bool HasRoofedSpaces
+        // Whether any space or pocket has a roof of its own.
+        public bool HasRoofs
         {
             get
             {
                 foreach (StructureSpace space in _spaces)
                     if (space.Roofed) return true;
+                foreach (StructurePocket pocket in _pockets)
+                    if (pocket.Roofed) return true;
                 return false;
             }
         }
 
-        // Whether the tile is in a space with a roof of its own. Needs the zones assigned.
+        // Whether the tile is under a roof of its own: in a roofed space (a building) or a roofed
+        // pocket (a cave mouth in the highlands). Needs the zones assigned.
         public bool IsRoofed(Vector2Int tile)
         {
-            if (_spaces.Count == 0 || !Contains(tile)) return false;
+            if (!Contains(tile)) return false;
+            if (PocketAt(tile) is { Roofed: true }) return true;
+            if (_spaces.Count == 0) return false;
 
             int zone = ZoneOf(tile);
             foreach (StructureSpace space in _spaces)

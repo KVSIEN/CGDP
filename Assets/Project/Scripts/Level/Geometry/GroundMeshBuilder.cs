@@ -34,24 +34,29 @@ namespace CGD.Level
 
         public bool IsEmpty => _chunks.IsEmpty;
 
-        public void AddRoom(LevelLayout layout, LevelRoom room)
+        // The highest level of a room's ground, which its blend reads heights against.
+        public static int HighestLevel(LevelRoom room)
         {
-            if (room.Structure == null || !room.Structure.HasGround) return;
             int highest = 0;
-            foreach (Vector2Int tile in room.Footprint.Tiles) highest = Mathf.Max(highest, room.Structure.LevelOf(tile));
             foreach (Vector2Int tile in room.Footprint.Tiles)
-            {
-                Chunk chunk = _chunks.At(new Vector3(tile.x + 0.5f, 0f, tile.y + 0.5f) * layout.TileSize);
-                AddTile(chunk, layout, room, tile, highest);
-                AddStep(chunk, layout, room, tile, Vector2Int.right);
-                AddStep(chunk, layout, room, tile, Vector2Int.up);
-            }
+                if (room.Structure.IsGround(tile)) highest = Mathf.Max(highest, room.Structure.LevelOf(tile));
+            return highest;
+        }
+
+        // One tile of a room's ground (RoomStructure.IsGround) and the faces closing it off from its
+        // right and upper neighbours. `highest`: HighestLevel of the room.
+        public void AddTile(LevelLayout layout, LevelRoom room, Vector2Int tile, int highest)
+        {
+            Chunk chunk = _chunks.At(new Vector3(tile.x + 0.5f, 0f, tile.y + 0.5f) * layout.TileSize);
+            AddSurface(chunk, layout, room, tile, highest);
+            AddStep(chunk, layout, room, tile, Vector2Int.right);
+            AddStep(chunk, layout, room, tile, Vector2Int.up);
         }
 
         // A mesh per chunk, named after `name` and the chunk.
         public IEnumerable<Mesh> ToMeshes(string name) => _chunks.ToMeshes(name);
 
-        private static void AddTile(Chunk chunk, LevelLayout layout, LevelRoom room, Vector2Int tile, int highest)
+        private static void AddSurface(Chunk chunk, LevelLayout layout, LevelRoom room, Vector2Int tile, int highest)
         {
             float size = layout.TileSize, deckBase = layout.DeckBase(room.Deck);
             int start = chunk.Vertices.Count, side = Samples + 1;
@@ -81,7 +86,7 @@ namespace CGD.Level
         {
             Vector2Int next = tile + step;
             RoomStructure structure = room.Structure;
-            if (!structure.Contains(next)) return;
+            if (!structure.IsGround(next)) return;
 
             // Along the edge: from its lower or left end to the other.
             Vector2 start = tile + (Vector2)step, along = new Vector2(step.y, step.x);

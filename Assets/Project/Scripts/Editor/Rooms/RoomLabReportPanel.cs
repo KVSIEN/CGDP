@@ -104,6 +104,9 @@ namespace CGD.Editor
             EditorGUILayout.LabelField("Floor", $"{room.Footprint.Count} tiles{(room.Footprint.CurvedWalls ? " · curved walls" : "")}{(room.Chamfer > 0 ? $" · {room.Chamfer}-tile bevels" : "")}");
             EditorGUILayout.LabelField("Doorways", sample.DoorsWanted >= 0 ? $"{sample.DoorwayCount} of {sample.DoorsWanted}" : sample.DoorwayCount.ToString());
             EditorGUILayout.LabelField("Structure", $"{room.Structure.Pillars.Count} pillars · {room.Structure.Partitions.Count} inner wall edges · {room.Structure.Diagonals.Count} diagonal wall pieces · {room.Structure.ZoneCount} zone(s)");
+            if (room.Form != null)
+                EditorGUILayout.LabelField(new GUIContent("World", "The holder's world the room is built as, and a pocket of the reality's other world standing in it (World Form › Pocket), where one was built"),
+                                           new GUIContent(room.WorldName + PocketSummary(room)));
             if (room.Structure.Spaces.Count > 0)
                 EditorGUILayout.LabelField(new GUIContent("Spaces", "The walled-off places inside the room, each furnished by its own place (a building's classrooms, the streets round it). Each is a zone in the Zones layer"),
                                            new GUIContent(SpaceSummary(room.Structure)));
@@ -122,6 +125,13 @@ namespace CGD.Editor
 
             EditorGUILayout.LabelField("Seed", sample.SeedText);
             EditorGUIUtility.labelWidth = 0f;
+        }
+
+        // " (pocket 9 × 8 tiles)", or why a room meant to hold a pocket has none.
+        private static string PocketSummary(LevelRoom room)
+        {
+            foreach (StructurePocket pocket in room.Structure.Pockets) return $" ({pocket.Area.width} × {pocket.Area.height} tiles)";
+            return room.Pocket != null ? $" · no room for its {room.Pocket.Form.NameOf(outdoors: true)} pocket" : "";
         }
 
         // "Classroom ×6, Hall, Street": each kind of space and how many there are.

@@ -22,11 +22,9 @@ namespace CGD.Level
 
         public bool IsEmpty => _chunks.IsEmpty;
 
-        public void AddRoom(LevelLayout layout, LevelRoom room)
+        // One field of a room's growth (LevelRoom.Overgrowths).
+        public void AddField(LevelLayout layout, LevelRoom room, OvergrowthField field)
         {
-            OvergrowthField field = room.Overgrowth;
-            if (field == null) return;
-
             foreach (Vector2Int tile in room.Footprint.Tiles)
                 if (field.Covers(tile)) AddTile(layout, room.Deck, field, tile);
         }

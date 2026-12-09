@@ -281,6 +281,25 @@ namespace CGD.Tests
         }
 
         [Test]
+        public void APocketPinGivesAnOutdoorRoomItsWorldsPocket()
+        {
+            MapContentSettings content = Content();
+            LevelBuildSettings settings = Settings(false);
+            int faction = StreetFaction(settings, content, out WorldForm form);
+            Assert.IsNotNull(form.Pocket, $"{form.name} has a pocket");
+            MapGraph graph = RowOf(faction, form, 3);
+            graph.Nodes[0].FormSetting = FormSetting.OutdoorsWithPocket;
+            graph.Nodes[1].FormSetting = FormSetting.Indoors;
+            graph.Nodes[2].FormSetting = FormSetting.OutdoorsWithPocket;
+
+            LevelLayout layout = Place(settings, graph, content, 5);
+            Assert.AreSame(form.Pocket, layout.Rooms[graph.Nodes[0].Id].Pocket);
+            Assert.IsNull(layout.Rooms[graph.Nodes[1].Id].Pocket, "an interior holds no pocket");
+            Assert.IsTrue(layout.Rooms[graph.Nodes[2].Id].Outdoors);
+            Assert.AreSame(form.Pocket, layout.Rooms[graph.Nodes[2].Id].Pocket);
+        }
+
+        [Test]
         public void WithFormsOffNoRoomIsOutdoors()
         {
             MapContentSettings content = Content();

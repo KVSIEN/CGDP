@@ -41,13 +41,24 @@ namespace CGD.Level
         // How many samples run along a tile's side.
         public int SamplesPerTile => Mathf.Max(2, Mathf.RoundToInt(_tileSize / SampleSpacing));
 
-        // Plans every room the source overgrows and gives it the result (LevelRoom.Overgrowth). Each
-        // room draws from its own layer of `seed`, so what grows in one never moves another's.
+        // Plans every room the source overgrows and gives it the result (LevelRoom.Overgrowths). Each
+        // room draws from its own layer of `seed`, so what grows in one never moves another's; its
+        // pockets' ground from layers of that.
         public void PlanLevel(LevelLayout layout, OvergrowthSource source, Seed seed)
         {
+            var requests = new List<OvergrowthRequest>();
             foreach (LevelRoom room in layout.Rooms.Values)
-                if (source.TryGet(room, out OvergrowthRequest request))
-                    room.AttachOvergrowth(Plan(room.Structure, request, seed.Derive(room.Node.Id).Stream()));
+            {
+                requests.Clear();
+                source.AddRequests(room, requests);
+                Seed roomSeed = seed.Derive(room.Node.Id);
+                for (int i = 0; i < requests.Count; i++)
+                {
+                    RandomStream random = i == 0 ? roomSeed.Stream() : roomSeed.Derive("pocket", i).Stream();
+                    OvergrowthField field = Plan(room.Structure, requests[i], random);
+                    if (field != null) room.AttachOvergrowth(field);
+                }
+            }
         }
 
         // null when nothing grows (no profile, or no floor it may take).

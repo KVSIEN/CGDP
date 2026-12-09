@@ -33,10 +33,11 @@ namespace CGD.Level
             public float   Height   { get; }
         }
 
-        // `groundHeight`: metres at a point of the floor plan (tile units). Needs the zones assigned
-        // (buildings are known by their roofs).
+        // `groundHeight`: metres at a point of the floor plan (tile units). `grows`: the ground tiles
+        // it covers (null = all of them; a room's own world's, not a pocket's of another). Needs the
+        // zones assigned (buildings are known by their roofs).
         public static List<Tuft> Plan(RoomStructure structure, float tileSize, System.Func<Vector2, float> groundHeight,
-                                      GroundCoverProfile profile, RandomStream random)
+                                      GroundCoverProfile profile, RandomStream random, System.Func<Vector2Int, bool> grows = null)
         {
             var tufts = new List<Tuft>();
             if (structure == null || !structure.HasGround || profile == null) return tufts;
@@ -44,6 +45,7 @@ namespace CGD.Level
             INoise2D patches = new SimplexNoise((int)(random.NextULong() & 0x7fffffff));
             foreach (Vector2Int tile in structure.Footprint.Tiles)
             {
+                if (!structure.IsGround(tile) || (grows != null && !grows(tile))) continue;
                 if (structure.Has(tile, Bare) || structure.IsRoofed(tile)) continue;
                 float density = Density(structure, tile, patches, profile);
                 int count = Mathf.FloorToInt(profile.TuftsPerTile * density + random.Value);

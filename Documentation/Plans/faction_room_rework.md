@@ -11,7 +11,7 @@ look.
 | **TECH** | Vertical utopia city: atriums, balconies, bridges, many routes up and down | Temple and shrine grounds: terraces, gate paths, courtyards, in future materials | Clean, bright, ordered, watched |
 | **VOID** | City: a New York grid of tall buildings, street canyons and alleys | Town: low houses, a main street, empty lots | Dark, cold, misty, nothing clear at a distance |
 
-Status: **steps 1 to 7 and 9 in code (not yet run in Unity); step 8 and 10 on not started.** Steps are worked top to bottom; each ends with what has to
+Status: **steps 1 to 9 in code (not yet run in Unity); step 10 on not started.** Steps are worked top to bottom; each ends with what has to
 be true before the next starts.
 
 **Out of scope for now:** reality shifts. The goal is a good map generation as a base first; when
@@ -454,6 +454,28 @@ Decided against, for now:
 2. The pocket uses its own form's builder, ground and light. Atmosphere stays the room's.
 
 **Done when** each of the six nestings can be produced and pinned in the Room Lab.
+
+**Status: in code, not yet run in Unity** (compiled outside Unity, tests not run; ROOM_GENERATION.md › 23).
+
+**As built.** Not through pavilions after all: a pavilion is one walled room furnished by a place,
+while a pocket is a whole world's outside (streets, terraces, rock, rolling ground) with its own
+levels. What both share is the walled rectangle with one doorway; what the pocket adds is a
+structure built on its own and taken into the room's.
+
+| Part | What | Where |
+|---|---|---|
+| Set aside | A free rectangle against a wall (6–12 tiles a side by world, at most a quarter of the floor, clear of doorway fronts, routes and the centre, the room whole without it) is taken out of the floor while the room's world builds, the tile before its doorway an entrance for the while: the room's world builds round it as round a doorway (a path to it, level ground, nothing in front). Tags put on it meanwhile are undone | `RoomStructure.SetAside`, `TakeBackSetAside` |
+| Walls | Round it wherever the room's floor is beside it, a doorway in the side facing the room; the walls of open-air pockets 4 m, of underground ones full height under a roof | `WorldPocketBuilder.TryWallIn` |
+| Built on its own | A bare structure of the rectangle on the room's grid (`PartOf`), prepared as a room is, entered by the doorway, built by the pocket world's outside, then taken in tile for tile: tags, walls, blocks, levels, ground, relief, pillars, spaces (`Absorb`, `RoomLevels.Absorb`). Its tiles are then `Enclosed`, so the room's leanings and budgets build nothing in it | `RoomStructure.PartOf`, `Absorb` |
+| Its world's ground, props and light | Per tile: `LevelRoom.FormAt`. Rolling ground is per tile (`RoomStructure.IsGround`): the ground mesh, its slabs, its surface and the grass cover only ground tiles, in the material and grass of the tile's world. Growth is per field (`LevelRoom.Overgrowths`): the room's, and a pocket's own ground. The pocket world's dressing goes in the pocket, the room's outside it; props' lights come on by the world they stand in. An underground pocket is roofed (`RoomStructure.IsRoofed`, `HasRoofs`). Air stays the room's | `Geometry/`, `Overgrowth/`, `Worlds/GroundCover/`, `RoomFurnisher`, `PracticalLights` |
+| Data and pins | `WorldForm` › *Pocket* (`WorldPocket`: the world, chance 0.35, sizes, wall and door height). `FormSetting.OutdoorsWithPocket` pins one (Room Lab *Setting*, Map Graph inspector); *Outdoors* leaves it to chance, from its own seed layer (`pocket`) | `WorldForm`, `RoomPlacer`, `LevelRoom.Pocket` |
+| The six | BIO highlands ⊃ depths (cave, dungeon or castle halls, 8–11 tiles, roofed); BIO depths ⊃ highlands (a hidden valley, 10–12); TECH city ⊃ shrine grounds; TECH shrine grounds ⊃ city plaza; VOID city ⊃ town streets; VOID town ⊃ city streets (each 10–12, 4 m walls) | `Data/Level/Worlds/` |
+| Tests | `WorldPocketTests`: the room's world never sees the pocket's floor nor the pocket's the room's, walls and doorway, everything reachable, what the pocket built stays put, no pocket without room, same seed same pocket, each of the six built through the Room Lab's pipeline. `WorldFormTests.APocketPinGivesAnOutdoorRoomItsWorldsPocket` | `Tests/EditMode/Level/` |
+
+When nothing fits, or the room's world leaves no level, bare floor in front of the doorway, the
+room is built without a pocket (from a stream of its own). Left open: a pocket's place on a
+specific feature (a cave mouth in a crag's face, a castle on a site), a pocket larger than a
+quarter of the room, nesting the room's place into its pocket, and how the six read in play.
 
 ### Step 9. Every place in every form
 

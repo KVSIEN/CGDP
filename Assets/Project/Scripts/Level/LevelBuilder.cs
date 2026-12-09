@@ -167,7 +167,7 @@ namespace CGD.Level
                                      LevelSeeds.Encounters(Seed), LootLuck).Build();
 
             StartObjectives(objectives, populator, geometry);
-            PracticalLights.SwitchOn(Layout, populator.RoomObjects);
+            PracticalLights.SwitchOn(Layout, transform, populator.RoomObjects);
             PlacePlayer(populator);
             FitWorldMap();
             PlayerRoomTracker playerRoom = TrackPlayer();

@@ -120,7 +120,13 @@ namespace CGD.Editor
             string place = room.Place != null ? NameOf(room.Place) : room.Category != RoomCategory.None ? $"any {room.Category} place" : "any place";
             if (room.Place != null && room.Layout != null) place += $": {room.Layout.DisplayName}";
             if (room.Form != null) place += $", built as {room.Form.DisplayName}";
-            if (room.Form != null && room.Setting != FormSetting.Any) place += room.Setting == FormSetting.Outdoors ? " (outdoors)" : " (indoors)";
+            if (room.Form != null && room.Setting != FormSetting.Any)
+                place += room.Setting switch
+                {
+                    FormSetting.Indoors            => " (indoors)",
+                    FormSetting.OutdoorsWithPocket => " (outdoors, with a pocket)",
+                    _                              => " (outdoors)",
+                };
             string second = room.BreachFaction >= 0 ? $" and {FactionName(content, room.BreachFaction)}" : string.Empty;
             return $"{ObjectNames.NicifyVariableName(room.Type.ToString())}, {place}\n" +
                    $"Held by {FactionName(content, room.Faction)}{second} · {SectionName(content, room.Section)} section\n" +
@@ -276,7 +282,7 @@ namespace CGD.Editor
                 _form.stringValue = chosen == 0 ? string.Empty : _forms[chosen - 1].name;
                 EditButton(chosen == 0 ? null : _forms[chosen - 1], "Select the world form asset");
             }
-            EditorGUILayout.PropertyField(_setting, new GUIContent("Setting", "Whether the room is one of its world's interiors or out in its outside (World Form › Outside: streets, a city plaza), its place one of its sites. Any = as a level picks"));
+            EditorGUILayout.PropertyField(_setting, new GUIContent("Setting", "Whether the room is one of its world's interiors or out in its outside (World Form › Outside: streets, a city plaza), its place one of its sites. Outdoors With Pocket: with a part built as the reality's other world (World Form › Pocket) where the world has one. Any = as a level picks"));
         }
 
         private void DrawElevation(LevelBuildSettings settings)

@@ -14,7 +14,7 @@ namespace CGD.Level
     // So far a form sets its air and light (Atmosphere), whether its rooms are roofed, props of
     // its own, and its outside: a share of its rooms built as its streets, plazas or grounds, with
     // the room's place as one of their sites (Outside; places it has no site for are kept
-    // indoors), and what covers their ground. A world's
+    // indoors), a pocket of the sibling world in some of them (Pocket), and what covers their ground. A world's
     // "outside" may lie underground (Outside Open To Sky off): BIO's caves and dungeons. What else it builds is added step by step
     // (Documentation/Plans/faction_room_rework.md).
     [CreateAssetMenu(fileName = "WorldForm", menuName = "CGD/Level/World Form")]
@@ -49,6 +49,10 @@ namespace CGD.Level
         [Tooltip("Places its outside has no site for (yet): a room of one of them is always one of this world's interiors, never out in it (weight 0 outdoors). Pinning a room outdoors still builds it there. The Room Lab's Coverage… lists every place's site in every world")]
         [SerializeField] private RoomFunction[] _keptIndoors = Array.Empty<RoomFunction>();
 
+        [Header("Pocket")]
+        [Tooltip("A part of some of its outdoor rooms built as the reality's other world: a cave mouth in the highlands, a town street in the city (WorldPocketBuilder)")]
+        [SerializeField] private WorldPocket _pocket = new();
+
         public string DisplayName => string.IsNullOrEmpty(_displayName) ? name : _displayName;
         public AtmosphereProfile Atmosphere => _atmosphere;
         public bool Roofed => _roofed;
@@ -62,6 +66,8 @@ namespace CGD.Level
         public GroundCoverProfile GroundCover => _groundCover;
         public bool OutsideOpenToSky => _outsideOpenToSky;
         public IReadOnlyList<RoomFunction> KeptIndoors => _keptIndoors;
+        // The other world nested in its outdoor rooms, or null when it has none.
+        public WorldPocket Pocket => _pocket != null && _pocket.IsUsed ? _pocket : null;
 
         // Whether a room of `place` may be built out in this world's outside, rather than only as
         // one of its interiors (null = no place: streets alone).

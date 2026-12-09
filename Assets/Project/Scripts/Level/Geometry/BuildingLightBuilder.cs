@@ -17,7 +17,7 @@ namespace CGD.Level
             foreach (LevelRoom room in layout.Rooms.Values)
             {
                 RoomStructure structure = room.Structure;
-                if (structure == null || !structure.HasRoofedSpaces) continue;
+                if (structure == null || !structure.HasRoofs) continue;
 
                 foreach (StructureSpace space in structure.Spaces)
                     if (space.Roofed) AddLight(layout, room, structure, space, parent);

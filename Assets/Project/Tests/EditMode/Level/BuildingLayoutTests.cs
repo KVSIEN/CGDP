@@ -200,7 +200,7 @@ namespace CGD.Tests
                 RoomStructure town = Room(30, 30, new Vector2Int(0, 15), new Vector2Int(29, 15));
                 rule.Apply(town, Stream(2));
                 town.AssignZones();
-                Assert.IsTrue(town.HasRoofedSpaces);
+                Assert.IsTrue(town.HasRoofs);
 
                 int roofed = 0;
                 foreach (Vector2Int tile in town.Footprint.Tiles)
@@ -229,7 +229,7 @@ namespace CGD.Tests
                 rule.Apply(room, Stream(1));
                 room.AssignZones();
                 Assert.Greater(room.Spaces.Count, 3);
-                Assert.IsFalse(room.HasRoofedSpaces, "the room's own ceiling covers it");
+                Assert.IsFalse(room.HasRoofs, "the room's own ceiling covers it");
             }
             finally
             {

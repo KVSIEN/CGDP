@@ -7,8 +7,9 @@ namespace CGD.Level
     // instead of stepping, plus its relief (GroundRelief) where it has one. Anything stood at a
     // tile's centre stands on its level, give or take the relief, as the planners expect.
     //
-    // The blend is worked out from a home tile: a neighbour that is no floor of the room (a wall,
-    // a doorway) or that stands more than a level from home (across a cliff) is read as home's own
+    // The blend is worked out from a home tile: a neighbour that is no ground of the room (a wall,
+    // a doorway, the floor of a pocket of another world) or that stands more than a level from
+    // home (across a cliff) is read as home's own
     // level, so the ground runs flat to the wall and each side of a cliff keeps its own height up to
     // the edge. Two tiles meeting on an edge can then disagree there; GroundMeshBuilder closes the
     // step with a face (the cliff's own face, where it is one).
@@ -30,7 +31,7 @@ namespace CGD.Level
             float Level(int column, int row)
             {
                 var tile = new Vector2Int(column, row);
-                if (!structure.Contains(tile)) return own;
+                if (!structure.IsGround(tile)) return own;
                 int level = structure.LevelOf(tile);
                 return Mathf.Abs(level - own) > 1 ? own : level;
             }

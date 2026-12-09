@@ -66,7 +66,7 @@ namespace CGD.Level
             BuildOvergrowth(layout, parent);
             BuildGround(layout, parent);
             new FloorStripeBuilder(_settings, layout).Build(_assets, parent);
-            bool roofedBuildings = HasRoofedBuildings(layout);
+            bool roofedBuildings = HasRoofs(layout);
             if (_settings.BuildCeilings || roofedBuildings || HasRoofedForms(layout)) BuildCeilings(layout, outerRing, wallPlan, parent);
             if (roofedBuildings && _settings.LightBuildings) new BuildingLightBuilder(_settings).Build(layout, parent);
             if (_settings.BuildSkyDomes && _settings.SkyDomeMaterial != null) new SkyDomeBuilder(_settings, _assets).Build(layout, parent);
@@ -169,10 +169,11 @@ namespace CGD.Level
             return material;
         }
 
-        private static bool HasRoofedBuildings(LevelLayout layout)
+        // Buildings standing in open-air rooms, or pockets of an underground world.
+        private static bool HasRoofs(LevelLayout layout)
         {
             foreach (LevelRoom room in layout.Rooms.Values)
-                if (room.Structure != null && room.Structure.HasRoofedSpaces) return true;
+                if (room.Structure != null && room.Structure.HasRoofs) return true;
             return false;
         }
 
@@ -226,8 +227,9 @@ namespace CGD.Level
             if (part != null) part.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
         }
 
-        // The surface of rolling ground (GroundMeshBuilder), one part per look (a world's outdoor
-        // ground material, WorldForm › Outdoor Ground, or the floor's), in chunks like the floors.
+        // The surface of rolling ground (GroundMeshBuilder), one part per look (the outdoor ground
+        // material of the world each tile is built as, WorldForm › Outdoor Ground, or the floor's: a
+        // hidden valley in a cave is the highlands' ground), in chunks like the floors.
         private void BuildGround(LevelLayout layout, Transform parent)
         {
             var looks = new List<(Material material, GroundMeshBuilder mesh)>();
@@ -235,16 +237,22 @@ namespace CGD.Level
             {
                 if (room.Structure == null || !room.Structure.HasGround) continue;
 
-                Material material = room.Form?.OutdoorGround != null && room.Form.OutdoorGround.Material != null
-                    ? room.Form.OutdoorGround.Material
-                    : _settings.FloorMaterial;
-                int look = looks.FindIndex(entry => entry.material == material);
-                if (look < 0)
+                int highest = GroundMeshBuilder.HighestLevel(room);
+                foreach (Vector2Int tile in room.Footprint.Tiles)
                 {
-                    looks.Add((material, new GroundMeshBuilder(_settings.GeometryChunkSize)));
-                    look = looks.Count - 1;
+                    if (!room.Structure.IsGround(tile)) continue;
+                    WorldForm form = room.FormAt(tile);
+                    Material material = form?.OutdoorGround != null && form.OutdoorGround.Material != null
+                        ? form.OutdoorGround.Material
+                        : _settings.FloorMaterial;
+                    int look = looks.FindIndex(entry => entry.material == material);
+                    if (look < 0)
+                    {
+                        looks.Add((material, new GroundMeshBuilder(_settings.GeometryChunkSize)));
+                        look = looks.Count - 1;
+                    }
+                    looks[look].mesh.AddTile(layout, room, tile, highest);
                 }
-                looks[look].mesh.AddRoom(layout, room);
             }
 
             foreach (var (material, mesh) in looks)
@@ -255,17 +263,16 @@ namespace CGD.Level
             }
         }
 
-        // The growth lying on overgrown rooms' floors (LevelRoom.Overgrowth): one part per look, in
+        // The growth lying on overgrown rooms' floors (LevelRoom.Overgrowths): one part per look, in
         // chunks like the floors, walked on and in the NavMesh like the floor under it.
         private void BuildOvergrowth(LevelLayout layout, Transform parent)
         {
             var looks = new List<(Material material, OvergrowthMeshBuilder mesh)>();
             foreach (LevelRoom room in layout.Rooms.Values)
+            foreach (OvergrowthField field in room.Overgrowths)
             {
-                if (room.Overgrowth == null) continue;
-
-                Material material = room.Overgrowth.Profile != null && room.Overgrowth.Profile.Material != null
-                    ? room.Overgrowth.Profile.Material
+                Material material = field.Profile != null && field.Profile.Material != null
+                    ? field.Profile.Material
                     : _settings.FloorMaterial;
                 int look = looks.FindIndex(entry => entry.material == material);
                 if (look < 0)
@@ -273,7 +280,7 @@ namespace CGD.Level
                     looks.Add((material, new OvergrowthMeshBuilder(_settings.GeometryChunkSize)));
                     look = looks.Count - 1;
                 }
-                looks[look].mesh.AddRoom(layout, room);
+                looks[look].mesh.AddField(layout, room, field);
             }
 
             foreach (var (material, mesh) in looks)
@@ -290,7 +297,7 @@ namespace CGD.Level
         private void AddFloorTile(TileSlabs slabs, BoxMeshBuilder floors, Vector2Int t, RoomStructure structure)
         {
             float floor = _settings.FloorThickness;
-            if (structure != null && structure.HasGround && structure.Contains(t))
+            if (structure != null && structure.IsGround(t))
             {
                 float under = RoomElevation.HeightOf(LowestAround(structure, t));
                 slabs.Add(floors, t, under - floor, under);

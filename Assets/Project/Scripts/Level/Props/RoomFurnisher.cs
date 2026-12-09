@@ -151,7 +151,7 @@ namespace CGD.Level
                 // furnished there; where no site could hold it, it is furnished over the open floor.
                 if (room.Outdoors)
                 {
-                    if (!HasSiteFor(structure, room.Function)) planner.Add(room.FunctionProps, zones: OpenAirZones(structure, floor));
+                    if (!HasSiteFor(structure, room.Function)) planner.Add(room.FunctionProps, zones: OpenAirZones(structure, OutsidePockets(structure, floor)));
                 }
                 else if (structure.Spaces.Count == 0 || floor != null) planner.Add(room.FunctionProps, zones: floor);
                 AddSpaces(planner, structure);
@@ -252,11 +252,42 @@ namespace CGD.Level
             if (rule != null && rule.ExtraDressing != null) planner.Add(rule.ExtraDressing.Props, exactConcealment: true, zones: floor);
 
             AddFactionProps(planner, design, holderZones, style.Strength);
-            // The holder's world's own props (VOID's street lamps and fires), on its side of the room;
-            // outdoors, on the streets, not inside the buildings.
-            if (room.Form != null && room.Form.Dressing != null)
-                planner.Add(room.Form.Dressing.Props, zones: room.Outdoors ? OpenAirZones(structure, holderZones) : holderZones, refinable: true);
+            AddWorldDressing(planner, room, structure, holderZones);
             if (room.BreachFaction != null) AddFactionProps(planner, breachDesign, breachZones, 1f);
+        }
+
+        // The holder's world's own props (VOID's street lamps and fires), on its side of the room;
+        // outdoors, on the streets, not inside the buildings or its pockets. Each pocket of another
+        // world gets that world's props (a cave mouth's torches), out in it.
+        private static void AddWorldDressing(RoomPropPlanner planner, LevelRoom room, RoomStructure structure, ICollection<int> holderZones)
+        {
+            if (room.Form != null && room.Form.Dressing != null)
+                planner.Add(room.Form.Dressing.Props, zones: room.Outdoors ? OpenAirZones(structure, OutsidePockets(structure, holderZones)) : holderZones,
+                            refinable: true);
+            foreach (StructurePocket pocket in structure.Pockets)
+                if (pocket.Form.Dressing != null)
+                    planner.Add(pocket.Form.Dressing.Props, zones: OpenAirZones(structure, ZonesOf(structure, pocket)), refinable: true);
+        }
+
+        // Of `zones` (null = every zone), those outside every pocket; `zones` itself without pockets.
+        private static ICollection<int> OutsidePockets(RoomStructure structure, ICollection<int> zones)
+        {
+            if (structure.Pockets.Count == 0) return zones;
+
+            var inPockets = new HashSet<int>();
+            foreach (StructurePocket pocket in structure.Pockets) inPockets.UnionWith(ZonesOf(structure, pocket));
+            var outside = new HashSet<int>();
+            for (int zone = 0; zone < structure.ZoneCount; zone++)
+                if (!inPockets.Contains(zone) && (zones == null || zones.Contains(zone))) outside.Add(zone);
+            return outside;
+        }
+
+        private static HashSet<int> ZonesOf(RoomStructure structure, StructurePocket pocket)
+        {
+            var zones = new HashSet<int>();
+            foreach (Vector2Int tile in pocket.Area.allPositionsWithin)
+                if (structure.Contains(tile)) zones.Add(structure.ZoneOf(tile));
+            return zones;
         }
 
         private static bool HasSiteFor(RoomStructure structure, RoomFunction place)

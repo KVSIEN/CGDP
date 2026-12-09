@@ -39,16 +39,27 @@ namespace CGD.Level
             _culler = culler;
             foreach (LevelRoom room in layout.Rooms.Values)
             {
-                GroundCoverProfile profile = room.Form != null ? room.Form.GroundCover : null;
-                if (profile == null || profile.Material == null || room.Structure == null || !room.Structure.HasGround) continue;
-
-                if (!_meshes.ContainsKey(profile.Blades)) _meshes[profile.Blades] = GrassTuftMesh.Build(profile.Blades);
-                int deck = room.Deck;
-                List<GroundCoverPlanner.Tuft> tufts = GroundCoverPlanner.Plan(room.Structure, layout.TileSize,
-                    point => layout.GroundHeight(deck, point), profile, new RandomStream(seed.Derive(room.Node.Id)));
-                AddBatches(room.Node.Id, profile, tufts, level.localToWorldMatrix);
+                if (room.Structure == null || !room.Structure.HasGround) continue;
+                // The room's own world's grass, then each pocket's (a hidden valley in a cave), each
+                // over the ground of its own world.
+                Seed roomSeed = seed.Derive(room.Node.Id);
+                Plant(layout, level, room, room.Form, roomSeed);
+                foreach (StructurePocket pocket in room.Structure.Pockets)
+                    Plant(layout, level, room, pocket.Form, roomSeed.Derive("pocket").Derive(pocket.Area.x).Derive(pocket.Area.y));
             }
             enabled = _batches.Count > 0;
+        }
+
+        private void Plant(LevelLayout layout, Transform level, LevelRoom room, WorldForm form, Seed seed)
+        {
+            GroundCoverProfile profile = form != null ? form.GroundCover : null;
+            if (profile == null || profile.Material == null) return;
+
+            if (!_meshes.ContainsKey(profile.Blades)) _meshes[profile.Blades] = GrassTuftMesh.Build(profile.Blades);
+            int deck = room.Deck;
+            List<GroundCoverPlanner.Tuft> tufts = GroundCoverPlanner.Plan(room.Structure, layout.TileSize,
+                point => layout.GroundHeight(deck, point), profile, new RandomStream(seed), tile => room.FormAt(tile) == form);
+            if (tufts.Count > 0) AddBatches(room.Node.Id, profile, tufts, level.localToWorldMatrix);
         }
 
         private void AddBatches(int room, GroundCoverProfile profile, List<GroundCoverPlanner.Tuft> tufts, Matrix4x4 toWorld)

@@ -175,7 +175,7 @@ namespace CGD.Editor
             EditorGUI.BeginChangeCheck();
             int index = EditorGUILayout.Popup(new GUIContent("Form", "Pin which of the faction's worlds the room is built as. Pinned forms are built even with the build settings' Build World Forms off"),
                                               Mathf.Max(0, forms.IndexOf(node.Form as WorldForm)), labels.ToArray());
-            var setting = (FormSetting)EditorGUILayout.EnumPopup(new GUIContent("Setting", "One of the world's interiors, or out in its outside (streets, a city plaza) with its place as one of the sites there. Any = as the level builder picks"),
+            var setting = (FormSetting)EditorGUILayout.EnumPopup(new GUIContent("Setting", "One of the world's interiors, or out in its outside (streets, a city plaza) with its place as one of the sites there, with or without a pocket of the reality's other world. Any = as the level builder picks"),
                                                                  node.FormSetting);
             if (EditorGUI.EndChangeCheck()) session.SetForm(node, forms[Mathf.Max(0, index)], setting);
         }

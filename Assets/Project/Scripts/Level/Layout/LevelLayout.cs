@@ -446,7 +446,7 @@ namespace CGD.Level
         }
 
         // How high the ground stands at a point on the floor plan (tile units), in metres: its
-        // tile's floor plus any overgrowth lying on it (LevelRoom.Overgrowth), or the surface of
+        // tile's floor plus any overgrowth lying on it (LevelRoom.OvergrowthAt), or the surface of
         // rolling ground (GroundSurface), which passes through each tile's floor at its middle,
         // give or take its relief.
         public float GroundHeight(Vector2 point) => GroundHeight(PlanDeck, point);
@@ -455,9 +455,9 @@ namespace CGD.Level
         {
             var tile = new Vector2Int(Mathf.FloorToInt(point.x), Mathf.FloorToInt(point.y));
             LevelRoom room = RoomAt(deck, tile);
-            if (room?.Structure != null && room.Structure.HasGround)
+            if (room?.Structure != null && room.Structure.IsGround(tile))
                 return DeckBase(deck) + GroundSurface.HeightAt(room.Structure, point);
-            OvergrowthField overgrowth = room?.Overgrowth;
+            OvergrowthField overgrowth = room?.OvergrowthAt(tile);
             return FloorHeight(deck, tile) + (overgrowth != null ? overgrowth.HeightAt(point) : 0f);
         }
 
