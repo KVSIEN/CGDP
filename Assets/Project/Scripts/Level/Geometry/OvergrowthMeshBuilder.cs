@@ -10,7 +10,7 @@ namespace CGD.Level
     // and their normals come from the field itself, so the surface runs on across tiles without
     // a seam. Quads with no growth at any corner are left out: the floor shows there. UVs are in
     // metres, as BoxMeshBuilder's are.
-    public sealed class OvergrowthMeshBuilder
+    public sealed class OvergrowthMeshBuilder : IChunkedMesh
     {
         // Lifts the growth off the floor it lies on, so where it thins to nothing the two never flicker.
         private const float Lift = 0.02f;

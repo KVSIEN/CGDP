@@ -17,7 +17,7 @@ namespace CGD.Level
     // Like the floors and walls, the ground goes into square chunks of the level (MeshChunks), a
     // mesh each, so the camera culls what it can't see. Walked on, collided with and in the
     // NavMesh like the floor. UVs are in metres, as BoxMeshBuilder's are.
-    public sealed class GroundMeshBuilder
+    public sealed class GroundMeshBuilder : IChunkedMesh
     {
         // Quads along each side of a tile: the relief's own lattice (a 1 m grid on 3 m tiles).
         private const int Samples = GroundRelief.PerTile;

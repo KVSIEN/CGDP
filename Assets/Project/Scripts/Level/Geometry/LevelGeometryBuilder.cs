@@ -232,62 +232,42 @@ namespace CGD.Level
         // hidden valley in a cave is the highlands' ground), in chunks like the floors.
         private void BuildGround(LevelLayout layout, Transform parent)
         {
-            var looks = new List<(Material material, GroundMeshBuilder mesh)>();
+            var ground = new MeshesByMaterial<GroundMeshBuilder>(() => new GroundMeshBuilder(_settings.GeometryChunkSize));
             foreach (LevelRoom room in layout.Rooms.Values)
             {
                 if (room.Structure == null || !room.Structure.HasGround) continue;
 
                 int highest = GroundMeshBuilder.HighestLevel(room);
                 foreach (Vector2Int tile in room.Footprint.Tiles)
-                {
-                    if (!room.Structure.IsGround(tile)) continue;
-                    WorldForm form = room.FormAt(tile);
-                    Material material = form?.OutdoorGround != null && form.OutdoorGround.Material != null
-                        ? form.OutdoorGround.Material
-                        : _settings.FloorMaterial;
-                    int look = looks.FindIndex(entry => entry.material == material);
-                    if (look < 0)
-                    {
-                        looks.Add((material, new GroundMeshBuilder(_settings.GeometryChunkSize)));
-                        look = looks.Count - 1;
-                    }
-                    looks[look].mesh.AddTile(layout, room, tile, highest);
-                }
+                    if (room.Structure.IsGround(tile))
+                        ground.For(GroundMaterial(room.FormAt(tile)?.OutdoorGround)).AddTile(layout, room, tile, highest);
             }
-
-            foreach (var (material, mesh) in looks)
-            {
-                if (mesh.IsEmpty) continue;
-                string name = material != null ? $"Ground_{material.name}" : "Ground";
-                CreatePart(name, mesh.ToMeshes(name), material, parent);
-            }
+            CreateSurfaceParts("Ground", ground, parent);
         }
 
         // The growth lying on overgrown rooms' floors (LevelRoom.Overgrowths): one part per look, in
         // chunks like the floors, walked on and in the NavMesh like the floor under it.
         private void BuildOvergrowth(LevelLayout layout, Transform parent)
         {
-            var looks = new List<(Material material, OvergrowthMeshBuilder mesh)>();
+            var growth = new MeshesByMaterial<OvergrowthMeshBuilder>(() => new OvergrowthMeshBuilder(_settings.GeometryChunkSize));
             foreach (LevelRoom room in layout.Rooms.Values)
-            foreach (OvergrowthField field in room.Overgrowths)
-            {
-                Material material = field.Profile != null && field.Profile.Material != null
-                    ? field.Profile.Material
-                    : _settings.FloorMaterial;
-                int look = looks.FindIndex(entry => entry.material == material);
-                if (look < 0)
-                {
-                    looks.Add((material, new OvergrowthMeshBuilder(_settings.GeometryChunkSize)));
-                    look = looks.Count - 1;
-                }
-                looks[look].mesh.AddField(layout, room, field);
-            }
+                foreach (OvergrowthField field in room.Overgrowths)
+                    growth.For(GroundMaterial(field.Profile)).AddField(layout, room, field);
+            CreateSurfaceParts("Overgrowth", growth, parent);
+        }
 
-            foreach (var (material, mesh) in looks)
+        // What a ground or growth is drawn in: its profile's material, else the floor's.
+        private Material GroundMaterial(OvergrowthProfile profile) =>
+            profile != null && profile.Material != null ? profile.Material : _settings.FloorMaterial;
+
+        // A part of the level for each material's surface that holds anything, named `name`_material.
+        private void CreateSurfaceParts<T>(string name, MeshesByMaterial<T> surfaces, Transform parent) where T : class, IChunkedMesh
+        {
+            foreach ((Material material, T mesh) in surfaces.Meshes)
             {
                 if (mesh.IsEmpty) continue;
-                string name = material != null ? $"Overgrowth_{material.name}" : "Overgrowth";
-                CreatePart(name, mesh.ToMeshes(name), material, parent);
+                string part = material != null ? $"{name}_{material.name}" : name;
+                CreatePart(part, mesh.ToMeshes(part), material, parent);
             }
         }
 
