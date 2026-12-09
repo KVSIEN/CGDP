@@ -2812,3 +2812,14 @@ side, open thresholds between them.
 - **Seeded output.** Unchanged with *Areas* off. With it on, an area's rooms are outdoors in its
   world and draw their places among those it has a site for.
 
+**Step 11 (in code, not yet run in Unity; compiled outside Unity, tests not run): each world leans as itself.**
+
+| Piece | Role |
+|---|---|
+| `WorldForm` › *Own Leanings*, *Leanings* | The world's own high ground, fortified entrances, loops, dead ends, light and ground cover, in place of its faction's (plan › Step 11 for the values and why) |
+| `FactionStyle.Form`, `FactionStyle.Leanings` | What a room leans into: its world's leanings where it has them; `LevelBuildSettings.StyleFor(room)` and the structure planner pass the room's form |
+| Room Sweep › *By form* | Each faction's rooms also out in each of its worlds, reported as "BIO · Highlands" and so on |
+
+- **Seeded output.** Unchanged with forms off. With them on, rooms built as a world draw their
+  entrance barriers, loops, dead ends and floor lean by the world's levels.
+

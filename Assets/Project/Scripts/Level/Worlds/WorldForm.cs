@@ -52,6 +52,12 @@ namespace CGD.Level
         [Tooltip("Open enough that neighbouring rooms out in it run together as one area (Level Build Settings › Areas): the highlands, a city's plazas and streets. Enclosed worlds (caves, shrine halls) keep a room to each map node")]
         [SerializeField] private bool _makesAreas;
 
+        [Header("Leanings")]
+        [Tooltip("Lean as this world rather than as its faction: a cave is full of pockets to wait in, the highlands of crags to circle (rework step 11). Off = the faction design's Leanings")]
+        [SerializeField] private bool _ownLeanings;
+        [Tooltip("This world's high ground, fortified entrances, loops, dead ends, light and ground cover, by the 60-30-10 rule among the realities' worlds of its rank (first forms, second forms)")]
+        [SerializeField] private FactionLeanings _leanings = new();
+
         [Header("Pocket")]
         [Tooltip("A part of some of its outdoor rooms built as the reality's other world: a cave mouth in the highlands, a town street in the city (WorldPocketBuilder)")]
         [SerializeField] private WorldPocket _pocket = new();
@@ -70,6 +76,8 @@ namespace CGD.Level
         public bool OutsideOpenToSky => _outsideOpenToSky;
         public IReadOnlyList<RoomFunction> KeptIndoors => _keptIndoors;
         public bool MakesAreas => _makesAreas && HasOutdoors;
+        // Its own leanings, or null to lean as its faction (FactionStyle.Leanings).
+        public FactionLeanings Leanings => _ownLeanings ? _leanings : null;
         // The other world nested in its outdoor rooms, or null when it has none.
         public WorldPocket Pocket => _pocket != null && _pocket.IsUsed ? _pocket : null;
 

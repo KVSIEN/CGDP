@@ -301,7 +301,7 @@ namespace CGD.Level
         public BeatTuning TuningFor(LevelRoom room) => _director != null ? _director.TuningFor(room.Beat) : BeatTuning.Neutral;
 
         // The holding faction's design as this room shows it (full strength without a faction influence).
-        public FactionStyle StyleFor(LevelRoom room) => new(DesignFor(room.Faction), room.DesignStrength);
+        public FactionStyle StyleFor(LevelRoom room) => new(DesignFor(room.Faction), room.DesignStrength, room.Form);
 
         // The door on a connection (`intoStealth`: one end is a Stealth room). `gateRoom` is the room whose side of the corridor the door
         // sits on: its faction's design may fit its own kind of door to an ordinary connection.

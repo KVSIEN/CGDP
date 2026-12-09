@@ -7,16 +7,23 @@ namespace CGD.Level
     // thinned toward a plain room on its frontier (TerritoryDepth). Every number moves from
     // its neutral value toward the design's by the strength; the design's additions and
     // dressing swaps happen with the strength as their chance. A style without a design is a
-    // plain room.
+    // plain room. A room built as one of the faction's worlds leans as that world does where it
+    // has leanings of its own (WorldForm › Leanings), as its faction otherwise.
     public readonly struct FactionStyle
     {
-        public FactionStyle(FactionDesign design, float strength = 1f)
+        public FactionStyle(FactionDesign design, float strength = 1f, WorldForm form = null)
         {
             Design   = design;
             Strength = Mathf.Clamp01(strength);
+            Form     = form;
         }
 
         public FactionDesign Design   { get; }
+        // The world the room is built as, or null.
+        public WorldForm     Form     { get; }
+        // What the room leans into: its world's own leanings where it has them, else the design's
+        // (null without a design).
+        public FactionLeanings Leanings => Design == null ? null : Form?.Leanings ?? Design.Leanings;
         public float         Strength { get; }
         public bool          HasDesign => Design != null;
         // At full strength nothing is drawn by chance, so the room builds as the design alone would.
@@ -47,23 +54,23 @@ namespace CGD.Level
         public float HazardScale => Design == null ? 0f : ConceptShare.ScaleOf(Design.Priorities.Of(RoomTrait.Hazards)) * Strength;
 
         // Which way the floor it tops up leans (its high ground), moved toward neutral.
-        public ElevationLean ElevationLean => Design == null ? ElevationLean.Neutral : ElevationLean.For(Design.Leanings.HighGround, Strength);
+        public ElevationLean ElevationLean => Design == null ? ElevationLean.Neutral : ElevationLean.For(Leanings.HighGround, Strength);
 
         // The barrier inside its doorways, and the share of doorways that get it: fewer on the frontier.
         public EntranceBarrierStructureRule EntranceBarrier => Design != null ? Design.EntranceBarrier : null;
-        public float FortifiedShare => Design == null ? 0f : Toward(0f, ConceptShare.Of(Design.Leanings.Fortification));
+        public float FortifiedShare => Design == null ? 0f : Toward(0f, ConceptShare.Of(Leanings.Fortification));
 
         // The wall to circle by the main lane, and the chance a room gets one: fewer on the frontier.
         public LoopStructureRule Loop => Design != null ? Design.Loop : null;
-        public float LoopShare => Design == null ? 0f : Toward(0f, ConceptShare.Of(Design.Leanings.Loops));
+        public float LoopShare => Design == null ? 0f : Toward(0f, ConceptShare.Of(Leanings.Loops));
 
         // The pocket off the routes, and the chance of one per 64 tiles of floor: fewer on the frontier.
         public DeadEndStructureRule DeadEnd => Design != null ? Design.DeadEnd : null;
-        public float DeadEndShare => Design == null ? 0f : Toward(0f, ConceptShare.Of(Design.Leanings.DeadEnds));
+        public float DeadEndShare => Design == null ? 0f : Toward(0f, ConceptShare.Of(Leanings.DeadEnds));
 
         // The share of its floor lit from above (its Light leaning): less on the frontier.
         public RoomLightingProfile Lighting => Design != null ? Design.Lighting : null;
-        public float LitShare => Design == null || Design.Lighting == null ? 0f : Toward(0f, ConceptShare.Of(Design.Leanings.Light));
+        public float LitShare => Design == null || Design.Lighting == null ? 0f : Toward(0f, ConceptShare.Of(Leanings.Light));
 
         // The design's post preference, moved toward plain floor.
         public PostPreference Posts => Design == null ? null : IsFull ? Design.Posts : Design.Posts.Toward(Strength);

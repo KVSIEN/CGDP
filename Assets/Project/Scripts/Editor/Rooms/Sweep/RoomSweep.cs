@@ -17,15 +17,18 @@ namespace CGD.Editor
 
         private readonly struct Job
         {
-            public Job(RoomFunction place, int faction, string seed)
+            public Job(RoomFunction place, int faction, WorldForm form, string seed)
             {
                 Place   = place;
                 Faction = faction;
+                Form    = form;
                 Seed    = seed;
             }
 
             public RoomFunction Place   { get; }
             public int          Faction { get; }
+            // Out in this world of the faction's, or null for the recipe's own roll.
+            public WorldForm    Form    { get; }
             public string       Seed    { get; }
         }
 
@@ -36,8 +39,10 @@ namespace CGD.Editor
 
         // `recipe`: what every room is built as (type, tier, doorways, section, settings and
         // content) apart from its place, faction and seed. Landmarks are left out: they keep
-        // their hand-built interior.
-        public RoomSweep(RoomLabRecipe recipe, int seeds)
+        // their hand-built interior. `byForm`: each faction's rooms also built out in each of its
+        // worlds (rework step 11), reported as factions of their own ("BIO · Highlands"), so each
+        // world can be read against its reality's priorities.
+        public RoomSweep(RoomLabRecipe recipe, int seeds, bool byForm = false)
         {
             _recipe = recipe.Clone();
             _recipe.Source = RoomLabRecipe.SourceKind.Recipe;
@@ -45,8 +50,20 @@ namespace CGD.Editor
             int factions = _recipe.Content != null ? _recipe.Content.Factions.Count : 0;
             foreach (RoomFunction place in Places())
                 for (int faction = 0; faction < factions; faction++)
-                    foreach (string seed in SeedSequence.CountingFrom(_recipe.Seed, seeds))
-                        _jobs.Add(new Job(place, faction, seed));
+                    foreach (WorldForm form in FormsOf(faction, byForm))
+                        foreach (string seed in SeedSequence.CountingFrom(_recipe.Seed, seeds))
+                            _jobs.Add(new Job(place, faction, form, seed));
+        }
+
+        // The recipe's own roll (null), then, by form, each world the faction's design lists.
+        private IEnumerable<WorldForm> FormsOf(int faction, bool byForm)
+        {
+            yield return null;
+            if (!byForm || _recipe.BuildSettings == null) yield break;
+            FactionDesign design = _recipe.BuildSettings.DesignFor(_recipe.Content.Factions[faction]);
+            if (design == null) yield break;
+            foreach (FormPreference preference in design.Forms)
+                if (preference?.Form != null) yield return preference.Form;
         }
 
         public RoomLabRecipe Recipe => _recipe;
@@ -96,6 +113,7 @@ namespace CGD.Editor
             }
 
             string faction = sample.Room.Faction != null ? sample.Room.Faction.DisplayName : $"faction {job.Faction}";
+            if (job.Form != null) faction += $" · {job.Form.NameOf(outdoors: true)}";
             RoomStructure structure = sample.Room.Structure;
             // Read both ways off the finished room, from one visibility, so a single sweep compares them.
             var visibility = new RoomVisibility(structure, sample.Sight.Blocking);
@@ -117,6 +135,11 @@ namespace CGD.Editor
             room.Category      = job.Place.Category;
             room.Faction       = job.Faction;
             room.BreachFaction = room.Type.HasSecondFaction() ? (job.Faction + 1) % _recipe.Content.Factions.Count : MapNode.NoFaction;
+            if (job.Form != null)
+            {
+                room.Form    = job.Form;
+                room.Setting = FormSetting.Outdoors;
+            }
             return room;
         }
 

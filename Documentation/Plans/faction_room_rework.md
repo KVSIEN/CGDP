@@ -11,7 +11,7 @@ look.
 | **TECH** | Vertical utopia city: atriums, balconies, bridges, many routes up and down | Temple and shrine grounds: terraces, gate paths, courtyards, in future materials | Clean, bright, ordered, watched |
 | **VOID** | City: a New York grid of tall buildings, street canyons and alleys | Town: low houses, a main street, empty lots | Dark, cold, misty, nothing clear at a distance |
 
-Status: **steps 1 to 10 in code (not yet run in Unity); step 11 not started.** Steps are worked top to bottom; each ends with what has to
+Status: **steps 1 to 11 in code or written (none yet run in Unity).** Steps are worked top to bottom; each ends with what has to
 be true before the next starts.
 
 **Out of scope for now:** reality shifts. The goal is a good map generation as a base first; when
@@ -560,6 +560,21 @@ time asks).
 2. Room Sweep by form: each form should read its reality's priorities.
 3. GDD: move Three Worlds Aboard from Proposed to Designed, and update More Faction Splits
    (layout and scale row) and Map Structure (areas).
+
+
+**Status: in code and written, not yet run in Unity** (compiled outside Unity, tests not run).
+
+**As built:**
+
+| Part | What | Where |
+|---|---|---|
+| 1. Leanings per form | `WorldForm` › *Leanings* (with *Own Leanings*): a room built as a world leans as it (`FactionStyle.Leanings`, from the room's form wherever a style is made for a room). By the 60-30-10 rule among the first forms and among the second, and one High, one Medium, one Low in each world's approach. High ground keeps its reality's (TECH High, VOID Medium, BIO Low: BIO's height is its land and depth, not raised floor); light and ground cover too. Approach (fortification / loops / dead ends): Highlands M / H / L (crags to circle), Depths L / M / H (pockets in the dark), TECH City H / L / M and Shrine Grounds H / L / M (held ways in, its gates), VOID City L / M / H (alleys), Town M / H / L (houses to circle) | `WorldForm`, `FactionStyle`, `Data/Level/Worlds/` |
+| 2. Room Sweep by form | Room Sweep › *By form*: each faction's rooms also built out in each of its worlds and reported as factions of their own ("BIO · Highlands") against its reality's priorities | `RoomSweep`, `RoomSweepWindow` |
+| 3. GDD | Three Worlds Aboard moved from Proposed Concepts to Realities as designed, its What It Changes decided (areas, pockets, places, splits, shifts put off); More Faction Splits' layout and scale row decided; Map Structure's design and room isolation name areas; the open question answered | `Documentation/GDD.md` |
+| Tests | `WorldLeaningsTests`: the balance by rank and within each world, high ground kept, a room built as a world leans as it | `Tests/EditMode/Level/` |
+
+The values are a first cut from the worlds' descriptions; the sweep by form is what retunes them,
+with play.
 
 ---
 

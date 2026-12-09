@@ -14,6 +14,7 @@ namespace CGD.Editor
 
         private RoomLabRecipe _recipe;
         private int _seeds = DefaultSeeds;
+        private bool _byForm;
         private RoomSweep _sweep;
         private string _report = "";
         private Vector2 _scroll;
@@ -58,13 +59,14 @@ namespace CGD.Editor
             EditorGUILayout.LabelField("Recipe", RoomSweep.Describe(_recipe));
             EditorGUILayout.LabelField("Rooms", "every place but the landmarks × every faction in the content × the seeds");
             _seeds = EditorGUILayout.IntSlider(new GUIContent("Seeds", "Rooms built per place and faction"), _seeds, 1, 50);
+            _byForm = EditorGUILayout.Toggle(new GUIContent("By form", "Also build each faction's rooms out in each of its worlds (highlands, a city plaza, streets…), each reported as a faction of its own against its reality's priorities. Three times the rooms"), _byForm);
 
             using (new EditorGUILayout.HorizontalScope())
             {
                 bool running = _sweep != null && !_sweep.IsFinished;
                 if (GUILayout.Button(running ? "Restart" : "Run"))
                 {
-                    _sweep    = new RoomSweep(_recipe, _seeds);
+                    _sweep    = new RoomSweep(_recipe, _seeds, _byForm);
                     _report   = "";
                     _reported = System.Array.Empty<RoomSweepResult>();
                     if (_sweep.IsFinished) Report();

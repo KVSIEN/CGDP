@@ -163,7 +163,7 @@ namespace CGD.Level
                 IReadOnlyList<RoomStructureRule> additions = room.Outdoors ? null : design?.Additions;
                 RoomStructure structure = planner.Plan(room, layout.Doorways, RoomTraitFit.Try(seed, attempt).Stream(), design?.Structure, additions,
                                                       breachDivider, strength, lowestLevel, highestLevel, budget, elevation, anchors, target, entranceClimb,
-                                                      new FactionStyle(design, strength));
+                                                      new FactionStyle(design, strength, room.Form));
                 if (tries == 1) return structure;
 
                 int miss = RoomTraitFit.Miss(RoomTraitMeasure.Measure(structure, System.Array.Empty<PlannedProp>(), isovist), design.Priorities,

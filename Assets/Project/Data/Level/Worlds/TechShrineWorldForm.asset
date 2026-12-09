@@ -45,6 +45,14 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 43722ffee1914002a2d8a7614c7b5fad, type: 2}
   - {fileID: 11400000, guid: 38a455ff9de245009585a0f14a19d9dc, type: 2}
   - {fileID: 11400000, guid: bb86c788c26f4e36a091c866d4e4aa23, type: 2}
+  _ownLeanings: 1
+  _leanings:
+    _highGround: 2
+    _fortification: 2
+    _loops: 0
+    _deadEnds: 1
+    _light: 2
+    _groundCover: 0
   _pocket:
     _form: {fileID: 11400000, guid: baf6b2c3704f41408729860c1983ace6, type: 2}
     _chance: 0.35
