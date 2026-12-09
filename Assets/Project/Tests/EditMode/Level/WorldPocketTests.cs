@@ -58,9 +58,10 @@ namespace CGD.Tests
             return pocket;
         }
 
+        // Arrived by its first doorway, as RoomFlowPlanner would have it.
         private static RoomStructure Arrived(RoomStructure room)
         {
-            room.SetArrival(Doors[0]);
+            room.SetArrival(room.Entrances[0]);
             return room;
         }
 
