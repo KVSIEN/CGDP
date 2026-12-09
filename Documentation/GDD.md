@@ -2566,7 +2566,7 @@ Unresolved decisions, grouped by area.
 * Which VOID entities make the first cut, and is each one a domain boss, a Haunt room, a random encounter or a mix? (See VOID, Entity Files.)
 * How much of an entity file can be filled in a single run, and does a finished file make its entity easier or only better understood?
 * Do VOID's intrusions (motel, cabin, diner) replace a room's wall kit, or sit inside it as a set? (See Art and Audio, Faction Concepts.)
-* Does each reality get a world of its own scale, in two nesting forms (BIO highlands and depths, TECH city and shrine, VOID town and city)? If so, is a BIO highland one region or several rooms, and does TECH take temples and shrines from VOID? (See Three Worlds Aboard.)
+* Does each reality get a world of its own scale, in two nesting forms (BIO highlands and depths, TECH city and shrine, VOID city and town)? If so, is a BIO highland one region or several rooms, and does TECH take temples and shrines from VOID? (See Three Worlds Aboard.)
 
 ### Design versus Prototype
 
@@ -2678,9 +2678,9 @@ Defeating it recovers part of the lost gear. The body also carries a log in the 
 
 | | BIO | TECH | VOID |
 |---|-----|------|------|
-| **Pitch** | A medieval wild, under a simulated sky or under stone | Japan perfected: a gleaming future, built on tradition | A noir horror town or city, cold, misty and uneasy |
-| **First form** | Open highlands: mountains, grass fields, boulders, woods | Utopia city: a vertical city of towers, atriums and walkways | Town: low houses, a main street, empty lots |
-| **Second form** | Underground and indoors: castle, cave, dungeon | Temple and shrine grounds: traditional Japanese forms, built with future materials | City: a New York style grid of tall buildings and street canyons |
+| **Pitch** | A medieval wild, under a simulated sky or under stone | Japan perfected: a gleaming future, built on tradition | A noir horror city or town, cold, misty and uneasy |
+| **First form** | Open highlands: mountains, grass fields, boulders, woods | Utopia city: a vertical city of towers, atriums and walkways | City: a New York style grid of tall buildings and street canyons |
+| **Second form** | Underground and indoors: castle, cave, dungeon | Temple and shrine grounds: traditional Japanese forms, built with future materials | Town: low houses, a main street, empty lots |
 | **Shared atmosphere** | Wild, overgrown, alive, part of a food chain | Clean, bright, ordered, polite and watched | Dark, cold, misty, nothing clear at a distance |
 | **Space** | Open and roaming, or tight and winding | Stacked and dense, or terraced and processional | Narrow and enclosed, switching between interiors and narrow outside spaces |
 | **Verticality** | Mountains and structures above, depths below | Everywhere: the city is built upward, temples climb hillsides in terraces and stairs | Tall but narrow: alleys open to the sky, multi floor buildings |
@@ -2695,7 +2695,7 @@ The touchstones are for space and pacing only: how big a place is, how it is tra
 |---------|----------------------------|----------------------------|
 | **BIO** | A castle on a ridge, a cave mouth in a cliff, a dungeon under a ruined keep, all standing in the highlands | A cave opening onto a hidden valley, a castle courtyard grown into a meadow, a dungeon breaking out into daylight |
 | **TECH** | A shrine on a terrace between towers, a temple garden on a rooftop, a gate set into a plaza | A city skyline rising behind a temple's roofs, a vertical city level built into a shrine's hillside |
-| **VOID** | A city block or a single tower standing at the edge of a town | A small town pocket inside the city: a quiet street of houses between towers, a churchyard under the fire escapes |
+| **VOID** | A small town pocket inside the city: a quiet street of houses between towers, a churchyard under the fire escapes | A city block or a single tower standing at the edge of a town |
 
 #### BIO: The Highlands and the Depths
 
@@ -2715,12 +2715,13 @@ The touchstones are for space and pacing only: how big a place is, how it is tra
 * **Temple and shrine grounds.** In its second form, TECH is traditional Japan rebuilt in the future: temples, shrines, pagodas, gate paths, raked gardens, teahouses and other cultural places, in white panel, glass, light and lacquered vermilion instead of wood and thatch. Paths climb hillsides through terraces and long stairs, gates line the route, and halls open onto courtyards. It is traditional in form, futuristic in material.
 * **Tradition kept by the AI.** The grounds are spotless and maintained, run like the rest of TECH: robed service bots sweep the paths, offering terminals print fortunes with a compliance number on them, festivals run on schedule for no one. Tradition is one more way order is kept. This keeps them apart from VOID's shrines, which are occult, haunted and handmade.
 
-#### VOID: The Town and the City
+#### VOID: The City and the Town
 
 * **Enclosed interiors.** Offices, schools, bars, hospitals and police stations: familiar, empty, too quiet places (see VOID: Architecture). Dark, narrow, with tight sight lines.
 * **Narrow outside spaces.** Between interiors, the player crosses back alleys between tall buildings, open to the sky but narrow, so the outside is never a relief.
-* **A town or a city.** A larger VOID area takes one of two forms. A **town**: a small, seemingly abandoned place of low houses, a main street, a diner and a church, with empty lots between them. A **city**: a New York style grid of tall buildings, fire escapes, elevated tracks and deep street canyons, with lit windows high up and the tops lost in the dark. They differ in scale and density, not in mood.
-* **One atmosphere over both.** Town or city, VOID is dark, cold and misty. Icy mist and fog close every view after a few streets, so the player can never see clearly at a distance: a shape at the end of a street may be a figure, a post or nothing. What cannot be seen is the threat, and the area always feels bigger than what is visible. The mood is a looming mystery, not a chase.
+* **The city first.** VOID's first form is a **city**: a New York style grid of tall buildings, fire escapes, elevated tracks and deep street canyons, with lit windows high up and the tops lost in the dark. It carries the noir most strongly: wet streets, hard light from a single sign, a figure under a streetlamp, offices and bars stacked above the street.
+* **The town second.** VOID's second form is a **town**: a small, seemingly abandoned place of low houses, a main street, a diner and a church, with empty lots between them. It leans further into horror than noir. City and town differ in scale and density, not in mood.
+* **One atmosphere over both.** City or town, VOID is dark, cold and misty. Icy mist and fog close every view after a few streets, so the player can never see clearly at a distance: a shape at the end of a street may be a figure, a post or nothing. What cannot be seen is the threat, and the area always feels bigger than what is visible. The mood is a looming mystery, not a chase.
 * **Rhythm: in, out, in.** VOID switches between enclosed interiors and the alleys and streets between them. Each switch changes the threat: corners and doors inside, open fog and high windows outside.
 
 #### What It Would Change
