@@ -2106,6 +2106,26 @@ The central AI did not make the ship cruel. It made it efficient, courteous and 
 * **Signs and symbols.** The central AI's crest is a family crest (mon) redrawn as a corporate logo, the one emblem repeated everywhere. Bilingual signage, pictograms, numbers on everything, hazard striping, color coded departments (orange for service, red for authority, white for research).
 * **Not this.** Rainy neon cyberpunk, grime, samurai, temples and cherry blossoms. TECH is oppressive because it is bright, clean and working.
 
+#### TECH: Architecture
+
+**Proposed. Idea bank, nothing here is decided.** TECH's rooms are built from cylinders, circles and rounded walls, so they feel futuristic but ordered. This is the Shape Language primary (circles, capsules, cylinders) scaled up to walls and rooms. The square grid stays underneath, as the rhythm the curves are set to.
+
+| Reference | What to take from it |
+|-----------|----------------------|
+| [Moon gate](References/TECH/MoonGate.jpg) | A perfect round opening cut into a plain white wall, framing the room beyond. Doorways and windows as circles, with a thick, clean rim |
+| [Cylinder atrium](References/TECH/CylinderAtrium.jpg) | Huge cylinders standing in a tall hall, a platform on top of one, a ring hanging overhead, a curved balcony around the edge. Vertical rooms built from round volumes |
+| [Curved timber interior](References/TECH/CurvedTimberInterior.jpg) | Walls, counters and a mezzanine that all follow one curve, so the room flows instead of meeting in corners. Warm materials kept smooth and seamless |
+| [Ring light](References/TECH/RingLight.jpg) | A circle filled with a grid of fine lines, glowing warm orange and red. Circle over grid in one object, in TECH's palette |
+| [Curved courtyard](References/TECH/CurvedCourtyard.jpg) | A long curved wall with identical openings repeated at an even spacing, under a glazed roof. The curve is the shape, the repetition is the order |
+
+* **Round shells, gridded within.** Rooms and large volumes are round (cylindrical halls, capsule corridors, curved walls), while what sits on them keeps to the grid: panel seams, identical openings at even spacing, numbered rows. The Curved courtyard and the Ring light show both at once.
+* **Circles frame the way through.** Round doorways, portholes and ring shaped openings frame the next room, the way the Moon gate does. They give a clean sight line the player can read from a distance, and they suit TECH's surveillance theme: every opening looks like a lens.
+* **Cylinders give height.** TECH's layouts are wide and low (see More Faction Splits), so its few tall rooms count. A cylindrical atrium with balconies ringing it, a platform on a cylinder and a ring hung overhead makes a landmark and a vertical fight.
+* **No corners to hide in.** Rounded walls leave few hard corners, which fits a reality where the player is always watched, and makes cover something placed in a room (barriers, counters, capsules) rather than found in its corners.
+* **Smooth, seamless surfaces.** Curves are finished in one material without visible joints: painted panel, poured concrete, pale wood. Wear and damage show more on them, which suits TECH's maintained look, where damage tells a story.
+* **Light follows the curve.** Light strips run along curved walls, rings of light sit in ceilings and around doorways, and round lights hang as fixtures. Warm white and orange, with red kept for alarms (see Palette, TECH: Warm).
+* **Take the shape, not the setting.** The Moon gate comes from a garden and the Curved timber interior from a home, but TECH borrows only their geometry. Gardens and temples stay out (see TECH: Polite Authority, Not this), and the materials come from TECH's own split: mostly painted panels and plastic, then glass and screens.
+
 #### BIO: The Green Kingdom
 
 The ship has grown into something older than itself. Corridors became forest paths, holds became clearings, and the creatures that rose to the top hold court like lords. The food chain is the feudal order: everything owes something to what is above it.
