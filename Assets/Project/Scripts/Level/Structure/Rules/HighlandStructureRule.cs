@@ -60,8 +60,8 @@ namespace CGD.Level
             HighlandSkeleton skeleton = HighlandSkeleton.Lay(bounds, structure.Entrances, tile => structure.IsOpen(tile),
                                                              _sites.Evaluate(random), _siteSpacing, _edge, _loops, random);
             var heights = new HighlandHeights(_shape, bounds, structure.Contains);
-            int[] levels = heights.Build(skeleton, random.Range(0, int.MaxValue), highest, _plateauRadius, _doorRadius);
-            if (!structure.TrySetGround(tile => levels[heights.IndexOf(tile)])) return;
+            HighlandLand land = heights.Build(skeleton, random.Range(0, int.MaxValue), highest, _plateauRadius, _doorRadius);
+            if (!structure.TrySetGround(tile => land.Levels[heights.IndexOf(tile)], land.Relief)) return;
 
             Vector2 wayIn = structure.Arrival ?? (structure.Entrances.Count > 0 ? structure.Entrances[0] : structure.Footprint.Anchor);
             var built = new List<RectInt>();

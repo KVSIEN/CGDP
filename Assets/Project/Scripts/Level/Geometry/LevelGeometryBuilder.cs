@@ -226,8 +226,8 @@ namespace CGD.Level
             if (part != null) part.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
         }
 
-        // The smooth surface of rolling ground (GroundMeshBuilder), one mesh per look: a world's
-        // outdoor ground material (WorldForm › Outdoor Ground) or the floor's.
+        // The surface of rolling ground (GroundMeshBuilder), one part per look (a world's outdoor
+        // ground material, WorldForm › Outdoor Ground, or the floor's), in chunks like the floors.
         private void BuildGround(LevelLayout layout, Transform parent)
         {
             var looks = new List<(Material material, GroundMeshBuilder mesh)>();
@@ -241,7 +241,7 @@ namespace CGD.Level
                 int look = looks.FindIndex(entry => entry.material == material);
                 if (look < 0)
                 {
-                    looks.Add((material, new GroundMeshBuilder()));
+                    looks.Add((material, new GroundMeshBuilder(_settings.GeometryChunkSize)));
                     look = looks.Count - 1;
                 }
                 looks[look].mesh.AddRoom(layout, room);
@@ -251,12 +251,12 @@ namespace CGD.Level
             {
                 if (mesh.IsEmpty) continue;
                 string name = material != null ? $"Ground_{material.name}" : "Ground";
-                CreatePart(name, _assets.Track(mesh.ToMesh(name)), material, parent);
+                CreatePart(name, mesh.ToMeshes(name), material, parent);
             }
         }
 
-        // The growth lying on overgrown rooms' floors (LevelRoom.Overgrowth): one mesh per look,
-        // walked on and in the NavMesh like the floor under it.
+        // The growth lying on overgrown rooms' floors (LevelRoom.Overgrowth): one part per look, in
+        // chunks like the floors, walked on and in the NavMesh like the floor under it.
         private void BuildOvergrowth(LevelLayout layout, Transform parent)
         {
             var looks = new List<(Material material, OvergrowthMeshBuilder mesh)>();
@@ -270,7 +270,7 @@ namespace CGD.Level
                 int look = looks.FindIndex(entry => entry.material == material);
                 if (look < 0)
                 {
-                    looks.Add((material, new OvergrowthMeshBuilder()));
+                    looks.Add((material, new OvergrowthMeshBuilder(_settings.GeometryChunkSize)));
                     look = looks.Count - 1;
                 }
                 looks[look].mesh.AddRoom(layout, room);
@@ -280,7 +280,7 @@ namespace CGD.Level
             {
                 if (mesh.IsEmpty) continue;
                 string name = material != null ? $"Overgrowth_{material.name}" : "Overgrowth";
-                CreatePart(name, _assets.Track(mesh.ToMesh(name)), material, parent);
+                CreatePart(name, mesh.ToMeshes(name), material, parent);
             }
         }
 
@@ -537,19 +537,16 @@ namespace CGD.Level
 
         // A static, solid piece of the level under one object named `name`: a child per chunk of
         // the builder, each drawn, collided with and (unless told otherwise) in the NavMesh.
-        private GameObject CreatePart(string name, BoxMeshBuilder builder, Material material, Transform parent, int layer = -1)
-        {
-            if (builder.IsEmpty) return null;
+        private GameObject CreatePart(string name, BoxMeshBuilder builder, Material material, Transform parent, int layer = -1) =>
+            builder.IsEmpty ? null : CreatePart(name, builder.ToMeshes(name), material, parent, layer);
 
+        private GameObject CreatePart(string name, IEnumerable<Mesh> meshes, Material material, Transform parent, int layer = -1)
+        {
             GameObject part = NewStatic(name, layer, parent);
-            foreach (Mesh mesh in builder.ToMeshes(name))
+            foreach (Mesh mesh in meshes)
                 AddMesh(NewStatic(mesh.name, layer, part.transform), _assets.Track(mesh), material);
             return part;
         }
-
-        // A static, solid piece of the level in one mesh: drawn, collided with and in the NavMesh.
-        private void CreatePart(string name, Mesh mesh, Material material, Transform parent) =>
-            AddMesh(NewStatic(name, -1, parent), mesh, material);
 
         private GameObject NewStatic(string name, int layer, Transform parent)
         {

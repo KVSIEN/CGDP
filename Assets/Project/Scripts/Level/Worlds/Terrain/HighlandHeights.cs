@@ -16,6 +16,8 @@ namespace CGD.Level
     //      stands more than a level above a neighbour: every step of the land is a slope one can
     //      walk. The plateaus and the doorways' ground are flattened again after that, lower if
     //      they must, until both hold.
+    //   5. Detail: what the rounding took away comes back as relief finer than a level
+    //      (HighlandRelief), carved by rain, kept off the plateaus, the doorways and the paths.
     // Plain C#, deterministic for a seed.
     public sealed class HighlandHeights
     {
@@ -35,9 +37,9 @@ namespace CGD.Level
             _rows    = bounds.height;
         }
 
-        // Levels per tile (row-major over the bounds; tiles outside the room are 0). `plateauRadius`:
-        // tiles of flat ground round a site's centre; `doorRadius`, round a doorway's tile.
-        public int[] Build(HighlandSkeleton skeleton, int seed, int highestLevel, int plateauRadius, int doorRadius)
+        // The land: levels per tile and the relief over them. `plateauRadius`: tiles of flat ground
+        // round a site's centre; `doorRadius`, round a doorway's tile.
+        public HighlandLand Build(HighlandSkeleton skeleton, int seed, int highestLevel, int plateauRadius, int doorRadius)
         {
             float[] heights = BaseShape(seed);
             var flats = new List<(List<int> tiles, float level)>();
@@ -51,7 +53,23 @@ namespace CGD.Level
             }
             foreach ((int a, int b) in skeleton.Paths) EasePath(heights, skeleton.Nodes[a], skeleton.Nodes[b]);
             ThermalErosion.Apply(heights, _columns, _rows, _shape.Talus, _shape.ErosionPasses);
-            return Levels(heights, flats, highestLevel);
+            int[] levels = Levels(heights, flats, highestLevel);
+
+            bool[] even = Even(skeleton, flats);
+            GroundRelief relief = HighlandRelief.Build(_shape, _bounds, heights, even, seed + 4);
+            return new HighlandLand(levels, relief);
+        }
+
+        // The tiles kept even under the relief: the flats and the paths.
+        private bool[] Even(HighlandSkeleton skeleton, List<(List<int> tiles, float level)> flats)
+        {
+            var even = new bool[_columns * _rows];
+            foreach ((List<int> tiles, float _) in flats)
+                foreach (int tile in tiles) even[tile] = true;
+            foreach ((int a, int b) in skeleton.Paths)
+                foreach (Vector2Int tile in GridLine.Between(skeleton.Nodes[a], skeleton.Nodes[b]))
+                    if (_inside(tile)) even[IndexOf(tile)] = true;
+            return even;
         }
 
         public int IndexOf(Vector2Int tile) => (tile.y - _bounds.yMin) * _columns + (tile.x - _bounds.xMin);

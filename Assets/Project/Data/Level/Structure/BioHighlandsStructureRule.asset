@@ -22,6 +22,17 @@ MonoBehaviour:
     Warp: 2.5
     ErosionPasses: 6
     Talus: 0.8
+    DetailHeight: 0.35
+    DetailSize: 1.5
+    MaxRelief: 0.45
+    Rain:
+      DropletsPerSample: 1.5
+      Lifetime: 30
+      Inertia: 0.1
+      Capacity: 4
+      ErodeRate: 0.3
+      DepositRate: 0.3
+      Evaporation: 0.02
   _sites:
     Min: 3
     Max: 5

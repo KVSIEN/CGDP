@@ -1,59 +1,63 @@
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.Rendering;
+using Chunk = CGD.Level.MeshChunks.Chunk;
 
 namespace CGD.Level
 {
-    // Accumulates rooms' rolling ground (RoomStructure.HasGround: BIO's highlands) into one mesh:
-    // each tile a grid of quads lying on the ground's smooth surface (GroundSurface), so the land
-    // slopes from one level to the next where the floor slabs under it step. Neighbouring tiles
-    // share their edge heights, and normals come from the surface itself, so it runs on without a
-    // seam. Walked on, collided with and in the NavMesh like the floor. UVs are in metres, as
-    // BoxMeshBuilder's are.
+    // Builds rooms' rolling ground (RoomStructure.HasGround: BIO's highlands) as meshes: each tile a
+    // grid of quads lying on the ground's surface (GroundSurface, relief included), so the land
+    // slopes from one level to the next where the floor slabs under it step. Normals come from the
+    // surface itself, so it runs on without a seam.
+    //
+    // Each tile is worked out from its own side (its home), so where two tiles disagree along their
+    // shared edge (a cliff, more than a level between them) a face is put up between the two
+    // heights, seen from either side: the cliff's face. Elsewhere they agree and nothing is added.
+    //
+    // Like the floors and walls, the ground goes into square chunks of the level (MeshChunks), a
+    // mesh each, so the camera culls what it can't see. Walked on, collided with and in the
+    // NavMesh like the floor. UVs are in metres, as BoxMeshBuilder's are.
     public sealed class GroundMeshBuilder
     {
-        // Quads along each side of a tile: 3 gives a 1 m grid on 3 m tiles, smooth enough for 1 m levels.
-        private const int Samples = 3;
+        // Quads along each side of a tile: the relief's own lattice (a 1 m grid on 3 m tiles).
+        private const int Samples = GroundRelief.PerTile;
         // Lifts the surface off the slabs under it, so where the two meet they never flicker.
         private const float Lift = 0.01f;
+        // Heights closer than this along an edge are one surface: no face between them.
+        private const float Seam = 0.001f;
 
-        private readonly List<Vector3> _vertices  = new();
-        private readonly List<Vector3> _normals   = new();
-        private readonly List<Vector2> _uvs       = new();
-        private readonly List<int>     _triangles = new();
+        private readonly MeshChunks _chunks;
+        private readonly float[] _near = new float[Samples + 1], _far = new float[Samples + 1];
 
-        public bool IsEmpty => _triangles.Count == 0;
+        // `chunkSize`: metres across each chunk (LevelBuildSettings › Geometry Chunk Size).
+        public GroundMeshBuilder(float chunkSize) => _chunks = new MeshChunks(chunkSize);
+
+        public bool IsEmpty => _chunks.IsEmpty;
 
         public void AddRoom(LevelLayout layout, LevelRoom room)
         {
             if (room.Structure == null || !room.Structure.HasGround) return;
-            foreach (Vector2Int tile in room.Footprint.Tiles) AddTile(layout, room, tile);
+            foreach (Vector2Int tile in room.Footprint.Tiles)
+            {
+                Chunk chunk = _chunks.At(new Vector3(tile.x + 0.5f, 0f, tile.y + 0.5f) * layout.TileSize);
+                AddTile(chunk, layout, room, tile);
+                AddStep(chunk, layout, room, tile, Vector2Int.right);
+                AddStep(chunk, layout, room, tile, Vector2Int.up);
+            }
         }
 
-        public Mesh ToMesh(string name)
-        {
-            var mesh = new Mesh { name = name };
-            if (_vertices.Count > 65535) mesh.indexFormat = IndexFormat.UInt32;
-            mesh.SetVertices(_vertices);
-            mesh.SetNormals(_normals);
-            mesh.SetUVs(0, _uvs);
-            mesh.SetTriangles(_triangles, 0);
-            mesh.RecalculateBounds();
-            return mesh;
-        }
+        // A mesh per chunk, named after `name` and the chunk.
+        public IEnumerable<Mesh> ToMeshes(string name) => _chunks.ToMeshes(name);
 
-        private void AddTile(LevelLayout layout, LevelRoom room, Vector2Int tile)
+        private static void AddTile(Chunk chunk, LevelLayout layout, LevelRoom room, Vector2Int tile)
         {
             float size = layout.TileSize, deckBase = layout.DeckBase(room.Deck);
-            int start = _vertices.Count, side = Samples + 1;
+            int start = chunk.Vertices.Count, side = Samples + 1;
             for (int row = 0; row <= Samples; row++)
                 for (int column = 0; column <= Samples; column++)
                 {
                     var point = new Vector2(tile.x + (float)column / Samples, tile.y + (float)row / Samples);
-                    var vertex = new Vector3(point.x * size, deckBase + HeightAt(room.Structure, point) + Lift, point.y * size);
-                    _vertices.Add(vertex);
-                    _normals.Add(NormalAt(room.Structure, point, size));
-                    _uvs.Add(new Vector2(vertex.x, vertex.z));
+                    var vertex = new Vector3(point.x * size, deckBase + GroundSurface.HeightAt(room.Structure, point, tile) + Lift, point.y * size);
+                    chunk.Add(vertex, NormalAt(room.Structure, point, tile, size), new Vector2(vertex.x, vertex.z));
                 }
 
             for (int row = 0; row < Samples; row++)
@@ -61,20 +65,68 @@ namespace CGD.Level
                 {
                     int a = start + row * side + column, b = a + 1, d = a + side, e = d + 1;
                     // Clockwise seen from above (Unity's front face), as BoxMeshBuilder's top faces.
-                    _triangles.Add(a); _triangles.Add(e); _triangles.Add(b);
-                    _triangles.Add(a); _triangles.Add(d); _triangles.Add(e);
+                    chunk.Triangles.Add(a); chunk.Triangles.Add(e); chunk.Triangles.Add(b);
+                    chunk.Triangles.Add(a); chunk.Triangles.Add(d); chunk.Triangles.Add(e);
                 }
         }
 
-        private static float HeightAt(RoomStructure structure, Vector2 point) =>
-            GroundSurface.LevelAt(structure, point) * RoomElevation.StepHeight;
+        // The face between a tile and its neighbour a `step` (right or up) on, where the two
+        // surfaces part along their shared edge: a strip from one height to the other, faced both ways.
+        private void AddStep(Chunk chunk, LevelLayout layout, LevelRoom room, Vector2Int tile, Vector2Int step)
+        {
+            Vector2Int next = tile + step;
+            RoomStructure structure = room.Structure;
+            if (!structure.Contains(next)) return;
 
-        // From the slope a little either side of the point, in metres.
-        private static Vector3 NormalAt(RoomStructure structure, Vector2 point, float tileSize)
+            // Along the edge: from its lower or left end to the other.
+            Vector2 start = tile + (Vector2)step, along = new Vector2(step.y, step.x);
+            bool parted = false;
+            for (int i = 0; i <= Samples; i++)
+            {
+                Vector2 point = start + along * ((float)i / Samples);
+                _near[i] = GroundSurface.HeightAt(structure, point, tile);
+                _far[i]  = GroundSurface.HeightAt(structure, point, next);
+                parted |= Mathf.Abs(_near[i] - _far[i]) > Seam;
+            }
+            if (!parted) return;
+
+            float size = layout.TileSize, deckBase = layout.DeckBase(room.Deck) + Lift;
+            var outward = new Vector3(step.x, 0f, step.y);
+            for (int i = 0; i < Samples; i++)
+            {
+                Vector2 p0 = (start + along * ((float)i / Samples)) * size, p1 = (start + along * ((float)(i + 1) / Samples)) * size;
+                var nearA = new Vector3(p0.x, deckBase + _near[i], p0.y);
+                var nearB = new Vector3(p1.x, deckBase + _near[i + 1], p1.y);
+                var farA  = new Vector3(p0.x, deckBase + _far[i], p0.y);
+                var farB  = new Vector3(p1.x, deckBase + _far[i + 1], p1.y);
+                AddQuad(chunk, nearA, nearB, farB, farA, outward);
+                AddQuad(chunk, nearA, nearB, farB, farA, -outward);
+            }
+        }
+
+        // Two triangles over a quad, wound so their front faces `normal`.
+        private static void AddQuad(Chunk chunk, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 normal)
+        {
+            int start = chunk.Vertices.Count;
+            // UVs in metres along the face and up it, so a texture runs the same way on every face.
+            chunk.Add(a, normal, new Vector2(a.x + a.z, a.y));
+            chunk.Add(b, normal, new Vector2(b.x + b.z, b.y));
+            chunk.Add(c, normal, new Vector2(c.x + c.z, c.y));
+            chunk.Add(d, normal, new Vector2(d.x + d.z, d.y));
+            // From the diagonals, which keep the quad's turn even where one end closes to a point.
+            bool facing = Vector3.Dot(Vector3.Cross(c - a, d - b), normal) >= 0f;
+            int i1 = facing ? 1 : 2, i2 = facing ? 2 : 1;
+            chunk.Triangles.Add(start); chunk.Triangles.Add(start + i1); chunk.Triangles.Add(start + i2);
+            int j1 = facing ? 2 : 3, j2 = facing ? 3 : 2;
+            chunk.Triangles.Add(start); chunk.Triangles.Add(start + j1); chunk.Triangles.Add(start + j2);
+        }
+
+        // From the slope a little either side of the point, in metres, seen from the tile's own side.
+        private static Vector3 NormalAt(RoomStructure structure, Vector2 point, Vector2Int home, float tileSize)
         {
             const float Reach = 0.25f;
-            float alongX = (HeightAt(structure, point + Vector2.right * Reach) - HeightAt(structure, point - Vector2.right * Reach)) / (2f * Reach * tileSize);
-            float alongZ = (HeightAt(structure, point + Vector2.up * Reach) - HeightAt(structure, point - Vector2.up * Reach)) / (2f * Reach * tileSize);
+            float alongX = (GroundSurface.HeightAt(structure, point + Vector2.right * Reach, home) - GroundSurface.HeightAt(structure, point - Vector2.right * Reach, home)) / (2f * Reach * tileSize);
+            float alongZ = (GroundSurface.HeightAt(structure, point + Vector2.up * Reach, home) - GroundSurface.HeightAt(structure, point - Vector2.up * Reach, home)) / (2f * Reach * tileSize);
             return new Vector3(-alongX, 1f, -alongZ).normalized;
         }
     }

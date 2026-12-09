@@ -119,6 +119,8 @@ namespace CGD.Level
         public bool HasElevation => _levels.Elevations.Count > 0 || _levels.HasGround;
         // Whether the floor is rolling ground (TrySetGround: BIO's highlands).
         public bool HasGround => _levels.HasGround;
+        // Rolling ground's detail finer than its levels (GroundSurface), or null.
+        public GroundRelief Relief { get; private set; }
         // Decks crossing the room above its floor (TryAddOverpass).
         public IReadOnlyList<Overpass> Overpasses => _levels.Overpasses;
         // The zone with the most floor (0 when the room is one zone).
@@ -152,6 +154,7 @@ namespace CGD.Level
             copy.Arrival       = Arrival;
             copy.ZoneCount     = ZoneCount;
             copy.LargestZone   = LargestZone;
+            copy.Relief        = Relief;
             copy.TakeFloorFrom(this);
             return copy;
         }
@@ -790,7 +793,8 @@ namespace CGD.Level
         // stairs). All or nothing, and only on a floor not yet raised or sunk anywhere: every level
         // one the room allows, every doorway on level 0, and no two neighbours more than a level
         // apart, so the room stays as whole as it was.
-        public bool TrySetGround(System.Func<Vector2Int, int> levelOf)
+        // `relief`: its detail finer than the levels, or null for none.
+        public bool TrySetGround(System.Func<Vector2Int, int> levelOf, GroundRelief relief = null)
         {
             if (HasElevation) return false;
             foreach (Vector2Int tile in Footprint.Tiles)
@@ -804,6 +808,7 @@ namespace CGD.Level
                 if (levelOf(entrance) != 0) return false;
 
             foreach (Vector2Int tile in Footprint.Tiles) _levels.SetGround(tile, levelOf(tile));
+            Relief = relief;
             return true;
         }
 

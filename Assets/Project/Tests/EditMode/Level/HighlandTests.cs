@@ -207,6 +207,74 @@ namespace CGD.Tests
         }
 
         [Test]
+        public void RainCarvesTheGroundWithoutMakingAny()
+        {
+            const int Size = 24;
+            RandomStream Run(out float[] heights)
+            {
+                heights = new float[Size * Size];
+                for (int row = 0; row < Size; row++)
+                    for (int column = 0; column < Size; column++)
+                        heights[row * Size + column] = row * 0.5f + Mathf.Sin(column * 0.7f) * 0.3f;
+                return Stream(4);
+            }
+            float Total(float[] heights) { float sum = 0f; foreach (float h in heights) sum += h; return sum; }
+
+            RandomStream rain = Run(out float[] carved);
+            float before = Total(carved);
+            float[] start = (float[])carved.Clone();
+            HydraulicErosion.Apply(carved, Size, Size, HydraulicErosion.Settings.Default, rain);
+            Assert.LessOrEqual(Total(carved), before + 1e-2f, "ground is moved or carried off, never made");
+
+            float moved = 0f;
+            for (int i = 0; i < carved.Length; i++) moved += Mathf.Abs(carved[i] - start[i]);
+            Assert.Greater(moved, 1f, "the rain moved ground");
+
+            Run(out float[] again);
+            HydraulicErosion.Apply(again, Size, Size, HydraulicErosion.Settings.Default, Stream(4));
+            CollectionAssert.AreEqual(carved, again, "the same rain carves the same land");
+        }
+
+        [Test]
+        public void TheReliefNeverTakesATileOffItsLevel()
+        {
+            var rule = Make<HighlandStructureRule>();
+            bool any = false;
+            for (int seed = 1; seed <= 6; seed++)
+            {
+                RoomStructure room = Land();
+                rule.Apply(room, Stream(seed), new HostedPlace(Make<RoomFunction>(), null));
+                Assert.IsNotNull(room.Relief, $"seed {seed}: the land has relief");
+                Assert.LessOrEqual(room.Relief.Largest, 0.45f + 1e-4f, $"seed {seed}: under half a level");
+                any |= room.Relief.Largest > 0.1f;
+                foreach (Vector2Int tile in room.Footprint.Tiles)
+                {
+                    float height = GroundSurface.HeightAt(room, tile + Vector2.one * 0.5f);
+                    Assert.AreEqual(room.LevelOf(tile) * RoomElevation.StepHeight, height, 0.4501f, $"seed {seed}: {tile} reads as its own level");
+                }
+            }
+            Assert.IsTrue(any, "the relief shows somewhere");
+        }
+
+        [Test]
+        public void TheReliefLeavesTheDoorwaysAndThePlaceEven()
+        {
+            var rule = Make<HighlandStructureRule>();
+            var place = Make<RoomFunction>();
+            for (int seed = 1; seed <= 6; seed++)
+            {
+                RoomStructure room = Land();
+                rule.Apply(room, Stream(seed), new HostedPlace(place, null));
+                foreach (Vector2Int door in Doors)
+                    Assert.AreEqual(0f, room.Relief.OffsetAt(door + Vector2.one * 0.5f), 1e-4f, $"seed {seed}: the doorway at {door}");
+                room.AssignZones();
+                foreach (Vector2Int tile in room.Footprint.Tiles)
+                    if (room.IsRoofed(tile))
+                        Assert.AreEqual(0f, room.Relief.OffsetAt(tile + Vector2.one * 0.5f), 1e-4f, $"seed {seed}: inside a building at {tile}");
+            }
+        }
+
+        [Test]
         public void TheShippedHighlandBuildsWalkableLandWithItsPlaceAndBuildings()
         {
             var rule = AssetDatabase.LoadAssetAtPath<HighlandStructureRule>("Assets/Project/Data/Level/Structure/BioHighlandsStructureRule.asset");

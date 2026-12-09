@@ -1,4 +1,5 @@
 using System;
+using CGD.Algorithms;
 using UnityEngine;
 
 namespace CGD.Level
@@ -31,5 +32,15 @@ namespace CGD.Level
         [Range(0, 20)] public int ErosionPasses = 6;
         [Tooltip("Levels a tile may stand over its neighbour before its ground slides down")]
         [Min(0.1f)] public float Talus = 0.8f;
+
+        [Header("Detail")]
+        [Tooltip("Levels the fine bumps between tile middles rise and fall, before rain carves them")]
+        [Min(0f)] public float DetailHeight = 0.35f;
+        [Tooltip("Tiles across a fine bump")]
+        [Min(0.25f)] public float DetailSize = 1.5f;
+        [Tooltip("Metres the detail may lift or sink the ground off its smooth surface; under half a level, so no tile reads as another level")]
+        [Range(0f, 0.49f)] public float MaxRelief = 0.45f;
+        [Tooltip("Rain over the detail: droplets cutting gullies and leaving silt at their feet")]
+        public HydraulicErosion.Settings Rain = HydraulicErosion.Settings.Default;
     }
 }
