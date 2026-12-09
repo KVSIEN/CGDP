@@ -2698,11 +2698,8 @@ interiors, as the city does.
 interiors. In a cave the place has no site of its own, so its furniture stands through the
 passages (the fallback of the review of steps 1–4).
 
-- **Not yet.** Rock is square blocks a tile wide: rounder rock (45° pieces, `DiagonalWall`) and a
-  rock prefab wait on art. Torches, glowing growth and light shafts from above wait on art too; the
-  depths are lit by their braziers and candles (`BioDepthsRoomDressing`). A cave's place in a
-  chamber of its own (walled to a zone) is left out: finding a chamber's mouth to close is a step
-  of its own.
+- **Since done** (Leftovers of steps 6 and 7, below): rounded rock, the place's chamber, torches,
+  glowing growth and shafts of light.
 
 **Step 7 (in code, not yet run in Unity; its structure and tests run outside Unity): BIO's highlands.**
 
@@ -2725,13 +2722,39 @@ with interiors; its dressing stands rocks and trees about.
 - **Checked outside Unity.** The structure code, the step 5–7 rules and their tests were run on
   .NET against working stand-ins for Unity's math types, with their assets read from their YAML
   (39 tests pass, the terrace tests among them). Geometry, NavMesh and play are not covered.
-- **Not yet.** Cliffs (two levels or more, with a way up beside each), hydraulic erosion, finer
-  detail than the 1 m levels, a shader blending grass, heather, rock and earth by slope, instanced
-  grass, trees and boulders that count as cover, the sky's fractured rim, chunks and levels of
-  detail, and larger rooms (frame time to be measured first).
+- **Since done** (Leftovers of steps 6 and 7, below): cliffs, hydraulic erosion, finer detail, kinds of
+  site, the blended ground, grass, the sky's broken rim and chunks. **Not yet:** levels of detail
+  and larger rooms (decided against for now; plan › Leftovers of steps 6 and 7).
 
 Running rooms outside Unity was tried and is not possible here: the Unity assemblies available
 are reference assemblies, every method a `throw null`. The fuller stand-ins it took do make the
 outside-Unity compile check exact: the whole runtime and the world tests now compile with no
 errors at all, rather than against a list of known ones.
 
+**Leftovers of steps 6 and 7 (in code, not yet run in Unity; the structure parts and their tests run outside Unity).**
+
+| Piece | Role |
+|---|---|
+| `CaveStructureRule` › *Round Corners* | Rock with open floor on exactly two sides that meet is a 45° wall facing them (`DiagonalWall`) |
+| `RoomStructure.TryAddBlock`, `StructurePillar.Block` | Rock as a block filling its tile: never moved off walls (`MovePillarsOffWalls` used to shift or delete cave rock beside any inner wall), and zones run round blocks, each block taking a neighbour's zone |
+| `CaveChamber`, `CaveStructureRule` as a host | The place's chamber: grown greedily from open floor far from the way in (each step the tile leaving the mouth narrowest), the size with the narrowest mouth kept (*Place Chamber Tiles* 6–20, *Widest Mouth* 5), walled but for one doorway, its tiles `RoomTileTags.Enclosed` (kept clear of anything built after: `IsOpen` is false there) |
+| `TorchStand`, `GlowCaps`, `LightShaft`, `PracticalLight` › *Spot Angle* | The depths' light, in `BioDepthsRoomDressing`; `BioGlowGrowthOvergrowthProfile` as their *Outdoor Ground* |
+| `HydraulicErosion` (Algorithms) | Droplet erosion: ground taken where droplets speed up, dropped where they slow; moved, never made |
+| `GroundRelief`, `HighlandRelief`, `HighlandShape` › *Detail* | Offsets of at most ±0.45 m on the mesh's 1 m lattice: the shaped heights roughened, rained on, high-passed (less the average a tile across), eased toward the limit, faded out on plateaus, doorways and paths. Stored on the structure (`TrySetGround(levels, relief)`); `GroundSurface.HeightAt` and `LevelLayout.GroundHeight` include it |
+| `GroundSurface` (home tile) | Read from a tile's own side: a neighbour more than a level away is read as home's level, so each side of a cliff keeps its height to the edge |
+| `GroundMeshBuilder`, `MeshChunks` | The ground (and the overgrowth) in the level's geometry chunks; a face, seen both ways, wherever two tiles' surfaces part along their edge |
+| Crags (`HighlandHeights`, `HighlandStructureRule` › *Crags*, *Crag Rise*) | A site's plateau and a tile round it raised 2–3 levels on sheer sides, a ramp a tile wide toward its nearest path's end; kept only if every tile stays reachable and no other flat is touched; the place's site first. `TrySetGround` takes cliffs (ledges) while the room stays whole, and takes the ground away again otherwise (`RoomLevels.ClearGround`) |
+| `HighlandSiteKind` (`BuildingSiteKind`, `KeepSiteKind`, `HamletSiteKind`, `RuinsSiteKind`, `CampSiteKind`), `HighlandSite`, `HighlandSiteChoice` | What stands on each site, by weight (or an open clearing, *Open Weight*); the place's site picks among kinds that can host, else a one-room building. `BuildingHosting` (back-room hosting, shared with `BuildingStructureRule`) |
+| `GroundBlend`, `Art/Shaders/GroundBlend.shader` | Blend weights in the ground mesh's vertex colours and the URP shader mixing four colours by them |
+| `GroundCoverProfile`, `GroundCoverPlanner`, `GrassTuftMesh`, `GroundCoverRenderer`, `WorldForm` › *Ground Cover* | Grass over rolling ground, drawn instanced, hidden with its room (`RoomCuller.IsShown`) |
+| `SkyRimPattern`, `AtmosphereProfile` › *Rim Fracture* | The dome's lowest band broken into shards, seams and hull, drawn into the dome's texture; `SkyDomeShape` gains a seam column (`Columns`, `Around`) |
+
+- **Fixtures stand on the ground** (`LevelLayout.GroundHeight`), as props do, so a camp's tents sit
+  on rolling ground and a shrine's gate on its gravel.
+- **Checked outside Unity.** 65 tests run on .NET (one more needs Unity: it loads prefabs).
+  Structure planning of a shipped highland: about 60 ms a room at 3×2 cells, 110 ms at 4×3.
+  Not covered: the shader, meshes, instanced drawing, NavMesh, play.
+- **Seeded output** of BIO's caves and highlands changed, as intended. Elsewhere: every room's
+  overgrowth and every sky dome are built differently (in chunks; with a seam column) but should
+  look the same, and a shrine's gates now stand on its gravel (8 cm up). With *Build World Forms*
+  off and no form pinned, only those two rebuilds apply.

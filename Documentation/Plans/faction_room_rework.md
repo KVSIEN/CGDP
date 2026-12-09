@@ -326,6 +326,8 @@ composite, because they share nothing but the hosting interface:
 
 Changed from the plan: shafts as sunken floor are the existing crater rule's pit; a cave's place
 is furnished through the passages rather than in a chamber of its own.
+The rock's square corners, the place's own chamber and the light from torches, growth and shafts
+came after, with the leftovers (below).
 
 The original outline:
 
@@ -344,7 +346,8 @@ The original outline:
 **Status: in code, not yet run in Unity; the structure and its tests run outside Unity**
 (ROOM_GENERATION.md › 23).
 
-**As built, against the outline below:**
+**As built, against the outline below** (all of *Left for later* but levels of detail and larger
+rooms came after, with the leftovers below):
 
 | Point | Built | Left for later |
 |---|---|---|
@@ -409,6 +412,37 @@ laid out, then the land is shaped to serve them (see 5. Research notes).
 
 **Done when** a BIO highland room is open ground with hills, a structure to climb and a sky
 that gives the ship away.
+
+### Leftovers of steps 6 and 7
+
+**Status: in code, not yet run in Unity; the structure parts and their tests run outside Unity**
+(ROOM_GENERATION.md › 23). Each part is its own commit, in this order, since the ground's surface
+carries the cliffs and the look reads the surface.
+
+**As built:**
+
+| Part | What | Where |
+|---|---|---|
+| L1. Rounder rock | A rock tile with open floor on exactly two sides that meet becomes a 45° wall facing them (`DiagonalWall`). Rock is now a block (`RoomStructure.TryAddBlock`, `StructurePillar.Block`): `MovePillarsOffWalls` used to move or delete rock beside any inner wall, and zones run round blocks, not through them | `CaveStructureRule`, `RoomStructure` |
+| L2. A chamber for the place | As a host, the cave grows a chamber from open floor far from the way in, each step taking the tile that leaves its mouth narrowest (it fills nooks against the rock first), and keeps the size with the narrowest mouth: 6–20 tiles, a mouth of at most 5 edges, walled but for one doorway. `RoomTileTags.Enclosed` keeps later features (the pit) out. Without a chamber that fits (about 1 cave in 4), the place is furnished through the passages | `CaveChamber` (`Scripts/Level/Worlds/Caves/`) |
+| L3. Light in the depths | `TorchStand` along the walls, `GlowCaps` (decor) and `LightShaft` (decor: faint additive columns and a downward spot, `PracticalLight` › *Spot Angle*) in the depths' dressing; glowing growth as the depths' *Outdoor Ground* | prefabs, `Data/Level/Dressing/`, `Data/Level/Overgrowth/` |
+| L4. Finer ground | `GroundRelief`: offsets of at most ±0.45 m on the mesh's 1 m lattice. `HighlandRelief` roughens the shaped heights with a fine noise, carves them with `HydraulicErosion` (droplets, new in Algorithms), keeps only the small scale (less the average a tile across) eased toward the limit, and fades it out on plateaus, doorways and paths. A tile still reads as its own level to every planner | `Scripts/Level/Worlds/Terrain/`, `Algorithms/Grids/` |
+| L5. Chunked ground | `GroundMeshBuilder` and the overgrowth go into the level's geometry chunks (`MeshChunks`, shared; the overgrowth was one level-wide mesh); each tile is worked out from its own side (`GroundSurface` with a home tile) and a face closes any step between two tiles' surfaces | `Scripts/Level/Geometry/` |
+| L6. Cliffs with a way up | Crags: a site's plateau and a tile round it raised 2–3 levels on sheer sides, a ramp a tile wide toward its nearest path's end (or any side), kept only if every tile stays reachable and no other flat is touched; the place's site first. `TrySetGround` takes cliffs while the room stays whole | `HighlandHeights`, `HighlandStructureRule`, `RoomStructure` |
+| L7. Kinds of site | `HighlandSiteKind` assets picked by weight per site, or an open clearing: a lone building (as before), a keep (the castle plan, place in its back room), a hamlet (houses round an open green, the place one of them), ruins (broken low and high walls, stumps), a camp (a fire and tents as fixtures) | `Scripts/Level/Worlds/Sites/`, `Data/Level/Worlds/Sites/` |
+| L8. Ground blend | Blend weights in the mesh's vertex colours (`GroundBlend`: rock on steep faces and peaks, earth on walkways, heather up the slopes, broken by noise; cliff faces rock) and `CGD/Level/Ground Blend` (`Art/Shaders/GroundBlend.shader`, URP lit, a grey detail map projected three ways) | `GroundMeshBuilder`, `Art/Shaders/` |
+| L9. Vegetation | Grass: tufts scattered by noise, slope and distance from paths (`GroundCoverPlanner`), drawn instanced in batches of 1023 (`GroundCoverRenderer`), hidden with their room (`RoomCuller.IsShown`); decoration only. What counts as cover and concealment stays props (rocks, trees, tents, ruins' walls), which the planners already count and which the GPU Resident Drawer (on for PC) already draws instanced | `Scripts/Level/Worlds/GroundCover/`, `LevelBuilder` |
+| L10. The sky gives the ship away | `AtmosphereProfile` › *Rim Fracture* (BIO highlands 0.18): `SkyRimPattern` breaks the dome's lowest band into shards, seams of light and fallen pieces showing hull, drawn into the dome's texture (no shader). `SkyDomeShape` gains a seam column so the texture wraps once round | `Scripts/Level/Geometry/` |
+
+Decided against, for now:
+
+* **Level of detail.** A highland room's ground is about 15 500 triangles (3×2 cells) in a few
+  chunks; chunking gives culling. Levels of detail are for areas (step 10), where land runs on
+  past the room, and only if frame time asks.
+* **Larger rooms.** At 4×3 cells the ground doubles (about 31 000 triangles) and the structure
+  takes about 110 ms a room against 60 ms (timed on .NET, outside Unity), and fewer rooms could
+  be highlands (a room held to fewer cells stays an interior). A tuning call for the Unity pass,
+  with frame time measured (TASKS.md › Backlog).
 
 ### Step 8. Forms inside forms
 
