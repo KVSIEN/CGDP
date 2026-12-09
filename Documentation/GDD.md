@@ -2008,7 +2008,7 @@ Three visual languages share one space. Each reality must be immediately readabl
 |---------|-----------|---------|----------------|
 | **TECH** | Japanese: a near future, authoritarian Japan. Organized, electronic, artificial, form follows function | White with yellow, orange and red | Clean white and light gray surfaces, modular and repeating panels, uniform design language across every room, labeled and color coded systems, exposed conduits and wiring, screens and terminals, drones and automation, hazard striping, orange and red warning accents |
 | **BIO** | European: medieval Europe, overgrown nature and biomutation | Stone grey, earthy browns and greens | Flora and fauna taking over: thick vegetation through bulkheads, roots and vines, fungal and spore growth, fleshy walls and sinew, nests and dens, bones and carcasses, mutated animals and plants, territorial markings, a food chain in plain sight |
-| **VOID** | American: cult classic horror noir | Dark slate, violets and icy blues | Noir lighting (hard light through slats, long shadows, smoke and fog, near black rooms, cold) with the haunted house and occult horror of classic films: poltergeists, ghosts, demons, cursed artifacts, mirrors, shrines, candles, seances and rituals |
+| **VOID** | American: cult classic horror noir | Dark slate, violet and plum, icy blues | Noir lighting (hard light through slats, long shadows, smoke and fog, near black rooms, cold) with the haunted house and occult horror of classic films: poltergeists, ghosts, demons, cursed artifacts, mirrors, shrines, candles, seances and rituals |
 
 * **TECH** is the ship as designed: ordered, practical and unified. Every element looks like it exists for a reason, with no ornament. Rooms share one consistent kit, so signage, panels, lighting and layouts repeat and the whole faction reads as one system working together. It is electronic and artificial, all screens, circuits, drones and machines, with nothing organic in it. Keep that order visible so damage and breakdown stand out against it.
 * **Near future authoritarian Japan** is TECH's cultural lead: white and red/orange liveries, dense labeled signage with kanji or bilingual text, tidy cable and conduit runs, minimalist modular surfaces, mascot style warning stickers. It is the high tech, corporate or lab side of Japan, not the ceremonial or historical one, pushed into a state where politeness is how order is enforced. Pick one specific reference (for example Japanese industrial design) and avoid a generic "Asia" blend. See Faction Concepts.
@@ -2135,7 +2135,7 @@ VOID is the American night that seeped through the breach and brought its monste
 |---------|--------|-------|------------|----------------------|
 | **TECH** | White, with yellow, orange and red | Bright | High | Emissive: lights, screens, warning strips, alarms |
 | **BIO** | Earthy: stone grey, brown, green | Middle | Muted | Matte materials: stone, bark, soil, hide, moss |
-| **VOID** | Dark: indigo slate, violet, icy blue | Dark | Low, with rare cold glow | Shadow first, light as the exception |
+| **VOID** | Dark: indigo slate, violet and plum, icy blue | Dark | Low, with rare cold glow | Shadow first, light as the exception |
 
 #### 60:30:10 Split
 
@@ -2145,7 +2145,7 @@ How much of a room each color covers, by the same 60:30:10 rule as room traits a
 |---------|---------------|-----------------|-------------|
 | **TECH** | White | Yellow and orange, shared | Red |
 | **BIO** | Grey stone | Brown | Green |
-| **VOID** | Dark indigo slate | Violet | Icy blue |
+| **VOID** | Dark indigo slate | Violet and plum, shared | Icy blue |
 
 The split builds two ladders on purpose:
 
@@ -2178,8 +2178,9 @@ The split builds two ladders on purpose:
 
 | Role | Color | Hex | Use |
 |------|-------|-----|-----|
-| Dominant (60) | Indigo slate | `#2A2C3E` | Walls and floors: dark painted steel, wet concrete, old wallpaper, dark wood paneling in the intrusions |
+| Dominant (60) | Indigo slate | `#2A2C3E` | Walls and floors: dark painted steel, wet concrete, old wallpaper, wood paneling stained near black in the intrusions |
 | Supporting (30) | Deep violet | `#4B2A6E` | The void and curses: cracks, rifts, ritual cloth |
+| Supporting (30) | Plum | `#4A2840` | The haunted interior: velvet curtains, wine colored wallpaper, old carpet, upholstery |
 | Accent (10) | Cold glow | `#8FB4FF` | Frost, wards and glyphs, Ice |
 | Light | Candle flame | `#E0A458` | Small point lights only, never a fill. Lantern and candle light in steel corridors |
 | Fog | Indigo | `#2B2A6B` | Fog, haze and the color the dark takes in the distance |
