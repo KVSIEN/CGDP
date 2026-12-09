@@ -89,6 +89,8 @@ namespace CGD.Level
         [SerializeField] private List<FactionWallKit> _factionWallKits = new();
         [Tooltip("How each faction builds its rooms: favoured floor plans and sizes, structure, props and how crowded they are. A faction without one is built plainly")]
         [SerializeField] private List<FactionDesign> _factionDesigns = new();
+        [Tooltip("Build each faction room as one of its faction's worlds (Faction Design › Forms): highlands, a vertical city, a misty street… Off: every room is the ship's place, restyled by its faction, and maps build as they always have. A form pinned in the Room Lab is built either way")]
+        [SerializeField] private bool _buildWorldForms;
         [Tooltip("What each side of the ship (guest first class, guest steerage, crew) does to its rooms, on top of the faction's design. A side without one changes nothing")]
         [SerializeField] private List<ShipSideDesign> _sideDesigns = new();
 
@@ -237,6 +239,8 @@ namespace CGD.Level
         public ShipSideDesign DesignFor(ShipSide side) =>
             side == ShipSide.None ? null : _sideDesigns.Find(d => d != null && d.Side == side);
 
+        public bool  BuildWorldForms => _buildWorldForms;
+        public IReadOnlyList<FactionDesign> FactionDesigns => _factionDesigns;
         public bool  BuildCeilings  => _buildCeilings;
         public Material CeilingMaterial => _ceilingMaterial != null ? _ceilingMaterial : _wallMaterial;
         public int   CeilingLayer   => _ceilingLayer;

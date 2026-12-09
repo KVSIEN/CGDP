@@ -44,6 +44,11 @@ MonoBehaviour:
     Weight: 4
   - Layout: {fileID: 11400000, guid: eba784f1af3e40ba96f5d4c422307e45, type: 2}
     Weight: 4
+  _forms:
+  - Form: {fileID: 11400000, guid: 13e190a726fd485caacf08ab04753a2b, type: 2}
+    Weight: 2
+  - Form: {fileID: 11400000, guid: bb22d53ab43e4d0fad8e1794f1bf3b84, type: 2}
+    Weight: 1
   _structure:
   - {fileID: 11400000, guid: 135aff73d97f493b931cc0928b9f9aa3, type: 2}
   _additions:

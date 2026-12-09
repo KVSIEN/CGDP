@@ -15,6 +15,8 @@ namespace CGD.Level
         public RoomFunction Place;
         public RoomLayout Layout;
         public RoomCategory Category;
+        // Pinned world (one of the holder's forms); null lets the level builder pick, when it builds forms.
+        public WorldForm Form;
         public int Faction = MapNode.NoFaction;
         // The faction sharing the room with the holder (a Breach's breacher, or a mixed room's
         // second): it comes in through the first doorway and holds that side.

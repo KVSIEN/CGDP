@@ -26,13 +26,14 @@ namespace CGD.Level
         }
 
         // The Room Gallery's fuller placard, for judging the room against its recipe: the
-        // place's layout, the details above, then the ship side, how deep in its faction's
+        // place's layout, the world it is built as, the details above, then the ship side, how deep in its faction's
         // territory it stands, what kind of fight it is and who breaches it —
         // "Table Pits · BIO · Tier 1 · crew · frontier · Combat".
         public static string Exhibit(LevelRoom room, TerritoryDepth depth)
         {
             var text = new StringBuilder();
             if (room.RoomLayout != null) text.Append(room.RoomLayout.DisplayName).Append(" · ");
+            if (room.Form != null) text.Append(room.Form.DisplayName).Append(" · ");
             text.Append(Details(room));
             string side = SideName(room.Side);
             if (side != null) text.Append(" · ").Append(side);
@@ -44,7 +45,7 @@ namespace CGD.Level
 
         // The overhead label a designer reads over a generated map: the room's id (for /room)
         // and place, then its real room type in its map colour (an Ambush shows as one, with
-        // the room it poses as) and layout, then faction, tier, side, depth and breach —
+        // the room it poses as), layout and world form, then faction, tier, side, depth and breach —
         // "#12 POOL / Combat · Lap Pool / BIO · Tier 2 · first class · core".
         public static string Overview(LevelRoom room, TerritoryDepth depth)
         {
@@ -55,6 +56,7 @@ namespace CGD.Level
                 .Append(Spaced(type.ToString())).Append("</color>");
             if (type.SignType() != type) text.Append(" (signed as ").Append(Spaced(type.SignType().ToString())).Append(')');
             if (room.RoomLayout != null) text.Append(" · ").Append(room.RoomLayout.DisplayName);
+            if (room.Form != null) text.Append(" · ").Append(room.Form.DisplayName);
             text.Append('\n').Append(Details(room));
             string side = SideName(room.Side);
             if (side != null) text.Append(" · ").Append(side);

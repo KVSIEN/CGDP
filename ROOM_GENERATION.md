@@ -23,6 +23,7 @@ two rules.
 | **Layout**: which arrangement of the place | Its floor plans, size, structure and set pieces (section 12) | `RoomLayout` (`Data/Level/Functions/Layouts/`) |
 | **Ship side**: who the room is for | How large, full and decorated it is. Back-of-house doors | `ShipSideDesign` (`Data/Level/Sides/`); section and function sides |
 | **Reality**: who holds it now | Shape bias, size scale, extra structure, dressing swaps, how full it gets, priorities | `FactionDesign` (`Data/Level/Designs/`) |
+| **Form**: which of the reality's worlds the room is built as | Nothing yet: picked and shown only (section 23) | `WorldForm` (`Data/Level/Worlds/`), listed by `FactionDesign` › *Forms* |
 | **Content**: what you do there | Cover, concealment, enemies, loot, objectives | `RoomContentRule` plus the dressings (`Data/Level/Dressing/`) |
 | **Checks**: did it work | Doorways fit, all floor reachable, nothing came up short, priorities met | Room Lab (`Window/CGD/Room Lab`) |
 
@@ -2559,3 +2560,31 @@ In order of how much they change play for the work they take:
    asks for a railing explicitly.
 6. **G7 Roofs in towns.** A town building's roof as a deck with an outside stair. Waits on walkable
    decks (TASKS.md › Doorways on other levels).
+
+## 23. World forms (faction room rework, step 1)
+
+Each reality builds two worlds (GDD › Three Worlds Aboard): BIO its **Highlands** and
+**Depths**, TECH its **City** and **Shrine Grounds**, VOID its **City** and **Town**. A room
+a reality holds can be built as one of them, with its place inside it. The full plan is in
+`Documentation/Plans/faction_room_rework.md`; this section grows with each of its steps.
+
+**Step 1 (in code, not yet run in Unity): the form is picked and shown, and builds nothing.**
+
+| Piece | Role |
+|---|---|
+| `WorldForm` (`Scripts/Level/Worlds/`, assets in `Data/Level/Worlds/`) | One world: a display name for now |
+| `FactionDesign` › *Forms* (`FormPreference`) | The reality's forms and their weights, its first form first: 2 for the first, 1 for the second |
+| `FactionStyle.PickForm` | One form by weight, in the share of rooms the room's design strength gives (core rooms always, frontier rooms about 40%), so the frontier shows more plain ship |
+| `LevelBuildSettings` › *Build World Forms* | Off by default. On, every room a faction with forms holds picks one |
+| `MapNode` › *Form*, `RoomRecipe.Form`, `RoomChoice.Form` | A pinned form. Built whether forms are on or off, but only in a room of the faction whose design lists it |
+| `LevelRoom.Form` | The form the room is built as, or none |
+
+- **Seeds.** The form is drawn from its own seed layer (`form`), so switching forms on changes
+  nothing else a room rolls: place, layout, floor plan and position stay the same
+  (`WorldFormTests`). Landmarks are never a form.
+- **Seeing it.** The Room Lab's *Faction* section has a *Form* row listing the chosen faction's
+  forms (every faction's while the faction is Any, and a pinned form then rolls its own
+  faction). The room's overhead label and the Room Gallery placard name the form.
+- **Not yet:** pinning a form in the Map Graph window, and anything a form builds (steps 2
+  onward: atmosphere, then VOID's city and town).
+

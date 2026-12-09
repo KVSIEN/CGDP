@@ -13,8 +13,9 @@ namespace CGD.Level
         public LevelRoom(MapNode node, RoomFootprint footprint, RoomFunction function, float wallHeight,
             LandmarkRoomDefinition landmark = null, FactionDefinition faction = null,
             FactionDefinition breachFaction = null, int chamfer = 0, ShipSide side = ShipSide.None, float designStrength = 1f,
-            RoomLayout roomLayout = null, int landmarkTurns = 0, RoomBeat beat = RoomBeat.None)
+            RoomLayout roomLayout = null, int landmarkTurns = 0, RoomBeat beat = RoomBeat.None, WorldForm form = null)
         {
+            Form          = form;
             Beat          = beat;
             LandmarkTurns = landmarkTurns;
             RoomLayout    = roomLayout;
@@ -33,7 +34,7 @@ namespace CGD.Level
         // The same room shifted by `offset` tiles. Only before its structure and outline are
         // planned, which depend on where the doorways end up.
         public LevelRoom Translated(Vector2Int offset) =>
-            new(Node, Footprint.Translated(offset), Function, WallHeight, Landmark, Faction, BreachFaction, Chamfer, Side, DesignStrength, RoomLayout, LandmarkTurns, Beat);
+            new(Node, Footprint.Translated(offset), Function, WallHeight, Landmark, Faction, BreachFaction, Chamfer, Side, DesignStrength, RoomLayout, LandmarkTurns, Beat, Form);
 
         public MapNode       Node       { get; }
         // The deck it stands on (MapNode.Deck): 0 is the Start room's, each one up DeckHeight higher.
@@ -42,6 +43,8 @@ namespace CGD.Level
         public RoomFunction  Function   { get; }    // null for a plain room
         // Which of the function's arrangements this room is (null = the function has none).
         public RoomLayout    RoomLayout { get; }
+        // The holder's world the room is built as (FactionDesign › Forms); null for a room built as the ship's place.
+        public WorldForm     Form       { get; }
         public float         WallHeight { get; private set; }    // metres
         public RoomStructure Structure  { get; private set; }
         // The growth lying on its floor, if it is overgrown (OvergrowthPlanner); null otherwise.

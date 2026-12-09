@@ -6,6 +6,7 @@ using CGD.Factions;
 namespace CGD.Level
 {
     // The design principles of one faction's architecture, applied to every room it holds:
+    //   - forms: the worlds it builds (BIO's highlands and depths…), one per room it holds
     //   - floor plans: which shapes it favours, how big its rooms are, and which arrangements
     //     of the ship's places read as its own (its layouts: VOID's diner, TECH's capsule hotel)
     //   - structure: the columns and walls it builds where a room's function brings none, and
@@ -35,6 +36,8 @@ namespace CGD.Level
         [SerializeField, Range(0.5f, 1.25f)] private float _roomSizeScale = 1f;
         [Tooltip("How much more or less often its rooms are arranged by a layout: the arrangements of the ship's places that read as its own (VOID's diner, TECH's capsule hotel). Layouts made for this faction alone (RoomLayout › Factions) need no entry. Layouts not listed keep their weight")]
         [SerializeField] private List<LayoutPreference> _layouts = new();
+        [Tooltip("The worlds its rooms are built as (GDD › Three Worlds Aboard), its first form first, and how often each. Used when Level Build Settings › Build World Forms is on; fewer toward the frontier of its territory. Empty = rooms built as the ship's places, restyled")]
+        [SerializeField] private List<FormPreference> _forms = new();
 
         [Header("Structure")]
         [Tooltip("Columns and walls, applied in order to rooms whose function has none of its own (a function with its own structure keeps it)")]
@@ -90,6 +93,7 @@ namespace CGD.Level
 
         public FactionDefinition Faction => _faction;
         public float RoomSizeScale => _roomSizeScale;
+        public IReadOnlyList<FormPreference> Forms => _forms;
         public IReadOnlyList<RoomStructureRule> Structure => _structure;
         public IReadOnlyList<RoomStructureRule> Additions => _additions;
         public RoomStructureRule BreachDivider => _breachDivider;
@@ -120,6 +124,14 @@ namespace CGD.Level
             foreach (LayoutPreference preference in _layouts)
                 if (preference != null && preference.Layout == layout) return preference.Weight;
             return 1f;
+        }
+
+        public bool HasForm(WorldForm form)
+        {
+            if (form == null) return false;
+            foreach (FormPreference preference in _forms)
+                if (preference != null && preference.Form == form) return true;
+            return false;
         }
 
         // This faction's version of a room type's dressing, or the dressing itself.

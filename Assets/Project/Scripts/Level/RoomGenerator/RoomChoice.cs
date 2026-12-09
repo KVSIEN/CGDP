@@ -8,8 +8,8 @@ namespace CGD.Level
     // What one made-up room is set to be, as the room generator scene's Inspector and the Room
     // Lab both set it up (Editor/Rooms/RoomChoiceFields draws it for both): each part is either
     // pinned or left to the seed (Any), so one seed always makes the same room from the same
-    // choices, in either. Places and layouts are kept by asset name so the Inspector can list
-    // what the build settings offer.
+    // choices, in either. Places, layouts and forms are kept by asset name so the Inspector can
+    // list what the build settings offer.
     [Serializable]
     public sealed class RoomChoice
     {
@@ -26,6 +26,8 @@ namespace CGD.Level
         public RoomCategory Category = RoomCategory.None;
         public string Place = string.Empty;
         public string Layout = string.Empty;
+        // One of a faction's worlds (FactionDesign › Forms), or empty for Any.
+        public string Form = string.Empty;
         public int Faction = Any;
         // Who shares the room with the holder: used when Faction is Mixed and by Breach and Rift rooms.
         public int SecondFaction = Any;
@@ -103,11 +105,13 @@ namespace CGD.Level
             RoomFunction place = FindPlace(settings);
             MapNodeType type = AnyType ? rolledType : Type;
 
+            WorldForm form = FindForm(settings);
             var recipe = new RoomRecipe
             {
                 Type         = type,
                 Place        = place,
                 Layout       = FindLayout(place),
+                Form         = form,
                 Category     = place != null ? place.Category : Category,
                 Section      = Pick(Section, rolledSection, sections, MapNode.NoSection),
                 Tier         = Tier > 0 ? Mathf.Clamp(Tier, 1, 3) : rolledTier,
@@ -122,7 +126,11 @@ namespace CGD.Level
             };
             // A faction's own layout, with the faction left on Any, is built in that faction's room.
             if (Faction == Any) rolledFaction = OwnFactionOf(recipe.Layout, content, rolledFaction);
+            // Likewise a pinned world, with the faction on Any, is built in a room of the faction it belongs to.
+            if (Faction == Any) rolledFaction = OwnFactionOf(form, settings, content, rolledFaction);
             PickFactions(recipe, type, rolledFaction, rolledSecond, factions);
+            // A pinned world stays only in a room of its own faction, as the level builder would build it.
+            if (form != null && !HolderHasForm(recipe, form, settings, content)) recipe.Form = null;
             PickLinks(recipe, seed);
             return recipe;
         }
@@ -157,7 +165,7 @@ namespace CGD.Level
             SeedText = string.Empty;
             AnyType = true;
             Category = RoomCategory.None;
-            Place = Layout = string.Empty;
+            Place = Layout = Form = string.Empty;
             Faction = SecondFaction = Section = Any;
             Tier = 0;
             LowestLevel = RoomElevation.AnyLowest;
@@ -174,6 +182,19 @@ namespace CGD.Level
             if (string.IsNullOrEmpty(Place) || settings == null) return null;
             foreach (RoomFunction function in settings.Functions)
                 if (function != null && function.name == Place) return function;
+            return null;
+        }
+
+        // The pinned world, looked up among every faction design's forms.
+        public WorldForm FindForm(LevelBuildSettings settings)
+        {
+            if (string.IsNullOrEmpty(Form) || settings == null) return null;
+            foreach (FactionDesign design in settings.FactionDesigns)
+            {
+                if (design == null) continue;
+                foreach (FormPreference preference in design.Forms)
+                    if (preference?.Form != null && preference.Form.name == Form) return preference.Form;
+            }
             return null;
         }
 
@@ -209,6 +230,25 @@ namespace CGD.Level
             if (layout == null || !layout.IsFactionOwn || content == null) return rolled;
             for (int i = 0; i < content.Factions.Count; i++)
                 if (layout.Suits(content.Factions[i])) return i;
+            return rolled;
+        }
+
+        private static bool HolderHasForm(RoomRecipe recipe, WorldForm form, LevelBuildSettings settings, MapContentSettings content)
+        {
+            if (settings == null || content == null || recipe.Faction < 0 || recipe.Faction >= content.Factions.Count) return false;
+            FactionDesign design = settings.DesignFor(content.Factions[recipe.Faction]);
+            return design != null && design.HasForm(form);
+        }
+
+                // The index of the faction whose design lists `form`, or `rolled` when there is none.
+        private static int OwnFactionOf(WorldForm form, LevelBuildSettings settings, MapContentSettings content, int rolled)
+        {
+            if (form == null || settings == null || content == null) return rolled;
+            for (int i = 0; i < content.Factions.Count; i++)
+            {
+                FactionDesign design = settings.DesignFor(content.Factions[i]);
+                if (design != null && design.HasForm(form)) return i;
+            }
             return rolled;
         }
 

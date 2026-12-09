@@ -26,8 +26,9 @@ namespace CGD.Editor
 
         private readonly List<RoomFunction> _places = new();
         private readonly List<RoomLayout> _layouts = new();
+        private readonly List<WorldForm> _forms = new();
 
-        private readonly SerializedProperty _seed, _anyType, _type, _category, _place, _layout;
+        private readonly SerializedProperty _seed, _anyType, _type, _category, _place, _layout, _form;
         private readonly SerializedProperty _faction, _second, _section, _influence, _tier, _intensity;
         private readonly SerializedProperty _lowest, _highest, _north, _east, _south, _west;
         private readonly SerializedProperty _linkNorth, _linkEast, _linkSouth, _linkWest;
@@ -42,6 +43,7 @@ namespace CGD.Editor
             _category  = choice.FindPropertyRelative(nameof(RoomChoice.Category));
             _place     = choice.FindPropertyRelative(nameof(RoomChoice.Place));
             _layout    = choice.FindPropertyRelative(nameof(RoomChoice.Layout));
+            _form      = choice.FindPropertyRelative(nameof(RoomChoice.Form));
             _faction   = choice.FindPropertyRelative(nameof(RoomChoice.Faction));
             _second    = choice.FindPropertyRelative(nameof(RoomChoice.SecondFaction));
             _section   = choice.FindPropertyRelative(nameof(RoomChoice.Section));
@@ -79,6 +81,7 @@ namespace CGD.Editor
 
             Section("Faction");
             DrawFactions(content);
+            DrawForm(settings, content);
             EditorGUILayout.Slider(_influence, 0f, 1f, new GUIContent("Faction hold", "How firmly the faction holds the room: 1 its full design, toward 0.35 its frontier, where more of the plain ship shows"));
             _section.intValue = Popup("Ship section", "Which side of the ship the room is on: first class, below decks…", _section.intValue,
                                       SectionNames(content), RoomChoice.Any, RoomChoice.None);
@@ -115,6 +118,7 @@ namespace CGD.Editor
         {
             string place = room.Place != null ? NameOf(room.Place) : room.Category != RoomCategory.None ? $"any {room.Category} place" : "any place";
             if (room.Place != null && room.Layout != null) place += $": {room.Layout.DisplayName}";
+            if (room.Form != null) place += $", built as {room.Form.DisplayName}";
             string second = room.BreachFaction >= 0 ? $" and {FactionName(content, room.BreachFaction)}" : string.Empty;
             return $"{ObjectNames.NicifyVariableName(room.Type.ToString())}, {place}\n" +
                    $"Held by {FactionName(content, room.Faction)}{second} · {SectionName(content, room.Section)} section\n" +
@@ -241,6 +245,35 @@ namespace CGD.Editor
             string label = mixed ? "Mixed with" : "Breached by";
             _second.intValue = Popup(label, "The faction sharing the room; it comes in through the first doorway. Any = rolled, never the holder",
                                      _second.intValue, seconds.ToArray(), RoomChoice.Any);
+        }
+
+        // The worlds of the chosen faction's design, or of every design while the faction is Any
+        // (a pinned form then rolls its own faction). Hidden while no design has forms.
+        private void DrawForm(LevelBuildSettings settings, MapContentSettings content)
+        {
+            _forms.Clear();
+            int faction = _faction.intValue;
+            if (settings != null)
+                foreach (FactionDesign design in settings.FactionDesigns)
+                {
+                    if (design == null) continue;
+                    if (faction >= 0 && (content == null || faction >= content.Factions.Count || design.Faction != content.Factions[faction])) continue;
+                    foreach (FormPreference preference in design.Forms)
+                        if (preference?.Form != null && !_forms.Contains(preference.Form)) _forms.Add(preference.Form);
+                }
+            if (_forms.Count == 0) return;
+
+            var labels = new List<string> { settings.BuildWorldForms ? AnyLabel : $"{AnyLabel} (forms off: the ship's place)" };
+            foreach (WorldForm form in _forms) labels.Add(form.DisplayName);
+
+            int selected = _forms.FindIndex(f => f.name == _form.stringValue) + 1;
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                int chosen = EditorGUILayout.Popup(new GUIContent("Form", "Which of the faction's worlds the room is built as: highlands, a vertical city, a misty street… Any = by weight, as a level picks when the build settings' Build World Forms is on"),
+                                                   selected, labels.ToArray());
+                _form.stringValue = chosen == 0 ? string.Empty : _forms[chosen - 1].name;
+                EditButton(chosen == 0 ? null : _forms[chosen - 1], "Select the world form asset");
+            }
         }
 
         private void DrawElevation(LevelBuildSettings settings)

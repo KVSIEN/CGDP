@@ -60,6 +60,7 @@ namespace CGD.Editor
                 DoorNorth = false, DoorEast = false, DoorSouth = false, DoorWest = false,
             };
             if (node.Place is RoomFunction place) room.PinPlace(place, node.Layout as RoomLayout);
+            if (node.Form is WorldForm form) room.Form = form.name;
 
             foreach (MapConnection connection in graph.Graph.Connections)
             {

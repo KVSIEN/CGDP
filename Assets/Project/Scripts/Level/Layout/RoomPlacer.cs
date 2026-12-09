@@ -64,6 +64,7 @@ namespace CGD.Level
                 // holder's own takes on the place join the choice (RoomFunction.PickLayout).
                 RoomLayout roomLayout = function != null
                     ? function.PickLayout(seed.Derive(node.Id).Derive("layout").Stream(), faction, style, node.Layout as RoomLayout) : null;
+                WorldForm form = FormOf(node, style, seed);
                 // Beside a set piece already placed, an ordinary fight spans one cell rather than
                 // come out bigger than it.
                 int tileLimit = MapDirector.AreaLimit(graph, node.Id, direction, placedTiles, neighbours);
@@ -98,9 +99,19 @@ namespace CGD.Level
                 RoomFootprint footprint = _shapes.Build(shapeList, count, area, random, style);
                 layout.AddRoom(new LevelRoom(node, footprint, function, height, faction: faction, breachFaction: breach,
                                              chamfer: function != null ? function.ChamferOr(_settings.RoomChamfer) : _settings.RoomChamfer, side: side,
-                                             designStrength: strength, roomLayout: roomLayout, beat: beat));
+                                             designStrength: strength, roomLayout: roomLayout, beat: beat, form: form));
                 placedTiles[node.Id] = footprint.Count;
             }
+        }
+
+        // The holder's world for the room: the node's pinned form when the holder's design lists it,
+        // otherwise one picked from the design's forms when the build makes forms. From its own seed
+        // layer, so whether forms are on never changes what the room's other rolls come to.
+        private WorldForm FormOf(MapNode node, FactionStyle style, Seed seed)
+        {
+            if (!style.HasDesign) return null;
+            if (node.Form is WorldForm pinned && style.Design.HasForm(pinned)) return pinned;
+            return _settings.BuildWorldForms ? style.PickForm(seed.Derive(node.Id).Derive("form").Stream()) : null;
         }
 
         // One-of-a-kind places pinned anywhere are spoken for before any room picks, so a room

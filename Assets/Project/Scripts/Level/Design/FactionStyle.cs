@@ -68,6 +68,17 @@ namespace CGD.Level
         // The design's post preference, moved toward plain floor.
         public PostPreference Posts => Design == null ? null : IsFull ? Design.Posts : Design.Posts.Toward(Strength);
 
+        // The world the room is built as: one of the design's forms by weight, in as many rooms as
+        // the strength says, so frontier rooms are more often plain ship. Null without forms. Both
+        // draws are taken whatever comes of the first, so a room's form rolls the same at any strength.
+        public WorldForm PickForm(RandomStream random)
+        {
+            bool shows = random.Value < Strength;
+            if (Design == null || Design.Forms.Count == 0) return null;
+            FormPreference picked = random.PickWeighted(Design.Forms, preference => preference?.Form == null ? 0f : preference.Weight);
+            return shows ? picked?.Form : null;
+        }
+
         // Whether a chance-based part of the design (an addition, a swap) shows in this room.
         public bool Shows(RandomStream random) => IsFull || random.Chance(Strength);
 

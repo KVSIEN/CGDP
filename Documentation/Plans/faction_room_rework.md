@@ -11,7 +11,7 @@ look.
 | **TECH** | Vertical utopia city: atriums, balconies, bridges, many routes up and down | Temple and shrine grounds: terraces, gate paths, courtyards, in future materials | Clean, bright, ordered, watched |
 | **VOID** | City: a New York grid of tall buildings, street canyons and alleys | Town: low houses, a main street, empty lots | Dark, cold, misty, nothing clear at a distance |
 
-Status: **plan only, nothing built.** Steps are worked top to bottom; each ends with what has to
+Status: **step 1 in code (not yet run in Unity); the rest not started.** Steps are worked top to bottom; each ends with what has to
 be true before the next starts.
 
 **Out of scope for now:** reality shifts. The goal is a good map generation as a base first; when
@@ -172,6 +172,13 @@ becomes "world first, places inside it".** Rooms without a form keep "ship first
 **Done when** those systems build and play as documented.
 
 ### Step 1. The form layer, with no visible change
+
+**Status: in code, compiled outside Unity, not yet run in Unity** (ROOM_GENERATION.md › 23).
+Changed from the plan: `AtmosphereProfile` and `IPlaceHost` are added in the steps that first
+use them (2 and 3), rather than as empty types now. The *Form* pin works in the Room Lab;
+pinning in the Map Graph window is left over (TASKS.md). The snapshot test is a comparison
+instead: the same seeds with forms off and on give the same places, layouts, floor plans and
+positions (`WorldFormTests`).
 
 1. Add `WorldForm`, `AtmosphereProfile` (empty for now) and `IPlaceHost` in
    `Scripts/Level/Worlds/`.
