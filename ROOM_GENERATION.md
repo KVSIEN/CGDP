@@ -2157,7 +2157,9 @@ its levels, stairs, reachability and sight are untouched, and it is planned afte
 **Which rooms** (`OvergrowthSource`): the holder's profile, at the room's design strength (thinner on
 the frontier of its territory). A Breach room whose holder grows nothing is overgrown by the faction
 breaching it, on its own side when the room is split (`BreachSplit`); a holder that grows keeps to its
-side the same way. The Room Generator can fix one profile, or none.
+side the same way. Open floor built as a world with an *Outdoor Ground* of its own (a room out in
+it, or a pocket of it) is covered by that ground instead (§23). The Room Generator can fix one
+profile, or none.
 
 **What stays bare** (`OvergrowthGround`): the floor in front of each doorway, stairs, slopes and their
 landings, both sides of every ledge and inner wall, the floor under a deck, solid furniture and
@@ -2791,6 +2793,7 @@ shrine's hillside, a town street in the city, a tower block at the edge of a tow
 | `RoomStructure.SetAside`, `TakeBackSetAside`, `PartOf`, `Absorb`, `Pockets`, `PocketAt`; `StructurePocket` | The structure operations, and what was built: area, world, doorway and the tile before it |
 | `LevelRoom.FormAt`, `WorldName` | The world a tile is built as; labels read "Highlands round Caves and halls" |
 | `RoomStructure.IsGround`, `LevelRoom.Overgrowths`, `RoomStructure.HasRoofs` (was `HasRoofedSpaces`) | Ground, growth and roofs per tile or field rather than per room, so each part of a room is its own world's |
+| `RoomStructure.IsRoofed`, `IsInRoofedSpace` | Under any roof of its own (a building, or a pocket whose world lies underground), and inside a building alone. A world's *Outdoor Ground* covers the open floor built as that world (`LevelRoom.FormAt`) outside its buildings, so a cave mouth in the highlands, roofed as it is, gets the depths' glowing growth (`OvergrowthSource`) |
 
 - **Seeded output.** Unchanged with *Build World Forms* off and no form pinned. With forms on, a
   share of outdoor rooms holds a pocket and is built round it.

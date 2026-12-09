@@ -135,6 +135,36 @@ namespace CGD.Tests
             Assert.AreEqual(12 * 12, outside.Floor.Count, "the room's world built on all of it");
         }
 
+        // A pocket of an underground world (a cave mouth in the highlands) stands under a roof of its
+        // own, yet its floor is open ground of its world: that world's ground covers it, and only it.
+        [Test]
+        public void AnUndergroundPocketIsCoveredByItsOwnWorldsGround()
+        {
+            WorldPocket pocket = PocketOf(Make<FloorProbeRule>());
+            var ground = Make<OvergrowthProfile>();
+            Set(pocket.Form, "_outdoorGround", ground);
+            Set(pocket.Form, "_outsideOpenToSky", false);
+            RoomStructure structure = WorldPocketBuilder.Build(Arrived(Room(24, 24, Doors)), pocket, Stream(1), (s, r) => { });
+            structure.AssignZones();
+            Assert.AreEqual(1, structure.Pockets.Count, "a pocket");
+            StructurePocket built = structure.Pockets[0];
+            Assert.IsTrue(structure.IsRoofed(built.Door), "under its world's roof");
+            Assert.IsFalse(structure.IsInRoofedSpace(built.Door), "but in no building");
+
+            var world = Make<WorldForm>();
+            Set(world, "_outside", Make<FloorProbeRule>());
+            MapNode node = new MapGraph().AddNode(MapNodeType.Combat, Vector2.zero);
+            var room = new LevelRoom(node, structure.Footprint, null, 8f, form: world, outdoors: true, pocket: pocket);
+            room.AttachStructure(structure);
+            var requests = new List<OvergrowthRequest>();
+            OvergrowthSource.FromFactions(Make<LevelBuildSettings>()).AddRequests(room, requests);
+
+            OvergrowthRequest pocketGround = requests.Find(request => request.Profile == ground);
+            Assert.AreSame(ground, pocketGround.Profile, "the pocket's world's ground is asked for");
+            foreach (Vector2Int tile in structure.Footprint.Tiles)
+                Assert.AreEqual(built.Area.Contains(tile), pocketGround.Grows(tile), $"{tile}: the pocket's floor and nothing else");
+        }
+
         [Test]
         public void TheSameSeedPlacesTheSamePocket()
         {

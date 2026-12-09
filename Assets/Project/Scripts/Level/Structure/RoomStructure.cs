@@ -844,11 +844,15 @@ namespace CGD.Level
 
         // Whether the tile is under a roof of its own: in a roofed space (a building) or a roofed
         // pocket (a cave mouth in the highlands). Needs the zones assigned.
-        public bool IsRoofed(Vector2Int tile)
+        public bool IsRoofed(Vector2Int tile) =>
+            Contains(tile) && (PocketAt(tile) is { Roofed: true } || IsInRoofedSpace(tile));
+
+        // Whether the tile is inside a roofed space: a building standing in the room, as opposed to
+        // a pocket whose whole world lies under its roof. What covers open ground stops at the one
+        // and not the other. Needs the zones assigned.
+        public bool IsInRoofedSpace(Vector2Int tile)
         {
-            if (!Contains(tile)) return false;
-            if (PocketAt(tile) is { Roofed: true }) return true;
-            if (_spaces.Count == 0) return false;
+            if (_spaces.Count == 0 || !Contains(tile)) return false;
 
             int zone = ZoneOf(tile);
             foreach (StructureSpace space in _spaces)
