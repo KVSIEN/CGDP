@@ -23,5 +23,6 @@ namespace CGD.Level
         Overpass  = 1 << 12,  // under an overpass's deck: walked under, nothing built or put there (RoomStructure.TryAddOverpass)
         FlankLane = 1 << 13,  // a fight room's main lane and the way round it, kept clear of props (RoomFlank.Reserve)
         WayRound  = 1 << 14,  // the way round alone: search finds lean to furniture beside it (SearchLootDistributor)
+        Enclosed  = 1 << 15,  // inside a place walled off within the room (a cave's chamber): its own to furnish, nothing else built there
     }
 }

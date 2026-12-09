@@ -18,7 +18,8 @@ namespace CGD.Level
     // is a way down only, and never counts toward it.
     public class RoomStructure
     {
-        private const RoomTileTags KeepClear = RoomTileTags.Walkway | RoomTileTags.NearDoor | RoomTileTags.Centre | RoomTileTags.Structure | RoomTileTags.Stairs | RoomTileTags.Overpass;
+        private const RoomTileTags KeepClear = RoomTileTags.Walkway | RoomTileTags.NearDoor | RoomTileTags.Centre | RoomTileTags.Structure | RoomTileTags.Stairs | RoomTileTags.Overpass
+                                             | RoomTileTags.Enclosed;
         // What can't be walked through.
         private const RoomTileTags Solid = RoomTileTags.Structure | RoomTileTags.Prop;
         // What nothing new may be put on.
@@ -52,6 +53,8 @@ namespace CGD.Level
         private readonly RoomTileTags[] _tags;
         private readonly int[] _zones;
         private readonly bool[] _solid;
+        // Tiles filled by a block of solid (TryAddBlock): zones run round them, not through.
+        private readonly bool[] _blocks;
         private readonly bool[] _wallEast;
         private readonly bool[] _wallNorth;
         // The floor's levels, stairs, raised and sunken areas and decks.
@@ -75,6 +78,7 @@ namespace CGD.Level
             _tags      = new RoomTileTags[_floor.Length];
             _zones     = new int[_floor.Length];
             _solid     = new bool[_floor.Length];
+            _blocks    = new bool[_floor.Length];
             _wallEast  = new bool[_floor.Length];
             _wallNorth = new bool[_floor.Length];
             _levels    = new RoomLevels(_grid, wallHeight);
@@ -141,6 +145,7 @@ namespace CGD.Level
             _levels.CopyTo(copy._levels);
             copy._sealedOpenings.UnionWith(_sealedOpenings);
             System.Array.Copy(_zones, copy._zones, _zones.Length);
+            System.Array.Copy(_blocks, copy._blocks, _blocks.Length);
             System.Array.Copy(_wallEast, copy._wallEast, _wallEast.Length);
             System.Array.Copy(_wallNorth, copy._wallNorth, _wallNorth.Length);
             copy._blockedCount = _blockedCount;
@@ -368,6 +373,16 @@ namespace CGD.Level
             return true;
         }
 
+        // A block of solid filling `tile` (StructurePillar.Block: a cave's rock), on open floor and
+        // only where the room stays whole. Unlike a column it stays put when walls go up beside it.
+        public bool TryAddBlock(Vector2Int tile, float width, GameObject prefab)
+        {
+            if (!IsOpen(tile) || !TryClaim(new[] { tile }, RoomTileTags.Structure)) return false;
+            _pillars.Add(new StructurePillar(tile + Vector2.one * 0.5f, width, prefab, block: true));
+            _blocks[IndexOf(tile)] = true;
+            return true;
+        }
+
         // A prop stood at a set spot (StructureFixture). It takes no floor: the caller keeps what it needs clear.
         public void AddFixture(StructureFixture fixture) => _fixtures.Add(fixture);
 
@@ -383,7 +398,7 @@ namespace CGD.Level
             for (int i = _pillars.Count - 1; i >= 0; i--)
             {
                 StructurePillar pillar = _pillars[i];
-                if (!pillar.FreeStanding || !HasWallWithin(pillar.Position, PillarWallReach)) continue;
+                if (!pillar.FreeStanding || pillar.Block || !HasWallWithin(pillar.Position, PillarWallReach)) continue;
                 Vector2Int from = Vector2Int.FloorToInt(pillar.Position);
                 Release(new[] { from }, RoomTileTags.Structure);
                 if (TryFindPillarStep(pillar, i, LevelOf(from), out Vector2 to))
@@ -770,8 +785,6 @@ namespace CGD.Level
         // are no ledge, or an open one.
         public LedgeGuard GuardOn(Vector2Int a, Vector2Int b) => IsLedge(a, b) ? _levels.GuardBetween(a, b) : LedgeGuard.None;
 
-        // Raises or sinks `area`'s tiles to its level with its stairs, if the room stays sound
-        // (see TryAddElevations).
         // Lays the whole floor as rolling ground, each tile at `levelOf`'s level: hills where
         // neighbours a level apart meet in a walkable slope (CanStep crosses it both ways, with no
         // stairs). All or nothing, and only on a floor not yet raised or sunk anywhere: every level
@@ -794,6 +807,8 @@ namespace CGD.Level
             return true;
         }
 
+        // Raises or sinks `area`'s tiles to its level with its stairs, if the room stays sound
+        // (see TryAddElevations).
         public bool TryAddElevation(ElevatedArea area) => area != null && TryAddElevations(new[] { area });
 
         // As TryAddElevations, for areas built to lift a raisable entrance (a landing at a doorway
@@ -1135,7 +1150,9 @@ namespace CGD.Level
         private static bool AreNeighbours(Vector2Int a, Vector2Int b) => Mathf.Abs(a.x - b.x) + Mathf.Abs(a.y - b.y) == 1;
 
         // Zones are the pieces the partition lines cut the floor into, gaps counted as
-        // closed: a kitchen stays its own zone even with an opening into the dining room.
+        // closed: a kitchen stays its own zone even with an opening into the dining room. Blocks
+        // of solid bound zones as walls do (a cave chamber closed by its rock and a short wall is
+        // a zone of its own); each block takes the zone of the floor beside it.
         public void AssignZones()
         {
             ZoneCount = CountZones(assign: true);
@@ -1163,7 +1180,7 @@ namespace CGD.Level
 
             foreach (Vector2Int start in Footprint.Tiles)
             {
-                if (!seen.Add(start)) continue;
+                if (_blocks[IndexOf(start)] || !seen.Add(start)) continue;
                 var open = new Stack<Vector2Int>();
                 open.Push(start);
                 while (open.Count > 0)
@@ -1173,7 +1190,7 @@ namespace CGD.Level
                     foreach (Vector2Int side in GridNeighbours.Four)
                     {
                         Vector2Int next = tile + side;
-                        if (!Contains(next) || seen.Contains(next)) continue;
+                        if (!Contains(next) || seen.Contains(next) || _blocks[IndexOf(next)]) continue;
                         if (IsPartitioned(tile, next)) continue;
                         if (_sealedOpenings.Contains(Key(tile, next))) continue;
                         if (lines != null && lines.Contains(Key(tile, next))) continue;
@@ -1183,7 +1200,26 @@ namespace CGD.Level
                 }
                 zones++;
             }
+            if (assign) GiveBlocksZones();
             return zones;
+        }
+
+        // Each block the zone of a floor tile beside it (the first found), or the first zone.
+        private void GiveBlocksZones()
+        {
+            foreach (Vector2Int tile in Footprint.Tiles)
+            {
+                int index = IndexOf(tile);
+                if (!_blocks[index]) continue;
+                _zones[index] = 0;
+                foreach (Vector2Int side in GridNeighbours.Four)
+                {
+                    Vector2Int next = tile + side;
+                    if (!Contains(next) || _blocks[IndexOf(next)]) continue;
+                    _zones[index] = _zones[IndexOf(next)];
+                    break;
+                }
+            }
         }
 
         // Every edge on a partition's line across the room, gaps included.

@@ -9,9 +9,9 @@ using static CGD.Tests.RoomTestKit;
 
 namespace CGD.Tests
 {
-    // BIO's depths: caves carved out of rock (CaveStructureRule), dungeons and castle halls that
-    // host the room's place (BuildingStructureRule as an IPlaceHost), and one of them picked per
-    // room (ChoiceStructureRule).
+    // BIO's depths: caves carved out of rock (CaveStructureRule), rounded at its corners and with
+    // a walled chamber for the room's place, dungeons and castle halls that host the room's place
+    // (BuildingStructureRule as an IPlaceHost), and one of them picked per room (ChoiceStructureRule).
     public class DepthsTests
     {
         private const string Structure = "Assets/Project/Data/Level/Structure/";
@@ -47,8 +47,11 @@ namespace CGD.Tests
         {
             foreach (StructurePillar pillar in room.Pillars)
                 if (Vector2Int.FloorToInt(pillar.Position) == tile) return true;
-            return false;
+            return room.TryGetDiagonal(tile, out _);
         }
+
+        private static bool IsRockOrWall(RoomStructure room, Vector2Int tile) =>
+            !room.Contains(tile) || room.Has(tile, RoomTileTags.Structure);
 
         [Test]
         public void ACaveIsRockWithEveryOpenTileStillReachable()
@@ -77,6 +80,95 @@ namespace CGD.Tests
             cave.Apply(b, Stream(5));
             Assert.AreEqual(a.Pillars.Count, b.Pillars.Count);
             for (int i = 0; i < a.Pillars.Count; i++) Assert.AreEqual(a.Pillars[i].Position, b.Pillars[i].Position);
+        }
+
+        [Test]
+        public void RockTurnsItsCornersAt45Degrees()
+        {
+            var cave = Make<CaveStructureRule>();
+            int corners = 0;
+            for (int seed = 1; seed <= 10; seed++)
+            {
+                RoomStructure room = Room(24, 24, Doors);
+                cave.Apply(room, Stream(seed));
+                corners += room.Diagonals.Count;
+                Assert.IsTrue(room.StaysConnected(System.Array.Empty<Vector2Int>()), $"seed {seed}: every open tile reachable");
+                foreach (DiagonalWall wall in room.Diagonals)
+                {
+                    // The wall faces the open corner: both sides of one of its halves are floor.
+                    bool facesFloor = false;
+                    foreach (Vector2Int normal in new[] { new Vector2Int(1, 1), new Vector2Int(-1, -1), new Vector2Int(1, -1), new Vector2Int(-1, 1) })
+                    {
+                        if (wall.NormalToward(wall.Tile + new Vector2Int(normal.x, 0)) != normal) continue;
+                        (Vector2Int a, Vector2Int b) = DiagonalWall.SidesOf(normal);
+                        facesFloor |= !IsRockOrWall(room, wall.Tile + a) && !IsRockOrWall(room, wall.Tile + b);
+                    }
+                    Assert.IsTrue(facesFloor, $"seed {seed}: the corner at {wall.Tile} faces open floor");
+                }
+            }
+            Assert.Greater(corners, 10, "rock turns corners in every cave");
+        }
+
+        [Test]
+        public void RockStaysPutWhenWallsStandBesideIt()
+        {
+            var cave = Make<CaveStructureRule>();
+            for (int seed = 1; seed <= 5; seed++)
+            {
+                RoomStructure room = Room(24, 24, Doors);
+                cave.Apply(room, Stream(seed), new HostedPlace(Make<RoomFunction>(), null));
+                var before = new List<Vector2>();
+                foreach (StructurePillar pillar in room.Pillars) before.Add(pillar.Position);
+
+                Assert.AreEqual(0, room.MovePillarsOffWalls(), $"seed {seed}: no rock taken away");
+                for (int i = 0; i < before.Count; i++)
+                    Assert.AreEqual(before[i], room.Pillars[i].Position, $"seed {seed}: rock {i} where it was");
+                foreach (StructurePillar pillar in room.Pillars) Assert.IsTrue(pillar.Block, "rock is a block, not a column");
+            }
+        }
+
+        [Test]
+        public void ACaveGivesThePlaceAWalledChamberWithOneDoorway()
+        {
+            var cave = Make<CaveStructureRule>();
+            var place = Make<RoomFunction>();
+            int chambers = 0;
+            for (int seed = 1; seed <= 20; seed++)
+            {
+                RoomStructure room = Room(24, 24, Doors);
+                room.SetArrival(Doors[0]);
+                cave.Apply(room, Stream(seed), new HostedPlace(place, null));
+                Assert.IsTrue(room.StaysConnected(System.Array.Empty<Vector2Int>()), $"seed {seed}: every open tile reachable");
+                if (room.Spaces.Count == 0) continue;
+
+                chambers++;
+                room.AssignZones();
+                StructureSpace space = room.Spaces[0];
+                Assert.AreEqual(place, space.Function, $"seed {seed}: the chamber is the place's");
+                int zone = room.ZoneOf(space.Tile);
+                Assert.AreNotEqual(room.ZoneOf(Doors[0]), zone, $"seed {seed}: the chamber is a zone of its own");
+
+                int tiles = 0;
+                foreach (Vector2Int tile in room.Footprint.Tiles)
+                {
+                    if (room.ZoneOf(tile) != zone || room.Has(tile, RoomTileTags.Structure)) continue;
+                    tiles++;
+                    Assert.IsTrue(room.Has(tile, RoomTileTags.Enclosed), $"seed {seed}: {tile} set apart");
+                }
+                Assert.That(tiles, Is.InRange(6, 20), $"seed {seed}: the chamber's size");
+                Assert.AreEqual(1, room.Openings.Count, $"seed {seed}: one doorway in its mouth");
+            }
+            Assert.GreaterOrEqual(chambers, 15, "most caves find a chamber for their place");
+        }
+
+        [Test]
+        public void WithoutAPlaceACaveWallsNothingOff()
+        {
+            var cave = Make<CaveStructureRule>();
+            RoomStructure room = Room(24, 24, Doors);
+            cave.Apply(room, Stream(3));
+            Assert.AreEqual(0, room.Partitions.Count);
+            Assert.AreEqual(0, room.Spaces.Count);
         }
 
         private PavilionStructureRule Shopfronts(RoomFunction shop)

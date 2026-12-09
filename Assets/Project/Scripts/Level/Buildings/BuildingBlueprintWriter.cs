@@ -74,15 +74,22 @@ namespace CGD.Level
         // in a corner of a room Corner, as along the room's own walls (RoomStructurePlanner).
         internal static void TagWalls(RoomStructure structure, RectInt rect)
         {
-            foreach (Vector2Int tile in rect.allPositionsWithin)
-            {
-                if (!structure.Contains(tile)) continue;
+            foreach (Vector2Int tile in rect.allPositionsWithin) TagWall(structure, tile);
+        }
 
-                bool acrossX = structure.IsWall(tile, Vector2Int.left) || structure.IsWall(tile, Vector2Int.right);
-                bool acrossY = structure.IsWall(tile, Vector2Int.up)   || structure.IsWall(tile, Vector2Int.down);
-                if (acrossX || acrossY) structure.Tag(tile, RoomTileTags.Edge);
-                if (acrossX && acrossY) structure.Tag(tile, RoomTileTags.Corner);
-            }
+        internal static void TagWalls(RoomStructure structure, IEnumerable<Vector2Int> tiles)
+        {
+            foreach (Vector2Int tile in tiles) TagWall(structure, tile);
+        }
+
+        private static void TagWall(RoomStructure structure, Vector2Int tile)
+        {
+            if (!structure.Contains(tile)) return;
+
+            bool acrossX = structure.IsWall(tile, Vector2Int.left) || structure.IsWall(tile, Vector2Int.right);
+            bool acrossY = structure.IsWall(tile, Vector2Int.up)   || structure.IsWall(tile, Vector2Int.down);
+            if (acrossX || acrossY) structure.Tag(tile, RoomTileTags.Edge);
+            if (acrossX && acrossY) structure.Tag(tile, RoomTileTags.Corner);
         }
 
         // The edges the blueprint's doorways stand on, in the order PartitionEdge keeps them.

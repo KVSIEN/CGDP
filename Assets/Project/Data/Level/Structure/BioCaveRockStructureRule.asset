@@ -21,3 +21,7 @@ MonoBehaviour:
   _chamberSteps: 40
   _rockWidth: 3
   _rockPrefab: {fileID: 0}
+  _roundCorners: 1
+  _placeChamberTiles: {x: 6, y: 20}
+  _widestMouth: 5
+  _doorHeight: 2.6
