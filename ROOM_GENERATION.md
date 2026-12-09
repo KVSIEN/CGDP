@@ -198,6 +198,8 @@ cover from fire but not a barrier to a flank; only full-height walls shape where
 | **Fortified entrances** (leaning: share of doorways) | Low, 10%: a low root wall | Medium, 30%: a full-height baffle | High, 60%: a low checkpoint line |
 | **Loops** (leaning: share of rooms) | High, 60%: a full-height thicket wall, 3 tiles | Low, 10%: a full-height fold, 2 tiles | Medium, 30%: a 2.4 m server bank, 2 tiles |
 | **Dead ends** (leaning: chance per 64 tiles) | Medium, 30%: a hollow 2 wide, 2 deep | High, 60%: a dark pocket 2 wide, 3 deep | Low, 10%: a bay 1 wide, 2 deep |
+| **Light** (leaning: share of the floor lit) | Medium, 30%: scattered golden patches | Low, 10%: a few hard cold pools with shadows | High, 60%: an even grid of soft warm-white pools |
+| **Ground cover** (leaning: who grows in a shared room) | High: dirt and moss (`BioOvergrowthProfile`) | Medium: a thin frost on the walls and corners (`VoidFrostOvergrowthProfile`) | Low: bare floor |
 
 ### Concepts and leanings: the 60-30-10 rule
 
@@ -221,8 +223,8 @@ concept shows.
 | Approach | Fortified entrances | Low | Medium | **High** | Done (leaning) |
 | | Loops (ways round) | **High** | Low | Medium | Done (leaning) |
 | | Dead ends | Medium | **High** | Low | Done (leaning) |
-| Atmosphere | Light | Medium | Low | **High** | Planned |
-| | Ground cover | **High** (overgrowth) | Medium (frost) | Low | BIO's overgrowth exists; VOID's planned |
+| Atmosphere | Light | Medium | Low | **High** | Done (leaning) |
+| | Ground cover | **High** (overgrowth) | Medium (frost) | Low | Done (leaning) |
 | | Anomaly (displaced, repeated, off-grid) | Low | **High** | Medium | Planned |
 | Resources | Metal | Medium | Low | **High** | Done (`FactionDefinition` › *Resources*) |
 | | Chemical (minerals, gases) | Low | **High** | Medium | Done |
@@ -281,6 +283,32 @@ once), each roll carving one with the level's share as its chance.
 - VOID (High): `VoidDarkDeadEndStructureRule`, full height, 2 wide and 3 deep: somewhere to wait in the dark.
 - BIO (Medium): `BioHollowDeadEndStructureRule`, full height, 2 wide and 2 deep: a hollow in the growth.
 - TECH (Low): `TechBayDeadEndStructureRule`, full height, 1 wide and 2 deep: a storage bay.
+
+**Light** (`RoomLightingProfile`, the design's *Lighting*; `RoomLightPlanner`, `RoomLightBuilder`).
+Downlights under the ceiling of every room a reality holds: spot lights pointing down, each throwing
+a pool of the profile's *Pool Radius* on the floor below (its cone reaches the floor at the pool's
+edge and not much past it, so the light stays in the room rather than shining through its walls).
+The level is the share of the floor lit: High 60%, Medium 30%, Low 10%, so a room gets as many pools
+as cover that share (at least one, at most 24), fewer toward the frontier with the rest of the design.
+The profile says how they fall: *Even* spreads them by farthest-point sampling from the middle (an
+ordered grid on any shape of floor, drawing nothing by chance), *Scattered* drops them at random a
+pool's width apart. Floor within 1.5 m of the lights (a high platform) gets none over it. Intensity
+is given for a 4 m drop and scaled so every pool throws the same brightness on its floor. Each room
+draws from its own layer of the level's `lighting` seed, so nothing else moves. The light is only a
+look: nothing in the game (sight, stealth, the director) reads how lit a tile is.
+- TECH (High): `TechRoomLighting`, Even, 1.5-tile pools, warm white, soft edges.
+- BIO (Medium): `BioRoomLighting`, Scattered, 1.25-tile pools, golden, each ±45% bright: dappled light.
+- VOID (Low): `VoidRoomLighting`, Scattered, 1-tile pools, cold blue, hard edges and hard shadows.
+
+With the scene's sun still lighting every room, the pools read as colour and brightness on top of it;
+VOID's dark only reads fully under ceilings (`LevelBuildSettings` › *Build Ceilings*).
+`LevelBuildSettings` › *Light Faction Rooms* switches it off.
+
+**Ground cover** (the design's *Overgrowth*, §19). BIO grows dirt and moss; VOID a thin frost
+(`VoidFrostOvergrowthProfile`: 0.12 m, one or two small patches, piled against the walls and corners,
+walkways bare, a pale matte slate unlike the blue of its ice hazards); TECH grows nothing. In a Breach
+room where both realities grow, the one with the higher level grows, on its own side (`OvergrowthSource`),
+so BIO's moss beats VOID's frost either way round and every BIO room builds as it did before.
 
 The four leanings' walls go up in order after the reality's additions: barriers, dead ends, then the
 loop, so the loop's way round is judged with the rest standing. Each draws from a stream of its own,

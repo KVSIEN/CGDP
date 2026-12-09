@@ -1,13 +1,16 @@
 using System.Collections.Generic;
+using CGD.Core;
 
 namespace CGD.Level
 {
     // Decides which rooms are overgrown, with what and where. In a level, a room grows what its
     // holder's faction design names (FactionDesign › Overgrowth), as strongly as that design
     // shows there (thinner toward the frontier of its territory). A Breach room whose holder
-    // grows nothing is overgrown by the faction breaching it: on its own side where the room is
-    // split (BreachSplit), all over where it isn't; a holder that grows keeps to its side the
-    // same way. The Room Generator can instead fix one profile, or none, for its room.
+    // grows nothing, or grows less than the faction breaching it (a lower Ground Cover leaning:
+    // VOID's frost gives way to BIO's moss), is overgrown by the breaching faction: on its own
+    // side where the room is split (BreachSplit), all over where it isn't; a holder that grows
+    // keeps to its side the same way. The Room Generator can instead fix one profile, or none,
+    // for its room.
     public sealed class OvergrowthSource
     {
         private readonly LevelBuildSettings _settings;
@@ -38,11 +41,13 @@ namespace CGD.Level
                 return _fixedProfile != null;
             }
 
-            OvergrowthProfile holder = _settings.DesignFor(room.Faction)?.Overgrowth;
-            OvergrowthProfile breach = room.BreachFaction != null ? _settings.DesignFor(room.BreachFaction)?.Overgrowth : null;
+            FactionDesign holderDesign = _settings.DesignFor(room.Faction);
+            FactionDesign breachDesign = room.BreachFaction != null ? _settings.DesignFor(room.BreachFaction) : null;
+            OvergrowthProfile holder = holderDesign?.Overgrowth;
+            OvergrowthProfile breach = breachDesign?.Overgrowth;
             if (holder == null && breach == null) return false;
 
-            bool breachSide = holder == null;
+            bool breachSide = holder == null || (breach != null && Covers(breachDesign) > Covers(holderDesign));
             BreachSplit split = room.BreachFaction != null ? BreachSplit.Of(room.Structure, room.BreachEntrances) : null;
             HashSet<int> zones = split?.Zones(breachSide);
             RoomStructure structure = room.Structure;
@@ -50,5 +55,7 @@ namespace CGD.Level
                                             zones == null ? null : tile => zones.Contains(structure.ZoneOf(tile)));
             return true;
         }
+
+        private static TraitPriority Covers(FactionDesign design) => design.Leanings.GroundCover;
     }
 }

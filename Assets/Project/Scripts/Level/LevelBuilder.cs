@@ -131,12 +131,14 @@ namespace CGD.Level
             new OvergrowthPlanner(Layout.TileSize).PlanLevel(Layout, _source.Overgrowth(_settings), LevelSeeds.Overgrowth(Seed));
 
             var geometry = new LevelGeometryBuilder(_settings, _assets);
+            var lights = new RoomLightBuilder(_settings, LevelSeeds.Lighting(Seed));
             LockBossRoom(geometry, objectives);
             ForEachDeck(transform, (deck, parent) =>
             {
                 geometry.Build(deck, parent);
                 new DoorwaySignBuilder(_settings, _assets).Build(deck, parent);
                 new StairwellSignsBuilder(_settings, _assets).Build(deck, parent);
+                if (_settings.LightFactionRooms) lights.Build(deck, parent);
             });
 
             populator.PlaceProps();

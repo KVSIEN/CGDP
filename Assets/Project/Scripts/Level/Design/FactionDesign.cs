@@ -9,13 +9,14 @@ namespace CGD.Level
     //   - floor plans: which shapes it favours and how big its rooms are
     //   - structure: the columns and walls it builds where a room's function brings none, and
     //     what it adds to every room it holds (a ruin's wall stubs, a fold of corridors)
-    //   - ground: what grows over the floor of the rooms it holds (overgrowth)
+    //   - ground: what grows over the floor of the rooms it holds (overgrowth: moss, frost)
+    //   - light: how its rooms are lit from above (RoomLightingProfile), as much as its Light leaning says
     //   - dressing: its own props, its own version of the room types' cover and clutter, its
     //     hazards (fight rooms only), and how crowded it keeps a room
     //   - priorities: what its fight rooms should offer (concealment, cover, hazards);
     //     generation steers toward them (RoomTraitFit) and the Room Lab checks each room
     //   - leanings: Low / Medium / High for the rest of its character (high ground, fortified
-    //     entrances, loops, dead ends), balanced so every faction leads in as many as it trails (FactionLeanings)
+    //     entrances, loops, dead ends, light, ground cover), balanced so every faction leads in as many as it trails (FactionLeanings)
     //   - doors: the kind of door it fits to its doorways
     //   - agents: where its enemies start in those rooms and who holds a post (PostPreference)
     // LevelBuildSettings lists one per faction; a faction without one is built plainly. In a
@@ -49,6 +50,10 @@ namespace CGD.Level
         [Header("Ground")]
         [Tooltip("Overgrowth lying over the floor of every room it holds, thinner toward its frontier: a low drift of dirt and moss that never changes how the room plays. Empty = bare floor")]
         [SerializeField] private OvergrowthProfile _overgrowth;
+
+        [Header("Light")]
+        [Tooltip("How its rooms are lit from above: downlights in an even grid, dappled patches or a few hard pools. How much of the floor they light is its Light leaning. Empty = no lights of its own")]
+        [SerializeField] private RoomLightingProfile _lighting;
 
         [Header("Dressing")]
         [Tooltip("The faction's own props, placed after the room type's dressing and the function's furniture")]
@@ -90,6 +95,7 @@ namespace CGD.Level
         public DeadEndStructureRule DeadEnd => _deadEnd;
         public FactionLeanings Leanings => _leanings;
         public OvergrowthProfile Overgrowth => _overgrowth;
+        public RoomLightingProfile Lighting => _lighting;
         public RoomDressing Dressing => _dressing;
         public RoomDressing Hazards => _hazards;
         public float FillShare => _fillShare;

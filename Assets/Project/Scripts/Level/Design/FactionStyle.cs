@@ -54,6 +54,10 @@ namespace CGD.Level
         public DeadEndStructureRule DeadEnd => Design != null ? Design.DeadEnd : null;
         public float DeadEndShare => Design == null ? 0f : Toward(0f, ConceptShare.Of(Design.Leanings.DeadEnds));
 
+        // The share of its floor lit from above (its Light leaning): less on the frontier.
+        public RoomLightingProfile Lighting => Design != null ? Design.Lighting : null;
+        public float LitShare => Design == null || Design.Lighting == null ? 0f : Toward(0f, ConceptShare.Of(Design.Leanings.Light));
+
         // The design's post preference, moved toward plain floor.
         public PostPreference Posts => Design == null ? null : IsFull ? Design.Posts : Design.Posts.Toward(Strength);
 

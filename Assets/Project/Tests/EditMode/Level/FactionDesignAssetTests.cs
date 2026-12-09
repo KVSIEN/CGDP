@@ -68,6 +68,22 @@ namespace CGD.Tests
             Assert.IsNotNull(design.DeadEnd, $"{faction} carves dead ends at {ConceptShare.Of(deadEnds):0%} with no dead end");
         }
 
+        // The atmosphere group (ROOM_GENERATION.md › Realities): TECH lit evenly, BIO dappled and
+        // VOID dark (Light); BIO overgrown, VOID frosted and TECH bare (Ground cover). A faction
+        // that grows anything has the profile to grow, and every faction lights its rooms.
+        [TestCase("Tech", TraitPriority.High,   TraitPriority.Low,    false)]
+        [TestCase("Bio",  TraitPriority.Medium, TraitPriority.High,   true)]
+        [TestCase("Void", TraitPriority.Low,    TraitPriority.Medium, true)]
+        public void EachFactionHasItsAtmosphere(string faction, TraitPriority light, TraitPriority groundCover, bool grows)
+        {
+            var design = Load<FactionDesign>($"Assets/Project/Data/Level/Designs/{faction}FactionDesign.asset");
+            Assert.AreEqual(light,       design.Leanings.Light);
+            Assert.AreEqual(groundCover, design.Leanings.GroundCover);
+            Assert.IsNotNull(design.Lighting, $"{faction} lights {ConceptShare.Of(light):0%} of its floor with no lighting");
+            Assert.AreEqual(grows, design.Overgrowth != null, $"{faction}'s overgrowth");
+            if (grows) Assert.IsNotNull(design.Overgrowth.Material, $"{faction}'s overgrowth has no look of its own");
+        }
+
         // A fight room's foothold (ROOM_GENERATION.md, section 15) in each faction's own pieces,
         // and only ever by the way in.
         [TestCase("Tech")]

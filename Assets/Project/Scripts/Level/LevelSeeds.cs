@@ -16,5 +16,6 @@ namespace CGD.Level
         public static Seed Objectives(Seed level)       => level.Derive("objectives");
         public static Seed ObjectiveRewards(Seed level) => level.Derive("objective rewards");
         public static Seed Hallways(Seed level)         => level.Derive("hallways");
+        public static Seed Lighting(Seed level)         => level.Derive("lighting");
     }
 }

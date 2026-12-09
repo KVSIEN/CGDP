@@ -115,6 +115,10 @@ namespace CGD.Level
         [SerializeField] private Color _buildingLightColor = new(1f, 0.93f, 0.8f);
         [SerializeField, Min(0f)] private float _buildingLightIntensity = 2f;
 
+        [Header("Faction light")]
+        [Tooltip("Light the rooms a faction holds as its design's Lighting says, over the share of the floor its Light leaning gives. Off = only the scene's own light")]
+        [SerializeField] private bool _lightFactionRooms = true;
+
         [Header("Doors")]
         [Tooltip("Origin at the doorway's centre on the floor, +Z pointing out of the room. Optional for normal connections; a faction design's door takes its place in that faction's rooms")]
         [SerializeField] private GameObject _doorPrefab;
@@ -239,6 +243,7 @@ namespace CGD.Level
         public bool  LightBuildings => _lightBuildings;
         public Color BuildingLightColor => _buildingLightColor;
         public float BuildingLightIntensity => _buildingLightIntensity;
+        public bool  LightFactionRooms => _lightFactionRooms;
         public bool  BuildSkyDomes  => _buildSkyDomes;
         public Material SkyDomeMaterial => _skyDomeMaterial;
         public float SkyDomeHeight  => _skyDomeHeight;
