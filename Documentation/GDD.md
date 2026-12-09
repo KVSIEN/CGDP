@@ -2055,6 +2055,34 @@ Three visual languages share one space. Each reality must be immediately readabl
 * **Overlap zones mix the families**: round TECH machinery split by thorns, rectangles of VOID doorways overgrown with spirals, a tilted frame around a round screen.
 * **A cheap prototype test**: the placeholder enemies are all capsules, which already read as TECH. A cone for BIO and a tall box for VOID would test whether the shapes alone tell the realities apart.
 
+**Loopholes**
+
+Every reality needs forms its shapes do not cover: BIO needs domes and round windows, TECH needs flat floors and boxes, VOID needs lamps and clocks. A loophole builds a foreign form out of the reality's own shapes, so the form is there but the silhouette still reads right. The rule of thumb: a loophole is allowed when the reality's own shape shows at the scale the player sees it (the parts, the outline or the edge), even if the whole is another shape.
+
+| Reality | Needs | Loophole |
+|---------|-------|----------|
+| **BIO** | Domes and spheres | A geodesic dome: a sphere made only of triangles. Fits a hydroponics dome or a greenhouse the ship already had |
+| | Round windows | A rose window: a circle filled with pointed tracery, petals and thorns radiating from the middle. The circle is the frame, every part inside it is sharp |
+| | Round arches and barrel vaults | Pointed arches and rib vaults. Two curved triangles meet at a point, and the ribs cut the ceiling into triangles |
+| | Square doors and windows | Lancets and gables: a rectangle crowned by a point, or a pair of tall pointed windows under one arch |
+| | Columns and cylinders | Bundled shafts that taper, or a trunk split into roots and buttresses. Seen from below it narrows to a point |
+| | Flat walls and grids | Trusses, lattices and diamond glazing: a grid turned 45 degrees and split into triangles. Thatch and gables give a flat wall a sharp top |
+| | Rings and circles in props | A ring of thorns, a crown of antlers, a sunburst of spikes, a radial shell. The outline is a circle, the edge is all points |
+| **TECH** | Flat floors, walls and boxes | Rounded corners (fillets) on every edge, so a box becomes a capsule or a rounded rectangle. A square screen sits in a round-cornered bezel |
+| | Cylinders built from a modular grid | Faceted cylinders: a ring of identical flat panels reads as round from a distance and as the grid up close. TECH's two shapes in one |
+| | Grids of holes and lights | A grid of circles: perforated panels, dot matrix screens, rows of round lights. The layout is square, every part is round |
+| | Sharp turns in corridors | A quarter circle instead of a corner, so a corridor bends instead of turning |
+| | Triangles outside the accent | Rounded triangles (soft corners, like a Reuleaux triangle), kept for warning signs and Authority. A sharp triangle stays the threat |
+| **VOID** | Circles outside the accent | A circle inside a rectangle: a round mirror in a square frame, a porthole in a square plate, a clock face behind glass in a box case. The frame wins the silhouette |
+| | Domes and curved ceilings | A coffered ceiling: a dome or vault made of recessed rectangles. Stepped ceilings and tray ceilings go up in boxes |
+| | Round arches | A round-topped door or window kept tall and narrow, so it reads as a rectangle with a soft top (a tombstone outline) |
+| | Lamps, shades and chandeliers | Drum and tiered shades: round from below, rectangles in profile, which is how the player mostly sees them |
+| | Spiral staircases and curves | Steps: a spiral made of stacked rectangles, a curve made of boxes. Up close it is all edges |
+| | Triangles and slopes | A rectangle tilted off true: a slanted roof is two tilted planes, a leaning frame is a rhombus. The wrongness is part of VOID's look |
+
+* **Loopholes are for structure, not every prop.** Use them where a form is needed (a dome over a hall, a window, a lamp), not to sneak another reality's shapes in for variety. Too many and the silhouette stops reading.
+* **Overlap zones use them on purpose.** A loophole already sits between two families, so it is a natural seam where two realities meet (see Overlap Zones): a geodesic dome with TECH's round panels, a coffered VOID ceiling with BIO's lattice breaking through.
+
 #### More Faction Splits
 
 **Proposed. Idea bank, nothing here is decided.** More ways to set the realities apart, beside shapes, palette and cultural leads. Some split 60:30:10 like the palette and shapes, others are a plain contrast between the three.
@@ -2149,6 +2177,30 @@ The ship has grown into something older than itself. Corridors became forest pat
 * **Lore voice: the bestiary.** BIO's creature entries are written as a medieval bestiary: illuminated page, a hand drawn study of the creature, the scribe's notes on its habits and its "virtues" (what it yields), and marginalia added by later hunters. Some entries are wrong in the charming way old bestiaries are, and the player finds out in the field.
 * **Signs and symbols.** Heraldic charges painted on bark and bone (each apex has its own), antlers, the spiral and leaf symbol, carved tally marks, horn calls as sound symbols.
 * **Not this.** Dragons, elves, wizards, clean plate armor and shining castles. No magic: everything BIO does has a biological answer.
+
+#### BIO: Architecture
+
+**Proposed. Idea bank, nothing here is decided.** BIO is the ship's interior after nature won, a post apocalyptic future in which the ruins are no longer the story and the life in them is. The halls have medieval forms (naves, cloisters, arcades, keeps), the ship's frame shows through them, and an ecosystem fills every space with an intense variety of life. Where the references are round or square, BIO swaps in triangles, pyramids and sharp shapes (see Shape Language, Loopholes).
+
+| Reference | What to take from it | Swap to make it BIO |
+|-----------|----------------------|---------------------|
+| [Flooded nave](References/BIO/FloodedNave.jpg) | A nave of pointed arches and rib vaults, trees grown through the roof, a rose window, a flooded floor that mirrors it all, one robed figure. The heart of BIO | Already BIO: pointed arches, a rose window of pointed tracery |
+| [Ruined chapel](References/BIO/RuinedChapel.jpg) | A gothic facade, steps and statues, and a tree that has grown through the stone and holds it up. The tree as part of the building | The open round arch overhead becomes pointed |
+| [Cloister camp](References/BIO/CloisterCamp.jpg) and [concept](References/BIO/CloisterCampConcept.jpg) | A survivor camp in a cloister: a bed of hides, baskets of food, a fire, an armored hunter in the doorway, light through a pointed window. People living in the ruins | Already BIO: pointed arches and vaults |
+| [Flooded arcade](References/BIO/FloodedArcade.jpg) | An arcade in a pool, vines and red creepers, dappled light, broken stones as stepping stones. Water and stone together | Round arches become pointed, square piers become clustered, tapering ones |
+| [Overgrown dome](References/BIO/OvergrownDome.jpg) and [Geodesic ruins](References/BIO/GeodesicRuins.jpg) | A dome of triangles over a garden, pillars wrapped in growth, a city outside the glass. The geodesic dome loophole | Already BIO: a sphere of triangles. The view outside becomes space or the hull |
+| [Diamond glasshouse](References/BIO/DiamondGlasshouse.jpg) | Diagonal glazing and beams sloping into a point, a jungle hanging from them. A glasshouse built from triangles | Already BIO: diamond glazing split into triangles |
+| [Collapsed hall](References/BIO/CollapsedHall.jpg) | A roof caved into a tangle of beams, light through the gaps, a puddle with a crow in it. Collapse as a shape: everything falls into diagonals | Its square windows and frames become gables and lancets |
+| [Greenhouse tree](References/BIO/GreenhouseTree.jpg) | A giant tree holding up a curved ship hall, beds of strange plants, glowing growth on the ground. The ship and the forest as one structure | Round windows become pointed or diamond glazed, the curved hall becomes vaulted. The blue glow becomes lichen green, since blue is VOID's |
+
+* **The ship in medieval form.** BIO's halls take the shapes of the places in its lead: a cargo hold as a nave, a corridor as a cloister walk, a hydroponics bay as a walled garden, the bridge as a keep. Whether the forms were built or grew, the ship's frame still shows under them: a steel rib in a stone vault, a hull plate in a ruined wall (see BIO: The Green Kingdom).
+* **Nature won, and it is not finished.** This is the world long after the fall, not just after it. Trees hold up what they broke, roofs are canopies, floors are ponds and meadows. The ruins are settled ground for an ecosystem that is still growing and competing.
+* **Intense biodiversity.** No two corners hold the same life: trees, ferns, creepers, flowers, fungi, moss, water plants, birds, insects and the creatures of the food chain, all in the same hall. Variety in species and shape carries the richness, not the amount of green: BIO's palette keeps stone dominant and green as the accent (see Palette, BIO: Earthy), so a room reads as lush through how many kinds of life it holds, with flowers and berries as small points of color.
+* **Sharp by default.** Pointed arches, rib vaults, gables, lancets, spires, thorns, broken beams falling into diagonals. Domes are geodesic, round windows are rose windows of pointed tracery, and columns taper or split into roots (see Shape Language, Loopholes).
+* **Tall rooms with life in layers.** BIO is vertical (see More Faction Splits): a canopy under the roof, a middle layer of vines and nests, an undergrowth on the floor and water below it. Each layer can hide something, and the player is watched from above as often as from the side.
+* **Water and reflection.** Flooded floors, pools and puddles reflect the vaults and the light and slow the player down. They are drinking places, so they draw prey and predators alike.
+* **Light from above, broken.** Sunbeams through a broken roof, a rose window or a glass dome, broken up by leaves into dappled light, with deep shade beside the beams (see Palette, BIO: Earthy). Light is where life gathers, so a sunlit patch is the richest and most dangerous ground in the room.
+* **People live in the ruins.** Survivor camps sit in cloisters and chapels: hides for beds, baskets of food, a fire, a statue overgrown in the corner. They read as settled, not lost.
 
 #### VOID: The Night Shift
 
