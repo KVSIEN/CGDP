@@ -16,8 +16,13 @@ namespace CGD.Level
     //      stands more than a level above a neighbour: every step of the land is a slope one can
     //      walk. The plateaus and the doorways' ground are flattened again after that, lower if
     //      they must, until both hold.
-    //   5. Detail: what the rounding took away comes back as relief finer than a level
-    //      (HighlandRelief), carved by rain, kept off the plateaus, the doorways and the paths.
+    //   5. Crags: a site's plateau and a tile round it raised a few levels on sheer sides
+    //      (cliffs), room enough round a building to walk, with a ramp a tile wide climbing to it
+    //      from one of its paths. A crag that would strand any ground, or
+    //      reach a doorway's flat, is left as it was.
+    //   6. Detail: what the rounding took away comes back as relief finer than a level
+    //      (HighlandRelief), carved by rain, kept off the plateaus, the doorways, the paths and
+    //      the crags and their ramps.
     // Plain C#, deterministic for a seed.
     public sealed class HighlandHeights
     {
@@ -38,8 +43,10 @@ namespace CGD.Level
         }
 
         // The land: levels per tile and the relief over them. `plateauRadius`: tiles of flat ground
-        // round a site's centre; `doorRadius`, round a doorway's tile.
-        public HighlandLand Build(HighlandSkeleton skeleton, int seed, int highestLevel, int plateauRadius, int doorRadius)
+        // round a site's centre; `doorRadius`, round a doorway's tile. `crags`: sites (by index
+        // among the skeleton's sites) to raise as crags, and by how many levels; null for none.
+        public HighlandLand Build(HighlandSkeleton skeleton, int seed, int highestLevel, int plateauRadius, int doorRadius,
+                                  IReadOnlyList<(int site, int rise)> crags = null)
         {
             float[] heights = BaseShape(seed);
             var flats = new List<(List<int> tiles, float level)>();
@@ -56,8 +63,117 @@ namespace CGD.Level
             int[] levels = Levels(heights, flats, highestLevel);
 
             bool[] even = Even(skeleton, flats);
+            if (crags != null)
+                foreach ((int site, int rise) in crags)
+                    TryRaiseCrag(skeleton, flats, levels, even, site, rise, highestLevel, plateauRadius + 1);
             GroundRelief relief = HighlandRelief.Build(_shape, _bounds, heights, even, seed + 4);
             return new HighlandLand(levels, relief);
+        }
+
+        // Raises a site's plateau and a tile round it `rise` levels (within what the room allows, and at least two, or
+        // it is no cliff) with a ramp down from its edge toward one of its path's other ends, the
+        // nearest such end first, then straight out to each side. All of it, or nothing when no
+        // ramp leaves every tile of the room reachable from the first doorway.
+        private void TryRaiseCrag(HighlandSkeleton skeleton, List<(List<int> tiles, float level)> flats, int[] levels, bool[] even,
+                                  int site, int rise, int highestLevel, int radius)
+        {
+            int node = skeleton.EntranceCount + site;
+            if (site < 0 || node >= skeleton.Nodes.Count) return;
+            int foot = int.MaxValue;
+            foreach (int tile in flats[node].tiles) foot = Mathf.Min(foot, levels[tile]);
+            int top = Mathf.Min(foot + rise, highestLevel);
+            if (top - foot < 2) return;
+
+            // The crag and its ramp leave every other flat as it is: the doorways' ground and the other sites' plateaus.
+            var otherFlats = new HashSet<int>();
+            for (int other = 0; other < flats.Count; other++)
+                if (other != node) otherFlats.UnionWith(flats[other].tiles);
+            List<int> plateau = Disc(skeleton.Nodes[node], radius);
+            plateau.RemoveAll(otherFlats.Contains);
+
+            Vector2Int centre = skeleton.Nodes[node];
+            foreach (Vector2Int way in RampWays(skeleton, node))
+            {
+                var tried = (int[])levels.Clone();
+                foreach (int tile in plateau) tried[tile] = top;
+                if (!TryRamp(tried, plateau, centre, way, top, otherFlats, out List<int> ramp) || !Whole(tried, skeleton.Nodes[0])) continue;
+
+                System.Array.Copy(tried, levels, levels.Length);
+                foreach (int tile in plateau) even[tile] = true;
+                foreach (int tile in ramp) even[tile] = true;
+                return;
+            }
+        }
+
+        // The ways a crag's ramp may run, as side steps: toward its paths' other ends (nearest
+        // first), then the four sides.
+        private static List<Vector2Int> RampWays(HighlandSkeleton skeleton, int node)
+        {
+            Vector2Int centre = skeleton.Nodes[node];
+            var ends = new List<Vector2Int>();
+            foreach ((int a, int b) in skeleton.Paths)
+                if (a == node || b == node) ends.Add(skeleton.Nodes[a == node ? b : a]);
+            ends.Sort((x, y) => (x - centre).sqrMagnitude.CompareTo((y - centre).sqrMagnitude));
+
+            var ways = new List<Vector2Int>();
+            foreach (Vector2Int end in ends)
+            {
+                Vector2Int offset = end - centre;
+                Vector2Int way = Mathf.Abs(offset.x) >= Mathf.Abs(offset.y) ? new Vector2Int(System.Math.Sign(offset.x), 0) : new Vector2Int(0, System.Math.Sign(offset.y));
+                if (way != Vector2Int.zero && !ways.Contains(way)) ways.Add(way);
+            }
+            foreach (Vector2Int way in GridNeighbours.Four)
+                if (!ways.Contains(way)) ways.Add(way);
+            return ways;
+        }
+
+        // From the plateau's last tile along `way`, tiles stepping down a level each until the
+        // ground there is within a level: a ramp. False where it runs out of the room or onto
+        // another flat.
+        private bool TryRamp(int[] levels, List<int> plateau, Vector2Int centre, Vector2Int way, int top, HashSet<int> otherFlats, out List<int> ramp)
+        {
+            ramp = new List<int>();
+            var onPlateau = new HashSet<int>(plateau);
+            Vector2Int edge = centre;
+            while (_inside(edge + way) && onPlateau.Contains(IndexOf(edge + way))) edge += way;
+
+            int level = top;
+            for (Vector2Int tile = edge + way; ; tile += way)
+            {
+                if (!_inside(tile)) return false;
+                int index = IndexOf(tile);
+                if (otherFlats.Contains(index)) return false;
+                if (levels[index] >= level - 1) return true;
+                level--;
+                levels[index] = level;
+                ramp.Add(index);
+            }
+        }
+
+        // Whether every tile of the room is reached from `from` by steps of at most a level.
+        private bool Whole(int[] levels, Vector2Int from)
+        {
+            var seen = new bool[levels.Length];
+            var open = new Stack<Vector2Int>();
+            open.Push(from);
+            seen[IndexOf(from)] = true;
+            int reached = 1, inside = 0;
+            for (int row = 0; row < _rows; row++)
+                for (int column = 0; column < _columns; column++)
+                    if (_inside(new Vector2Int(_bounds.xMin + column, _bounds.yMin + row))) inside++;
+            while (open.Count > 0)
+            {
+                Vector2Int tile = open.Pop();
+                foreach (Vector2Int side in GridNeighbours.Four)
+                {
+                    Vector2Int next = tile + side;
+                    if (!_inside(next) || seen[IndexOf(next)] || Mathf.Abs(levels[IndexOf(next)] - levels[IndexOf(tile)]) > 1) continue;
+                    seen[IndexOf(next)] = true;
+                    reached++;
+                    open.Push(next);
+                }
+            }
+            return reached == inside;
         }
 
         // The tiles kept even under the relief: the flats and the paths.

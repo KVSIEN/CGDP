@@ -42,6 +42,14 @@ MonoBehaviour:
   _plateauRadius: 3
   _doorRadius: 2
   _loops: 1
+  _crags:
+    Min: 1
+    Max: 1
+    Bias: 0
+  _cragRise:
+    Min: 2
+    Max: 3
+    Bias: 0
   _hostMinSize: {x: 4, y: 4}
   _hostMaxSize: {x: 5, y: 5}
   _buildings:

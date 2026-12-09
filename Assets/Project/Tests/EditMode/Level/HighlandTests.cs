@@ -46,19 +46,27 @@ namespace CGD.Tests
             return room;
         }
 
-        private static void AssertWalkable(RoomStructure room, string context)
+        // Every step of the land a slope walked both ways, or a cliff (more than a level: a ledge),
+        // and every tile reachable, so each cliff has a way round. Returns how many cliff edges.
+        private static int AssertWalkable(RoomStructure room, string context)
         {
+            int cliffs = 0;
             foreach (Vector2Int tile in room.Footprint.Tiles)
                 foreach (Vector2Int side in GridNeighbours.Four)
                 {
-                    if (!room.Contains(tile + side)) continue;
-                    Assert.LessOrEqual(Mathf.Abs(room.LevelOf(tile) - room.LevelOf(tile + side)), 1, $"{context}: {tile} beside {tile + side}");
-                    if (!room.IsPartitioned(tile, tile + side))
-                        Assert.IsTrue(room.CanStep(tile, tile + side), $"{context}: walked from {tile} to {tile + side}");
+                    if (!room.Contains(tile + side) || room.IsPartitioned(tile, tile + side)) continue;
+                    if (Mathf.Abs(room.LevelOf(tile) - room.LevelOf(tile + side)) > 1)
+                    {
+                        Assert.IsTrue(room.IsLedge(tile, tile + side), $"{context}: the cliff from {tile} to {tile + side} is a ledge");
+                        cliffs++;
+                        continue;
+                    }
+                    Assert.IsTrue(room.CanStep(tile, tile + side), $"{context}: walked from {tile} to {tile + side}");
                 }
             Assert.IsTrue(room.StaysConnected(System.Array.Empty<Vector2Int>()), $"{context}: every tile reachable");
             foreach (Vector2Int entrance in room.Entrances)
                 Assert.AreEqual(0, room.LevelOf(entrance), $"{context}: the doorway at {entrance}");
+            return cliffs;
         }
 
         [Test]
@@ -152,12 +160,47 @@ namespace CGD.Tests
         [Test]
         public void GroundIsRefusedWhereItWouldStrandAnyone()
         {
-            Assert.IsFalse(Land().TrySetGround(tile => tile.x >= 10 ? 2 : 0), "two levels apart is a cliff");
+            Assert.IsFalse(Land().TrySetGround(tile => tile.x >= 10 ? 2 : 0), "a cliff with no way up strands the ground above it");
             Assert.IsFalse(Land().TrySetGround(tile => 1), "the doorways stay on level 0");
             Assert.IsFalse(Land(highest: 2).TrySetGround(tile => Mathf.Min(tile.x / 6, 3)), "above what the room takes");
             RoomStructure kept = Land();
             Assert.IsFalse(kept.TrySetGround(tile => 1));
             Assert.IsFalse(kept.HasElevation, "nothing laid when refused");
+        }
+
+        [Test]
+        public void ACliffIsTakenWhenThereIsAWayRoundIt()
+        {
+            // A shelf two levels up from x 10 on, but for a ramp tile a level up at its corner.
+            RoomStructure shelf = Land(10, new Vector2Int(0, 12));
+            Assert.IsTrue(shelf.TrySetGround(tile => tile.x < 10 ? 0 : tile.x == 10 && tile.y == 0 ? 1 : 2), "the ramp at the shelf's corner is a way up");
+            Assert.IsTrue(shelf.IsLedge(new Vector2Int(9, 5), new Vector2Int(10, 5)), "the shelf's edge is a cliff");
+            Assert.IsFalse(shelf.CanStep(new Vector2Int(9, 5), new Vector2Int(10, 5)));
+            Assert.IsTrue(shelf.CanStep(new Vector2Int(9, 0), new Vector2Int(10, 0)), "up the ramp");
+        }
+
+        [Test]
+        public void ACragStandsOnCliffsWithARampUp()
+        {
+            var rule = Make<HighlandStructureRule>();
+            int crags = 0;
+            for (int seed = 1; seed <= 10; seed++)
+            {
+                RoomStructure room = Land();
+                rule.Apply(room, Stream(seed), new HostedPlace(Make<RoomFunction>(), null));
+                if (AssertWalkable(room, $"seed {seed}") > 0) crags++;
+            }
+            Assert.GreaterOrEqual(crags, 7, "most highlands raise their place on a crag");
+        }
+
+        [Test]
+        public void TheSurfaceKeepsEachSideOfACliffToItself()
+        {
+            RoomStructure room = Land(10, new Vector2Int(0, 12));
+            Assert.IsTrue(room.TrySetGround(tile => tile.x < 10 ? 0 : tile.x == 10 && tile.y == 0 ? 1 : 2));
+            var edge = new Vector2(10f, 5.5f);
+            Assert.AreEqual(0f, GroundSurface.LevelAt(room, edge, new Vector2Int(9, 5)), 1e-4f, "the foot runs flat to the cliff");
+            Assert.AreEqual(2f, GroundSurface.LevelAt(room, edge, new Vector2Int(10, 5)), 1e-4f, "the top runs flat to its edge");
         }
 
         [Test]

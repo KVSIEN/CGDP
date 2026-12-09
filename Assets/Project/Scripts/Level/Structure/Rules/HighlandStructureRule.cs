@@ -8,13 +8,14 @@ namespace CGD.Level
     // BIO's highlands: open, rolling land inside a ring of mountains, with sites on plateaus and
     // paths between them. Gameplay first, terrain second: the sites and the paths joining them
     // and the doorways are laid out (HighlandSkeleton), then the ground is shaped to serve them
-    // (HighlandHeights) and laid as rolling ground (RoomStructure.TrySetGround), every step of it a
-    // walkable slope. Buildings then stand on the plateaus (SiteBuilding), and the paths are kept
-    // clear of furniture.
+    // (HighlandHeights) and laid as rolling ground (RoomStructure.TrySetGround): walkable slopes,
+    // and cliffs round a crag or two (a site raised on sheer sides with a ramp up). Buildings then
+    // stand on the plateaus (SiteBuilding), and the paths are kept clear of furniture.
     //
     // As a world's outside (IPlaceHost) the room's own place is a building on the site farthest
-    // from the way in: a keep, a hall, a cottage, furnished as the place. The other sites get a
-    // building of the rule's own by chance, or stay open plateaus (a camp, a clearing).
+    // from the way in, the first raised as a crag: a keep, a hall, a cottage, furnished as the
+    // place. The other sites get a building of the rule's own by chance, or stay open plateaus
+    // (a camp, a clearing).
     //
     // Does nothing in a room already raised or sunk anywhere, or one that allows no level above 0.
     [CreateAssetMenu(fileName = "HighlandStructureRule", menuName = "CGD/Level/Structure/Highland")]
@@ -38,6 +39,12 @@ namespace CGD.Level
         [Tooltip("Paths besides the fewest that join everything, so there are loops")]
         [SerializeField, Min(0)] private int _loops = 1;
 
+        [Header("Crags")]
+        [Tooltip("Sites raised on cliffs with a ramp up, the place's own site first (a keep on its rock)")]
+        [SerializeField] private IntRange _crags = new(1, 1);
+        [Tooltip("Levels a crag stands over the ground at its foot; under 2 is no cliff and is left flat")]
+        [SerializeField] private IntRange _cragRise = new(2, 3);
+
         [Header("Buildings")]
         [Tooltip("Smallest and largest inside, in tiles, of the building that holds the room's own place")]
         [SerializeField] private Vector2Int _hostMinSize = new(4, 4);
@@ -60,12 +67,13 @@ namespace CGD.Level
             HighlandSkeleton skeleton = HighlandSkeleton.Lay(bounds, structure.Entrances, tile => structure.IsOpen(tile),
                                                              _sites.Evaluate(random), _siteSpacing, _edge, _loops, random);
             var heights = new HighlandHeights(_shape, bounds, structure.Contains);
-            HighlandLand land = heights.Build(skeleton, random.Range(0, int.MaxValue), highest, _plateauRadius, _doorRadius);
+            int hostSite = FarthestSite(skeleton, WayIn(structure));
+            HighlandLand land = heights.Build(skeleton, random.Range(0, int.MaxValue), highest, _plateauRadius, _doorRadius,
+                                              Crags(skeleton, hostSite, random));
             if (!structure.TrySetGround(tile => land.Levels[heights.IndexOf(tile)], land.Relief)) return;
 
-            Vector2 wayIn = structure.Arrival ?? (structure.Entrances.Count > 0 ? structure.Entrances[0] : structure.Footprint.Anchor);
+            Vector2 wayIn = WayIn(structure);
             var built = new List<RectInt>();
-            int hostSite = FarthestSite(skeleton, wayIn);
             for (int site = 0; site < skeleton.SiteCount; site++)
             {
                 if (site == hostSite && place.HasValue && place.Value.Function != null)
@@ -79,6 +87,22 @@ namespace CGD.Level
                     TryBuilding(structure, skeleton.SiteAt(site), kind.Function, null, kind.Name, kind.MinSize, kind.MaxSize, wayIn, built, random);
             }
             KeepPathsClear(structure, skeleton, built);
+        }
+
+        private static Vector2 WayIn(RoomStructure structure) =>
+            structure.Arrival ?? (structure.Entrances.Count > 0 ? structure.Entrances[0] : structure.Footprint.Anchor);
+
+        // The sites raised as crags and by how much: the place's own site first, then the others in turn.
+        private List<(int site, int rise)> Crags(HighlandSkeleton skeleton, int hostSite, RandomStream random)
+        {
+            var crags = new List<(int, int)>();
+            int count = Mathf.Min(_crags.Evaluate(random), skeleton.SiteCount);
+            for (int i = 0; i < skeleton.SiteCount && crags.Count < count; i++)
+            {
+                int site = hostSite >= 0 ? (hostSite + i) % skeleton.SiteCount : i;
+                crags.Add((site, _cragRise.Evaluate(random)));
+            }
+            return crags;
         }
 
         // The highest level the room's floor may take, under its ceiling.

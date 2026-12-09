@@ -790,24 +790,24 @@ namespace CGD.Level
 
         // Lays the whole floor as rolling ground, each tile at `levelOf`'s level: hills where
         // neighbours a level apart meet in a walkable slope (CanStep crosses it both ways, with no
-        // stairs). All or nothing, and only on a floor not yet raised or sunk anywhere: every level
-        // one the room allows, every doorway on level 0, and no two neighbours more than a level
-        // apart, so the room stays as whole as it was.
-        // `relief`: its detail finer than the levels, or null for none.
+        // stairs), and cliffs where they are further apart (ledges: a drop one way, cover from
+        // below). All or nothing, and only on a floor not yet raised or sunk anywhere: every level
+        // one the room allows, every doorway on level 0, and the room as whole as it was, so every
+        // cliff has a way round it. `relief`: its detail finer than the levels, or null for none.
         public bool TrySetGround(System.Func<Vector2Int, int> levelOf, GroundRelief relief = null)
         {
             if (HasElevation) return false;
             foreach (Vector2Int tile in Footprint.Tiles)
-            {
-                int level = levelOf(tile);
-                if (!AllowsFloor(level)) return false;
-                foreach (Vector2Int side in GridNeighbours.Four)
-                    if (Contains(tile + side) && Mathf.Abs(levelOf(tile + side) - level) > 1) return false;
-            }
+                if (!AllowsFloor(levelOf(tile))) return false;
             foreach (Vector2Int entrance in _entrances)
                 if (levelOf(entrance) != 0) return false;
 
             foreach (Vector2Int tile in Footprint.Tiles) _levels.SetGround(tile, levelOf(tile));
+            if (!StaysConnected(System.Array.Empty<Vector2Int>()))
+            {
+                _levels.ClearGround();
+                return false;
+            }
             Relief = relief;
             return true;
         }

@@ -164,6 +164,16 @@ namespace CGD.Level
             _level[index] = level;
         }
 
+        // Takes rolling ground away again: every tile back on level 0, as it was before (ground is
+        // only laid on a floor raised or sunk nowhere).
+        public void ClearGround()
+        {
+            if (_ground == null) return;
+            for (int i = 0; i < _ground.Length; i++)
+                if (_ground[i]) _level[i] = 0;
+            _ground = null;
+        }
+
         // Raises or sinks the areas' tiles, then lays their flights: every tile first, so a long
         // flight's steps climb from its first step's final level, whichever area that is on.
         public void Add(IReadOnlyList<ElevatedArea> areas)
