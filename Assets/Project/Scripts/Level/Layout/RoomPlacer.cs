@@ -44,28 +44,36 @@ namespace CGD.Level
             var placedTiles = new Dictionary<int, int>();
             var decks = new HashSet<int>();
             foreach (MapNode node in graph.Nodes) decks.Add(node.Deck);
+            // Every room's world first, so neighbouring rooms of an open one can be grouped into
+            // areas before any is placed; each is drawn from its own seed layer, as it always was.
+            var forms = new Dictionary<int, WorldForm>();
+            foreach (MapNode node in graph.Nodes) forms[node.Id] = FormOf(node, StyleOf(node, content), seed);
+            foreach (LevelArea area in AreaPlanner.Plan(graph, forms, _settings.Areas, seed.Derive("areas"))) layout.AddArea(area);
 
             foreach (MapNode node in MapDirector.PlacementOrder(graph, direction))
             {
                 RandomStream random = seed.Derive(node.Id).Stream();
                 MapSectionDefinition section = content != null && node.HasSection ? content.GetSection(node.Section) : null;
                 RoomFunction function = node.Place as RoomFunction;
+                LevelArea inArea = layout.AreaOf(node.Id);
                 if (function == null)
                 {
                     List<RoomFunction> candidates = FunctionsInCategory(node, layout, usedUnique);
+                    if (inArea != null) candidates = SitedIn(inArea.Form, candidates);
                     HashSet<RoomFunction> beside = NeighbourPlaces(graph, node, layout, neighbours);
                     float repeat = _settings.Director != null ? _settings.Director.RepeatNeighbour : 1f;
                     function = random.PickWeighted(candidates, f => f == null ? 0f : f.WeightIn(section) * (beside.Contains(f) ? repeat : 1f));
                 }
-                FactionDefinition faction = content != null && node.HasFaction ? content.GetFaction(node.Faction) : null;
-                float strength = faction != null ? _settings.TerritoryDepth.StrengthOf(node.FactionInfluence) : 1f;
+                FactionDefinition faction = FactionOf(node, content);
+                float strength = StrengthOf(faction, node);
                 var style = new FactionStyle(_settings.DesignFor(faction), strength);
                 // Its own seed layer, so a function without layouts rolls exactly as before. The
                 // holder's own takes on the place join the choice (RoomFunction.PickLayout).
                 RoomLayout roomLayout = function != null
                     ? function.PickLayout(seed.Derive(node.Id).Derive("layout").Stream(), faction, style, node.Layout as RoomLayout) : null;
-                WorldForm form = FormOf(node, style, seed);
-                bool outdoors = (function == null || function.Landmark == null) && IsOutdoors(graph, node, function, form, layout, seed);
+                WorldForm form = forms[node.Id];
+                // A site of an area is out in its world; the turns between streets and interiors are the area's edge.
+                bool outdoors = (function == null || function.Landmark == null) && (inArea != null || IsOutdoors(graph, node, function, form, layout, seed));
                 // Beside a set piece already placed, an ordinary fight spans one cell rather than
                 // come out bigger than it.
                 int tileLimit = MapDirector.AreaLimit(graph, node.Id, direction, placedTiles, neighbours);
@@ -76,7 +84,7 @@ namespace CGD.Level
                 RectInt block = ClaimBlock(cells[node.Id], span, claimed.On(node.Deck), random);
                 // Held to less than its world's outside needs (beside a set piece, or with its neighbouring
                 // cells taken), it stays an interior, where its place has the room to itself, unless pinned outdoors.
-                if (outdoors && !PinnedOutdoors(node) && !Holds(block.size, form.OutdoorCells))
+                if (outdoors && inArea == null && !PinnedOutdoors(node) && !Holds(block.size, form.OutdoorCells))
                     outdoors = false;
                 connections.TryGetValue(node.Id, out int count);
                 RoomBeat beat = direction.BeatOf(node.Id);
@@ -108,9 +116,29 @@ namespace CGD.Level
                 layout.AddRoom(new LevelRoom(node, footprint, function, height, faction: faction, breachFaction: breach,
                                              chamfer: function != null ? function.ChamferOr(_settings.RoomChamfer) : _settings.RoomChamfer, side: side,
                                              designStrength: strength, roomLayout: roomLayout, beat: beat, form: form, outdoors: outdoors,
-                                             pocket: outdoors ? PocketOf(node, form, seed) : null));
+                                             pocket: outdoors ? PocketOf(node, form, seed) : null, area: outdoors ? inArea : null));
                 placedTiles[node.Id] = footprint.Count;
             }
+        }
+
+        private static FactionDefinition FactionOf(MapNode node, MapContentSettings content) =>
+            content != null && node.HasFaction ? content.GetFaction(node.Faction) : null;
+
+        private float StrengthOf(FactionDefinition faction, MapNode node) =>
+            faction != null ? _settings.TerritoryDepth.StrengthOf(node.FactionInfluence) : 1f;
+
+        private FactionStyle StyleOf(MapNode node, MapContentSettings content)
+        {
+            FactionDefinition faction = FactionOf(node, content);
+            return new FactionStyle(_settings.DesignFor(faction), StrengthOf(faction, node));
+        }
+
+        // Of `candidates`, the places an area's world has a site for, no landmark among them, so every
+        // site of the area stands out in it; all of them when none would be left.
+        private static List<RoomFunction> SitedIn(WorldForm form, List<RoomFunction> candidates)
+        {
+            List<RoomFunction> sited = candidates.FindAll(f => f != null && f.Landmark == null && form.BuildsOutside(f));
+            return sited.Count > 0 ? sited : candidates;
         }
 
         // The holder's world for the room: the node's pinned form when the holder's design lists it,

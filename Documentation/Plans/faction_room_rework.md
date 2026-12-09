@@ -11,7 +11,7 @@ look.
 | **TECH** | Vertical utopia city: atriums, balconies, bridges, many routes up and down | Temple and shrine grounds: terraces, gate paths, courtyards, in future materials | Clean, bright, ordered, watched |
 | **VOID** | City: a New York grid of tall buildings, street canyons and alleys | Town: low houses, a main street, empty lots | Dark, cold, misty, nothing clear at a distance |
 
-Status: **steps 1 to 9 in code (not yet run in Unity); step 10 on not started.** Steps are worked top to bottom; each ends with what has to
+Status: **steps 1 to 10 in code (not yet run in Unity); step 11 not started.** Steps are worked top to bottom; each ends with what has to
 be true before the next starts.
 
 **Out of scope for now:** reality shifts. The goal is a good map generation as a base first; when
@@ -530,6 +530,28 @@ Left open: whether the Kept Indoors cut is right (the coverage run decides which
 
 **Done when** a BIO valley holds two or three encounters in one continuous space, and pacing
 and objectives still work.
+
+**Status: in code, not yet run in Unity** (compiled outside Unity, tests not run; ROOM_GENERATION.md › 23).
+
+**As built.** An area is not one large room but its rooms placed side by side with open
+thresholds between them. Each map node keeps its own room, so everything keyed to rooms (the
+encounter, pacing director, populator and repopulation, objectives, room culling, the fog of war,
+labels and the Room Lab) is keyed to sites without a change: a site *is* a room. What makes them
+one space is the threshold.
+
+| Part | What | Where |
+|---|---|---|
+| 1. Map | `AreaPlanner`, at layout time (once each node's world is drawn, from its own seed layer): neighbouring rooms of one faction out in one open world (`WorldForm` › *Makes Areas*: BIO highlands, TECH city, VOID city and town) grow breadth-first into areas of 2 to 4 (`LevelBuildSettings` › *Areas*). Never the Start, Boss, Exit, an encounter (every sealing type, puzzles, shrines, hazards, spawners, haunts), a room two realities hold, the escape pod, a room pinned indoors or a landmark (`MapNodeType.JoinsAreas`); joined only along ordinary links on one deck. The graph is untouched | `Level/Layout/Areas/` |
+| 2. Layout | An area's rooms are outdoors in its world (its places limited to those the world has a site for); its links are fitted door to door (`LevelLayout.JoinsDirectly`) and opened along the rooms' shared wall into a threshold up to 5 tiles wide (`AreaThresholds`), a chamfer and a tile short of either end. Each threshold tile is a doorway pair without a gate (`LevelDoorway.IsThreshold`); its walls and ceiling stand as high as the taller room and open to the sky where both are (`LevelThreshold`, `LevelLayout.CorridorTop`); no door, sign, danger glow, kit frame or lintel over it but the lower room's | `RoomPlacer`, `LevelLayoutBuilder`, geometry |
+| 3. Encounters and pacing | Unchanged: sites are rooms, and encounter rooms never join areas | — |
+| 4. Culling | Each threshold tile is a portal (`RoomPortals`), so a site is culled as a room is | — |
+| 5. Map screen | Sites drawn as the rooms they are, touching; drawing an area's outline is left open | — |
+| Tests | `AreaPlannerTests` (sizes, tree links, the rules, off, seeds), `AreaLayoutTests` (rooms outdoors and side by side, thresholds without gates, wider than a doorway) | `Tests/EditMode/Level/` |
+
+Left open: a link the aligner could not fit door to door stays a routed hallway; a threshold is one
+tile deep (a strip between two walls' worth of gap), not a seamless floor, and the ground either side
+meets it at level 0; the map screen's area outline; streaming the highlands in chunks (only if frame
+time asks).
 
 ### Step 11. Retune and update the design
 

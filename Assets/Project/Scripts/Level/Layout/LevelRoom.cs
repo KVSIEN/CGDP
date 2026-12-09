@@ -14,8 +14,9 @@ namespace CGD.Level
             LandmarkRoomDefinition landmark = null, FactionDefinition faction = null,
             FactionDefinition breachFaction = null, int chamfer = 0, ShipSide side = ShipSide.None, float designStrength = 1f,
             RoomLayout roomLayout = null, int landmarkTurns = 0, RoomBeat beat = RoomBeat.None, WorldForm form = null,
-            bool outdoors = false, WorldPocket pocket = null)
+            bool outdoors = false, WorldPocket pocket = null, LevelArea area = null)
         {
+            Area          = area;
             Form          = form;
             Outdoors      = outdoors && form != null && form.Outside != null;
             Pocket        = Outdoors ? pocket : null;
@@ -37,7 +38,7 @@ namespace CGD.Level
         // The same room shifted by `offset` tiles. Only before its structure and outline are
         // planned, which depend on where the doorways end up.
         public LevelRoom Translated(Vector2Int offset) =>
-            new(Node, Footprint.Translated(offset), Function, WallHeight, Landmark, Faction, BreachFaction, Chamfer, Side, DesignStrength, RoomLayout, LandmarkTurns, Beat, Form, Outdoors, Pocket);
+            new(Node, Footprint.Translated(offset), Function, WallHeight, Landmark, Faction, BreachFaction, Chamfer, Side, DesignStrength, RoomLayout, LandmarkTurns, Beat, Form, Outdoors, Pocket, Area);
 
         public MapNode       Node       { get; }
         // The deck it stands on (MapNode.Deck): 0 is the Start room's, each one up DeckHeight higher.
@@ -54,6 +55,8 @@ namespace CGD.Level
         // The sibling world to build a pocket of in its outside (WorldPocketBuilder); null for none.
         // Whether one was built, and where, is the structure's (RoomStructure.Pockets).
         public WorldPocket   Pocket     { get; }
+        // The area it is a site of (LevelArea: neighbouring rooms of an open world as one space), or null.
+        public LevelArea     Area       { get; }
 
         // The world a tile is built as: a pocket's inside one (RoomStructure.Pockets), else the room's.
         public WorldForm FormAt(Vector2Int tile) => Structure?.PocketAt(tile)?.Form ?? Form;
@@ -66,8 +69,9 @@ namespace CGD.Level
             {
                 if (Form == null) return null;
                 string name = Form.NameOf(Outdoors);
-                if (Structure == null) return name;
+                if (Structure == null) return Area != null ? $"{name} (area of {Area.Rooms.Count})" : name;
                 foreach (StructurePocket pocket in Structure.Pockets) name += " round " + pocket.Name;
+                if (Area != null) name += $" (area of {Area.Rooms.Count})";
                 return name;
             }
         }

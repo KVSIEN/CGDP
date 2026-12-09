@@ -2795,3 +2795,20 @@ shrine's hillside, a town street in the city, a tower block at the edge of a tow
 - **Seeded output.** Unchanged with *Build World Forms* off and no form pinned. With forms on, a
   share of outdoor rooms holds a pocket and is built round it.
 
+**Step 10 (in code, not yet run in Unity; compiled outside Unity, tests not run): areas.**
+
+Neighbouring map rooms of one open world run together: a BIO valley of two or three fights, a few
+blocks of VOID's streets. Each node keeps its room (a site of the area); the rooms stand side by
+side, open thresholds between them.
+
+| Piece | Role |
+|---|---|
+| `LevelBuildSettings` › *Areas* (`AreaSettings`) | On or off (off by default), rooms per area (2–4), threshold width (5 tiles at most) |
+| `WorldForm` › *Makes Areas* | The open worlds: BIO highlands, TECH city, VOID city and town |
+| `AreaPlanner`, `LevelArea`, `MapNodeType.JoinsAreas` | Groups the rooms (see the plan's rules) once their worlds are drawn; `LevelLayout.Areas`, `AreaOf`, `AreaJoinedBy`, `LevelRoom.Area` |
+| `LevelLayout.JoinsDirectly` | A map link marked direct, or an area's: the aligner fits both door to door |
+| `AreaThresholds`, `LevelThreshold`, `LevelDoorway.IsThreshold`, `LevelLayout.CorridorTop` | The link opened along the shared wall: doorway pairs without gates, walls and ceiling as high as the taller room, open to the sky where both are |
+
+- **Seeded output.** Unchanged with *Areas* off. With it on, an area's rooms are outdoors in its
+  world and draw their places among those it has a site for.
+

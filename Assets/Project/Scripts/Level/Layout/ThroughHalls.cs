@@ -34,7 +34,7 @@ namespace CGD.Level
             int levels = Levels(layout);
             foreach (MapConnection connection in graph.Connections)
             {
-                if (connection.Direct || !Wanted(connection, settings, seed)) continue;
+                if (layout.JoinsDirectly(connection) || !Wanted(connection, settings, seed)) continue;
                 if (!layout.Rooms.TryGetValue(connection.A, out LevelRoom a) || !layout.Rooms.TryGetValue(connection.B, out LevelRoom b)) continue;
                 if (Mathf.Abs(a.Deck - b.Deck) != 1) continue;
 

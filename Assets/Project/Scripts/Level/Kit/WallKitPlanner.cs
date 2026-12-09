@@ -27,7 +27,7 @@ namespace CGD.Level
             foreach (LevelDoorway doorway in layout.Doorways)
             {
                 WallKit kit = kitFor(doorway.Room);
-                if (kit == null || kit.DoorFrame == null) continue;
+                if (kit == null || kit.DoorFrame == null || doorway.IsThreshold) continue;
 
                 Vector3 outward = LevelLayout.DoorwayOutward(doorway);
                 placements.Add(new WallKitPlacement(kit.DoorFrame, layout.DoorwayMiddle(doorway), Quaternion.LookRotation(outward),

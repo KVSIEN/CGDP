@@ -81,13 +81,15 @@ namespace CGD.Level
 
         // A connection's doorways: the gate (or door) goes on the end nearer Start, and each end
         // knows whether it leads back toward Start or onward.
+        // `threshold`: a tile of an area's open threshold (AreaThresholds), with no gate at either end.
         public void AddDoorways(MapConnection connection, LevelRoom a, Vector2Int insideA, Vector2Int outsideA,
-                                LevelRoom b, Vector2Int insideB, Vector2Int outsideB, Vector2Int slantA = default, Vector2Int slantB = default)
+                                LevelRoom b, Vector2Int insideB, Vector2Int outsideB, Vector2Int slantA = default, Vector2Int slantB = default,
+                                bool threshold = false)
         {
             bool gateAtA = Analysis.Progress(a.Node.Id) <= Analysis.Progress(b.Node.Id);
             int depthA = Analysis.Depth(a.Node.Id), depthB = Analysis.Depth(b.Node.Id);
-            Layout.Doorways.Add(new LevelDoorway(a, connection, insideA, outsideA, gateAtA, DirectionOf(depthA, depthB), slantA));
-            Layout.Doorways.Add(new LevelDoorway(b, connection, insideB, outsideB, !gateAtA, DirectionOf(depthB, depthA), slantB));
+            Layout.Doorways.Add(new LevelDoorway(a, connection, insideA, outsideA, gateAtA && !threshold, DirectionOf(depthA, depthB), slantA, threshold));
+            Layout.Doorways.Add(new LevelDoorway(b, connection, insideB, outsideB, !gateAtA && !threshold, DirectionOf(depthB, depthA), slantB, threshold));
         }
 
         public void AddDoorways(MapConnection connection, CorridorDoor a, CorridorDoor b) =>

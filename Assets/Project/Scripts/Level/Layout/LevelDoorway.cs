@@ -8,8 +8,9 @@ namespace CGD.Level
     public class LevelDoorway
     {
         public LevelDoorway(LevelRoom room, MapConnection connection, Vector2Int roomTile, Vector2Int outsideTile, bool hasGate,
-                            DoorwayDirection direction = DoorwayDirection.Level, Vector2Int slant = default)
+                            DoorwayDirection direction = DoorwayDirection.Level, Vector2Int slant = default, bool threshold = false)
         {
+            IsThreshold = threshold;
             Slant       = slant;
             Room        = room;
             Connection  = connection;
@@ -26,6 +27,9 @@ namespace CGD.Level
         // Each connection gets one door or gate, on the end nearer the Start room, so a
         // locked branch is locked from the side the player arrives from.
         public bool          HasGate     { get; }
+        // One tile of the open threshold between two of an area's rooms (AreaThresholds): no door,
+        // gate, sign, frame or lintel, the opening as high as the rooms.
+        public bool          IsThreshold { get; }
         // Whether it leads back toward Start, onward, or neither (RoomFlowPlanner reads it).
         public DoorwayDirection Direction { get; }
 

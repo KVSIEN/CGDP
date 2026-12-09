@@ -184,7 +184,7 @@ namespace CGD.Level
                 LevelRoom room = layout.RoomAt(t);
                 if (room?.Outline != null) continue;
                 // A corridor climbing to a raised doorway stands its walls over its own floor.
-                float height = room != null ? room.WallHeight : corridorHeight + layout.CorridorRise(t);
+                float height = room != null ? room.WallHeight : layout.CorridorTop(t, corridorHeight);
                 bool isBend = bends.TryGetValue(t, out var cut);
 
                 for (int side = 0; side < GridNeighbours.Four.Length; side++)

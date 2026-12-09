@@ -225,7 +225,10 @@ namespace CGD.Level
 
                 plan.Reserve(link.Tiles, a.Deck);
                 layout.AddCorridor(connection, a.Deck, link.Tiles);
-                plan.AddDoorways(connection, a, link.InsideA, link.OutsideA, b, link.InsideB, link.OutsideB);
+                bool threshold = layout.AreaJoinedBy(connection) != null;
+                plan.AddDoorways(connection, a, link.InsideA, link.OutsideA, b, link.InsideB, link.OutsideB, threshold: threshold);
+                // Inside an area the link opens along the rooms' shared wall (AreaThresholds).
+                if (threshold) AreaThresholds.Open(plan, connection, link, a, b, _settings.Areas.ThresholdTiles);
             }
 
             // Short connections first: they have the fewest ways around each other.
@@ -267,7 +270,7 @@ namespace CGD.Level
             CorridorRouter router = plan.Router;
             // A pair meant to touch that couldn't be put together takes the shortest route
             // from any of its doorways; other links keep to the sides facing each other.
-            if (!(connection.Direct && TryRouteAround(plan, a, b, clear, throatFree, out Route route, NearestDoors))
+            if (!(layout.JoinsDirectly(connection) && TryRouteAround(plan, a, b, clear, throatFree, out Route route, NearestDoors))
                 && !TryRoute(router, doorsA, doorsB, clear, throatFree, out route)
                 && !TryRouteAround(plan, a, b, clear, throatFree, out route))
             {

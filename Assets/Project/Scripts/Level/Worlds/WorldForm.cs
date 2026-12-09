@@ -49,6 +49,9 @@ namespace CGD.Level
         [Tooltip("Places its outside has no site for (yet): a room of one of them is always one of this world's interiors, never out in it (weight 0 outdoors). Pinning a room outdoors still builds it there. The Room Lab's Coverage… lists every place's site in every world")]
         [SerializeField] private RoomFunction[] _keptIndoors = Array.Empty<RoomFunction>();
 
+        [Tooltip("Open enough that neighbouring rooms out in it run together as one area (Level Build Settings › Areas): the highlands, a city's plazas and streets. Enclosed worlds (caves, shrine halls) keep a room to each map node")]
+        [SerializeField] private bool _makesAreas;
+
         [Header("Pocket")]
         [Tooltip("A part of some of its outdoor rooms built as the reality's other world: a cave mouth in the highlands, a town street in the city (WorldPocketBuilder)")]
         [SerializeField] private WorldPocket _pocket = new();
@@ -66,6 +69,7 @@ namespace CGD.Level
         public GroundCoverProfile GroundCover => _groundCover;
         public bool OutsideOpenToSky => _outsideOpenToSky;
         public IReadOnlyList<RoomFunction> KeptIndoors => _keptIndoors;
+        public bool MakesAreas => _makesAreas && HasOutdoors;
         // The other world nested in its outdoor rooms, or null when it has none.
         public WorldPocket Pocket => _pocket != null && _pocket.IsUsed ? _pocket : null;
 

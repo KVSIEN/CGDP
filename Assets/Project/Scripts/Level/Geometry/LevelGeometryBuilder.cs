@@ -203,11 +203,11 @@ namespace CGD.Level
                 if (layout.StairwellAt(t) is { } stairwell && stairwell.LowerDeck == layout.PlanDeck) return;
                 // And over a hatch ladder, up through the room above.
                 if (layout.LadderAt(layout.PlanDeck, t) is { } ladder && ladder.LowerDeck == layout.PlanDeck) return;
-                bool open = room != null && openToTheSky.Contains(room);
+                bool open = room != null ? openToTheSky.Contains(room) : layout.TryGetThreshold(t, out LevelThreshold threshold) && threshold.OpenToSky;
                 bool roofed = room != null && ((room.Structure != null && room.Structure.IsRoofed(t))
                                                || (!open && room.Form != null && room.Form.Roofed));
                 if (!roofed && (!_settings.BuildCeilings || open)) return;
-                float height = room != null ? room.WallHeight : _settings.WallHeight + layout.CorridorRise(t);
+                float height = room != null ? room.WallHeight : layout.CorridorTop(t, _settings.WallHeight);
                 slabs.Add(ceilings, t, height, height + thickness);
             }
             foreach (Vector2Int t in layout.WalkableTiles) Add(t, layout.RoomAt(t));

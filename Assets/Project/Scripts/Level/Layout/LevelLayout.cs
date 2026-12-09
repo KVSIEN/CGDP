@@ -32,6 +32,8 @@ namespace CGD.Level
             // level (a flight's lower one) and the way the flight climbs (zero on flat floor).
             public readonly Dictionary<Vector2Int, (int level, Vector2Int up)> Steps = new();
             public readonly Dictionary<Vector2Int, LevelRoom> Rooms = new();
+            // The open thresholds inside areas (AreaThresholds).
+            public readonly Dictionary<Vector2Int, LevelThreshold> Thresholds = new();
         }
 
         // Shared with every view of the layout.
@@ -42,6 +44,7 @@ namespace CGD.Level
             TileSize   = tileSize;
             DeckHeight = deckHeight;
             _decks     = new SortedDictionary<int, DeckTiles> { [StartDeck] = new DeckTiles() };
+            _areas     = new List<LevelArea>();
         }
 
         private LevelLayout(LevelLayout whole, int deck)
@@ -50,6 +53,7 @@ namespace CGD.Level
             DeckHeight = whole.DeckHeight;
             PlanDeck   = deck;
             _decks     = whole._decks;
+            _areas     = whole._areas;
             Warnings   = whole.Warnings;
             Direction  = whole.Direction;
             DirectorFindings = whole.DirectorFindings;
@@ -275,6 +279,50 @@ namespace CGD.Level
         // The corridors, each on its deck: one per connection, two for a connection between decks
         // (from each room to its stairwell).
         private readonly List<LevelCorridor> _corridors = new();
+
+        // --- Areas (rework step 10) ------------------------------------------------------
+
+        private readonly List<LevelArea> _areas;
+
+        // Neighbouring rooms of one open world run together (AreaPlanner); shared with every view.
+        public IReadOnlyList<LevelArea> Areas => _areas;
+
+        public void AddArea(LevelArea area) => _areas.Add(area);
+
+        // The area a room is a site of, or null.
+        public LevelArea AreaOf(int room)
+        {
+            foreach (LevelArea area in _areas)
+                if (area.Holds(room)) return area;
+            return null;
+        }
+
+        // The area whose threshold a connection is, or null for an ordinary doorway or hallway.
+        public LevelArea AreaJoinedBy(MapConnection connection)
+        {
+            foreach (LevelArea area in _areas)
+                if (area.Joins(connection)) return area;
+            return null;
+        }
+
+        // Whether a connection's two rooms are put together (DirectRoomAligner): a direct link on
+        // the map, or a threshold inside an area.
+        public bool JoinsDirectly(MapConnection connection) => connection.Direct || AreaJoinedBy(connection) != null;
+
+        public void AddThreshold(int deck, Vector2Int tile, LevelThreshold threshold) => TilesOrNew(deck).Thresholds[tile] = threshold;
+
+        public bool TryGetThreshold(Vector2Int tile, out LevelThreshold threshold) => TryGetThreshold(PlanDeck, tile, out threshold);
+
+        public bool TryGetThreshold(int deck, Vector2Int tile, out LevelThreshold threshold)
+        {
+            threshold = default;
+            return Tiles(deck) is { } tiles && tiles.Thresholds.TryGetValue(tile, out threshold);
+        }
+
+        // Metres a corridor tile's walls and ceiling stand over its deck's floor: `corridorHeight`
+        // over its rise (CorridorRise), or a threshold's own height.
+        public float CorridorTop(Vector2Int tile, float corridorHeight) =>
+            TryGetThreshold(tile, out LevelThreshold threshold) ? threshold.Height : corridorHeight + CorridorRise(tile);
 
         // Every corridor's tiles, from one doorway to the other (or to its stairwell).
         public IEnumerable<LevelCorridor> Corridors => _corridors;

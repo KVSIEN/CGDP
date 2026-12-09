@@ -32,6 +32,12 @@ namespace CGD.Map
             _ => false,
         };
 
+        // Rooms that may be a site of an area (LevelArea: neighbouring rooms of one open world run
+        // together as one space): neither the Start, Boss nor Exit, nor an encounter (they seal
+        // their room, or play out in it alone), nor a room two realities hold, nor the escape pod.
+        public static bool JoinsAreas(this MapNodeType type) =>
+            !type.IsStructural() && !type.IsEncounter() && !type.HasSecondFaction() && type != MapNodeType.EmergencyExit;
+
         // What a door sign shows for the room beyond: an Ambush passes for a Treasure room.
         public static MapNodeType SignType(this MapNodeType type) =>
             type == MapNodeType.Ambush ? MapNodeType.Treasure : type;

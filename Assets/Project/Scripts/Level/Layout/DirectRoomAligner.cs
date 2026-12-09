@@ -40,7 +40,7 @@ namespace CGD.Level
 
             var waiting = new List<MapConnection>();
             foreach (MapConnection connection in graph.Connections)
-                if (connection.Direct && layout.Rooms.TryGetValue(connection.A, out LevelRoom a) && layout.Rooms.TryGetValue(connection.B, out LevelRoom b)
+                if (layout.JoinsDirectly(connection) && layout.Rooms.TryGetValue(connection.A, out LevelRoom a) && layout.Rooms.TryGetValue(connection.B, out LevelRoom b)
                     && a.Deck == b.Deck)
                     waiting.Add(connection);
 

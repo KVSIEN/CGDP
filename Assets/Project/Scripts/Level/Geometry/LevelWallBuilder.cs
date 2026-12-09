@@ -115,9 +115,10 @@ namespace CGD.Level
         // lower than the room, or the corridor's over a raised doorway in a room lower than it.
         private void AddLintels()
         {
-            float corridorHeight = _settings.WallHeight;
             foreach (LevelDoorway doorway in _layout.Doorways)
             {
+                // An area's threshold is as high as the taller of its rooms: over the lower one only.
+                float corridorHeight = _layout.TryGetThreshold(doorway.OutsideTile, out LevelThreshold threshold) ? threshold.Height : _settings.WallHeight;
                 float room = doorway.Room.WallHeight - RoomElevation.HeightOf(doorway.Level);
                 float bottom = Mathf.Min(room, corridorHeight), top = Mathf.Max(room, corridorHeight);
                 if (top - bottom <= 0.01f) continue;

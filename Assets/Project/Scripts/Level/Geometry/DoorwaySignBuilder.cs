@@ -63,7 +63,8 @@ namespace CGD.Level
 
             foreach (LevelDoorway doorway in layout.Doorways)
             {
-                if (doorway.Connection.Type == ConnectionType.Secret) continue;
+                // An area's threshold is no doorway to sign: its rooms read as one space.
+                if (doorway.Connection.Type == ConnectionType.Secret || doorway.IsThreshold) continue;
                 if (IsDangerous(doorway.Room.Node)) AddDangerGlow(layout, doorway, parent);
                 if (!layout.Rooms.TryGetValue(doorway.Connection.Other(doorway.Room.Node.Id), out LevelRoom beyond)) continue;
 

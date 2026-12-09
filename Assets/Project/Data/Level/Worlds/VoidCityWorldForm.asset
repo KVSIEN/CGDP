@@ -43,6 +43,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 43722ffee1914002a2d8a7614c7b5fad, type: 2}
   - {fileID: 11400000, guid: 38a455ff9de245009585a0f14a19d9dc, type: 2}
   - {fileID: 11400000, guid: bb86c788c26f4e36a091c866d4e4aa23, type: 2}
+  _makesAreas: 1
   _pocket:
     _form: {fileID: 11400000, guid: bb22d53ab43e4d0fad8e1794f1bf3b84, type: 2}
     _chance: 0.35
