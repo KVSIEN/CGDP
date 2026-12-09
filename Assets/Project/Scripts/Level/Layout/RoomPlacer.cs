@@ -65,16 +65,20 @@ namespace CGD.Level
                 RoomLayout roomLayout = function != null
                     ? function.PickLayout(seed.Derive(node.Id).Derive("layout").Stream(), faction, style, node.Layout as RoomLayout) : null;
                 WorldForm form = FormOf(node, style, seed);
+                bool outdoors = (function == null || function.Landmark == null) && IsOutdoors(graph, node, form, layout, seed);
                 // Beside a set piece already placed, an ordinary fight spans one cell rather than
                 // come out bigger than it.
                 int tileLimit = MapDirector.AreaLimit(graph, node.Id, direction, placedTiles, neighbours);
                 Vector2Int span = function != null ? function.CellsWith(roomLayout) : Vector2Int.one;
+                // Streets need room for a few buildings.
+                if (outdoors) span = Vector2Int.Max(span, form.OutdoorCells);
                 if (TilesOf(BlockArea(new RectInt(Vector2Int.zero, span))) > tileLimit) span = Vector2Int.one;
                 RectInt block = ClaimBlock(cells[node.Id], span, claimed.On(node.Deck), random);
                 connections.TryGetValue(node.Id, out int count);
                 RoomBeat beat = direction.BeatOf(node.Id);
 
                 float height = _settings.WallHeightOf(function);
+                if (outdoors) height = Mathf.Max(height, form.OutdoorWallHeight);
                 // Under a deck its ceiling keeps below the floor above; one with nothing of that deck over
                 // it gets its own height back once every room is in place (DeckClearance.LiftCeilings).
                 if (decks.Contains(node.Deck + 1)) height = Mathf.Min(height, _settings.MostHeightUnderADeck);
@@ -99,7 +103,7 @@ namespace CGD.Level
                 RoomFootprint footprint = _shapes.Build(shapeList, count, area, random, style);
                 layout.AddRoom(new LevelRoom(node, footprint, function, height, faction: faction, breachFaction: breach,
                                              chamfer: function != null ? function.ChamferOr(_settings.RoomChamfer) : _settings.RoomChamfer, side: side,
-                                             designStrength: strength, roomLayout: roomLayout, beat: beat, form: form));
+                                             designStrength: strength, roomLayout: roomLayout, beat: beat, form: form, outdoors: outdoors));
                 placedTiles[node.Id] = footprint.Count;
             }
         }
@@ -112,6 +116,28 @@ namespace CGD.Level
             if (!style.HasDesign) return null;
             if (node.Form is WorldForm pinned && style.Design.HasForm(pinned)) return pinned;
             return _settings.BuildWorldForms ? style.PickForm(seed.Derive(node.Id).Derive("form").Stream()) : null;
+        }
+
+        // Whether the room is out in its world's streets: as the node pins it, otherwise by the
+        // world's outdoor share, but never beside a room of the same world that is already
+        // outdoors, so interiors and streets take turns (in, out, in). The share is drawn from a
+        // seed layer of its own.
+        private static bool IsOutdoors(MapGraph graph, MapNode node, WorldForm form, LevelLayout layout, Seed seed)
+        {
+            if (form == null || form.Streets == null) return false;
+            switch (node.FormSetting)
+            {
+                case FormSetting.Indoors:  return false;
+                case FormSetting.Outdoors: return true;
+            }
+            if (!form.HasOutdoors) return false;
+            foreach (MapConnection connection in graph.Connections)
+            {
+                if (!connection.Connects(node.Id)) continue;
+                if (layout.Rooms.TryGetValue(connection.Other(node.Id), out LevelRoom neighbour) && neighbour.Outdoors && neighbour.Form == form)
+                    return false;
+            }
+            return seed.Derive(node.Id).Derive("outdoors").Stream().Chance(form.OutdoorShare);
         }
 
         // One-of-a-kind places pinned anywhere are spoken for before any room picks, so a room

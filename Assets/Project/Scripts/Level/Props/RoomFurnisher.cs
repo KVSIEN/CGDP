@@ -246,9 +246,25 @@ namespace CGD.Level
             if (rule != null && rule.ExtraDressing != null) planner.Add(rule.ExtraDressing.Props, exactConcealment: true, zones: floor);
 
             AddFactionProps(planner, design, holderZones, style.Strength);
-            // The holder's world's own props (VOID's street lamps and fires), on its side of the room.
-            if (room.Form != null && room.Form.Dressing != null) planner.Add(room.Form.Dressing.Props, zones: holderZones, refinable: true);
+            // The holder's world's own props (VOID's street lamps and fires), on its side of the room;
+            // outdoors, on the streets, not inside the buildings.
+            if (room.Form != null && room.Form.Dressing != null)
+                planner.Add(room.Form.Dressing.Props, zones: room.Outdoors ? OpenAirZones(structure, holderZones) : holderZones, refinable: true);
             if (room.BreachFaction != null) AddFactionProps(planner, breachDesign, breachZones, 1f);
+        }
+
+        // Of `zones` (null = every zone), those not inside a roofed building: an outdoor room's streets.
+        private static ICollection<int> OpenAirZones(RoomStructure structure, ICollection<int> zones)
+        {
+            var roofed = new HashSet<int>();
+            foreach (StructureSpace space in structure.Spaces)
+                if (space.Roofed) roofed.Add(structure.ZoneOf(space.Tile));
+            if (roofed.Count == 0) return zones;
+
+            var open = new HashSet<int>();
+            for (int zone = 0; zone < structure.ZoneCount; zone++)
+                if (!roofed.Contains(zone) && (zones == null || zones.Contains(zone))) open.Add(zone);
+            return open;
         }
 
         // The zones in both sets, where null means every zone.

@@ -183,7 +183,88 @@ namespace CGD.Tests
             }
         }
 
+        // The faction index whose design has a form with streets (VOID), and that form.
+        private static int StreetFaction(LevelBuildSettings settings, MapContentSettings content, out WorldForm form)
+        {
+            for (int i = 0; i < content.Factions.Count; i++)
+            {
+                FactionDesign design = settings.DesignFor(content.Factions[i]);
+                if (design == null) continue;
+                foreach (FormPreference preference in design.Forms)
+                    if (preference.Form != null && preference.Form.HasOutdoors) { form = preference.Form; return i; }
+            }
+            Assert.Fail("no faction has a world with streets");
+            form = null;
+            return -1;
+        }
+
+        // A row of rooms all held by one faction, all pinned to one form.
+        private static MapGraph RowOf(int faction, WorldForm form, int rooms)
+        {
+            var graph = new MapGraph();
+            MapNode previous = null;
+            for (int i = 0; i < rooms; i++)
+            {
+                MapNode node = graph.AddNode(MapNodeType.Combat, new Vector2(i * 100f, 0f));
+                node.SetFaction(faction, 1f);
+                node.Form = form;
+                if (previous != null) graph.Connect(previous.Id, node.Id);
+                previous = node;
+            }
+            return graph;
+        }
+
         [Test]
+        public void StreetsAndInteriorsTakeTurns()
+        {
+            MapContentSettings content = Content();
+            LevelBuildSettings settings = Settings(true);
+            int faction = StreetFaction(settings, content, out WorldForm form);
+            int outdoors = 0;
+            for (int seed = 1; seed <= 8; seed++)
+            {
+                MapGraph graph = RowOf(faction, form, 8);
+                LevelLayout layout = Place(settings, graph, content, seed);
+                foreach (MapConnection connection in graph.Connections)
+                {
+                    LevelRoom a = layout.Rooms[connection.A], b = layout.Rooms[connection.B];
+                    Assert.IsFalse(a.Outdoors && b.Outdoors, $"seed {seed}: rooms {a.Node.Id} and {b.Node.Id} are both streets");
+                }
+                foreach (LevelRoom room in layout.Rooms.Values)
+                {
+                    if (!room.Outdoors) continue;
+                    outdoors++;
+                    Assert.AreSame(form.Streets, room.StructureRules[0], "an outdoor room is built as its world's streets");
+                }
+            }
+            Assert.Greater(outdoors, 0, "some rooms are out in the streets");
+        }
+
+        [Test]
+        public void ASettingPinWinsOverTheTurns()
+        {
+            MapContentSettings content = Content();
+            LevelBuildSettings settings = Settings(false);
+            int faction = StreetFaction(settings, content, out WorldForm form);
+            MapGraph graph = RowOf(faction, form, 3);
+            foreach (MapNode node in graph.Nodes) node.FormSetting = FormSetting.Outdoors;
+            graph.Nodes[1].FormSetting = FormSetting.Indoors;
+
+            LevelLayout layout = Place(settings, graph, content, 5);
+            Assert.IsTrue(layout.Rooms[graph.Nodes[0].Id].Outdoors);
+            Assert.IsFalse(layout.Rooms[graph.Nodes[1].Id].Outdoors);
+            Assert.IsTrue(layout.Rooms[graph.Nodes[2].Id].Outdoors);
+        }
+
+        [Test]
+        public void WithFormsOffNoRoomIsOutdoors()
+        {
+            MapContentSettings content = Content();
+            foreach (LevelRoom room in Place(Settings(false), Row(content, 6), content, 9).Rooms.Values)
+                Assert.IsFalse(room.Outdoors, room.LayoutName);
+        }
+
+                [Test]
         public void APinnedFormIsBuiltOnlyInARoomOfItsFaction()
         {
             MapContentSettings content = Content();

@@ -35,6 +35,8 @@ namespace CGD.Map
         [SerializeField] private ScriptableObject _layout;
         [Tooltip("Optional: which of the holder's worlds (a World Form) the level builds the room as. Empty = picked by weight when the build settings build forms")]
         [SerializeField] private ScriptableObject _form;
+        [Tooltip("Whether the room is one of its world's interiors or out in its streets. Any = as the level builder picks")]
+        [SerializeField] private FormSetting _formSetting;
         [Tooltip("The ship deck the room stands on: 0 is the Start room's, 1 the one above, -1 the one below. Rooms joined by a connection are a deck apart at most; a connection between decks is a stairwell")]
         [SerializeField] private int _deck;
 
@@ -124,6 +126,12 @@ namespace CGD.Map
             set => _form = value;
         }
 
+        public FormSetting FormSetting
+        {
+            get => _formSetting;
+            set => _formSetting = value;
+        }
+
         public void SetFaction(int faction, float influence)
         {
             if (faction < 0)
@@ -153,7 +161,7 @@ namespace CGD.Map
             && _faction == other._faction && _factionInfluence == other._factionInfluence
             && _breachFaction == other._breachFaction && _section == other._section
             && _category == other._category && _place == other._place && _layout == other._layout
-            && _form == other._form
+            && _form == other._form && _formSetting == other._formSetting
             && _deck == other._deck;
     }
 }

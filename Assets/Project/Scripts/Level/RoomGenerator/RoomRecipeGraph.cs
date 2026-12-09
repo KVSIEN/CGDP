@@ -44,6 +44,7 @@ namespace CGD.Level
             room.Place         = recipe.Place;
             room.Layout        = recipe.Layout;
             room.Form          = recipe.Form;
+            room.FormSetting   = recipe.Setting;
             room.Category      = recipe.Category;
             room.Tier          = recipe.Tier;
             room.Intensity     = recipe.Intensity;

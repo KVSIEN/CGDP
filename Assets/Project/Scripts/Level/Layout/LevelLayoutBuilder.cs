@@ -159,7 +159,9 @@ namespace CGD.Level
             int bestMiss = int.MaxValue;
             for (int attempt = 0; attempt < tries && bestMiss > 0; attempt++)
             {
-                RoomStructure structure = planner.Plan(room, layout.Doorways, RoomTraitFit.Try(seed, attempt).Stream(), design?.Structure, design?.Additions,
+                // Out in the streets a faction's additions (VOID's folds of corridor) belong indoors.
+                IReadOnlyList<RoomStructureRule> additions = room.Outdoors ? null : design?.Additions;
+                RoomStructure structure = planner.Plan(room, layout.Doorways, RoomTraitFit.Try(seed, attempt).Stream(), design?.Structure, additions,
                                                       breachDivider, strength, lowestLevel, highestLevel, budget, elevation, anchors, target, entranceClimb,
                                                       new FactionStyle(design, strength));
                 if (tries == 1) return structure;

@@ -11,7 +11,9 @@ namespace CGD.Level
     // layout brings some; the faction's where neither has any) and then the faction's
     // additions, its entrance barriers, dead ends and loop, tops up a room that is still mostly flat
     // (ElevationBudget, leaning as the faction does), then works out the zones their inner
-    // walls make. A Breach room left in one piece gets the breach faction's divider.
+    // walls make. A Breach room left in one piece gets the breach faction's divider. A room built
+    // outdoors in its world (LevelRoom.Outdoors) runs its world's streets instead, which give its
+    // place a building of its own (IPlaceHost).
     // Then the room's flow from the doorway a player arrives by (RoomFlowPlanner), and last the
     // windows and crawlspaces cut through its full-height inner walls (WallGapPlanner).
     // A landmark room brings its own interior: its furniture tiles are marked instead.
@@ -79,7 +81,11 @@ namespace CGD.Level
             else
             {
                 IReadOnlyList<RoomStructureRule> rules = HasRules(room.StructureRules) ? room.StructureRules : factionRules;
-                Apply(rules, structure, random);
+                // A room built outdoors in its world: the world's rules give its place a site of its own
+                // (a town square is already streets, not a building in them).
+                bool hosts = room.Outdoors && room.Function != null && !room.Function.IsTown;
+                HostedPlace? host = hosts ? new HostedPlace(room.Function, room.RoomLayout) : null;
+                Apply(rules, structure, random, host: host);
                 Apply(factionAdditions, structure, random, additionChance);
                 FortifyEntrances(structure, random, style);
                 CarveDeadEnds(structure, random, style);
@@ -151,11 +157,21 @@ namespace CGD.Level
             return elevation.Apply(structure, random, trial => RoomAnchorFit.Of(trial, room.Anchor, anchors) >= fit, lean);
         }
 
-        private static void Apply(IReadOnlyList<RoomStructureRule> rules, RoomStructure structure, RandomStream random, float chance = 1f)
+        // `host`: a place to build as a site of the first rule that can host it (IPlaceHost).
+        private static void Apply(IReadOnlyList<RoomStructureRule> rules, RoomStructure structure, RandomStream random, float chance = 1f,
+                                  HostedPlace? host = null)
         {
             if (rules == null) return;
             foreach (RoomStructureRule rule in rules)
-                if (rule != null && (chance >= 1f || random.Chance(chance))) rule.Apply(structure, random);
+            {
+                if (rule == null || (chance < 1f && !random.Chance(chance))) continue;
+                if (host.HasValue && rule is IPlaceHost hosting)
+                {
+                    hosting.Apply(structure, random, host.Value);
+                    host = null;
+                }
+                else rule.Apply(structure, random);
+            }
         }
 
         private static bool HasRules(IReadOnlyList<RoomStructureRule> rules)

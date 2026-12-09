@@ -13,9 +13,11 @@ namespace CGD.Level
         public LevelRoom(MapNode node, RoomFootprint footprint, RoomFunction function, float wallHeight,
             LandmarkRoomDefinition landmark = null, FactionDefinition faction = null,
             FactionDefinition breachFaction = null, int chamfer = 0, ShipSide side = ShipSide.None, float designStrength = 1f,
-            RoomLayout roomLayout = null, int landmarkTurns = 0, RoomBeat beat = RoomBeat.None, WorldForm form = null)
+            RoomLayout roomLayout = null, int landmarkTurns = 0, RoomBeat beat = RoomBeat.None, WorldForm form = null,
+            bool outdoors = false)
         {
             Form          = form;
+            Outdoors      = outdoors && form != null && form.Streets != null;
             Beat          = beat;
             LandmarkTurns = landmarkTurns;
             RoomLayout    = roomLayout;
@@ -34,7 +36,7 @@ namespace CGD.Level
         // The same room shifted by `offset` tiles. Only before its structure and outline are
         // planned, which depend on where the doorways end up.
         public LevelRoom Translated(Vector2Int offset) =>
-            new(Node, Footprint.Translated(offset), Function, WallHeight, Landmark, Faction, BreachFaction, Chamfer, Side, DesignStrength, RoomLayout, LandmarkTurns, Beat, Form);
+            new(Node, Footprint.Translated(offset), Function, WallHeight, Landmark, Faction, BreachFaction, Chamfer, Side, DesignStrength, RoomLayout, LandmarkTurns, Beat, Form, Outdoors);
 
         public MapNode       Node       { get; }
         // The deck it stands on (MapNode.Deck): 0 is the Start room's, each one up DeckHeight higher.
@@ -45,6 +47,9 @@ namespace CGD.Level
         public RoomLayout    RoomLayout { get; }
         // The holder's world the room is built as (FactionDesign › Forms); null for a room built as the ship's place.
         public WorldForm     Form       { get; }
+        // Out in its world's streets (WorldForm › Streets) rather than one of its interiors: open
+        // to the sky, its place a building among the streets.
+        public bool          Outdoors   { get; }
         public float         WallHeight { get; private set; }    // metres
         public RoomStructure Structure  { get; private set; }
         // The growth lying on its floor, if it is overgrown (OvergrowthPlanner); null otherwise.
@@ -82,8 +87,10 @@ namespace CGD.Level
         public string LayoutName => RoomLayout != null ? $"{DisplayName}: {RoomLayout.DisplayName}" : DisplayName;
 
         // What this room's structure rules, set pieces and furniture come from.
+        // Outdoors, its world's streets, which give the place a building of its own.
         public IReadOnlyList<RoomStructureRule> StructureRules =>
-            Function != null ? Function.StructureWith(RoomLayout) : Array.Empty<RoomStructureRule>();
+            Outdoors ? new RoomStructureRule[] { Form.Streets }
+            : Function != null ? Function.StructureWith(RoomLayout) : Array.Empty<RoomStructureRule>();
 
         // What this room is furnished with, in order (RoomFunction.PropsWith).
         public IEnumerable<RoomPropPlacement> FunctionProps =>

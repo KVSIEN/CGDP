@@ -11,7 +11,7 @@ look.
 | **TECH** | Vertical utopia city: atriums, balconies, bridges, many routes up and down | Temple and shrine grounds: terraces, gate paths, courtyards, in future materials | Clean, bright, ordered, watched |
 | **VOID** | City: a New York grid of tall buildings, street canyons and alleys | Town: low houses, a main street, empty lots | Dark, cold, misty, nothing clear at a distance |
 
-Status: **steps 1 and 2 in code (not yet run in Unity); the rest not started.** Steps are worked top to bottom; each ends with what has to
+Status: **steps 1 to 3 in code (not yet run in Unity); the rest not started.** Steps are worked top to bottom; each ends with what has to
 be true before the next starts.
 
 **Out of scope for now:** reality shifts. The goal is a good map generation as a base first; when
@@ -219,23 +219,22 @@ Profiles: one per shared atmosphere, not per form. VOID's city and town share on
 
 These come first because the town system already exists.
 
-1. Generalise `TownStructureRule` into `StreetGridStructureRule`: street and alley widths,
-   storeys per lot, lots joined into blocks. Keep `TownStructureRule`'s fields and assets
-   working, either by having it stay as a thin preset or by migrating its assets.
-2. Lots several storeys high: walls up past the room's wall height, lit windows high up, and
-   tops lost in fog. Only the ground floor is entered at first.
-3. VOID city: narrow streets, alleys between blocks, fire escapes as galleries on walls,
-   storefronts on the street, streetlamps along the kerbs and a dumpster fire in an alley as the
-   only light. VOID town: today's Town Square, retuned (low lots, a main street,
-   empty lots).
-4. Implement `IPlaceHost` for street grids: the room's place becomes one building (an office, a
-   bar, a police station) through `BuildingPlan`, its neighbours fillers.
-5. The **in, out, in** rhythm: VOID rooms switch between a street grid and an interior. A rule
-   in the form choice keeps neighbouring VOID rooms from all being streets.
-6. Room Sweep and Expressive Range per form: streets must still give cover and concealment at
-   VOID's priorities.
+**Status: in code, not yet run in Unity** (ROOM_GENERATION.md › 23).
 
-**Done when** a VOID map alternates interiors with misty city streets and town streets.
+**Detailed plan, as built:**
+
+| Part | What | Where |
+|---|---|---|
+| 3a. Outdoors and indoors | A form with streets (`WorldForm` › *Streets*) builds a share of its rooms outdoors (*Outdoor Share*): a street grid under the sky, bigger (*Outdoor Cells*) and taller (*Outdoor Wall Height*) than an interior. The rest are interiors, as before. A room next to an outdoor room of its world is always an interior: the **in, out, in** rhythm | `WorldForm`, `RoomPlacer`, `LevelRoom.Outdoors` |
+| 3b. Hosting the room's place | `IPlaceHost`: a structure rule that builds the room's place as one of its own sites. The town rule puts it in a one-room building on the lot nearest the room's middle, front door onto the street, furnished by the place. This is the shared hosting system every later form uses | `Scripts/Level/Structure/`, `TownStructureRule`, `BuildingLayoutPlanner.OneRoom` |
+| 3c. Alleys | `TownStructureRule` › *Alley Tiles* and *Alley Chance*: some gaps between lots are narrow alleys instead of streets. Off by default, so existing towns build as before | `TownStructureRule` |
+| 3d. Outdoor rooms | Open to the sky (their world's dark dome), roofed only over their buildings, with no faction additions (VOID's fold walls belong indoors) | `LevelLayout`, `LevelLayoutBuilder` |
+| 3e. Pinning | *Setting* (Any, Indoors, Outdoors) on a map node, the Room Lab and the room recipe, beside the form pin | `MapNode`, `RoomChoice`, `RoomRecipe` |
+| 3f. Data | `VoidCityStreetsStructureRule` (narrow streets, alleys, few empty lots) and `VoidTownStreetsStructureRule` (wide main streets, many empty lots, houses); the two VOID forms point at them | `Data/Level/Structure/` |
+
+Building heights: a building's walls reach the room's wall height, so a city room's taller walls
+make taller buildings, their tops lost in the fog. Lit windows high up and fire escapes wait on
+art and on walkable decks (step 4).
 
 ### Step 4. TECH vertical city
 

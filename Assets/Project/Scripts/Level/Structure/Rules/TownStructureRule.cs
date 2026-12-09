@@ -14,9 +14,13 @@ namespace CGD.Level
     //
     // Lots that would swallow a doorway of the room, its centre spot or an earlier structure are
     // left open as plazas, and so are a share of the rest (Empty Lot Chance). Streets are
-    // furnished by Street Function. Use it on a large room with an open ceiling.
+    // furnished by Street Function. Some gaps between lots can be narrow alleys instead of streets
+    // (Alley Tiles). Use it on a large room with an open ceiling.
+    //
+    // As a world's streets (WorldForm › Streets, IPlaceHost) the room's own place gets the lot
+    // nearest the room's middle: a building of one room it furnishes, its front door on the street.
     [CreateAssetMenu(fileName = "TownStructureRule", menuName = "CGD/Level/Structure/Town")]
-    public class TownStructureRule : RoomStructureRule
+    public class TownStructureRule : RoomStructureRule, IPlaceHost
     {
         private const RoomTileTags KeepOut = RoomTileTags.NearDoor | RoomTileTags.Centre | RoomTileTags.Structure;
 
@@ -26,6 +30,10 @@ namespace CGD.Level
         [SerializeField] private IntRange _lotSize = new(7, 10);
         [Tooltip("Tiles wide the streets between lots are (1 = 3 m with the default tiles)")]
         [SerializeField, Min(1)] private int _streetTiles = 2;
+        [Tooltip("Tiles wide an alley between two lots is. 0 = no alleys, every gap a street")]
+        [SerializeField, Min(0)] private int _alleyTiles;
+        [Tooltip("Chance each gap between two lots is an alley rather than a street")]
+        [SerializeField, Range(0f, 1f)] private float _alleyChance = 0.5f;
         [Tooltip("Tiles of street kept between the outer lots and the room's walls, so the way in from a corridor is a street")]
         [SerializeField, Min(1)] private int _margin = 2;
         [Tooltip("Chance a lot is left as an open plaza instead of getting a building")]
@@ -33,17 +41,24 @@ namespace CGD.Level
         [Tooltip("What furnishes the streets and plazas (benches, lamp posts, parked carts). Empty = bare streets")]
         [SerializeField] private RoomFunction _streetFunction;
 
-        public override void Apply(RoomStructure structure, RandomStream random)
+        public override void Apply(RoomStructure structure, RandomStream random) => Build(structure, random, null);
+
+        public void Apply(RoomStructure structure, RandomStream random, HostedPlace place) => Build(structure, random, place);
+
+        private void Build(RoomStructure structure, RandomStream random, HostedPlace? place)
         {
             RectInt bounds = structure.Footprint.Bounds;
             List<(int start, int size)> columns = Spans(bounds.xMin + _margin, bounds.xMax - _margin, random);
             List<(int start, int size)> rows    = Spans(bounds.yMin + _margin, bounds.yMax - _margin, random);
 
             var built = new List<RectInt>();
+            RectInt? hosted = place.HasValue ? TryHost(structure, Lots(columns, rows), place.Value, random) : null;
+            if (hosted.HasValue) built.Add(hosted.Value);
             foreach ((int x, int width) in columns)
                 foreach ((int y, int depth) in rows)
                 {
                     var lot = new RectInt(x, y, width, depth);
+                    if (hosted.HasValue && lot.Equals(hosted.Value)) continue;
                     if (random.Chance(_emptyLotChance) || !IsClear(structure, lot)) continue;
                     if (TryBuild(structure, lot, random)) built.Add(lot);
                 }
@@ -52,8 +67,9 @@ namespace CGD.Level
                 structure.AddSpace(street, _streetFunction, "Street");
         }
 
-        // Lots along one axis: spans of the lot size with a street between each, starting and
-        // ending a margin in.
+        // Lots along one axis: spans of the lot size with a street (or an alley) between each,
+        // starting and ending a margin in. Without alleys no draw is made for them, so a town
+        // without alleys lays out exactly as it always did.
         private List<(int start, int size)> Spans(int from, int to, RandomStream random)
         {
             var spans = new List<(int, int)>();
@@ -62,13 +78,44 @@ namespace CGD.Level
             {
                 int remaining = to - at;
                 int size = Mathf.Clamp(_lotSize.Evaluate(random), least, remaining);
+                int gap = _alleyTiles > 0 && random.Chance(_alleyChance) ? _alleyTiles : _streetTiles;
                 // What is left after this lot is too little for another: the lot takes it if that
                 // keeps it within the lot size, otherwise it stays open ground.
-                if (remaining - size - _streetTiles < least && remaining <= Mathf.Max(_lotSize.Max, least)) size = remaining;
+                if (remaining - size - gap < least && remaining <= Mathf.Max(_lotSize.Max, least)) size = remaining;
                 spans.Add((at, size));
-                at += size + _streetTiles;
+                at += size + gap;
             }
             return spans;
+        }
+
+        private static List<RectInt> Lots(List<(int start, int size)> columns, List<(int start, int size)> rows)
+        {
+            var lots = new List<RectInt>();
+            foreach ((int x, int width) in columns)
+                foreach ((int y, int depth) in rows)
+                    lots.Add(new RectInt(x, y, width, depth));
+            return lots;
+        }
+
+        // The room's place in a building of its own on the clear lot nearest the room's middle;
+        // the lot it took, or null when no lot could hold it.
+        private static RectInt? TryHost(RoomStructure structure, List<RectInt> lots, HostedPlace place, RandomStream random)
+        {
+            Vector2 middle = structure.Footprint.Bounds.center;
+            lots.Sort((a, b) => (a.center - middle).sqrMagnitude.CompareTo((b.center - middle).sqrMagnitude));
+            var fronts = new List<Vector2Int>(GridNeighbours.Four);
+            foreach (RectInt lot in lots)
+            {
+                if (!IsClear(structure, lot)) continue;
+                random.Shuffle(fronts);
+                foreach (Vector2Int front in fronts)
+                {
+                    BuildingBlueprint blueprint = BuildingLayoutPlanner.OneRoom(lot, front, place.Function, place.Layout);
+                    if (blueprint == null || !structure.Contains(blueprint.FrontDoor.B)) continue;
+                    if (BuildingBlueprintWriter.Write(structure, blueprint, shell: true, keepRoutesOpen: false)) return lot;
+                }
+            }
+            return null;
         }
 
         private static bool IsClear(RoomStructure structure, RectInt lot)

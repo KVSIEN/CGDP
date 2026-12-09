@@ -28,6 +28,8 @@ namespace CGD.Level
         public string Layout = string.Empty;
         // One of a faction's worlds (FactionDesign › Forms), or empty for Any.
         public string Form = string.Empty;
+        // Indoors or out in the world's streets; Any = as a level picks.
+        public FormSetting Setting;
         public int Faction = Any;
         // Who shares the room with the holder: used when Faction is Mixed and by Breach and Rift rooms.
         public int SecondFaction = Any;
@@ -112,6 +114,7 @@ namespace CGD.Level
                 Place        = place,
                 Layout       = FindLayout(place),
                 Form         = form,
+                Setting      = Setting,
                 Category     = place != null ? place.Category : Category,
                 Section      = Pick(Section, rolledSection, sections, MapNode.NoSection),
                 Tier         = Tier > 0 ? Mathf.Clamp(Tier, 1, 3) : rolledTier,
@@ -166,6 +169,7 @@ namespace CGD.Level
             AnyType = true;
             Category = RoomCategory.None;
             Place = Layout = Form = string.Empty;
+            Setting = FormSetting.Any;
             Faction = SecondFaction = Section = Any;
             Tier = 0;
             LowestLevel = RoomElevation.AnyLowest;

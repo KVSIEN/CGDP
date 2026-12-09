@@ -33,7 +33,7 @@ namespace CGD.Level
         {
             var text = new StringBuilder();
             if (room.RoomLayout != null) text.Append(room.RoomLayout.DisplayName).Append(" · ");
-            if (room.Form != null) text.Append(room.Form.DisplayName).Append(" · ");
+            if (room.Form != null) text.Append(room.Form.DisplayName).Append(room.Outdoors ? " streets" : string.Empty).Append(" · ");
             text.Append(Details(room));
             string side = SideName(room.Side);
             if (side != null) text.Append(" · ").Append(side);
@@ -56,7 +56,7 @@ namespace CGD.Level
                 .Append(Spaced(type.ToString())).Append("</color>");
             if (type.SignType() != type) text.Append(" (signed as ").Append(Spaced(type.SignType().ToString())).Append(')');
             if (room.RoomLayout != null) text.Append(" · ").Append(room.RoomLayout.DisplayName);
-            if (room.Form != null) text.Append(" · ").Append(room.Form.DisplayName);
+            if (room.Form != null) text.Append(" · ").Append(room.Form.DisplayName).Append(room.Outdoors ? " streets" : string.Empty);
             text.Append('\n').Append(Details(room));
             string side = SideName(room.Side);
             if (side != null) text.Append(" · ").Append(side);

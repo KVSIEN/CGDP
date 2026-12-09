@@ -2606,3 +2606,27 @@ lit by props, a near-black sky). VOID's two worlds share one, as the GDD's one a
 both. With *Build World Forms* off nothing changes: no room has a world, so no fog, roof, lamp
 light or sky changes.
 
+**Step 3 (in code, not yet run in Unity): VOID's city and town go outdoors.**
+
+| Piece | Role |
+|---|---|
+| `WorldForm` › *Streets*, *Outdoor Share*, *Outdoor Cells*, *Outdoor Wall Height* | The world's outside: a street grid (`TownStructureRule`), the share of its rooms built there, the cells they span at least and how high their walls (and so their buildings) rise |
+| `RoomPlacer.IsOutdoors`, `LevelRoom.Outdoors` | Pinned (`MapNode` › *Form Setting*: Any, Indoors, Outdoors), otherwise drawn by the share from its own seed layer, but never beside an outdoor room of the same world: in, out, in |
+| `IPlaceHost`, `HostedPlace` | A structure rule that can give the room's place a site of its own. `RoomStructurePlanner` hands an outdoor room's place to the first rule that implements it |
+| `TownStructureRule` as a host | The place gets a one-room building (`BuildingLayoutPlanner.OneRoom`) on the clear lot nearest the room's middle, its front door on a street; the other lots are the town's own buildings |
+| `TownStructureRule` › *Alley Tiles*, *Alley Chance* | Some gaps between lots are alleys instead of streets. With *Alley Tiles* 0 no draw is made, so existing towns build as before |
+| `BuildingBlueprint.DoorHeight` | A blueprint knows its own door height, so a building needs no plan asset |
+
+- **What an outdoor room changes.** Its structure is its world's streets in place of its place's
+  (`LevelRoom.StructureRules`); it is open to the sky (`LevelLayout.IsOpenToTheSky`), so it
+  gets its world's dome and only its buildings are roofed; the faction's additions are left out
+  (VOID's folds of corridor belong indoors); the form's own props stand on the streets only
+  (`RoomFurnisher.OpenAirZones`), and the place's props go in its building.
+- **Room Lab.** The *Faction* section's *Setting* row pins indoors or outdoors beside the form.
+  Labels read "City streets" for an outdoor room.
+- **Not yet.** Buildings are one storey of the room's wall height: storeys you can climb, lit
+  windows high up and fire escapes wait on walkable decks (step 4) and art. Lots get the town's
+  plans only; offices, bars and police stations as whole buildings need plans of their own. When
+  no lot can hold the place (a street room held to one cell), the place is left out and the room
+  is streets alone.
+

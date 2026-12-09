@@ -90,6 +90,23 @@ namespace CGD.Level
             return blueprint;
         }
 
+        // A building of one room filling the whole lot, furnished by `place` (arranged by `layout`,
+        // or its own props), its front door in the middle of the `front` side. Null for a lot too
+        // small to walk into.
+        public static BuildingBlueprint OneRoom(RectInt lot, Vector2Int front, RoomFunction place, RoomLayout layout,
+                                                float doorHeight = BuildingPlan.DefaultDoorHeight)
+        {
+            var frame = new LotFrame(lot, front);
+            if (frame.Depth < Min || frame.Across < Min) return null;
+
+            var blueprint = new BuildingBlueprint(doorHeight);
+            string name = place != null ? place.DisplayName : "Building";
+            blueprint.Spaces.Add(new PlannedSpace(lot, place, name, isHall: false, layout: layout));
+            Vector2Int inside = frame.At(0, frame.Across / 2);
+            blueprint.FrontDoor = new BuildingDoor(inside, inside + front);
+            return blueprint;
+        }
+
         // The rooms to place, in order: entrance rooms, then required, then optional (each group
         // shuffled). `back`: the one room for the far end, if any. `fillers`: rooms that may be
         // repeated to fill leftover frontage. `anyRoom`: every kind of room that can line a side.

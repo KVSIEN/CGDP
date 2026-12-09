@@ -28,7 +28,7 @@ namespace CGD.Editor
         private readonly List<RoomLayout> _layouts = new();
         private readonly List<WorldForm> _forms = new();
 
-        private readonly SerializedProperty _seed, _anyType, _type, _category, _place, _layout, _form;
+        private readonly SerializedProperty _seed, _anyType, _type, _category, _place, _layout, _form, _setting;
         private readonly SerializedProperty _faction, _second, _section, _influence, _tier, _intensity;
         private readonly SerializedProperty _lowest, _highest, _north, _east, _south, _west;
         private readonly SerializedProperty _linkNorth, _linkEast, _linkSouth, _linkWest;
@@ -44,6 +44,7 @@ namespace CGD.Editor
             _place     = choice.FindPropertyRelative(nameof(RoomChoice.Place));
             _layout    = choice.FindPropertyRelative(nameof(RoomChoice.Layout));
             _form      = choice.FindPropertyRelative(nameof(RoomChoice.Form));
+            _setting   = choice.FindPropertyRelative(nameof(RoomChoice.Setting));
             _faction   = choice.FindPropertyRelative(nameof(RoomChoice.Faction));
             _second    = choice.FindPropertyRelative(nameof(RoomChoice.SecondFaction));
             _section   = choice.FindPropertyRelative(nameof(RoomChoice.Section));
@@ -119,6 +120,7 @@ namespace CGD.Editor
             string place = room.Place != null ? NameOf(room.Place) : room.Category != RoomCategory.None ? $"any {room.Category} place" : "any place";
             if (room.Place != null && room.Layout != null) place += $": {room.Layout.DisplayName}";
             if (room.Form != null) place += $", built as {room.Form.DisplayName}";
+            if (room.Form != null && room.Setting != FormSetting.Any) place += room.Setting == FormSetting.Outdoors ? " (outdoors)" : " (indoors)";
             string second = room.BreachFaction >= 0 ? $" and {FactionName(content, room.BreachFaction)}" : string.Empty;
             return $"{ObjectNames.NicifyVariableName(room.Type.ToString())}, {place}\n" +
                    $"Held by {FactionName(content, room.Faction)}{second} · {SectionName(content, room.Section)} section\n" +
@@ -274,6 +276,7 @@ namespace CGD.Editor
                 _form.stringValue = chosen == 0 ? string.Empty : _forms[chosen - 1].name;
                 EditButton(chosen == 0 ? null : _forms[chosen - 1], "Select the world form asset");
             }
+            EditorGUILayout.PropertyField(_setting, new GUIContent("Setting", "Whether the room is one of its world's interiors or out in its streets (World Form › Streets), its place a building there. Any = as a level picks"));
         }
 
         private void DrawElevation(LevelBuildSettings settings)

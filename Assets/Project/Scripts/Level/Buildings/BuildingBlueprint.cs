@@ -8,10 +8,17 @@ namespace CGD.Level
     {
         public BuildingBlueprint(BuildingPlan plan)
         {
-            Plan = plan;
+            Plan       = plan;
+            DoorHeight = plan.DoorHeight;
         }
 
+        // A building with no plan behind it (a lot's one-room building, BuildingLayoutPlanner.OneRoom).
+        public BuildingBlueprint(float doorHeight) => DoorHeight = doorHeight;
+
+        // Null for a building made without a plan.
         public BuildingPlan Plan { get; }
+        // Metres of clear height under the lintel of every doorway.
+        public float DoorHeight { get; }
         public List<PlannedSpace> Spaces { get; } = new();
         // Between rooms and the hall (and the hall and the room across its end).
         public List<BuildingDoor> Doors { get; } = new();

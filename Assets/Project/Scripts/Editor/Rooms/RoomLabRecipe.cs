@@ -61,6 +61,7 @@ namespace CGD.Editor
             };
             if (node.Place is RoomFunction place) room.PinPlace(place, node.Layout as RoomLayout);
             if (node.Form is WorldForm form) room.Form = form.name;
+            room.Setting = node.FormSetting;
 
             foreach (MapConnection connection in graph.Graph.Connections)
             {

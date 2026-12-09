@@ -25,7 +25,7 @@ namespace CGD.Level
                 foreach (Vector2Int tile in blueprint.Spaces[i].Rect.allPositionsWithin)
                     owner[tile] = i;
 
-            float doorHeight = blueprint.Plan.DoorHeight;
+            float doorHeight = blueprint.DoorHeight;
             HashSet<(Vector2Int, Vector2Int)> doors = DoorEdges(structure, blueprint, shell, doorHeight);
 
             var walls = new List<PartitionEdge>();

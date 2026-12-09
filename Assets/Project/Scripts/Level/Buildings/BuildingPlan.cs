@@ -15,6 +15,8 @@ namespace CGD.Level
     {
         // The smallest a room is, hall to wall, and along the hall.
         public const int MinRoomTiles = 2;
+        // Clear height under the lintel of a building's doorways, unless a plan says otherwise.
+        public const float DefaultDoorHeight = 2.6f;
 
         [SerializeField] private string _displayName = "Building";
         [Tooltip("Tiles wide the hall is (1 = 3 m with the default tiles)")]
@@ -22,7 +24,7 @@ namespace CGD.Level
         [Tooltip("What furnishes the hall (lockers, benches, a front desk). Empty = a bare hall")]
         [SerializeField] private RoomFunction _hallFunction;
         [Tooltip("Metres of clear height under the lintel over every doorway")]
-        [SerializeField, Min(1f)] private float _doorHeight = 2.6f;
+        [SerializeField, Min(1f)] private float _doorHeight = DefaultDoorHeight;
         [Tooltip("The rooms of the building. Required ones first, then the rest, side by side along the hall")]
         [SerializeField] private BuildingSpaceSpec[] _spaces = Array.Empty<BuildingSpaceSpec>();
 
