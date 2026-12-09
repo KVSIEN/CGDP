@@ -24,7 +24,7 @@ namespace CGD.Level
         public int Section = MapNode.NoSection;
         public int Tier = 1;
         public float Intensity = 0.5f;
-        // The floor levels the room may be raised or sunk to, within the build settings' own.
+        // The floor levels the room may be raised or sunk to, any depth or height; Any takes the build settings' own.
         public int LowestLevel = RoomElevation.AnyLowest;
         public int HighestLevel = RoomElevation.AnyHighest;
         public bool DoorNorth = true;

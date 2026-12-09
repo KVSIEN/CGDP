@@ -33,13 +33,14 @@ namespace CGD.Level
 
         public LevelLayoutBuilder(LevelBuildSettings settings) : this(settings, settings.LowestLevel, settings.HighestLevel) { }
 
-        // Rooms take floor levels from `lowestLevel` to `highestLevel` only, within the settings'
-        // own (which the walls' footing is sized for): a narrower range for one room on its own.
+        // Rooms take floor levels from `lowestLevel` to `highestLevel`, however deep or high (one
+        // room on its own, from the room generator); Any (RoomElevation.AnyLowest/AnyHighest) takes
+        // the settings' own range.
         public LevelLayoutBuilder(LevelBuildSettings settings, int lowestLevel, int highestLevel)
         {
             _settings = settings;
-            _lowestLevel  = Mathf.Clamp(lowestLevel, settings.LowestLevel, 0);
-            _highestLevel = Mathf.Clamp(highestLevel, 0, settings.HighestLevel);
+            _lowestLevel  = RoomElevation.ResolveLowest(lowestLevel, settings.LowestLevel);
+            _highestLevel = RoomElevation.ResolveHighest(highestLevel, settings.HighestLevel);
         }
 
         // `seed` varies the room shapes; the same seed and graph give the same layout.

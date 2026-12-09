@@ -36,6 +36,7 @@ namespace CGD.Editor
         private static readonly Color BreachSide = new(1f, 0.35f, 0.85f, 0.95f);
         private static readonly Color Raised    = new(1f, 0.55f, 0.2f, 0.45f);
         private static readonly Color Sunken    = new(0.25f, 0.45f, 1f, 0.45f);
+        private const float MostShade = 0.9f;
         private static readonly Color StairTile = new(1f, 0.9f, 0.25f, 0.7f);
         private static readonly Color SlopeTile = new(0.55f, 0.85f, 0.35f, 0.7f);
         private static readonly Color DeckTile  = new(0.7f, 0.4f, 1f, 0.75f);
@@ -113,9 +114,10 @@ namespace CGD.Editor
             int level = structure.LevelOf(tile);
             if (level == 0) return null;
 
-            // Deeper tiers in a stronger shade, so floor several levels up or down reads apart.
+            // Deeper tiers in a stronger shade, closing in on MostShade however many levels there
+            // are, so floor several levels up or down reads apart (the readout names the level).
             Color color = level > 0 ? Raised : Sunken;
-            color.a = Mathf.Min(0.9f, color.a * (0.6f + 0.4f * Mathf.Abs(level)));
+            color.a += (MostShade - color.a) * (1f - 1f / Mathf.Abs(level));
             return color;
         }
 

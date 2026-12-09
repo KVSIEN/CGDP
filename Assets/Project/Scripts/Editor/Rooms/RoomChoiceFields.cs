@@ -245,9 +245,9 @@ namespace CGD.Editor
 
         private void DrawElevation(LevelBuildSettings settings)
         {
-            _lowest.intValue = FloorLevelFields.Lowest(new GUIContent("Lowest level", "How far the floor may sink below the doorways' level (0): sunken floors and craters at -1, stepped pits and deeper tiers below. Bounded by the build settings' Lowest Level"),
+            _lowest.intValue = FloorLevelFields.Lowest(new GUIContent("Lowest level", "How far the floor may sink below the doorways' level (0): sunken floors and craters at -1, stepped pits and deeper tiers below, as deep as wanted. Starts on the build settings' Lowest Level"),
                                                        _lowest.intValue, settings);
-            _highest.intValue = FloorLevelFields.Highest(new GUIContent("Highest level", "How far the floor may rise above the doorways' level (0): platforms and mounds at 1, second tiers at 2, taller tiers above where the ceiling allows. Bounded by the build settings' Highest Level. Footbridges stand over the floor whatever this says"),
+            _highest.intValue = FloorLevelFields.Highest(new GUIContent("Highest level", "How far the floor may rise above the doorways' level (0): platforms and mounds at 1, second tiers at 2, taller tiers above, as high as wanted where the ceiling allows. Starts on the build settings' Highest Level. Footbridges stand over the floor whatever this says"),
                                                          _highest.intValue, settings);
             if (FloorLevelFields.IsFlat(_lowest.intValue, _highest.intValue, settings))
                 EditorGUILayout.LabelField(" ", "Flat: the whole floor at the doorways' level", EditorStyles.miniLabel);

@@ -118,6 +118,30 @@ namespace CGD.Tests
         }
 
         [Test]
+        public void FloorLevelsPastTheBuildsRangeAreKeptAndAnyTakesTheBuilds()
+        {
+            var settings = UnityEngine.ScriptableObject.CreateInstance<LevelBuildSettings>();
+            var serialized = new SerializedObject(settings);
+            serialized.FindProperty("_lowestLevel").intValue = -3;
+            serialized.FindProperty("_highestLevel").intValue = 3;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            try
+            {
+                RoomRecipe past = new RoomChoice { LowestLevel = -25, HighestLevel = 40 }.ToRecipe(new Seed(1UL), settings, Content);
+                RoomRecipe any = new RoomChoice().ToRecipe(new Seed(1UL), settings, Content);
+
+                Assert.AreEqual(-25, past.LowestLevel);
+                Assert.AreEqual(40, past.HighestLevel);
+                Assert.AreEqual(-3, any.LowestLevel);
+                Assert.AreEqual(3, any.HighestLevel);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(settings);
+            }
+        }
+
+        [Test]
         public void TheFloorLevelsAlwaysTakeInTheDoorwaysLevel()
         {
             var choice = new RoomChoice { LowestLevel = 2, HighestLevel = -3 };

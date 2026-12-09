@@ -19,6 +19,11 @@ namespace CGD.Level
         public const int AnyLowest  = int.MinValue;
         public const int AnyHighest = int.MaxValue;
 
+        // A room's own range as the build holds it: Any takes the build's range (`buildLowest`,
+        // `buildHighest`), any other value is kept however deep or high, always taking in level 0.
+        public static int ResolveLowest(int lowest, int buildLowest)    => lowest == AnyLowest ? buildLowest : System.Math.Min(lowest, 0);
+        public static int ResolveHighest(int highest, int buildHighest) => highest == AnyHighest ? buildHighest : System.Math.Max(highest, 0);
+
         public const float StepHeight = 1f;
 
         // Clear height anyone needs over a floor or a deck, up to the room's ceiling.
