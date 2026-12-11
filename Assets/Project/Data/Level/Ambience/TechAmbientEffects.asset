@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8311131295594ab3ace0c68043354e50, type: 3}
+  m_Name: TechAmbientEffects
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Level.AmbientEffectsProfile
+  _density: 12
+  _maxPerLayer: 1500
+  _layers:
+  - _name: Steam
+    _share: 0.6
+    _motion: 2
+    _colorA: {r: 0.957, g: 0.961, b: 0.949, a: 1}
+    _colorB: {r: 0.788, g: 0.796, b: 0.776, a: 1}
+    _opacity: 0.12
+    _glow: 0
+    _size: {x: 0.6, y: 1.2}
+    _height: {x: 0.3, y: 3}
+    _speed: 0.25
+    _lifetime: {x: 4, y: 7}
+  - _name: Sparks
+    _share: 0.1
+    _motion: 4
+    _colorA: {r: 1.000, g: 0.878, b: 0.478, a: 1}
+    _colorB: {r: 1.000, g: 0.604, b: 0.290, a: 1}
+    _opacity: 1
+    _glow: 1
+    _size: {x: 0.02, y: 0.04}
+    _height: {x: 3, y: 3}
+    _speed: 2.5
+    _lifetime: {x: 0.4, y: 0.9}

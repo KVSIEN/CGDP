@@ -75,6 +75,8 @@ MonoBehaviour:
   _buildingLightColor: {r: 1, g: 0.93, b: 0.8, a: 1}
   _buildingLightIntensity: 2
   _lightFactionRooms: 1
+  _ambientEffects: 1
+  _ambientEffectMaterial: {fileID: 2100000, guid: cb7c78fff5e24068be3efc35132cc881, type: 2}
   _doorPrefab: {fileID: 7000000000000840, guid: 2942622fc78b642a551f1b6cdb884c86, type: 3}
   _stealthDoorPrefab: {fileID: 7000000000000763, guid: feecb9b0eed90e55a422f5e3d14cb0cb, type: 3}
   _lockedDoorPrefab: {fileID: 4494289139160384286, guid: 7e0f49f9ae704307be0b4bb2b4bce5d4, type: 3}

@@ -57,6 +57,7 @@ MonoBehaviour:
   _deadEnd: {fileID: 11400000, guid: c81004e104c941f7a323db2caa88fb60, type: 2}
   _overgrowth: {fileID: 11400000, guid: c26d74a54b9245839a8b1b0d3dd2f53d, type: 2}
   _lighting: {fileID: 11400000, guid: 849c714d60244a75a93e61623f6d209f, type: 2}
+  _ambientEffects: {fileID: 11400000, guid: d7ccef8014704008be8c1c339a3ccdbd, type: 2}
   _dressing: {fileID: 11400000, guid: 3c91c86dbd2e4ce18bbf70a9516d276a, type: 2}
   _hazards: {fileID: 11400000, guid: 35db549aa8ad4d46b3618472b4ef15ea, type: 2}
   _swaps:

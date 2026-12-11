@@ -7,7 +7,8 @@ namespace CGD.Level
     // Stops drawing the rooms the camera can't see into (RoomPortals), so a level costs about
     // what the rooms in view cost, however big it is. Each room has two parts it switches:
     //   - its furniture (the props placed in it, hundreds in a big level), with the props' own
-    //     lights (PracticalLight: a VOID street's lamps), whenever the room is out of view;
+    //     lights (PracticalLight: a VOID street's lamps) and its air (AmbientEffectsBuilder),
+    //     whenever the room is out of view;
     //   - its shell (RoomShells: floors, walls, ceiling, ground, sky dome, landmark), only while
     //     nothing shows over the walls of the rooms in view (RoomShells.CanHide): an open room
     //     would show a hidden neighbour's taller walls vanishing. A hidden shell still casts its
@@ -88,6 +89,20 @@ namespace CGD.Level
                     drawing.Shell        = room.Value.ToArray();
                     drawing.ShellShadows = System.Array.ConvertAll(drawing.Shell, renderer => renderer.shadowCastingMode);
                 }
+        }
+
+        // Draws `drawn` with the room's furniture: hidden whenever the room is out of view (a hidden
+        // particle system pauses). Call after Begin.
+        public void AddFurniture(int room, GameObject drawn)
+        {
+            if (drawn == null) return;
+            RoomDrawing drawing = DrawingOf(room);
+            Renderer[] renderers = drawn.GetComponentsInChildren<Renderer>(true);
+            if (!drawing.FurnitureShown) SetDrawn(renderers, false);
+            var all = new Renderer[drawing.Furniture.Length + renderers.Length];
+            drawing.Furniture.CopyTo(all, 0);
+            renderers.CopyTo(all, drawing.Furniture.Length);
+            drawing.Furniture = all;
         }
 
         private RoomDrawing DrawingOf(int room)

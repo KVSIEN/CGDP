@@ -18,5 +18,6 @@ namespace CGD.Level
         public static Seed Hallways(Seed level)         => level.Derive("hallways");
         public static Seed Lighting(Seed level)         => level.Derive("lighting");
         public static Seed GroundCover(Seed level)      => level.Derive("ground cover");
+        public static Seed AmbientEffects(Seed level)   => level.Derive("ambient effects");
     }
 }

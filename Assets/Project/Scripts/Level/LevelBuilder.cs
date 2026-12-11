@@ -145,6 +145,7 @@ namespace CGD.Level
             RoomShells shells = _cullingCamera != null ? new RoomShells() : null;
             var geometry = new LevelGeometryBuilder(Settings, _assets, shells);
             var lights = new RoomLightBuilder(Settings, LevelSeeds.Lighting(Seed));
+            var air = new AmbientEffectsBuilder(Settings, _assets, LevelSeeds.AmbientEffects(Seed));
             LockBossRoom(geometry, objectives);
             ForEachDeck(transform, (deck, parent) =>
             {
@@ -152,6 +153,7 @@ namespace CGD.Level
                 new DoorwaySignBuilder(Settings, _assets).Build(deck, parent);
                 new StairwellSignsBuilder(Settings, _assets).Build(deck, parent);
                 if (Settings.LightFactionRooms) lights.Build(deck, parent);
+                if (Settings.AmbientEffects) air.Build(deck, parent);
             });
 
             populator.PlaceProps();
@@ -185,7 +187,7 @@ namespace CGD.Level
             AnnounceRooms(playerRoom);
             AddAtmosphere(playerRoom);
             AddRoomTravel(populator);
-            RoomCuller culler = AddRoomCulling(populator, playerRoom, shells);
+            RoomCuller culler = AddRoomCulling(populator, playerRoom, shells, air.Rooms);
             AddGroundCover(culler);
             // Last, so neither the NavMesh nor the cover map ever sees it.
             if (_roomOverview) AddOverviewCommand(BuildOverview());
@@ -265,12 +267,15 @@ namespace CGD.Level
 
         // Hundreds of props and every room's shell a level; the GPU's occlusion culling skips hidden
         // ones too, but this spares even sending them (RoomCuller).
-        private RoomCuller AddRoomCulling(RoomPopulator populator, PlayerRoomTracker playerRoom, RoomShells shells)
+        // `air`: each room's ambient effects, hidden (and paused) with its furniture.
+        private RoomCuller AddRoomCulling(RoomPopulator populator, PlayerRoomTracker playerRoom, RoomShells shells,
+                                          IReadOnlyDictionary<int, GameObject> air)
         {
             if (_cullingCamera == null) return null;
 
             var culler = gameObject.AddComponent<RoomCuller>();
             culler.Begin(Layout, transform, _cullingCamera, playerRoom, populator.RoomObjects, shells);
+            foreach (KeyValuePair<int, GameObject> room in air) culler.AddFurniture(room.Key, room.Value);
             culler.enabled = _cullHiddenRooms;
             if (!TryGetConsole(out DevCommands commands)) return culler;
             commands.Console.Register("cull", "", "Switch drawing only the rooms the camera can see into on or off",

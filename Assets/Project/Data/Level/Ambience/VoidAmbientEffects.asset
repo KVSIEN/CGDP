@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8311131295594ab3ace0c68043354e50, type: 3}
+  m_Name: VoidAmbientEffects
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Level.AmbientEffectsProfile
+  _density: 20
+  _maxPerLayer: 1500
+  _layers:
+  - _name: Icy mist
+    _share: 0.6
+    _motion: 3
+    _colorA: {r: 0.624, g: 0.702, b: 0.851, a: 1}
+    _colorB: {r: 0.361, g: 0.431, b: 0.620, a: 1}
+    _opacity: 0.07
+    _glow: 0
+    _size: {x: 2.5, y: 4.5}
+    _height: {x: 0.2, y: 0.6}
+    _speed: 0.12
+    _lifetime: {x: 12, y: 20}
+  - _name: Dust and ash
+    _share: 0.3
+    _motion: 0
+    _colorA: {r: 0.627, g: 0.643, b: 0.722, a: 1}
+    _colorB: {r: 0.416, g: 0.431, b: 0.502, a: 1}
+    _opacity: 0.5
+    _glow: 0.2
+    _size: {x: 0.02, y: 0.04}
+    _height: {x: 0.3, y: 3.5}
+    _speed: 0.05
+    _lifetime: {x: 10, y: 16}
+  - _name: Snow indoors
+    _share: 0.1
+    _motion: 1
+    _colorA: {r: 0.894, g: 0.941, b: 1.000, a: 1}
+    _colorB: {r: 1.000, g: 1.000, b: 1.000, a: 1}
+    _opacity: 0.8
+    _glow: 0.2
+    _size: {x: 0.03, y: 0.06}
+    _height: {x: 2.5, y: 6}
+    _speed: 0.25
+    _lifetime: {x: 12, y: 18}
