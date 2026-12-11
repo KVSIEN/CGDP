@@ -978,7 +978,7 @@ namespace CGD.Level
 
         // As TryAddElevations, for areas built to lift a raisable entrance (a landing at a doorway
         // whose corridor climbs): they may take the floor in front of it, as far as its corridor climbs.
-        public bool TryRaiseEntrance(IReadOnlyList<ElevatedArea> areas) => TryAddElevations(areas, liftsEntrance: true);
+        public bool TryRaiseEntrance(IReadOnlyList<ElevatedArea> areas) => TryAddElevations(areas, liftsEntrance: true, anyFloor: false);
 
         // Raises or sinks every area together, or none of them, if the room stays sound:
         //   - each level is one the room allows (AllowsFloor), and the tiles are flat, free floor
@@ -997,19 +997,26 @@ namespace CGD.Level
         // Routes and the centre spot may be raised or sunk: the stairs carry a route on, and
         // the rules choose whether to (a sunken court round the centrepiece, a lane the route
         // runs along). Adding them together lets terraces lean on each other's stairs.
-        public bool TryAddElevations(IReadOnlyList<ElevatedArea> areas) => TryAddElevations(areas, liftsEntrance: false);
+        public bool TryAddElevations(IReadOnlyList<ElevatedArea> areas) => TryAddElevations(areas, liftsEntrance: false, anyFloor: false);
 
-        private bool TryAddElevations(IReadOnlyList<ElevatedArea> areas, bool liftsEntrance)
+        // As TryAddElevation, for an area laid on flat floor of any one level rather than only
+        // level 0: a tower on a hill's plateau or a terrace (RaisedFeature). Its Level is where its
+        // top ends up; its tiles all stand on one level, a different one. On rolling ground its
+        // tiles and its flights' become built floor (no longer ground).
+        public bool TryAddElevationOn(ElevatedArea area) => area != null && TryAddElevations(new[] { area }, liftsEntrance: false, anyFloor: true);
+
+        private bool TryAddElevations(IReadOnlyList<ElevatedArea> areas, bool liftsEntrance, bool anyFloor = false)
         {
             if (areas == null || areas.Count == 0) return false;
 
             var claimed = new HashSet<Vector2Int>();
             foreach (ElevatedArea area in areas)
             {
-                if (area == null || area.Tiles.Count == 0 || area.Level == 0) return false;
-                if (!AllowsFloor(area.Level)) return false;
+                if (area == null || area.Tiles.Count == 0) return false;
+                int floor = anyFloor ? LevelOf(area.Tiles[0]) : 0;
+                if (area.Level == floor || !AllowsFloor(area.Level)) return false;
                 foreach (Vector2Int tile in area.Tiles)
-                    if (!CanChangeLevel(area.Kind, tile) || LevelOf(tile) != 0 || !claimed.Add(tile)) return false;
+                    if (!CanChangeLevel(area.Kind, tile) || LevelOf(tile) != floor || !claimed.Add(tile)) return false;
             }
             if (!EntrancesStaySound(areas, claimed, liftsEntrance)) return false;
 
@@ -1035,7 +1042,11 @@ namespace CGD.Level
 
             _levels.Add(areas);
             foreach (ElevatedArea area in areas) TagStairs(area, true);
-            if (StepsAreSound(areas) && StaysConnected(System.Array.Empty<Vector2Int>())) return true;
+            if (StepsAreSound(areas) && StaysConnected(System.Array.Empty<Vector2Int>()))
+            {
+                _levels.Keep();
+                return true;
+            }
 
             for (int i = areas.Count - 1; i >= 0; i--) TagStairs(areas[i], false);
             _levels.Remove(areas);

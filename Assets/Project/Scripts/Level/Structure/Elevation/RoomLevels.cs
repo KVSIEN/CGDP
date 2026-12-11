@@ -26,6 +26,9 @@ namespace CGD.Level
         // Tiles whose level is rolling ground (SetGround) rather than a raised or sunken area:
         // neighbours a level apart meet in a walkable slope of the ground itself. Null when none.
         private bool[] _ground;
+        // For each Add not yet kept or taken back: the tiles it changed, each with the level and
+        // ground it had, so Remove puts back the floor an area was laid on (a hill's plateau too).
+        private readonly Stack<List<(int index, int level, bool ground)>> _before = new();
 
         public RoomLevels(TileGrid grid, float wallHeight)
         {
@@ -196,9 +199,19 @@ namespace CGD.Level
         }
 
         // Raises or sinks the areas' tiles, then lays their flights: every tile first, so a long
-        // flight's steps climb from its first step's final level, whichever area that is on.
+        // flight's steps climb from its first step's final level, whichever area that is on. An
+        // area or flight laid on rolling ground takes those tiles out of it: they are built floor.
         public void Add(IReadOnlyList<ElevatedArea> areas)
         {
+            var before = new List<(int index, int level, bool ground)>();
+            foreach (ElevatedArea area in areas)
+            {
+                foreach (Vector2Int tile in area.Tiles) Remember(before, tile);
+                foreach (StairFlight stairs in area.Stairs)
+                    for (int step = 0; step < stairs.Rise; step++) Remember(before, stairs.StepAt(step));
+            }
+            _before.Push(before);
+
             int first = _elevations.Count;
             for (int i = 0; i < areas.Count; i++)
             {
@@ -208,12 +221,29 @@ namespace CGD.Level
             foreach (ElevatedArea area in areas) SetStairs(area, true);
         }
 
-        // Takes back areas just added, last first: their flights, then their tiles.
+        // Takes back the areas of the last Add, last first: their flights, then their tiles, which
+        // go back to the level (and the ground) they had.
         public void Remove(IReadOnlyList<ElevatedArea> areas)
         {
             for (int i = areas.Count - 1; i >= 0; i--) SetStairs(areas[i], false);
             for (int i = areas.Count - 1; i >= 0; i--) SetTiles(areas[i], 0, 0);
+            foreach ((int index, int level, bool ground) in _before.Pop())
+            {
+                _level[index] = level;
+                if (_ground != null) _ground[index] = ground;
+            }
             _elevations.RemoveRange(_elevations.Count - areas.Count, areas.Count);
+        }
+
+        // An Add that stays: nothing to take back any more.
+        public void Keep() => _before.Pop();
+
+        // Notes a tile's level and ground before an Add changes it, and takes it out of the ground.
+        private void Remember(List<(int index, int level, bool ground)> before, Vector2Int tile)
+        {
+            int index = _grid.IndexOf(tile);
+            before.Add((index, _level[index], _ground != null && _ground[index]));
+            if (_ground != null) _ground[index] = false;
         }
 
         public void AddOverpass(Overpass overpass) => _overpasses.Add(overpass);

@@ -15,8 +15,8 @@ namespace CGD.Level
     //     it where there is no room behind (Core);
     //   - a dais with something standing on it (TECH's pagoda): a piece on the top's middle (On Top).
     // It stands nearest its site's centre where the ground is flat and clear for the top, its
-    // stairs and its core, on the room's own floor level (raised floor stands on that:
-    // RoomStructure.TryAddElevations).
+    // stairs and its core, on floor of any level (a hill's plateau, a terrace), its top Rise over
+    // it (RoomStructure.TryAddElevationOn), where the room's levels allow the top.
     [CreateAssetMenu(fileName = "RaisedFeature", menuName = "CGD/Level/Worlds/Features/Raised")]
     public class RaisedFeature : WorldFeature
     {
@@ -48,11 +48,10 @@ namespace CGD.Level
         public override bool TryBuild(WorldSite site, HostedPlace? place, RandomStream random)
         {
             int rise = Mathf.Max(1, _rise.Evaluate(random));
-            if (!site.Structure.AllowsFloor(rise)) return false;
 
             foreach (RectInt top in site.SpotsFor(_size))
             {
-                if (site.Structure.LevelOf(top.min) != 0 || !site.IsFlatAndClear(top)) continue;
+                if (!site.Structure.AllowsFloor(site.Structure.LevelOf(top.min) + rise) || !site.IsFlatAndClear(top)) continue;
                 Vector2 toward = top.Contains(site.Centre) ? site.WayIn : site.Centre + Vector2.one * 0.5f;
                 foreach (Vector2Int[] sides in FlightSides(top, toward))
                     if (TryRaise(site, top, sides, toward, rise)) return true;
@@ -103,13 +102,14 @@ namespace CGD.Level
 
             var tiles = new List<Vector2Int>();
             foreach (Vector2Int tile in top.allPositionsWithin) tiles.Add(tile);
-            if (!structure.TryAddElevation(new ElevatedArea(ElevationKind.Island, rise, tiles, stairs, LedgeGuards.All(_guard))))
+            int level = structure.LevelOf(top.min) + rise;
+            if (!structure.TryAddElevationOn(new ElevatedArea(ElevationKind.Island, level, tiles, stairs, LedgeGuards.All(_guard))))
             {
                 if (core.Count > 0) structure.RemoveBlocks(core);
                 return false;
             }
 
-            if (_ladder && rise >= LedgeLadder.LeastRise) TryLadder(site, top, sides, rise);
+            if (_ladder && rise >= LedgeLadder.LeastRise) TryLadder(site, top, sides, level);
             if (_onTop != null) TryOnTop(structure, top, sides[0]);
             site.AddBuilt(top);
             foreach (RectInt ground in flights) site.AddBuilt(ground);

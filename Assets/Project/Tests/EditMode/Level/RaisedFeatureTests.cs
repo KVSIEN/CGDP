@@ -9,7 +9,8 @@ namespace CGD.Tests
 {
     // Raised floor on a site (RaisedFeature) beyond a tower's one flight (CompoundFeatureTests):
     // a platform climbed from both ends, a tower core's solid block behind its top, a piece
-    // standing on a dais; and the blocks a core is made of (RoomStructure.TryAddBlocks).
+    // standing on a dais, a tower on a hill's plateau (RoomStructure.TryAddElevationOn); and the
+    // blocks a core is made of (RoomStructure.TryAddBlocks).
     public class RaisedFeatureTests
     {
         private readonly List<Object> _made = new();
@@ -120,6 +121,59 @@ namespace CGD.Tests
             Assert.AreEqual(2, room.LevelOf(middle));
             Assert.AreEqual(6f, room.PropHeightAt(middle), "high cover up there");
             Assert.IsTrue(room.StaysConnected(System.Array.Empty<Vector2Int>()), "walked round");
+        }
+
+        // The site's room with a hill: a plateau two levels up within 4 tiles of (28, 22), its
+        // slope a level down at 5 tiles, level 0 beyond.
+        private static WorldSite HillSite(int radius, out RoomStructure room)
+        {
+            WorldSite site = Site(radius, out room);
+            Assert.IsTrue(room.TrySetGround(tile =>
+            {
+                int reach = Mathf.Max(Mathf.Abs(tile.x - 28), Mathf.Abs(tile.y - 22));
+                return reach <= 4 ? 2 : reach == 5 ? 1 : 0;
+            }), "the hill");
+            return site;
+        }
+
+        [Test]
+        public void ATowerStandsOnAHillsPlateauItsRiseOverIt()
+        {
+            RaisedFeature tower = Raised(new Vector2Int(2, 2), 3);
+            WorldSite site = HillSite(4, out RoomStructure room);
+            Assert.IsTrue(tower.TryBuild(site, null, Stream(1)));
+
+            ElevatedArea top = room.Elevations[0];
+            Assert.AreEqual(5, top.Level, "three levels over the plateau's two");
+            foreach (Vector2Int tile in top.Tiles) Assert.IsFalse(room.IsGround(tile), "built floor, not ground");
+            StairFlight flight = top.Stairs[0];
+            Assert.AreEqual(2, room.LevelOf(flight.Foot), "climbed from the plateau");
+            Assert.IsFalse(room.IsGround(flight.Tile), "its flight built too");
+            Assert.IsTrue(room.IsGround(flight.Foot), "the plateau round it still ground");
+            Assert.AreEqual(1, room.LedgeLadders.Count, "and a ladder from the plateau");
+            Assert.IsTrue(room.StaysConnected(System.Array.Empty<Vector2Int>()));
+        }
+
+        [Test]
+        public void RaisedFloorOffLevelZeroIsForFeaturesOnlyAndARefusedOneLeavesTheHill()
+        {
+            HillSite(4, out RoomStructure room);
+            var tiles = new List<Vector2Int> { new(27, 22), new(28, 22) };
+            var flight = new[] { new StairFlight(new Vector2Int(26, 22), Vector2Int.right) };
+            Assert.IsFalse(room.TryAddElevation(new ElevatedArea(ElevationKind.Island, 3, tiles, flight, LedgeGuards.None)),
+                "the rules' own areas still stand on level 0 only");
+
+            // No way up: refused, and the plateau is as it was.
+            Assert.IsFalse(room.TryAddElevationOn(new ElevatedArea(ElevationKind.Island, 5, tiles, System.Array.Empty<StairFlight>(), LedgeGuards.All(LedgeGuard.HalfWall))));
+            foreach (Vector2Int tile in tiles)
+            {
+                Assert.AreEqual(2, room.LevelOf(tile), "back on the plateau's level");
+                Assert.IsTrue(room.IsGround(tile), "ground again");
+            }
+            Assert.AreEqual(0, room.Elevations.Count);
+
+            Assert.IsTrue(room.TryAddElevationOn(new ElevatedArea(ElevationKind.Island, 3, tiles, flight, LedgeGuards.None)), "a level up from the plateau");
+            Assert.AreEqual(3, room.LevelOf(tiles[0]));
         }
 
         [Test]
