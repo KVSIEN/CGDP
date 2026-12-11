@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 60a2f7a8f75a495391b0e37d71de90a9, type: 3}
+  m_Name: VoidWaterTowerFeature
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Level.TowerFeature
+  _displayName: Water Tower
+  _size: {x: 2, y: 2}
+  _rise:
+    Min: 3
+    Max: 4
+    Bias: 0
+  _guard: 1
+  _ladder: 1

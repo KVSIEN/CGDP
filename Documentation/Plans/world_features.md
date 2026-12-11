@@ -4,7 +4,7 @@ The plan for one system that builds a reality's recognisable elements, consisten
 world that uses them: VOID's noir alleys, vacant lots and main streets, BIO's castles, ruins,
 villages and crypts, TECH's vertical city pieces and its shrines.
 
-Status: **steps 1 to 5 in code** (compiled outside Unity, their tests run outside Unity; not yet run in Unity). The rest proposed. It follows the faction room rework
+Status: **steps 1 to 6 in code** (step 6 in part, see its note) (compiled outside Unity, their tests run outside Unity; not yet run in Unity). The rest proposed. It follows the faction room rework
 (`faction_room_rework.md`), whose eleven steps are written but not yet run in Unity. See
 *Order* below before starting.
 
@@ -301,6 +301,24 @@ Each step is its own commit and can be stopped after.
      inner walls fall too, so a burnt-out house reads as rooms rather than a square.
 6. **`CompoundFeature`** and the **castle**, **watchtower** and **abbey**, then their ruined
    versions. Needs a tower top reached by a ladder: the existing `LedgeLadder` and `ElevatedArea`.
+   **As built.** The system is in; the castle and watchtower are not shipped, because of what
+   the highlands' ground allows:
+   * `CompoundFeature` (parts at `SiteAnchor`s on one outline, `WorldSite.Part` sharing what is
+     built, the first part the core that hosts), `WallFeature` (a wall round the outline, a gate
+     toward the way in) and `TowerFeature` (an `ElevatedArea` island two or more levels up, a parapet
+     or railing, one long flight and a `LedgeLadder`). The ladder is a second way up: the room's
+     reachability counts only stairs, so a tower climbed by a ladder alone would be refused.
+     `SiteOutline` holds the outline's edges and the wall run, shared with the ruins (output identical).
+   * **Raised floor only stands on level 0** (`RoomStructure.TryAddElevations`), and a highland's
+     plateaus stand on its hills: no tower stood in 80 highland rooms. And a plateau is flat only
+     about 5 × 5 tiles, where a castle (keep, curtain wall, corner towers) wants 11 × 11. So the
+     castle is shown to build by a test on flat ground, and in the highlands only what fits ships:
+     a **walled farm** (a cottage, or the place, in a yard wall). VOID's town, flat at level 0,
+     gets a **water tower** on its empty lots (railing round the top: a vantage with no cover).
+   * Not done: the abbey (its cloister needs a colonnade part) and ruined towers (the piece log
+     doesn't carry raised floor). Owner's call (plan › Decisions): castles and watchtowers on the
+     highlands need either raised floor on ground (`TryAddElevations` and the ground mesh) or the
+     highland to plan them into its ground as it does its crags, and larger plateaus for a castle.
 7. **TECH's pieces**: tower core, transit platform, pagoda, raked garden, purification fountain.
 8. **Depths' pieces**: crypt plan, den and nest.
 9. **Room Sweep by feature**: what each feature does to the fight-room mix (cover, concealment), so
@@ -318,6 +336,10 @@ refactor with tests and could go in first, but it still needs Unity to run those
 
 * **Old ruins.** Keep `RuinsSiteKind` alongside `RuinedFeature`, or replace it (changes BIO
   highland output for seeds that roll ruins).
+* **Castles and towers on the highlands.** Raise floor on the ground's own levels (core change to
+  `TryAddElevations`, `RoomLevels.Remove` and the ground mesh, Unity to check), or have the
+  highland raise towers in its ground as it does crags; and one larger plateau for a castle
+  (11 × 11 flat; today about 5 × 5).
 * **Climbable fire escapes and castle walls.** A walk along a curtain wall or up a fire escape needs
   the walkable decks still open in TASKS.md (Doorways on other levels). Until then they are
   wall fixtures (cover and looks) plus a ladder to a tower top.
