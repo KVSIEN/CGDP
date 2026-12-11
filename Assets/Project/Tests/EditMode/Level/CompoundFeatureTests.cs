@@ -10,7 +10,7 @@ namespace CGD.Tests
 {
     // Compounds (CompoundFeature: parts at anchors on one outline, the first the core) and the
     // parts they are made of: a wall round the edge with a gate toward the way in (WallFeature)
-    // and a tower, its top raised and guarded, climbed by stairs and a ladder (TowerFeature).
+    // and a tower, its top raised and guarded, climbed by stairs and a ladder (RaisedFeature).
     public class CompoundFeatureTests
     {
         private readonly List<Object> _made = new();
@@ -49,9 +49,9 @@ namespace CGD.Tests
             return WorldSite.Round(room, SiteSlot.Plot, new Vector2Int(28, 22), radius, doors[0], new List<RectInt>());
         }
 
-        private TowerFeature Tower()
+        private RaisedFeature Tower()
         {
-            var tower = Make<TowerFeature>();
+            var tower = Make<RaisedFeature>();
             Set(tower, "_rise", new IntRange(3, 3));
             return tower;
         }

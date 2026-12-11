@@ -11,8 +11,8 @@ namespace CGD.Level
     // a long drop, never the only way anywhere. It stands nearest its site's centre where the
     // ground is flat and clear for the tower and its stairs, on the room's own floor level
     // (raised floor stands on that: RoomStructure.TryAddElevations).
-    [CreateAssetMenu(fileName = "TowerFeature", menuName = "CGD/Level/Worlds/Features/Tower")]
-    public class TowerFeature : WorldFeature
+    [CreateAssetMenu(fileName = "RaisedFeature", menuName = "CGD/Level/Worlds/Features/Raised")]
+    public class RaisedFeature : WorldFeature
     {
         [Tooltip("Tiles across its top")]
         [SerializeField] private Vector2Int _size = new(2, 2);

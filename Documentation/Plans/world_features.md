@@ -305,7 +305,7 @@ Each step is its own commit and can be stopped after.
    the highlands' ground allows:
    * `CompoundFeature` (parts at `SiteAnchor`s on one outline, `WorldSite.Part` sharing what is
      built, the first part the core that hosts), `WallFeature` (a wall round the outline, a gate
-     toward the way in) and `TowerFeature` (an `ElevatedArea` island two or more levels up, a parapet
+     toward the way in) and `TowerFeature`, now `RaisedFeature` (an `ElevatedArea` island two or more levels up, a parapet
      or railing, one long flight and a `LedgeLadder`). The ladder is a second way up: the room's
      reachability counts only stairs, so a tower climbed by a ladder alone would be refused.
      `SiteOutline` holds the outline's edges and the wall run, shared with the ruins (output identical).
