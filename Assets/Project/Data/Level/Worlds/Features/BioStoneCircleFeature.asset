@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 56c9ce679aa14cdbad411e959d725254, type: 3}
+  m_Name: BioStoneCircleFeature
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Level.ClusterFeature
+  _displayName: Stone Circle
+  _centre: {fileID: 1271470208521269280, guid: a003f82c785f4a04a6300fb778ab6cbf, type: 3}
+  _centreHeight: 1
+  _pieces:
+  - Prefab: {fileID: 3079110002289479841, guid: 4d206080ba7caade6e85ac6e1036a4df, type: 3}
+    Height: 1.8
+    Weight: 1
+  _count:
+    Min: 6
+    Max: 8
+    Bias: 0
+  _layout: 0
+  _reach: 2
+  _spacing: 2

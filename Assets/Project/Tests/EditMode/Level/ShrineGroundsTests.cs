@@ -221,7 +221,10 @@ namespace CGD.Tests
             var form = AssetDatabase.LoadAssetAtPath<WorldForm>("Assets/Project/Data/Level/Worlds/TechShrineWorldForm.asset");
             Assert.IsNotNull(form);
             Assert.IsTrue(form.HasOutdoors);
-            Assert.IsInstanceOf<TerracedGroundsStructureRule>(form.Outside);
+            Assert.IsInstanceOf<LayeredStructureRule>(form.Outside, "the grounds, then their open ground");
+            var layers = (RoomStructureRule[])typeof(LayeredStructureRule).GetField("_layers", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(form.Outside);
+            Assert.IsInstanceOf<TerracedGroundsStructureRule>(layers[0], "the grounds host the place");
+            Assert.IsInstanceOf<OpenGroundStructureRule>(layers[layers.Length - 1], "courtyards on what is left");
             Assert.IsNotNull(form.OutdoorGround, "raked gravel outside the halls");
         }
     }

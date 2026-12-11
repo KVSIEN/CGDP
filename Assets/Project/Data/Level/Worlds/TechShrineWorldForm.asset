@@ -16,7 +16,7 @@ MonoBehaviour:
   _atmosphere: {fileID: 11400000, guid: f5f6f2627fee49239a427a083698c4ee, type: 2}
   _roofed: 0
   _dressing: {fileID: 11400000, guid: aa211a6cb960413aa5cc989db32325ce, type: 2}
-  _outside: {fileID: 11400000, guid: bde9a6b471e84e04ae3bd53adc6db07c, type: 2}
+  _outside: {fileID: 11400000, guid: af605e578d2d42cbbc281c309fe67305, type: 2}
   _outdoorShare: 0.5
   _outdoorCells: {x: 2, y: 2}
   _outdoorWallHeight: 8

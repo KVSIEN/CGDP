@@ -4,7 +4,7 @@ The plan for one system that builds a reality's recognisable elements, consisten
 world that uses them: VOID's noir alleys, vacant lots and main streets, BIO's castles, ruins,
 villages and crypts, TECH's vertical city pieces and its shrines.
 
-Status: **steps 1 to 3 in code** (compiled outside Unity, their tests run outside Unity; not yet run in Unity). The rest proposed. It follows the faction room rework
+Status: **steps 1 to 4 in code** (compiled outside Unity, their tests run outside Unity; not yet run in Unity). The rest proposed. It follows the faction room rework
 (`faction_room_rework.md`), whose eleven steps are written but not yet run in Unity. See
 *Order* below before starting.
 
@@ -264,6 +264,21 @@ Each step is its own commit and can be stopped after.
 4. **Shipped sets** (the `FeatureSet` itself came in step 2): VOID's city and town sets first
    (vacant lot, noir alley, dead-end alley, churchyard), an Open Ground layer in the shrine's and
    the cave's outside, and *Coverage…* listing features.
+   **As built.** `CampFeature` became `ClusterFeature` (a centre prop and pieces in a ring or in
+   rows, camps identical), so most set pieces are one class and data. `DeadEndFeature` closes one
+   end of an alley (never one a route runs through), a burning barrel at its back: it gives VOID's
+   dead ends a place at street scale and finally gives bins somewhere that blocks no way through.
+   Shipped: BIO highlands' stone circle, BIO depths' survivors' camp (an Open Ground layer in the
+   cave, chambers of radius 2 or more, about every other cave), TECH shrine's fountain court and
+   raked garden (its outside now Layered: grounds, then Open Ground), VOID city's dead-end alley and
+   burnt-out house (a VOID `RuinsFeature`), VOID town's burnt-out houses and graveyard (new
+   placeholder `Headstone`). `ShippedFeatureSetsTests` builds each feature of each shipped set alone
+   in its world and checks it stands. Measured outside Unity: every room stays whole and hosts its
+   place as before; per room the town gains about 10 walls of burnt-out shell and 6 headstones,
+   the city 1.2 dead ends, the shrine one or two courtyards; the open-ground search costs 1–4 ms a
+   room. Left: the Room Lab's *Coverage…* listing features needs a record of which feature built
+   what, and the Editor can't be compiled outside Unity; it waits for a Unity session.
+
 5. **Piece log and `RuinedFeature`.** *Ruined Cottage* rebuilds today's ruins look from a cottage;
    the old `RuinsSiteKind` stays until the owner prefers the new one (its output differs).
 6. **`CompoundFeature`** and the **castle**, **watchtower** and **abbey**, then their ruined
