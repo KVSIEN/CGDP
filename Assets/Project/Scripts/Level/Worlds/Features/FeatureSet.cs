@@ -53,12 +53,20 @@ namespace CGD.Level
 
         // Builds on each site in turn, a feature picked for its slot, until its slot has had as
         // many as a room takes. How many were built.
-        public int BuildOn(IReadOnlyList<WorldSite> sites, RandomStream random)
+        public int BuildOn(IEnumerable<WorldSite> sites, RandomStream random) => Build(sites, random, null);
+
+        // As BuildOn, for sites all of `slot` (an Open Ground layer's, found one at a time): stops
+        // asking for more once the slot has had as many as a room takes, so the rest of the room
+        // is never searched.
+        public int BuildOn(SiteSlot slot, IEnumerable<WorldSite> sites, RandomStream random) => Build(sites, random, slot);
+
+        private int Build(IEnumerable<WorldSite> sites, RandomStream random, SiteSlot? only)
         {
             var built = new int[SlotCount];
             int total = 0;
             foreach (WorldSite site in sites)
             {
+                if (only.HasValue && IsFull(only.Value, built)) break;
                 SlotFeatures features = For(site.Slot);
                 if (features == null || (features.MostPerRoom > 0 && built[(int)site.Slot] >= features.MostPerRoom)) continue;
 
@@ -68,6 +76,13 @@ namespace CGD.Level
                 total++;
             }
             return total;
+        }
+
+        // Whether `slot` takes no other feature this room: the set lists none for it, or it has had its most.
+        private bool IsFull(SiteSlot slot, int[] built)
+        {
+            SlotFeatures features = For(slot);
+            return features == null || (features.MostPerRoom > 0 && built[(int)slot] >= features.MostPerRoom);
         }
 
         private SlotFeatures For(SiteSlot slot)

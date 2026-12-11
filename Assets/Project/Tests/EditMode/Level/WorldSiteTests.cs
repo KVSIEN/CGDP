@@ -240,7 +240,7 @@ namespace CGD.Tests
         public void OpenGroundIsWideFreeAndApart()
         {
             RoomStructure room = Room(24, 18, new Vector2Int(0, 9));
-            List<WorldSite> sites = OpenGround.Sites(room, SiteSlot.Chamber, 1, 3);
+            var sites = new List<WorldSite>(OpenGround.Sites(room, SiteSlot.Chamber, 1, 3));
             Assert.Greater(sites.Count, 2);
 
             var squares = new List<RectInt>();
@@ -259,9 +259,51 @@ namespace CGD.Tests
             for (int i = 1; i < sites.Count; i++)
                 Assert.LessOrEqual(sites[i].Bounds.width, sites[i - 1].Bounds.width, "widest first");
 
-            List<WorldSite> again = OpenGround.Sites(room, SiteSlot.Chamber, 1, 3);
+            var again = new List<WorldSite>(OpenGround.Sites(room, SiteSlot.Chamber, 1, 3));
             Assert.AreEqual(sites.Count, again.Count);
             for (int i = 0; i < sites.Count; i++) Assert.AreEqual(sites[i].Bounds, again[i].Bounds, "the same room, the same ground");
+        }
+
+        [Test]
+        public void OpenGroundStripsAreLongNarrowAndNearestTheMiddleFirst()
+        {
+            // A room cut down the middle by a wall, the doorway in the west half: a lane each side.
+            RoomStructure room = WalledRoom(30, 10, 15, 3f, new Vector2Int(0, 5));
+            var strips = new List<WorldSite>(OpenGround.Strips(room, SiteSlot.Lane, 2, 5, 8));
+            Assert.Greater(strips.Count, 2);
+
+            var taken = new List<RectInt>();
+            foreach (WorldSite strip in strips)
+            {
+                bool alongX = strip.Bounds.width > strip.Bounds.height;
+                Assert.AreEqual(2, alongX ? strip.Bounds.height : strip.Bounds.width, "two tiles across");
+                Assert.AreEqual(alongX ? strip.Bounds.width : strip.Bounds.height, strip.Path.Count, "a path down its length");
+                int level = room.LevelOf(strip.Bounds.min);
+                foreach (Vector2Int tile in strip.Bounds.allPositionsWithin)
+                    Assert.IsTrue(room.IsFree(tile) && !room.Has(tile, WorldSite.KeepOut | RoomTileTags.Walkway) && room.LevelOf(tile) == level, "open floor of one level");
+                for (int i = 1; i < strip.Path.Count; i++)
+                    Assert.AreEqual(1, (strip.Path[i] - strip.Path[i - 1]).sqrMagnitude, "the path runs tile by tile");
+                foreach (RectInt other in taken)
+                    Assert.IsFalse(new RectInt(other.x - 1, other.y - 1, other.width + 2, other.height + 2).Overlaps(strip.Bounds), "a tile apart");
+                taken.Add(strip.Bounds);
+            }
+            Assert.AreEqual(8, Mathf.Max(strips[0].Bounds.width, strips[0].Bounds.height), "the longest first");
+            float first = (strips[0].Bounds.center - room.Footprint.Bounds.center).sqrMagnitude;
+            for (int i = 1; i < strips.Count && Mathf.Max(strips[i].Bounds.width, strips[i].Bounds.height) == 8; i++)
+                Assert.LessOrEqual(first, (strips[i].Bounds.center - room.Footprint.Bounds.center).sqrMagnitude, "nearest the middle among equals");
+        }
+
+        [Test]
+        public void AnOpenGroundLayerStopsLookingOnceItsSlotIsFull()
+        {
+            var recorder = Make<Recorder>();
+            recorder.Claims = true;
+            FeatureSet set = Set(Slot(SiteSlot.Gap, recorder, most: 2));
+            RoomStructure room = Room(30, 24, new Vector2Int(0, 12));
+            Assert.Greater(new List<WorldSite>(OpenGround.Sites(room, SiteSlot.Gap, 1, 2)).Count, 4, "more open ground than it takes");
+
+            Assert.AreEqual(2, set.BuildOn(SiteSlot.Gap, OpenGround.Sites(room, SiteSlot.Gap, 1, 2), Stream(1)));
+            Assert.AreEqual(2, recorder.Offered.Count, "offered no site past its most");
         }
 
         [Test]

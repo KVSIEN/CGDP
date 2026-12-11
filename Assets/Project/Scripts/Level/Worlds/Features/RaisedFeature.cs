@@ -11,7 +11,8 @@ namespace CGD.Level
     //   - a tower (BIO's watchtower, a castle's corner towers, VOID's water tower): one long flight
     //     from the side facing the site's centre (in a compound, the yard; on its own, the way in);
     //   - a platform (TECH's transit platform): a flight at each end, a walk across;
-    //   - a tower core (TECH's): a solid block the room's full height behind the top (Core);
+    //   - a tower core (TECH's): a solid block the room's full height behind the top, or beside
+    //     it where there is no room behind (Core);
     //   - a dais with something standing on it (TECH's pagoda): a piece on the top's middle (On Top).
     // It stands nearest its site's centre where the ground is flat and clear for the top, its
     // stairs and its core, on the room's own floor level (raised floor stands on that:
@@ -31,7 +32,7 @@ namespace CGD.Level
         [SerializeField] private bool _ladder = true;
 
         [Header("Core")]
-        [Tooltip("Tiles deep of solid block, the room's full height, along the top's side away from its stairs: a tower core. 0 = none")]
+        [Tooltip("Tiles deep of solid block, the room's full height, along a side of the top without stairs (behind it where it fits, else beside): a tower core. 0 = none")]
         [SerializeField, Min(0)] private int _core;
         [Tooltip("Its look (a 1 m column prefab stretched to the block). Empty = a plain box")]
         [SerializeField] private GameObject _corePrefab;
@@ -95,8 +96,7 @@ namespace CGD.Level
             RectInt coreGround = default;
             if (_core > 0)
             {
-                coreGround = CoreBehind(top, sides, toward);
-                if (!Inside(site.Bounds, coreGround) || !site.IsFlatAndClear(coreGround)) return false;
+                if (!TryCoreGround(site, top, sides, toward, out coreGround)) return false;
                 foreach (Vector2Int tile in coreGround.allPositionsWithin) core.Add(tile);
                 if (!structure.TryAddBlocks(core, _coreWidth, _corePrefab)) return false;
             }
@@ -117,19 +117,22 @@ namespace CGD.Level
             return true;
         }
 
-        // The core's ground: along the side of the top away from `toward` that has no flight,
-        // as long as that side and Core tiles deep.
-        private RectInt CoreBehind(RectInt top, Vector2Int[] sides, Vector2 toward)
+        // The core's ground: along a side of the top without a flight, as long as that side and
+        // Core tiles deep, on the site and flat and clear; behind the top (away from `toward`)
+        // where it fits, else beside it.
+        private bool TryCoreGround(WorldSite site, RectInt top, Vector2Int[] sides, Vector2 toward, out RectInt ground)
         {
             foreach (Vector2Int side in SiteBuilding.FrontsToward(top, top.center * 2f - toward))
             {
                 if (System.Array.IndexOf(sides, side) >= 0) continue;
-                if (side == Vector2Int.right) return new RectInt(top.xMax, top.y, _core, top.height);
-                if (side == Vector2Int.left)  return new RectInt(top.xMin - _core, top.y, _core, top.height);
-                if (side == Vector2Int.up)    return new RectInt(top.x, top.yMax, top.width, _core);
-                return new RectInt(top.x, top.yMin - _core, top.width, _core);
+                ground = side == Vector2Int.right ? new RectInt(top.xMax, top.y, _core, top.height)
+                       : side == Vector2Int.left  ? new RectInt(top.xMin - _core, top.y, _core, top.height)
+                       : side == Vector2Int.up    ? new RectInt(top.x, top.yMax, top.width, _core)
+                       : new RectInt(top.x, top.yMin - _core, top.width, _core);
+                if (Inside(site.Bounds, ground) && site.IsFlatAndClear(ground)) return true;
             }
-            return default;
+            ground = default;
+            return false;
         }
 
         // A ladder up the middle of a side without a flight, the side across from the first
