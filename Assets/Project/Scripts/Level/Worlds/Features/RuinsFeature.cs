@@ -7,8 +7,8 @@ namespace CGD.Level
     // Ruins: what is left of a building on the site, its outline in broken runs of wall with
     // ragged tops (cover, low or high) and stumps of column at its corners. They never divide the
     // room into zones, and never stand where a route or a doorway needs the floor.
-    [CreateAssetMenu(fileName = "RuinsSiteKind", menuName = "CGD/Level/Worlds/Sites/Ruins")]
-    public class RuinsSiteKind : HighlandSiteKind
+    [CreateAssetMenu(fileName = "RuinsFeature", menuName = "CGD/Level/Worlds/Features/Ruins")]
+    public class RuinsFeature : WorldFeature
     {
         [Tooltip("Smallest and largest outline of the fallen building, in tiles")]
         [SerializeField] private Vector2Int _minSize = new(4, 4);
@@ -24,10 +24,9 @@ namespace CGD.Level
         [Tooltip("Metres across a stump")]
         [SerializeField, Min(0.2f)] private float _stumpWidth = 0.7f;
 
-        public override bool TryBuild(HighlandSite site, HostedPlace? place, RandomStream random)
+        public override bool TryBuild(WorldSite site, HostedPlace? place, RandomStream random)
         {
-            var size = new Vector2Int(random.Range(_minSize.x, _maxSize.x + 1), random.Range(_minSize.y, _maxSize.y + 1));
-            for (; size.x >= _minSize.x && size.y >= _minSize.y; size -= Vector2Int.one)
+            foreach (Vector2Int size in SiteSize.DownFrom(SiteSize.Roll(_minSize, _maxSize, random), _minSize))
             {
                 RectInt outline = site.Middle(size);
                 if (!site.IsFlatAndClear(outline)) continue;

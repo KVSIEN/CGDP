@@ -99,7 +99,7 @@ namespace CGD.Level
                              HashSet<Vector2Int> path = null)
         {
             doorStep = default;
-            Vector2Int size = RollSize(minSize, maxSize, random);
+            Vector2Int size = SiteSize.RollBuilding(minSize, maxSize, random);
             foreach (RectInt spot in BestSpots(structure, size, from, host, halls, path, random))
             {
                 if (!SiteBuilding.TryBuild(structure, spot, function, layout, name, from, out doorStep)) continue;
@@ -107,14 +107,6 @@ namespace CGD.Level
                 return true;
             }
             return false;
-        }
-
-        private static Vector2Int RollSize(Vector2Int minSize, Vector2Int maxSize, RandomStream random)
-        {
-            var min = Vector2Int.Max(Vector2Int.one * BuildingPlan.MinRoomTiles, minSize);
-            var max = Vector2Int.Max(min, maxSize);
-            var size = new Vector2Int(random.Range(min.x, max.x + 1), random.Range(min.y, max.y + 1));
-            return random.Chance(0.5f) ? new Vector2Int(size.y, size.x) : size;
         }
 
         // Every spot the hall fits, highest floor first; among equals the host takes the one

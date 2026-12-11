@@ -4,10 +4,10 @@ using UnityEngine;
 
 namespace CGD.Level
 {
-    // A site with one building on it (a cottage, a barn, a hunting lodge, a ruined chapel), picked
-    // by weight from its kinds; as a host, one building of the host size furnished as the place.
-    [CreateAssetMenu(fileName = "BuildingSiteKind", menuName = "CGD/Level/Worlds/Sites/Building")]
-    public class BuildingSiteKind : HighlandSiteKind
+    // One building on the site (a cottage, a barn, a hunting lodge, a ruined chapel), picked by
+    // weight from its kinds; as a host, one building of the host size furnished as the place.
+    [CreateAssetMenu(fileName = "BuildingFeature", menuName = "CGD/Level/Worlds/Features/Building")]
+    public class BuildingFeature : WorldFeature
     {
         [Tooltip("What may stand on the site, one picked by weight")]
         [SerializeField] private PavilionKind[] _buildings = Array.Empty<PavilionKind>();
@@ -17,7 +17,7 @@ namespace CGD.Level
 
         public override bool CanHost => true;
 
-        public override bool TryBuild(HighlandSite site, HostedPlace? place, RandomStream random)
+        public override bool TryBuild(WorldSite site, HostedPlace? place, RandomStream random)
         {
             if (place.HasValue && place.Value.Function != null)
                 return site.TryMiddleBuilding(place.Value.Function, place.Value.Layout, null, _hostMinSize, _hostMaxSize, random);

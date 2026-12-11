@@ -10,8 +10,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e5160a2af67244958263cfd5c91c95c4, type: 3}
-  m_Name: BioCottageSiteKind
-  m_EditorClassIdentifier: CGD.Runtime::CGD.Level.BuildingSiteKind
+  m_Name: BioCottageFeature
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Level.BuildingFeature
   _displayName: Cottage
   _buildings:
   - Function: {fileID: 11400000, guid: f1a29d511be545d8a4c85396a4afaaa1, type: 2}

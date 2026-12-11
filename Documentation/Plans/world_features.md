@@ -4,7 +4,7 @@ The plan for one system that builds a reality's recognisable elements, consisten
 world that uses them: VOID's noir alleys, vacant lots and main streets, BIO's castles, ruins,
 villages and crypts, TECH's vertical city pieces and its shrines.
 
-Status: **proposed, nothing built.** It follows the faction room rework
+Status: **step 1 in code** (compiled outside Unity, its tests run outside Unity; not yet run in Unity). The rest proposed. It follows the faction room rework
 (`faction_room_rework.md`), whose eleven steps are written but not yet run in Unity. See
 *Order* below before starting.
 
@@ -128,7 +128,7 @@ A ScriptableObject per world (`VoidCityFeatureSet`, `BioHighlandsFeatureSet`…)
 kind, the features by weight, plus how many of each slot get one (a share, or a count per 64 tiles,
 as the leanings are measured). Every space builder that takes a `FeatureSet` asks it rather than
 holding its own list (`TownStructureRule` › *Lots*, `TerracedGroundsStructureRule` › *Halls*,
-`HighlandStructureRule` › *Site Kinds* move onto it, each with `FormerlySerializedAs` or a
+`HighlandStructureRule` › *Features* move onto it, each with `FormerlySerializedAs` or a
 one-time migration).
 
 This is what makes the worlds consistent: what a world is made of is read off one asset, the Room
@@ -198,6 +198,22 @@ Each step is its own commit and can be stopped after.
    `SiteParts` from the duplicated code (`TryMiddleBuilding`/`TryPut`/`RollSize`, `TryStand`/`TryGate`,
    `StandWalls`). Existing tests (`HighlandSiteTests`, `HighlandTests`) pass unchanged; an added test
    checks that highland and shrine rooms build the same for a set of seeds.
+   **As built.** Done as planned, with three differences:
+   * Only the parts that already had two users were extracted: `SiteSize` (roll a size, hold it
+     to a building's least, turn it, shrink it a tile at a time) now serves every feature, the
+     shrine's halls, the pavilions and the pocket; `WorldSite.TryBuildingRound` (the hamlet's) and
+     `WorldSite.TryStandProp` (the camp's) became site parts. The ruins' wall run and the shrine's
+     gate stay where they are until their second user arrives (steps 3 and 6), so nothing is
+     shared before it is needed.
+   * `HighlandStructureRule` › *Site Kinds* is now *Features* (`_features`, each `Feature` and
+     `Weight`); the one asset using it, `BioHighlandsStructureRule`, was migrated in its file, so
+     no `FormerlySerializedAs` is needed.
+   * `WorldSite.Covers` and `Tiles` were never called and are gone.
+
+   Checked outside Unity: the runtime compiles with no new errors; 240 builds (the shipped highland,
+   shrine grounds and TECH plaza, 40 seeds, with and without a hosted place) come out identical to
+   the commit before, field by field; the structure tests pass (68, one needs Unity).
+
 2. **Sites from every builder.** `TownStructureRule` hands its lots out as `Plot`s, its empty lots
    as `Gap`s and its alleys and streets as `Lane`s; `TerracedGroundsStructureRule` its terraces as
    `Plot`s and its gate path as a `Lane`; `CaveChamber` as a `Chamber`. With no `FeatureSet`

@@ -3,11 +3,11 @@ using UnityEngine;
 
 namespace CGD.Level
 {
-    // A keep: a walled, roofed building of several rooms off a hall (a BuildingPlan, as BIO's castle
-    // halls), standing on the middle of the site with its door toward the way in. As a host, the
-    // room's place takes the room across the far end of its hall (BuildingHosting).
-    [CreateAssetMenu(fileName = "KeepSiteKind", menuName = "CGD/Level/Worlds/Sites/Keep")]
-    public class KeepSiteKind : HighlandSiteKind
+    // A building of several rooms off a hall, walled and roofed (a BuildingPlan: BIO's keep from
+    // its castle plan), standing on the middle of the site with its door toward the way in. As a
+    // host, the room's place takes the room across the far end of its hall (BuildingHosting).
+    [CreateAssetMenu(fileName = "PlanBuildingFeature", menuName = "CGD/Level/Worlds/Features/Plan Building")]
+    public class PlanBuildingFeature : WorldFeature
     {
         [SerializeField] private BuildingPlan _plan;
         [Tooltip("Smallest and largest outside, in tiles; tried from as large as it rolls down to the least")]
@@ -16,13 +16,12 @@ namespace CGD.Level
 
         public override bool CanHost => _plan != null;
 
-        public override bool TryBuild(HighlandSite site, HostedPlace? place, RandomStream random)
+        public override bool TryBuild(WorldSite site, HostedPlace? place, RandomStream random)
         {
             if (_plan == null) return false;
 
             var planner = new BuildingLayoutPlanner(_plan);
-            var size = new Vector2Int(random.Range(_minSize.x, _maxSize.x + 1), random.Range(_minSize.y, _maxSize.y + 1));
-            for (; size.x >= _minSize.x && size.y >= _minSize.y; size -= Vector2Int.one)
+            foreach (Vector2Int size in SiteSize.DownFrom(SiteSize.Roll(_minSize, _maxSize, random), _minSize))
             {
                 RectInt spot = site.Middle(size);
                 if (!site.IsFlatAndClear(spot)) continue;

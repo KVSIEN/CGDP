@@ -12,9 +12,9 @@ namespace CGD.Level
     // and cliffs round a crag or two (a site raised on sheer sides with a ramp up). Buildings then
     // stand on the plateaus (SiteBuilding), and the paths are kept clear of furniture.
     //
-    // Each site is one kind (HighlandSiteKind: a cottage, a keep, a hamlet, ruins, a camp) picked
+    // Each site is one feature (WorldFeature: a cottage, a keep, a hamlet, ruins, a camp) picked
     // by weight, or left an open plateau. As a world's outside (IPlaceHost) the room's own place
-    // stands on the site farthest from the way in, the first raised as a crag, built by a kind
+    // stands on the site farthest from the way in, the first raised as a crag, built by a feature
     // that can host it (in a keep's back room, as one of a hamlet's houses), or else as a one-room
     // building of its own.
     //
@@ -45,11 +45,11 @@ namespace CGD.Level
         [SerializeField] private IntRange _cragRise = new(2, 3);
 
         [Header("What stands on the sites")]
-        [Tooltip("Kinds of site, one picked by weight for each site; the place's own site picks among those that can host it")]
-        [SerializeField] private HighlandSiteChoice[] _siteKinds = Array.Empty<HighlandSiteChoice>();
-        [Tooltip("Weight of a site left an open plateau (a clearing), against the kinds' weights")]
+        [Tooltip("What a site is built as, one picked by weight for each site; the place's own site picks among those that can host it")]
+        [SerializeField] private FeatureChoice[] _features = Array.Empty<FeatureChoice>();
+        [Tooltip("Weight of a site left an open plateau (a clearing), against the features' weights")]
         [SerializeField, Min(0f)] private float _openWeight = 1f;
-        [Tooltip("Smallest and largest inside, in tiles, of the one-room building that holds the room's own place when no kind of site can")]
+        [Tooltip("Smallest and largest inside, in tiles, of the one-room building that holds the room's own place when no feature can")]
         [SerializeField] private Vector2Int _hostMinSize = new(4, 4);
         [SerializeField] private Vector2Int _hostMaxSize = new(5, 5);
 
@@ -75,42 +75,42 @@ namespace CGD.Level
             var built = new List<RectInt>();
             for (int index = 0; index < skeleton.SiteCount; index++)
             {
-                // A crag's top reaches a tile past its plateau; kinds only build where it is flat.
-                var site = new HighlandSite(structure, skeleton.SiteAt(index), _plateauRadius + 1, wayIn, built);
+                // A crag's top reaches a tile past its plateau; features only build where it is flat.
+                var site = new WorldSite(structure, skeleton.SiteAt(index), _plateauRadius + 1, wayIn, built);
                 if (index == hostSite && place.HasValue && place.Value.Function != null) Host(site, place.Value, random);
-                else PickKind(random, hostsOnly: false)?.TryBuild(site, null, random);
+                else PickFeature(random, hostsOnly: false)?.TryBuild(site, null, random);
             }
             KeepPathsClear(structure, skeleton, built);
         }
 
-        // The place on its site: built by a kind that can host it, or else as a one-room building.
-        private void Host(HighlandSite site, HostedPlace place, RandomStream random)
+        // The place on its site: built by a feature that can host it, or else as a one-room building.
+        private void Host(WorldSite site, HostedPlace place, RandomStream random)
         {
-            HighlandSiteKind kind = PickKind(random, hostsOnly: true);
-            if (kind != null && kind.TryBuild(site, place, random)) return;
+            WorldFeature feature = PickFeature(random, hostsOnly: true);
+            if (feature != null && feature.TryBuild(site, place, random)) return;
             site.TryMiddleBuilding(place.Function, place.Layout, null, _hostMinSize, _hostMaxSize, random);
         }
 
-        // A kind of site by weight, or null for an open plateau (never, among hosts only).
-        private HighlandSiteKind PickKind(RandomStream random, bool hostsOnly)
+        // A feature by weight, or null for an open plateau (never, among hosts only).
+        private WorldFeature PickFeature(RandomStream random, bool hostsOnly)
         {
             float total = hostsOnly ? 0f : _openWeight;
-            foreach (HighlandSiteChoice choice in _siteKinds)
+            foreach (FeatureChoice choice in _features)
                 if (Counts(choice, hostsOnly)) total += choice.Weight;
             if (total <= 0f) return null;
 
             float roll = random.Range(0f, total);
-            foreach (HighlandSiteChoice choice in _siteKinds)
+            foreach (FeatureChoice choice in _features)
             {
                 if (!Counts(choice, hostsOnly)) continue;
-                if (roll < choice.Weight) return choice.Kind;
+                if (roll < choice.Weight) return choice.Feature;
                 roll -= choice.Weight;
             }
             return null;
         }
 
-        private static bool Counts(HighlandSiteChoice choice, bool hostsOnly) =>
-            choice != null && choice.Kind != null && choice.Weight > 0f && (!hostsOnly || choice.Kind.CanHost);
+        private static bool Counts(FeatureChoice choice, bool hostsOnly) =>
+            choice != null && choice.Feature != null && choice.Weight > 0f && (!hostsOnly || choice.Feature.CanHost);
 
         private static Vector2 WayIn(RoomStructure structure) =>
             structure.Arrival ?? (structure.Entrances.Count > 0 ? structure.Entrances[0] : structure.Footprint.Anchor);

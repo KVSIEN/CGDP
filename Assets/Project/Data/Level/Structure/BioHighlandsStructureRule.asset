@@ -50,16 +50,16 @@ MonoBehaviour:
     Min: 2
     Max: 3
     Bias: 0
-  _siteKinds:
-  - Kind: {fileID: 11400000, guid: 0b98a4a3151e44d9bc71dd5b9c9d79b0, type: 2}
+  _features:
+  - Feature: {fileID: 11400000, guid: 0b98a4a3151e44d9bc71dd5b9c9d79b0, type: 2}
     Weight: 2
-  - Kind: {fileID: 11400000, guid: 1ead2823d0fb4e848544f2fb013154b2, type: 2}
+  - Feature: {fileID: 11400000, guid: 1ead2823d0fb4e848544f2fb013154b2, type: 2}
     Weight: 1
-  - Kind: {fileID: 11400000, guid: f5c02c2ac4554b81a9f7afcb28b7d108, type: 2}
+  - Feature: {fileID: 11400000, guid: f5c02c2ac4554b81a9f7afcb28b7d108, type: 2}
     Weight: 1
-  - Kind: {fileID: 11400000, guid: 120d9703b19646b49585ad4349533b99, type: 2}
+  - Feature: {fileID: 11400000, guid: 120d9703b19646b49585ad4349533b99, type: 2}
     Weight: 1
-  - Kind: {fileID: 11400000, guid: 24fc1de7a2004e85b1ce2701165a8c7c, type: 2}
+  - Feature: {fileID: 11400000, guid: 24fc1de7a2004e85b1ce2701165a8c7c, type: 2}
     Weight: 1
   _openWeight: 1
   _hostMinSize: {x: 4, y: 4}

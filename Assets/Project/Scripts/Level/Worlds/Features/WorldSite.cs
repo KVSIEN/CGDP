@@ -4,17 +4,20 @@ using UnityEngine;
 
 namespace CGD.Level
 {
-    // One site of a highland being built (HighlandStructureRule): where it stands, how far its
-    // flat ground reaches, the way in, and what the land already has standing, with the checks
-    // every kind of site (HighlandSiteKind) builds through, so no two buildings crowd each other.
-    public sealed class HighlandSite
+    // One site of a world being built: a piece of its ground handed to a feature (WorldFeature) to
+    // build on, such as a plateau of BIO's highlands (HighlandStructureRule). It knows where it
+    // stands, how far its flat ground reaches, the way in, and what is already standing on the
+    // room's ground, and it offers the parts every feature builds through (buildings, props stood
+    // at a tile), so no two buildings crowd each other and the room stays whole.
+    public sealed class WorldSite
     {
         // What a site keeps clear of: the doorways' fronts, the room's centre spot and anything built.
         private const RoomTileTags KeepOut = RoomTileTags.NearDoor | RoomTileTags.Centre | RoomTileTags.Structure;
 
         private readonly List<RectInt> _built;
 
-        public HighlandSite(RoomStructure structure, Vector2Int centre, int radius, Vector2 wayIn, List<RectInt> built)
+        // `built` is shared by every site of the room, so each sees what the others put up.
+        public WorldSite(RoomStructure structure, Vector2Int centre, int radius, Vector2 wayIn, List<RectInt> built)
         {
             Structure = structure;
             Centre    = centre;
@@ -29,7 +32,7 @@ namespace CGD.Level
         public int           Radius    { get; }
         // Where the room is entered: buildings turn their doors toward it.
         public Vector2       WayIn     { get; }
-        // Every building standing on the land so far.
+        // Every building standing on the room's ground so far.
         public IReadOnlyList<RectInt> Built => _built;
 
         // The rectangle of `size` with its middle on the centre.
@@ -61,15 +64,37 @@ namespace CGD.Level
         // the least, its door toward the way in.
         public bool TryMiddleBuilding(RoomFunction function, RoomLayout layout, string name, Vector2Int minSize, Vector2Int maxSize, RandomStream random)
         {
-            var min = Vector2Int.Max(Vector2Int.one * BuildingPlan.MinRoomTiles, minSize);
-            var max = Vector2Int.Max(min, maxSize);
-            var size = new Vector2Int(random.Range(min.x, max.x + 1), random.Range(min.y, max.y + 1));
-            for (; size.x >= min.x && size.y >= min.y; size -= Vector2Int.one)
+            (Vector2Int min, Vector2Int max) = SiteSize.ForBuilding(minSize, maxSize);
+            foreach (Vector2Int size in SiteSize.DownFrom(SiteSize.Roll(min, max, random), min))
                 if (TryBuilding(Middle(size), function, layout, name, WayIn)) return true;
             return false;
         }
 
-        // Notes a building put up some other way (a keep from a building plan).
+        // A one-room building as large as it rolls or smaller, on the free spot nearest the centre
+        // that leaves the centre itself open (a green, a yard), its door toward the centre.
+        public bool TryBuildingRound(RoomFunction function, RoomLayout layout, string name, Vector2Int minSize, Vector2Int maxSize, RandomStream random)
+        {
+            (Vector2Int min, Vector2Int max) = SiteSize.ForBuilding(minSize, maxSize);
+            Vector2 middle = Centre + Vector2.one * 0.5f;
+            foreach (Vector2Int size in SiteSize.DownFrom(SiteSize.Roll(min, max, random), min))
+                foreach (RectInt spot in SpotsFor(size))
+                    if (!spot.Contains(Centre) && TryBuilding(spot, function, layout, name, middle)) return true;
+            return false;
+        }
+
+        // A prop of `height` metres stood at `tile` (StructureFixture), its +Z toward `facing`, on
+        // flat free ground of the centre's level. It takes the tile as a prop of its height would,
+        // so it is seen over or is cover as its height says.
+        public bool TryStandProp(Vector2Int tile, Vector2Int facing, GameObject prefab, float height)
+        {
+            if (!IsFlatAndClear(new RectInt(tile, Vector2Int.one)) || Structure.LevelOf(tile) != Structure.LevelOf(Centre)) return false;
+            if (!Structure.TryClaim(new[] { tile }, RoomTileTags.Prop)) return false;
+            Structure.SetPropHeight(tile, height);
+            Structure.AddFixture(new StructureFixture(tile + Vector2.one * 0.5f, facing, prefab));
+            return true;
+        }
+
+        // Notes a building put up some other way (one from a building plan).
         public void AddBuilt(RectInt spot) => _built.Add(spot);
 
         // The rectangles of `size` (either way round) on the site's flat ground, nearest its centre first.
@@ -94,20 +119,6 @@ namespace CGD.Level
             foreach (Vector2 corner in new[] { new Vector2(spot.xMin, spot.yMin), new Vector2(spot.xMax, spot.yMin), new Vector2(spot.xMin, spot.yMax), new Vector2(spot.xMax, spot.yMax) })
                 if ((corner - (Vector2)Centre - Vector2.one * 0.5f).sqrMagnitude > reach) return false;
             return true;
-        }
-
-        // Whether the tile is on the site's flat ground, round its centre.
-        public bool Covers(Vector2Int tile) => (tile - Centre).sqrMagnitude <= Radius * Radius + Radius && Structure.Contains(tile);
-
-        // The site's tiles, row by row.
-        public IEnumerable<Vector2Int> Tiles()
-        {
-            for (int y = Centre.y - Radius; y <= Centre.y + Radius; y++)
-                for (int x = Centre.x - Radius; x <= Centre.x + Radius; x++)
-                {
-                    var tile = new Vector2Int(x, y);
-                    if (Covers(tile)) yield return tile;
-                }
         }
     }
 }

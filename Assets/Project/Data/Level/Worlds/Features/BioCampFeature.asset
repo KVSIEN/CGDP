@@ -10,8 +10,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 56c9ce679aa14cdbad411e959d725254, type: 3}
-  m_Name: BioCampSiteKind
-  m_EditorClassIdentifier: CGD.Runtime::CGD.Level.CampSiteKind
+  m_Name: BioCampFeature
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Level.CampFeature
   _displayName: Camp
   _fire: {fileID: 4620974575252721621, guid: 78259fcd5a4c4a2e887731a33f21d002, type: 3}
   _fireHeight: 0.5

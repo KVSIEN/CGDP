@@ -69,21 +69,13 @@ namespace CGD.Level
 
         private void TryPlace(RoomStructure structure, PavilionKind kind, RoomLayout layout, List<RectInt> placed, RandomStream random)
         {
-            Vector2Int size = RollSize(kind, random);
+            Vector2Int size = SiteSize.RollBuilding(kind.MinSize, kind.MaxSize, random);
             foreach (RectInt spot in BestSpots(structure, size, placed, random))
             {
                 if (!TryBuild(structure, spot, kind, layout)) continue;
                 placed.Add(spot);
                 return;
             }
-        }
-
-        private static Vector2Int RollSize(PavilionKind kind, RandomStream random)
-        {
-            var min = Vector2Int.Max(Vector2Int.one * 2, kind.MinSize);
-            var max = Vector2Int.Max(min, kind.MaxSize);
-            var size = new Vector2Int(random.Range(min.x, max.x + 1), random.Range(min.y, max.y + 1));
-            return random.Chance(0.5f) ? new Vector2Int(size.y, size.x) : size;
         }
 
         // Every spot the pavilion fits, ordered by its placement (random among equals), the first few.

@@ -8,10 +8,10 @@ using CGD.Level;
 
 namespace CGD.Tests
 {
-    // The kinds of site a highland's sites are built as (HighlandSiteKind): a building, a keep of
-    // several rooms, a hamlet round a green, ruins and a camp, each on flat ground, and the place
-    // hosted by the kinds that can.
-    public class HighlandSiteTests
+    // The features a world's sites are built as (WorldFeature): a building, a building from a plan
+    // (a keep of several rooms), a hamlet round a green, ruins and a camp, each on flat ground, and
+    // the place hosted by the features that can; and the sizes they share (SiteSize).
+    public class WorldFeatureTests
     {
         private readonly List<Object> _made = new();
 
@@ -40,12 +40,12 @@ namespace CGD.Tests
         private static RandomStream Stream(int seed) => new(new Seed((ulong)seed));
 
         // A flat 24 × 24 room, entered from the west; the site 4 tiles round, clear of the room's centre spot.
-        private static HighlandSite Site(out RoomStructure room)
+        private static WorldSite Site(out RoomStructure room)
         {
             var doors = new[] { new Vector2Int(0, 4) };
             room = new RoomStructurePlanner().Prepare(RoomFootprint.Rectangle(new RectInt(0, 0, 24, 24)), 6f, doors);
             room.SetArrival(doors[0]);
-            return new HighlandSite(room, new Vector2Int(17, 17), 4, doors[0], new List<RectInt>());
+            return new WorldSite(room, new Vector2Int(17, 17), 4, doors[0], new List<RectInt>());
         }
 
         private PavilionKind Kind(string name, int min, int max) =>
@@ -59,18 +59,18 @@ namespace CGD.Tests
         }
 
         [Test]
-        public void ABuildingSiteHostsThePlaceOrStandsOneOfItsBuildings()
+        public void ABuildingFeatureHostsThePlaceOrStandsOneOfItsBuildings()
         {
-            var kind = Make<BuildingSiteKind>();
-            Set(kind, "_buildings", new[] { Kind("Cottage", 3, 4) });
+            var feature = Make<BuildingFeature>();
+            Set(feature, "_buildings", new[] { Kind("Cottage", 3, 4) });
             var place = Make<RoomFunction>();
 
-            HighlandSite site = Site(out RoomStructure hosted);
-            Assert.IsTrue(kind.TryBuild(site, new HostedPlace(place, null), Stream(1)));
+            WorldSite site = Site(out RoomStructure hosted);
+            Assert.IsTrue(feature.TryBuild(site, new HostedPlace(place, null), Stream(1)));
             Assert.AreEqual(place, hosted.Spaces[0].Function);
 
             site = Site(out RoomStructure plain);
-            Assert.IsTrue(kind.TryBuild(site, null, Stream(1)));
+            Assert.IsTrue(feature.TryBuild(site, null, Stream(1)));
             Assert.AreEqual("Cottage", plain.Spaces[0].Name);
         }
 
@@ -78,14 +78,14 @@ namespace CGD.Tests
         public void AKeepIsABuildingOfSeveralRoomsWithThePlaceAtTheBack()
         {
             var plan = AssetDatabase.LoadAssetAtPath<BuildingPlan>("Assets/Project/Data/Level/Buildings/BioCastleBuildingPlan.asset");
-            var kind = Make<KeepSiteKind>();
-            Set(kind, "_plan", plan);
-            Assert.IsTrue(kind.CanHost);
+            var feature = Make<PlanBuildingFeature>();
+            Set(feature, "_plan", plan);
+            Assert.IsTrue(feature.CanHost);
             var place = Make<RoomFunction>();
             for (int seed = 1; seed <= 5; seed++)
             {
-                HighlandSite site = Site(out RoomStructure room);
-                Assert.IsTrue(kind.TryBuild(site, new HostedPlace(place, null), Stream(seed)), $"seed {seed}: the keep stands");
+                WorldSite site = Site(out RoomStructure room);
+                Assert.IsTrue(feature.TryBuild(site, new HostedPlace(place, null), Stream(seed)), $"seed {seed}: the keep stands");
                 Assert.GreaterOrEqual(room.Spaces.Count, 3, $"seed {seed}: rooms off a hall");
                 Assert.AreEqual(room.Spaces.Count - 1, Spaces(room, place), $"seed {seed}: the place has one");
                 room.AssignZones();
@@ -97,13 +97,13 @@ namespace CGD.Tests
         [Test]
         public void AHamletsHousesStandRoundAnOpenGreen()
         {
-            var kind = Make<HamletSiteKind>();
-            Set(kind, "_buildings", new[] { Kind("Cottage", 2, 3) });
+            var feature = Make<HamletFeature>();
+            Set(feature, "_buildings", new[] { Kind("Cottage", 2, 3) });
             var place = Make<RoomFunction>();
             for (int seed = 1; seed <= 5; seed++)
             {
-                HighlandSite site = Site(out RoomStructure room);
-                Assert.IsTrue(kind.TryBuild(site, new HostedPlace(place, null), Stream(seed)), $"seed {seed}");
+                WorldSite site = Site(out RoomStructure room);
+                Assert.IsTrue(feature.TryBuild(site, new HostedPlace(place, null), Stream(seed)), $"seed {seed}");
                 Assert.AreEqual(place, room.Spaces[0].Function, $"seed {seed}: the place first");
                 Assert.GreaterOrEqual(Spaces(room, place), 1, $"seed {seed}: and houses round it");
                 Assert.IsFalse(room.Has(site.Centre, RoomTileTags.Structure), $"seed {seed}: the green stays open");
@@ -114,13 +114,13 @@ namespace CGD.Tests
         [Test]
         public void RuinsAreBrokenLowAndHighWallsThatDivideNothing()
         {
-            var kind = Make<RuinsSiteKind>();
-            Assert.IsFalse(kind.CanHost);
+            var feature = Make<RuinsFeature>();
+            Assert.IsFalse(feature.CanHost);
             int walls = 0;
             for (int seed = 1; seed <= 5; seed++)
             {
-                HighlandSite site = Site(out RoomStructure room);
-                kind.TryBuild(site, null, Stream(seed));
+                WorldSite site = Site(out RoomStructure room);
+                feature.TryBuild(site, null, Stream(seed));
                 room.AssignZones();
                 Assert.AreEqual(1, room.ZoneCount, $"seed {seed}: ruins divide nothing");
                 foreach (PartitionEdge edge in room.Partitions)
@@ -137,16 +137,16 @@ namespace CGD.Tests
         [Test]
         public void ACampIsAFireWithTentsFacingIt()
         {
-            var kind = Make<CampSiteKind>();
+            var feature = Make<CampFeature>();
             var fire = new GameObject("Fire");
             var tent = new GameObject("Tent");
             _made.Add(fire);
             _made.Add(tent);
-            Set(kind, "_fire", fire);
-            Set(kind, "_tent", tent);
+            Set(feature, "_fire", fire);
+            Set(feature, "_tent", tent);
 
-            HighlandSite site = Site(out RoomStructure room);
-            Assert.IsTrue(kind.TryBuild(site, null, Stream(2)));
+            WorldSite site = Site(out RoomStructure room);
+            Assert.IsTrue(feature.TryBuild(site, null, Stream(2)));
             Assert.AreEqual(site.Centre + Vector2.one * 0.5f, room.Fixtures[0].Position, "the fire in the middle");
             Assert.That(room.Fixtures.Count, Is.InRange(3, 4), "two or three tents");
             for (int i = 1; i < room.Fixtures.Count; i++)
@@ -157,6 +157,40 @@ namespace CGD.Tests
                 Assert.IsTrue(room.Has(Vector2Int.FloorToInt(fixture.Position), RoomTileTags.Prop), "a tent takes its tile");
             }
             Assert.AreEqual(0.5f, room.PropHeightAt(site.Centre), 1e-4f, "the fire is seen over");
+        }
+
+        [Test]
+        public void SizesRollWithinTheirRangeAndShrinkATileAtATime()
+        {
+            var min = new Vector2Int(3, 4);
+            var max = new Vector2Int(5, 6);
+            for (int seed = 1; seed <= 20; seed++)
+            {
+                Vector2Int size = SiteSize.Roll(min, max, Stream(seed));
+                Assert.That(size.x, Is.InRange(3, 5), $"seed {seed}: across");
+                Assert.That(size.y, Is.InRange(4, 6), $"seed {seed}: deep");
+            }
+
+            CollectionAssert.AreEqual(new[] { new Vector2Int(5, 6), new Vector2Int(4, 5), new Vector2Int(3, 4) },
+                                      new List<Vector2Int>(SiteSize.DownFrom(new Vector2Int(5, 6), min)));
+            CollectionAssert.IsEmpty(new List<Vector2Int>(SiteSize.DownFrom(new Vector2Int(2, 6), min)), "already under the least");
+        }
+
+        [Test]
+        public void ABuildingIsAtLeastTheSmallestRoomAndMayBeTurned()
+        {
+            (Vector2Int min, Vector2Int max) = SiteSize.ForBuilding(new Vector2Int(1, 3), new Vector2Int(1, 2));
+            Assert.AreEqual(new Vector2Int(BuildingPlan.MinRoomTiles, 3), min);
+            Assert.AreEqual(new Vector2Int(BuildingPlan.MinRoomTiles, 3), max, "the largest never under the least");
+
+            bool turned = false;
+            for (int seed = 1; seed <= 20; seed++)
+            {
+                Vector2Int size = SiteSize.RollBuilding(new Vector2Int(2, 5), new Vector2Int(2, 5), Stream(seed));
+                Assert.IsTrue(size == new Vector2Int(2, 5) || size == new Vector2Int(5, 2), $"seed {seed}");
+                turned |= size.x == 5;
+            }
+            Assert.IsTrue(turned, "turned some of the time");
         }
     }
 }

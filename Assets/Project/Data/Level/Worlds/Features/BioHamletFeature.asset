@@ -10,8 +10,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a8113c600dc245c2b21b16c3ec61f8a7, type: 3}
-  m_Name: BioHamletSiteKind
-  m_EditorClassIdentifier: CGD.Runtime::CGD.Level.HamletSiteKind
+  m_Name: BioHamletFeature
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Level.HamletFeature
   _displayName: Hamlet
   _buildings:
   - Function: {fileID: 11400000, guid: f1a29d511be545d8a4c85396a4afaaa1, type: 2}
