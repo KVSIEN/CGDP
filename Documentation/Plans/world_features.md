@@ -281,6 +281,20 @@ Each step is its own commit and can be stopped after.
 
 5. **Piece log and `RuinedFeature`.** *Ruined Cottage* rebuilds today's ruins look from a cottage;
    the old `RuinsSiteKind` stays until the owner prefers the new one (its output differs).
+   **As built.** Differently from section 2a in one way:
+   * The piece log (`SitePieces`) is not written by each part. `WorldSite.TryOnCopy` builds the
+     feature on a copy of the room and reads what it added (walls, columns, props on a tile of
+     their own, the spots it noted) as the difference from the room before. Every feature,
+     present and future, has a log without reporting anything, and the parts stay as they are.
+     Doorways, spaces with their roofs and raised ground are not carried; a wrapper builds its
+     own from what is there.
+   * `RuinDecay` (share standing, ragged heights, stumps) is the ruins' wall and stump code, shared
+     by `RuinsFeature` (fields moved into `_decay`, its two assets migrated, output identical) and
+     `RuinedFeature`, which stands the log's walls (inner ones too) in broken runs that divide
+     nothing, its columns and outline corners as stumps, a share of its props. The feature
+     underneath draws from the site's stream as its intact version would; the decay from a stream
+     of its own. No rubble yet: the only rubble prefab is ankle-high, and a tile that blocks the way
+     without being cover only gets in the fight's way.
 6. **`CompoundFeature`** and the **castle**, **watchtower** and **abbey**, then their ruined
    versions. Needs a tower top reached by a ladder: the existing `LedgeLadder` and `ElevatedArea`.
 7. **TECH's pieces**: tower core, transit platform, pagoda, raked garden, purification fountain.

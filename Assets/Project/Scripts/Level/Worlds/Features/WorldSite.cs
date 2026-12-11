@@ -125,6 +125,17 @@ namespace CGD.Level
         // Notes a building put up some other way (one from a building plan).
         public void AddBuilt(RectInt spot) => _built.Add(spot);
 
+        // Builds `feature` (with no place of its own) on a copy of the room, leaving this one as it
+        // was, and says what it put up (SitePieces); null when it built nothing. It draws from
+        // `random` as it would building here, so a wrapper (RuinedFeature) sees the same build.
+        public SitePieces TryOnCopy(WorldFeature feature, RandomStream random)
+        {
+            var copy = new WorldSite(Structure.Copy(), Slot, Bounds, Centre, _radius, WayIn, new List<RectInt>(_built), Path);
+            if (!feature.TryBuild(copy, null, random)) return null;
+            var pieces = new SitePieces(Structure, copy.Structure, _built, copy._built);
+            return pieces.IsEmpty ? null : pieces;
+        }
+
         // The rectangles of `size` (either way round) on the site, nearest its centre first.
         public List<RectInt> SpotsFor(Vector2Int size)
         {

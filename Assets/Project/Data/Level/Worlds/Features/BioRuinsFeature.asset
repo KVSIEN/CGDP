@@ -15,14 +15,15 @@ MonoBehaviour:
   _displayName: Ruins
   _minSize: {x: 4, y: 4}
   _maxSize: {x: 5, y: 5}
-  _standing: 0.55
-  _height:
-    Min: 0.9
-    Max: 2.8
-    Bias: 0
-  _stumpChance: 0.6
-  _stumpHeight:
-    Min: 0.8
-    Max: 2.2
-    Bias: 0
-  _stumpWidth: 0.7
+  _decay:
+    _standing: 0.55
+    _height:
+      Min: 0.9
+      Max: 2.8
+      Bias: 0
+    _stumpChance: 0.6
+    _stumpHeight:
+      Min: 0.8
+      Max: 2.2
+      Bias: 0
+    _stumpWidth: 0.7
