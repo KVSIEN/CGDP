@@ -10,7 +10,8 @@ namespace CGD.Level
     // Spots rather than point lights, so the light stays on the room's floor instead of shining
     // through its walls. Each room draws from its own layer of the level's lighting seed, so the
     // lights never move another random roll; a room without a design, or whose design has no
-    // lighting, gets none.
+    // lighting, gets none. Which lights are faulty (FaultyLight) draws from a branch of the room's
+    // own, so faults never move where the lights hang or how bright they are.
     public class RoomLightBuilder
     {
         // The drop a profile's intensity is given for.
@@ -60,10 +61,22 @@ namespace CGD.Level
 
             var group = new GameObject($"Lights {room.Node.Id}");
             group.transform.SetParent(parent, false);
-            foreach (Vector2Int tile in spots) AddLight(layout, tile, hang, profile, random, group.transform);
+            Seed faults = _seed.Derive(room.Node.Id).Derive("faults");
+            for (int i = 0; i < spots.Count; i++)
+            {
+                Light light = AddLight(layout, spots[i], hang, profile, random, group.transform);
+                MaybeFault(light, profile, faults.Derive(i).Stream());
+            }
         }
 
-        private static void AddLight(LevelLayout layout, Vector2Int tile, float hang, RoomLightingProfile profile,
+        // `random`: the light's own stream, so whether it is faulty never moves another light's draws.
+        private static void MaybeFault(Light light, RoomLightingProfile profile, RandomStream random)
+        {
+            if (profile.FaultyShare <= 0f || !random.Chance(profile.FaultyShare)) return;
+            light.gameObject.AddComponent<FaultyLight>().Begin(new LightFault(random, profile.MinSteady, profile.MaxSteady));
+        }
+
+        private static Light AddLight(LevelLayout layout, Vector2Int tile, float hang, RoomLightingProfile profile,
                                      RandomStream random, Transform parent)
         {
             Vector3 floor = layout.TileToFloor(tile);
@@ -86,6 +99,7 @@ namespace CGD.Level
             light.range          = Mathf.Sqrt(drop * drop + poolRadius * poolRadius) * 1.1f;
             light.intensity      = profile.Intensity * (1f + variation) * (drop * drop) / (ReferenceDrop * ReferenceDrop);
             light.shadows        = profile.Shadows ? LightShadows.Hard : LightShadows.None;
+            return light;
         }
     }
 }

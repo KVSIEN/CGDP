@@ -20,3 +20,5 @@ MonoBehaviour:
   _intensityVariation: 0.15
   _edgeSoftness: 0.1
   _shadows: 1
+  _faultyShare: 0.25
+  _steadyBetweenFaults: {x: 3, y: 9}

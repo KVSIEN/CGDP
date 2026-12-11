@@ -6,8 +6,9 @@ namespace CGD.Level
     // throwing a pool on the floor. How much of the floor they light is the design's Light leaning
     // (FactionLeanings: High 60%, Medium 30%, Low 10%), so this only says how the light falls:
     // an even grid of soft, warm pools, dappled patches, or a few hard cold pools in the dark.
-    // Purely a look: nothing in the game reads how lit a tile is. A faction design names its
-    // profile (FactionDesign › Lighting).
+    // A share of the lights can be faulty: steady, then stuttering and cutting out now and then
+    // (LightFault). Purely a look: nothing in the game reads how lit a tile is. A faction design
+    // names its profile (FactionDesign › Lighting).
     [CreateAssetMenu(fileName = "RoomLightingProfile", menuName = "CGD/Level/Room Lighting Profile")]
     public class RoomLightingProfile : ScriptableObject
     {
@@ -30,6 +31,12 @@ namespace CGD.Level
         [Tooltip("Hard shadows from each light: what stands in a pool throws a shadow across it. Costs more; keep it for few lights")]
         [SerializeField] private bool _shadows;
 
+        [Header("Faults")]
+        [Tooltip("The chance each light is faulty: steady, then it stutters and now and then cuts out for a moment. 0 = every light steady")]
+        [SerializeField, Range(0f, 1f)] private float _faultyShare;
+        [Tooltip("Seconds a faulty light stays steady between faults, shortest and longest")]
+        [SerializeField] private Vector2 _steadyBetweenFaults = new(4f, 12f);
+
         public RoomLightArrangement Arrangement => _arrangement;
         public float PoolRadius         => _poolRadius;
         public float HangBelowCeiling   => _hangBelowCeiling;
@@ -38,5 +45,8 @@ namespace CGD.Level
         public float IntensityVariation => _intensityVariation;
         public float EdgeSoftness       => _edgeSoftness;
         public bool  Shadows            => _shadows;
+        public float FaultyShare        => _faultyShare;
+        public float MinSteady          => Mathf.Min(_steadyBetweenFaults.x, _steadyBetweenFaults.y);
+        public float MaxSteady          => Mathf.Max(_steadyBetweenFaults.x, _steadyBetweenFaults.y);
     }
 }
