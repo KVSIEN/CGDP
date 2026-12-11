@@ -4,7 +4,7 @@ The plan for one system that builds a reality's recognisable elements, consisten
 world that uses them: VOID's noir alleys, vacant lots and main streets, BIO's castles, ruins,
 villages and crypts, TECH's vertical city pieces and its shrines.
 
-Status: **step 1 in code** (compiled outside Unity, its tests run outside Unity; not yet run in Unity). The rest proposed. It follows the faction room rework
+Status: **steps 1 and 2 in code** (compiled outside Unity, their tests run outside Unity; not yet run in Unity). The rest proposed. It follows the faction room rework
 (`faction_room_rework.md`), whose eleven steps are written but not yet run in Unity. See
 *Order* below before starting.
 
@@ -218,10 +218,34 @@ Each step is its own commit and can be stopped after.
    as `Gap`s and its alleys and streets as `Lane`s; `TerracedGroundsStructureRule` its terraces as
    `Plot`s and its gate path as a `Lane`; `CaveChamber` as a `Chamber`. With no `FeatureSet`
    assigned they build exactly as today.
+   **As built.** With step 4's `FeatureSet` brought forward, since sites with nothing to read
+   them would be dead code:
+   * `SiteSlot` is Plot, Gap, Lane, Alley and Chamber (Frontage waits for a builder that hands one
+     out). `WorldSite.Round` (a plateau) and `WorldSite.Area` (a lot, a stretch of way, with its
+     `Path`) replace the constructor; `WorldSite.WayInto` is the one way-in fallback.
+   * `FeatureSet` (`SlotFeatures`: features by weight, an open weight, a most per room) with
+     `Pick` and `BuildOn`. The highland reads its Plot features from `BioHighlandsFeatureSet`
+     (its old list and open weight, moved into the new asset) with the same draws.
+   * The town hands out its empty lots (a lot left open by chance, or one no plan could build on)
+     as Gaps and every stretch of way between two lots as an Alley or a Lane, its path down the
+     middle; a way's site has no buildings of its own to keep clear of, since it runs between them.
+     The margin streets round the edge are the way in and are not handed out.
+   * The shrine grounds hand out the gate path as a Lane. Their courtyards, and a cave's chambers,
+     come from `OpenGroundStructureRule`, a layer that finds the open ground any world leaves
+     (`OpenGround`), rather than from code in each builder; the cave rule is unchanged.
+   * Town, shrine and open-ground features build from streams of their own (`random.Fork`), so the
+     buildings are as without them. No shipped asset lists a set but the highland, so nothing new
+     appears in play yet: that is step 4.
+
+   Checked outside Unity: 400 builds (the shipped highland, shrine grounds, TECH plaza and VOID's
+   city and town streets, 40 seeds, with and without a hosted place) identical to step 1;
+   `WorldSiteTests` (9) pass; the runtime compiles with no new errors.
+
 3. **`RouteFeature`**, and the shrine's gates move onto it (same draws, test as in step 1). Then
    the **noir alley** and the **lantern avenue** as the first new routes.
-4. **`FeatureSet`** per world, the three builders read it, *Coverage…* lists features. Ship
-   VOID's city and town sets first (vacant lot, noir alley, dead-end alley, churchyard).
+4. **Shipped sets** (the `FeatureSet` itself came in step 2): VOID's city and town sets first
+   (vacant lot, noir alley, dead-end alley, churchyard), an Open Ground layer in the shrine's and
+   the cave's outside, and *Coverage…* listing features.
 5. **Piece log and `RuinedFeature`.** *Ruined Cottage* rebuilds today's ruins look from a cottage;
    the old `RuinsSiteKind` stays until the owner prefers the new one (its output differs).
 6. **`CompoundFeature`** and the **castle**, **watchtower** and **abbey**, then their ruined

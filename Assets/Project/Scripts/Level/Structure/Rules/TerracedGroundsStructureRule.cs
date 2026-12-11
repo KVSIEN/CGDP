@@ -18,10 +18,14 @@ namespace CGD.Level
     //
     // As a world's outside (WorldForm › Outside, IPlaceHost) the room's own place is the top hall:
     // on the highest terrace, as far from the way in as it fits.
+    //
+    // With Features, the gate path is handed out as a Lane site (WorldSite) once the halls stand,
+    // built on from a stream of its own. Courtyards between the halls come from an Open Ground
+    // layer after this rule (LayeredStructureRule).
     [CreateAssetMenu(fileName = "TerracedGroundsStructureRule", menuName = "CGD/Level/Structure/Terraced Grounds")]
     public class TerracedGroundsStructureRule : RoomStructureRule, IPlaceHost
     {
-        private const RoomTileTags KeepOut = RoomTileTags.NearDoor | RoomTileTags.Centre | RoomTileTags.Structure;
+        private const RoomTileTags KeepOut = WorldSite.KeepOut;
         // Spots looked at for each hall, best first, before giving up on it.
         private const int SpotsTried = 24;
 
@@ -48,6 +52,9 @@ namespace CGD.Level
         [SerializeField, Min(2)] private int _gateSpacing = 3;
         [SerializeField, Min(0)] private int _maxGates = 5;
 
+        [Tooltip("What stands along the gate path (its Lane features). Empty = the gates alone")]
+        [SerializeField] private FeatureSet _features;
+
         public override void Apply(RoomStructure structure, RandomStream random) => Build(structure, random, null);
 
         public void Apply(RoomStructure structure, RandomStream random, HostedPlace place) => Build(structure, random, place);
@@ -64,8 +71,9 @@ namespace CGD.Level
                 top = door;
 
             var path = new HashSet<Vector2Int>();
+            List<Vector2Int> walk = null;
             if (from.HasValue && (top ?? HighestFar(structure, from.Value)) is Vector2Int goal)
-                LayPath(structure, from.Value, goal, path);
+                walk = LayPath(structure, from.Value, goal, path);
 
             int wanted = Mathf.Min(_hallCount.Evaluate(random), structure.Footprint.Count / _tilesEach);
             for (int i = 0; i < wanted && _halls.Length > 0; i++)
@@ -74,6 +82,22 @@ namespace CGD.Level
                 if (kind == null || kind.Function == null) break;
                 TryHall(structure, kind.Function, null, kind.Name, kind.MinSize, kind.MaxSize, from ?? Vector2Int.zero, host: false, halls, random, out _, path);
             }
+
+            if (_features != null && walk != null && _features.Builds(SiteSlot.Lane))
+                _features.BuildOn(new[] { PathSite(structure, walk) }, random.Fork("features"));
+        }
+
+        // The gate path as a Lane: the rectangle it runs through, its tiles from the way in up.
+        private static WorldSite PathSite(RoomStructure structure, List<Vector2Int> walk)
+        {
+            Vector2Int min = walk[0], max = walk[0];
+            foreach (Vector2Int tile in walk)
+            {
+                min = Vector2Int.Min(min, tile);
+                max = Vector2Int.Max(max, tile);
+            }
+            var bounds = new RectInt(min, max - min + Vector2Int.one);
+            return WorldSite.Area(structure, SiteSlot.Lane, bounds, walk[0], new List<RectInt>(), walk);
         }
 
         // The first terrace rule that raises any floor.
@@ -171,10 +195,11 @@ namespace CGD.Level
         }
 
         // The shortest walk from the way in to `goal`, kept clear as a walkway, with gates over it.
-        private void LayPath(RoomStructure structure, Vector2Int from, Vector2Int goal, HashSet<Vector2Int> path)
+        // The walk, or null when `goal` can't be walked to.
+        private List<Vector2Int> LayPath(RoomStructure structure, Vector2Int from, Vector2Int goal, HashSet<Vector2Int> path)
         {
             List<Vector2Int> walk = Walk(structure, from, goal);
-            if (walk == null) return;
+            if (walk == null) return null;
 
             int lastGate = 0, gates = 0;
             for (int i = 1; i < walk.Count - 1 && _gate != null && gates < _maxGates; i++)
@@ -188,6 +213,7 @@ namespace CGD.Level
                 path.Add(tile);
                 structure.Tag(tile, RoomTileTags.Walkway);
             }
+            return walk;
         }
 
         // A gate over the path at walk[i], where the path runs straight through the tile and the

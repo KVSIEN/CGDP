@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using CGD.Core;
 using UnityEngine;
@@ -5,33 +6,60 @@ using UnityEngine;
 namespace CGD.Level
 {
     // One site of a world being built: a piece of its ground handed to a feature (WorldFeature) to
-    // build on, such as a plateau of BIO's highlands (HighlandStructureRule). It knows where it
-    // stands, how far its flat ground reaches, the way in, and what is already standing on the
-    // room's ground, and it offers the parts every feature builds through (buildings, props stood
-    // at a tile), so no two buildings crowd each other and the room stays whole.
+    // build on. Every world's builder hands them out, each of a kind (Slot): a highland's plateaus
+    // (HighlandStructureRule), a town's empty lots, alleys and streets (TownStructureRule), a
+    // shrine's gate path (TerracedGroundsStructureRule), open ground left in any world
+    // (OpenGroundStructureRule). It knows where it stands, the way in and what is already standing
+    // on the room's ground, and it offers the parts every feature builds through (buildings, props
+    // stood at a tile), so no two buildings crowd each other and the room stays whole.
+    //
+    // A site is round (Round: as far as a radius from its centre, a plateau) or a rectangle (Area:
+    // a lot, a stretch of street), and a lane also has its Path, the tiles along it in order.
     public sealed class WorldSite
     {
         // What a site keeps clear of: the doorways' fronts, the room's centre spot and anything built.
-        private const RoomTileTags KeepOut = RoomTileTags.NearDoor | RoomTileTags.Centre | RoomTileTags.Structure;
+        public const RoomTileTags KeepOut = RoomTileTags.NearDoor | RoomTileTags.Centre | RoomTileTags.Structure;
 
         private readonly List<RectInt> _built;
+        private readonly int _radius;
 
-        // `built` is shared by every site of the room, so each sees what the others put up.
-        public WorldSite(RoomStructure structure, Vector2Int centre, int radius, Vector2 wayIn, List<RectInt> built)
+        private WorldSite(RoomStructure structure, SiteSlot slot, RectInt bounds, Vector2Int centre, int radius, Vector2 wayIn,
+                          List<RectInt> built, IReadOnlyList<Vector2Int> path)
         {
             Structure = structure;
+            Slot      = slot;
+            Bounds    = bounds;
             Centre    = centre;
-            Radius    = radius;
+            _radius   = radius;
             WayIn     = wayIn;
             _built    = built;
+            Path      = path ?? Array.Empty<Vector2Int>();
         }
 
+        // A round site: the tiles within `radius` of `centre` (a plateau, a clearing). `built` is
+        // shared by every site of the room, so each sees what the others put up.
+        public static WorldSite Round(RoomStructure structure, SiteSlot slot, Vector2Int centre, int radius, Vector2 wayIn, List<RectInt> built) =>
+            new(structure, slot, new RectInt(centre.x - radius, centre.y - radius, radius * 2 + 1, radius * 2 + 1), centre, radius, wayIn, built, null);
+
+        // A rectangular site (a lot, a stretch of street or alley), its centre the middle tile; a
+        // lane's `path` runs along it, tile by tile.
+        public static WorldSite Area(RoomStructure structure, SiteSlot slot, RectInt bounds, Vector2 wayIn, List<RectInt> built,
+                                     IReadOnlyList<Vector2Int> path = null) =>
+            new(structure, slot, bounds, new Vector2Int(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2), -1, wayIn, built, path);
+
+        // Where a room is entered: the doorway a player arrives by, else its first, else its anchor.
+        public static Vector2 WayInto(RoomStructure structure) =>
+            structure.Arrival ?? (structure.Entrances.Count > 0 ? structure.Entrances[0] : structure.Footprint.Anchor);
+
         public RoomStructure Structure { get; }
+        public SiteSlot      Slot      { get; }
+        // The rectangle the site lies in (a round site's, the square round its circle).
+        public RectInt       Bounds    { get; }
         public Vector2Int    Centre    { get; }
-        // Tiles from the centre its flat ground may reach (a plateau's, or a crag's top).
-        public int           Radius    { get; }
         // Where the room is entered: buildings turn their doors toward it.
         public Vector2       WayIn     { get; }
+        // Along a lane, its tiles from one end to the other; empty for other sites.
+        public IReadOnlyList<Vector2Int> Path { get; }
         // Every building standing on the room's ground so far.
         public IReadOnlyList<RectInt> Built => _built;
 
@@ -97,13 +125,13 @@ namespace CGD.Level
         // Notes a building put up some other way (one from a building plan).
         public void AddBuilt(RectInt spot) => _built.Add(spot);
 
-        // The rectangles of `size` (either way round) on the site's flat ground, nearest its centre first.
+        // The rectangles of `size` (either way round) on the site, nearest its centre first.
         public List<RectInt> SpotsFor(Vector2Int size)
         {
             var spots = new List<RectInt>();
             foreach (Vector2Int turned in new[] { size, new Vector2Int(size.y, size.x) })
-                for (int y = Centre.y - Radius; y <= Centre.y + Radius - turned.y + 1; y++)
-                    for (int x = Centre.x - Radius; x <= Centre.x + Radius - turned.x + 1; x++)
+                for (int y = Bounds.yMin; y <= Bounds.yMax - turned.y; y++)
+                    for (int x = Bounds.xMin; x <= Bounds.xMax - turned.x; x++)
                     {
                         var spot = new RectInt(x, y, turned.x, turned.y);
                         if (!spots.Contains(spot) && Within(spot)) spots.Add(spot);
@@ -112,10 +140,13 @@ namespace CGD.Level
             return spots;
         }
 
-        // Every corner of the rectangle within the site's reach of its centre.
+        // Inside the site: a rectangle's every tile in its bounds, and for a round site every corner
+        // within its reach of the centre.
         private bool Within(RectInt spot)
         {
-            float reach = (Radius + 0.5f) * (Radius + 0.5f);
+            if (spot.xMin < Bounds.xMin || spot.yMin < Bounds.yMin || spot.xMax > Bounds.xMax || spot.yMax > Bounds.yMax) return false;
+            if (_radius < 0) return true;
+            float reach = (_radius + 0.5f) * (_radius + 0.5f);
             foreach (Vector2 corner in new[] { new Vector2(spot.xMin, spot.yMin), new Vector2(spot.xMax, spot.yMin), new Vector2(spot.xMin, spot.yMax), new Vector2(spot.xMax, spot.yMax) })
                 if ((corner - (Vector2)Centre - Vector2.one * 0.5f).sqrMagnitude > reach) return false;
             return true;

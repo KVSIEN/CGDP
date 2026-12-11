@@ -1,0 +1,12 @@
+namespace CGD.Level
+{
+    // What kind of piece of a world a site is, so a world's FeatureSet can say what goes where.
+    public enum SiteSlot
+    {
+        Plot,     // ground for a building or a set piece: a highland plateau, a terrace
+        Gap,      // ground left open among buildings: an empty town lot, a courtyard, a clearing
+        Lane,     // a way through: a street between two blocks, a shrine's gate path
+        Alley,    // a narrow way between two buildings
+        Chamber,  // a pocket of open floor walled in by rock or rooms: a cave's chamber
+    }
+}

@@ -20,10 +20,14 @@ namespace CGD.Level
     // As a world's streets (WorldForm › Outside, IPlaceHost) the room's own place gets the lot
     // nearest the room's middle: its own building when a plan on the lot list hosts it (a police
     // station, a bar), else a building of one room it furnishes, its front door on the street.
+    //
+    // With Features, the town hands its ground out as sites (WorldSite) once its buildings stand:
+    // the lots left empty as Gaps, and each stretch of alley or street between two lots as an Alley
+    // or a Lane, built on from a stream of their own so the buildings are as they would be without.
     [CreateAssetMenu(fileName = "TownStructureRule", menuName = "CGD/Level/Structure/Town")]
     public class TownStructureRule : RoomStructureRule, IPlaceHost
     {
-        private const RoomTileTags KeepOut = RoomTileTags.NearDoor | RoomTileTags.Centre | RoomTileTags.Structure;
+        private const RoomTileTags KeepOut = WorldSite.KeepOut;
 
         [Tooltip("The buildings the town is made of, by weight. A building only goes on a lot its plan fits")]
         [SerializeField] private TownLot[] _lots = Array.Empty<TownLot>();
@@ -41,6 +45,8 @@ namespace CGD.Level
         [SerializeField, Range(0f, 1f)] private float _emptyLotChance = 0.15f;
         [Tooltip("What furnishes the streets and plazas (benches, lamp posts, parked carts). Empty = bare streets")]
         [SerializeField] private RoomFunction _streetFunction;
+        [Tooltip("What stands on the town's empty lots (Gap), alleys (Alley) and streets (Lane). Empty = they are left bare")]
+        [SerializeField] private FeatureSet _features;
 
         public override void Apply(RoomStructure structure, RandomStream random) => Build(structure, random, null);
 
@@ -53,6 +59,7 @@ namespace CGD.Level
             List<(int start, int size)> rows    = Spans(bounds.yMin + _margin, bounds.yMax - _margin, random);
 
             var built = new List<RectInt>();
+            var empty = new List<RectInt>();
             RectInt? hosted = place.HasValue ? TryHost(structure, Lots(columns, rows), place.Value, random) : null;
             if (hosted.HasValue) built.Add(hosted.Value);
             foreach ((int x, int width) in columns)
@@ -60,12 +67,56 @@ namespace CGD.Level
                 {
                     var lot = new RectInt(x, y, width, depth);
                     if (hosted.HasValue && lot.Equals(hosted.Value)) continue;
-                    if (random.Chance(_emptyLotChance) || !IsClear(structure, lot)) continue;
-                    if (TryBuild(structure, lot, random)) built.Add(lot);
+                    bool leftOpen = random.Chance(_emptyLotChance);
+                    if (!IsClear(structure, lot)) continue;
+                    if (!leftOpen && TryBuild(structure, lot, random)) built.Add(lot);
+                    else empty.Add(lot);
                 }
 
             if (_streetFunction != null && TryFirstStreet(structure, built, out Vector2Int street))
                 structure.AddSpace(street, _streetFunction, "Street");
+
+            if (_features != null) _features.BuildOn(Sites(structure, columns, rows, empty, built), random.Fork("features"));
+        }
+
+        // The town's ground as sites: its empty lots, then every stretch of alley, then of street,
+        // between two lots. A way through is its own site with no buildings of its own to keep
+        // clear of (it runs between them), and its path runs down its middle.
+        private List<WorldSite> Sites(RoomStructure structure, List<(int start, int size)> columns, List<(int start, int size)> rows,
+                                      List<RectInt> empty, List<RectInt> built)
+        {
+            Vector2 wayIn = WorldSite.WayInto(structure);
+            var sites = new List<WorldSite>();
+            foreach (RectInt lot in empty) sites.Add(WorldSite.Area(structure, SiteSlot.Gap, lot, wayIn, built));
+
+            var ways = new List<(SiteSlot slot, RectInt area, Vector2Int along)>();
+            for (int i = 0; i + 1 < columns.Count; i++)
+            {
+                int x = columns[i].start + columns[i].size, across = columns[i + 1].start - x;
+                foreach ((int y, int depth) in rows) ways.Add((WayKind(across), new RectInt(x, y, across, depth), Vector2Int.up));
+            }
+            for (int i = 0; i + 1 < rows.Count; i++)
+            {
+                int y = rows[i].start + rows[i].size, across = rows[i + 1].start - y;
+                foreach ((int x, int width) in columns) ways.Add((WayKind(across), new RectInt(x, y, width, across), Vector2Int.right));
+            }
+            foreach (SiteSlot slot in new[] { SiteSlot.Alley, SiteSlot.Lane })
+                foreach ((SiteSlot kind, RectInt area, Vector2Int along) in ways)
+                    if (kind == slot) sites.Add(WorldSite.Area(structure, slot, area, wayIn, new List<RectInt>(), MiddleLine(area, along)));
+            return sites;
+        }
+
+        // A gap between two lots is an alley when it is an alley's width and that differs from a street's.
+        private SiteSlot WayKind(int across) => _alleyTiles > 0 && _alleyTiles != _streetTiles && across == _alleyTiles ? SiteSlot.Alley : SiteSlot.Lane;
+
+        // The tiles down the middle of a stretch of way, from one end to the other.
+        private static List<Vector2Int> MiddleLine(RectInt area, Vector2Int along)
+        {
+            var line = new List<Vector2Int>();
+            int length = along.x != 0 ? area.width : area.height;
+            Vector2Int start = along.x != 0 ? new Vector2Int(area.xMin, area.yMin + area.height / 2) : new Vector2Int(area.xMin + area.width / 2, area.yMin);
+            for (int i = 0; i < length; i++) line.Add(start + along * i);
+            return line;
         }
 
         // Lots along one axis: spans of the lot size with a street (or an alley) between each,

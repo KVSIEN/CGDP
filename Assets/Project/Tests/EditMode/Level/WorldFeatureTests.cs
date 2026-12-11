@@ -45,7 +45,7 @@ namespace CGD.Tests
             var doors = new[] { new Vector2Int(0, 4) };
             room = new RoomStructurePlanner().Prepare(RoomFootprint.Rectangle(new RectInt(0, 0, 24, 24)), 6f, doors);
             room.SetArrival(doors[0]);
-            return new WorldSite(room, new Vector2Int(17, 17), 4, doors[0], new List<RectInt>());
+            return WorldSite.Round(room, SiteSlot.Plot, new Vector2Int(17, 17), 4, doors[0], new List<RectInt>());
         }
 
         private PavilionKind Kind(string name, int min, int max) =>

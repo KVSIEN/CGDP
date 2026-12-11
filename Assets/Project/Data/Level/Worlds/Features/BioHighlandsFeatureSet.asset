@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 746f948d6e0549d3b63d859419acf54f, type: 3}
+  m_Name: BioHighlandsFeatureSet
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Level.FeatureSet
+  _slots:
+  - Slot: 0
+    Features:
+    - Feature: {fileID: 11400000, guid: 0b98a4a3151e44d9bc71dd5b9c9d79b0, type: 2}
+      Weight: 2
+    - Feature: {fileID: 11400000, guid: 1ead2823d0fb4e848544f2fb013154b2, type: 2}
+      Weight: 1
+    - Feature: {fileID: 11400000, guid: f5c02c2ac4554b81a9f7afcb28b7d108, type: 2}
+      Weight: 1
+    - Feature: {fileID: 11400000, guid: 120d9703b19646b49585ad4349533b99, type: 2}
+      Weight: 1
+    - Feature: {fileID: 11400000, guid: 24fc1de7a2004e85b1ce2701165a8c7c, type: 2}
+      Weight: 1
+    OpenWeight: 1
+    MostPerRoom: 0

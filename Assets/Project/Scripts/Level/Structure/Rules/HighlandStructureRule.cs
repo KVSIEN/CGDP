@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using UnityEngine;
 using CGD.Core;
@@ -12,8 +11,8 @@ namespace CGD.Level
     // and cliffs round a crag or two (a site raised on sheer sides with a ramp up). Buildings then
     // stand on the plateaus (SiteBuilding), and the paths are kept clear of furniture.
     //
-    // Each site is one feature (WorldFeature: a cottage, a keep, a hamlet, ruins, a camp) picked
-    // by weight, or left an open plateau. As a world's outside (IPlaceHost) the room's own place
+    // Each site is a Plot of the world's features (FeatureSet: a cottage, a keep, a hamlet, ruins,
+    // a camp) picked by weight, or left an open plateau. As a world's outside (IPlaceHost) the room's own place
     // stands on the site farthest from the way in, the first raised as a crag, built by a feature
     // that can host it (in a keep's back room, as one of a hamlet's houses), or else as a one-room
     // building of its own.
@@ -45,10 +44,8 @@ namespace CGD.Level
         [SerializeField] private IntRange _cragRise = new(2, 3);
 
         [Header("What stands on the sites")]
-        [Tooltip("What a site is built as, one picked by weight for each site; the place's own site picks among those that can host it")]
-        [SerializeField] private FeatureChoice[] _features = Array.Empty<FeatureChoice>();
-        [Tooltip("Weight of a site left an open plateau (a clearing), against the features' weights")]
-        [SerializeField, Min(0f)] private float _openWeight = 1f;
+        [Tooltip("What the sites are built as: its Plot features, one picked by weight for each site (or an open clearing, by its Open Weight); the place's own site picks among those that can host it")]
+        [SerializeField] private FeatureSet _features;
         [Tooltip("Smallest and largest inside, in tiles, of the one-room building that holds the room's own place when no feature can")]
         [SerializeField] private Vector2Int _hostMinSize = new(4, 4);
         [SerializeField] private Vector2Int _hostMaxSize = new(5, 5);
@@ -66,17 +63,17 @@ namespace CGD.Level
             HighlandSkeleton skeleton = HighlandSkeleton.Lay(bounds, structure.Entrances, tile => structure.IsOpen(tile),
                                                              _sites.Evaluate(random), _siteSpacing, _edge, _loops, random);
             var heights = new HighlandHeights(_shape, bounds, structure.Contains);
-            int hostSite = FarthestSite(skeleton, WayIn(structure));
+            Vector2 wayIn = WorldSite.WayInto(structure);
+            int hostSite = FarthestSite(skeleton, wayIn);
             HighlandLand land = heights.Build(skeleton, random.Range(0, int.MaxValue), highest, _plateauRadius, _doorRadius,
                                               Crags(skeleton, hostSite, random));
             if (!structure.TrySetGround(tile => land.Levels[heights.IndexOf(tile)], land.Relief)) return;
 
-            Vector2 wayIn = WayIn(structure);
             var built = new List<RectInt>();
             for (int index = 0; index < skeleton.SiteCount; index++)
             {
                 // A crag's top reaches a tile past its plateau; features only build where it is flat.
-                var site = new WorldSite(structure, skeleton.SiteAt(index), _plateauRadius + 1, wayIn, built);
+                var site = WorldSite.Round(structure, SiteSlot.Plot, skeleton.SiteAt(index), _plateauRadius + 1, wayIn, built);
                 if (index == hostSite && place.HasValue && place.Value.Function != null) Host(site, place.Value, random);
                 else PickFeature(random, hostsOnly: false)?.TryBuild(site, null, random);
             }
@@ -92,28 +89,8 @@ namespace CGD.Level
         }
 
         // A feature by weight, or null for an open plateau (never, among hosts only).
-        private WorldFeature PickFeature(RandomStream random, bool hostsOnly)
-        {
-            float total = hostsOnly ? 0f : _openWeight;
-            foreach (FeatureChoice choice in _features)
-                if (Counts(choice, hostsOnly)) total += choice.Weight;
-            if (total <= 0f) return null;
-
-            float roll = random.Range(0f, total);
-            foreach (FeatureChoice choice in _features)
-            {
-                if (!Counts(choice, hostsOnly)) continue;
-                if (roll < choice.Weight) return choice.Feature;
-                roll -= choice.Weight;
-            }
-            return null;
-        }
-
-        private static bool Counts(FeatureChoice choice, bool hostsOnly) =>
-            choice != null && choice.Feature != null && choice.Weight > 0f && (!hostsOnly || choice.Feature.CanHost);
-
-        private static Vector2 WayIn(RoomStructure structure) =>
-            structure.Arrival ?? (structure.Entrances.Count > 0 ? structure.Entrances[0] : structure.Footprint.Anchor);
+        private WorldFeature PickFeature(RandomStream random, bool hostsOnly) =>
+            _features != null ? _features.Pick(SiteSlot.Plot, random, hostsOnly) : null;
 
         // The sites raised as crags and by how much: the place's own site first, then the others in turn.
         private List<(int site, int rise)> Crags(HighlandSkeleton skeleton, int hostSite, RandomStream random)
