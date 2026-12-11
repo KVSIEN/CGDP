@@ -1,0 +1,23 @@
+using System;
+using UnityEngine;
+
+namespace CGD.Level
+{
+    // One kind of thing a route (RouteFeature) stands along its path at a spacing: gates every
+    // three tiles, lanterns in pairs every two, pipes on the alley walls.
+    [Serializable]
+    public class RoutePiece
+    {
+        [Tooltip("What stands there, its +Z along the path (Over), away from its wall (Against Wall) or toward the path (Beside)")]
+        public GameObject Prefab;
+        public RouteStance Stance;
+        [Tooltip("Tiles of path from one piece to the next, at least; the first stands this far from the path's start")]
+        [Min(1)] public int Spacing = 3;
+        [Tooltip("Most pieces along one path")]
+        [Min(1)] public int Most = 5;
+        [Tooltip("Over: the floor either side must be open and is kept free (a gate's posts). Beside: a piece on each side at once, a pair, else one side and then the other. Against Wall: on each wall there is, else one and then the other")]
+        public bool BothSides;
+        [Tooltip("Beside: metres tall, for sight over it and cover behind it (low cover 0.9–1.2 m, high from 2.2 m)")]
+        [Min(0f)] public float Height = 1f;
+    }
+}

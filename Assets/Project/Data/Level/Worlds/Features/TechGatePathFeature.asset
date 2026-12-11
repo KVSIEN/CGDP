@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: babed73897f44e4cbefb57aa13560425, type: 3}
+  m_Name: TechGatePathFeature
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Level.RouteFeature
+  _displayName: Gate Path
+  _pieces:
+  - Prefab: {fileID: 2702764419844438765, guid: 163fa9691afd41398b72ba1b584fac59, type: 3}
+    Stance: 0
+    Spacing: 3
+    Most: 5
+    BothSides: 1
+    Height: 0

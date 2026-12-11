@@ -4,7 +4,7 @@ The plan for one system that builds a reality's recognisable elements, consisten
 world that uses them: VOID's noir alleys, vacant lots and main streets, BIO's castles, ruins,
 villages and crypts, TECH's vertical city pieces and its shrines.
 
-Status: **steps 1 and 2 in code** (compiled outside Unity, their tests run outside Unity; not yet run in Unity). The rest proposed. It follows the faction room rework
+Status: **steps 1 to 3 in code** (compiled outside Unity, their tests run outside Unity; not yet run in Unity). The rest proposed. It follows the faction room rework
 (`faction_room_rework.md`), whose eleven steps are written but not yet run in Unity. See
 *Order* below before starting.
 
@@ -243,6 +243,15 @@ Each step is its own commit and can be stopped after.
 
 3. **`RouteFeature`**, and the shrine's gates move onto it (same draws, test as in step 1). Then
    the **noir alley** and the **lantern avenue** as the first new routes.
+   **As built.** `RouteFeature` with `RoutePiece`s in three stances: Over (gates, taking no
+   floor), Against Wall (on a tall wall beside the path, never a door or a doorway's front, set back
+   with `PropWallClearance.WallSpot`, now shared with the hallway's wall pieces) and Beside (props
+   of a height beside the path, in pairs or taking turns between sides, never on a route and only
+   where the room stays whole). The path is never taken, so a lane stays a way through and what
+   lines it is cover along it. The shrine rule's `_gate`, `_gateSpacing` and `_maxGates` became
+   `TechGatePathFeature` in `TechShrineFeatureSet`, laid right after the path as the gates were,
+   so the shipped grounds build exactly as before. Checked outside Unity as the earlier steps.
+
 4. **Shipped sets** (the `FeatureSet` itself came in step 2): VOID's city and town sets first
    (vacant lot, noir alley, dead-end alley, churchyard), an Open Ground layer in the shrine's and
    the cave's outside, and *Coverage…* listing features.

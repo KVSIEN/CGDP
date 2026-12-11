@@ -14,14 +14,15 @@ namespace CGD.Level
     // flat grounds where neither fits. Each hall is a walled, roofed building of one room on floor
     // of one level, its front door on that level, furnished by its own place. The path is the
     // shortest walk from the doorway a player arrives by to the top hall's door, kept clear like a
-    // walkway, with a gate over it every few tiles where it runs straight between two free tiles.
+    // walkway.
     //
     // As a world's outside (WorldForm › Outside, IPlaceHost) the room's own place is the top hall:
     // on the highest terrace, as far from the way in as it fits.
     //
-    // With Features, the gate path is handed out as a Lane site (WorldSite) once the halls stand,
-    // built on from a stream of its own. Courtyards between the halls come from an Open Ground
-    // layer after this rule (LayeredStructureRule).
+    // The path is handed out as a Lane site (WorldSite) to the grounds' Features as soon as it is
+    // laid, before the other halls, so they stand clear of what lines it: its gates (a
+    // RouteFeature), lanterns. Built from a stream of its own. Courtyards between the halls come
+    // from an Open Ground layer after this rule (LayeredStructureRule).
     [CreateAssetMenu(fileName = "TerracedGroundsStructureRule", menuName = "CGD/Level/Structure/Terraced Grounds")]
     public class TerracedGroundsStructureRule : RoomStructureRule, IPlaceHost
     {
@@ -46,13 +47,7 @@ namespace CGD.Level
         [SerializeField, Min(0)] private int _margin = 1;
 
         [Header("Gate path")]
-        [Tooltip("The gate stood over the path, its +Z along it and its posts at the tile's edges. Empty = a path with no gates")]
-        [SerializeField] private GameObject _gate;
-        [Tooltip("Tiles of path from one gate to the next, at least")]
-        [SerializeField, Min(2)] private int _gateSpacing = 3;
-        [SerializeField, Min(0)] private int _maxGates = 5;
-
-        [Tooltip("What stands along the gate path (its Lane features). Empty = the gates alone")]
+        [Tooltip("What lines the path from the way in up to the top hall: its Lane features (TECH's gates and lanterns). Empty = a bare path")]
         [SerializeField] private FeatureSet _features;
 
         public override void Apply(RoomStructure structure, RandomStream random) => Build(structure, random, null);
@@ -71,9 +66,9 @@ namespace CGD.Level
                 top = door;
 
             var path = new HashSet<Vector2Int>();
-            List<Vector2Int> walk = null;
-            if (from.HasValue && (top ?? HighestFar(structure, from.Value)) is Vector2Int goal)
-                walk = LayPath(structure, from.Value, goal, path);
+            if (from.HasValue && (top ?? HighestFar(structure, from.Value)) is Vector2Int goal
+                && LayPath(structure, from.Value, goal, path) is List<Vector2Int> walk && _features != null && _features.Builds(SiteSlot.Lane))
+                _features.BuildOn(new[] { PathSite(structure, walk) }, random.Fork("features"));
 
             int wanted = Mathf.Min(_hallCount.Evaluate(random), structure.Footprint.Count / _tilesEach);
             for (int i = 0; i < wanted && _halls.Length > 0; i++)
@@ -82,9 +77,6 @@ namespace CGD.Level
                 if (kind == null || kind.Function == null) break;
                 TryHall(structure, kind.Function, null, kind.Name, kind.MinSize, kind.MaxSize, from ?? Vector2Int.zero, host: false, halls, random, out _, path);
             }
-
-            if (_features != null && walk != null && _features.Builds(SiteSlot.Lane))
-                _features.BuildOn(new[] { PathSite(structure, walk) }, random.Fork("features"));
         }
 
         // The gate path as a Lane: the rectangle it runs through, its tiles from the way in up.
@@ -194,46 +186,19 @@ namespace CGD.Level
             return best;
         }
 
-        // The shortest walk from the way in to `goal`, kept clear as a walkway, with gates over it.
-        // The walk, or null when `goal` can't be walked to.
-        private List<Vector2Int> LayPath(RoomStructure structure, Vector2Int from, Vector2Int goal, HashSet<Vector2Int> path)
+        // The shortest walk from the way in to `goal`, kept clear as a walkway. The walk, or null
+        // when `goal` can't be walked to.
+        private static List<Vector2Int> LayPath(RoomStructure structure, Vector2Int from, Vector2Int goal, HashSet<Vector2Int> path)
         {
             List<Vector2Int> walk = Walk(structure, from, goal);
             if (walk == null) return null;
 
-            int lastGate = 0, gates = 0;
-            for (int i = 1; i < walk.Count - 1 && _gate != null && gates < _maxGates; i++)
-            {
-                if (i - lastGate < _gateSpacing || !TryGate(structure, walk, i)) continue;
-                lastGate = i;
-                gates++;
-            }
             foreach (Vector2Int tile in walk)
             {
                 path.Add(tile);
                 structure.Tag(tile, RoomTileTags.Walkway);
             }
             return walk;
-        }
-
-        // A gate over the path at walk[i], where the path runs straight through the tile and the
-        // floor either side is free and on its level, so the posts stand clear. The side tiles are
-        // kept free of furniture.
-        private bool TryGate(RoomStructure structure, List<Vector2Int> walk, int i)
-        {
-            Vector2Int tile = walk[i], along = walk[i + 1] - tile;
-            if (tile - walk[i - 1] != along || !structure.IsFree(tile)) return false;
-
-            var across = new Vector2Int(along.y, along.x);
-            Vector2Int left = tile + across, right = tile - across;
-            foreach (Vector2Int side in new[] { left, right })
-                if (!structure.IsFree(side) || structure.LevelOf(side) != structure.LevelOf(tile)
-                    || structure.IsPartitioned(tile, side) || walk.Contains(side)) return false;
-
-            structure.Tag(left, RoomTileTags.Access);
-            structure.Tag(right, RoomTileTags.Access);
-            structure.AddFixture(new StructureFixture(tile + Vector2.one * 0.5f, along, _gate));
-            return true;
         }
 
         // Breadth-first over walkable floor (stairs included), keeping straight where it can.

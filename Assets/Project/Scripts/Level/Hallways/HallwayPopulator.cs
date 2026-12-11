@@ -29,8 +29,7 @@ namespace CGD.Level
                 GameObject prefab = dressing.PrefabFor(spot.Kind, picks);
                 if (prefab == null) continue;
 
-                Vector2 at = spot.Tile + Vector2.one * 0.5f
-                           + (Vector2)spot.Wall * PropWallClearance.SetBack(PropReach.BehindOrigin(prefab), MostSetBack);
+                Vector2 at = PropWallClearance.WallSpot(spot.Tile, spot.Wall, prefab, MostSetBack);
                 var local = new Vector3(at.x * layout.TileSize, layout.FloorHeight(spot.Deck, spot.Tile) + spot.Lift, at.y * layout.TileSize);
                 Quaternion facing = parent.rotation * Quaternion.Euler(0f, PropHalves.YawOf(-spot.Wall), 0f);
                 GameObject piece = Object.Instantiate(prefab, parent.TransformPoint(local), facing, parent);

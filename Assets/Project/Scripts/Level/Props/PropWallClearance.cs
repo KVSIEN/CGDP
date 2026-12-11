@@ -27,6 +27,11 @@ namespace CGD.Level
         public static float SetBack(float behindMetres, float most) =>
             Mathf.Clamp(0.5f - behindMetres / TileMetres - WallHalfThickness, 0f, most);
 
+        // Where a wall prop one tile deep stands on `tile`, in tiles: set back toward `wall` (the way
+        // to the wall from the tile) by up to `most`, its back kept inside the tile.
+        public static Vector2 WallSpot(Vector2Int tile, Vector2Int wall, GameObject prefab, float most) =>
+            tile + Vector2.one * 0.5f + (Vector2)wall * SetBack(PropReach.BehindOrigin(prefab), most);
+
         // Moves the `count` props from `first` on, which stand on `tiles`.
         public static void KeepOut(RoomStructure structure, RectInt tiles, List<PlannedProp> planned, int first, int count)
         {
