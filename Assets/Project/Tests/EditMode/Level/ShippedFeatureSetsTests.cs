@@ -123,7 +123,7 @@ namespace CGD.Tests
             room.SetArrival(doors[0]);
             room.AssignZones();
             outside.Apply(room, new RandomStream(new Seed((ulong)seed)));
-            return room.Fixtures.Count + room.Partitions.Count + room.Pillars.Count + room.Spaces.Count;
+            return room.Fixtures.Count + room.Partitions.Count + room.Pillars.Count + room.Spaces.Count + room.Elevations.Count + room.LedgeLadders.Count;
         }
 
         private FeatureSet Only(SiteSlot slot, WorldFeature feature)

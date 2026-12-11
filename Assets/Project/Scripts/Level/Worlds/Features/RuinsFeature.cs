@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using CGD.Core;
 using UnityEngine;
 
@@ -22,27 +21,11 @@ namespace CGD.Level
                 RectInt outline = site.Middle(size);
                 if (!site.IsFlatAndClear(outline)) continue;
 
-                int standing = _decay.StandWalls(site.Structure, Sides(outline), random) + _decay.StandStumps(site.Structure, outline, random);
+                int standing = _decay.StandWalls(site.Structure, SiteOutline.Sides(outline), random) + _decay.StandStumps(site.Structure, outline, random);
                 site.AddBuilt(outline);
                 return standing > 0;
             }
             return false;
-        }
-
-        // Each side of the outline, its edges in order: the tile inside and the one beyond.
-        private static IEnumerable<IReadOnlyList<(Vector2Int, Vector2Int)>> Sides(RectInt outline)
-        {
-            yield return Side(outline.min, Vector2Int.right, Vector2Int.down, outline.width);
-            yield return Side(new Vector2Int(outline.xMin, outline.yMax - 1), Vector2Int.right, Vector2Int.up, outline.width);
-            yield return Side(outline.min, Vector2Int.up, Vector2Int.left, outline.height);
-            yield return Side(new Vector2Int(outline.xMax - 1, outline.yMin), Vector2Int.up, Vector2Int.right, outline.height);
-        }
-
-        private static IReadOnlyList<(Vector2Int, Vector2Int)> Side(Vector2Int start, Vector2Int along, Vector2Int outward, int length)
-        {
-            var edges = new (Vector2Int, Vector2Int)[length];
-            for (int i = 0; i < length; i++) edges[i] = (start + along * i, start + along * i + outward);
-            return edges;
         }
     }
 }

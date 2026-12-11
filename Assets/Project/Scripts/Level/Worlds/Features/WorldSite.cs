@@ -47,6 +47,11 @@ namespace CGD.Level
                                      IReadOnlyList<Vector2Int> path = null) =>
             new(structure, slot, bounds, new Vector2Int(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2), -1, wayIn, built, path);
 
+        // A part of this site: the rectangle `bounds` (inside it), its centre at `centre` (a corner
+        // of a castle, its front), sharing what is built, so parts of one feature (CompoundFeature)
+        // see each other and the rest of the room.
+        public WorldSite Part(RectInt bounds, Vector2Int centre) => new(Structure, Slot, bounds, centre, -1, WayIn, _built, Path);
+
         // Where a room is entered: the doorway a player arrives by, else its first, else its anchor.
         public static Vector2 WayInto(RoomStructure structure) =>
             structure.Arrival ?? (structure.Entrances.Count > 0 ? structure.Entrances[0] : structure.Footprint.Anchor);

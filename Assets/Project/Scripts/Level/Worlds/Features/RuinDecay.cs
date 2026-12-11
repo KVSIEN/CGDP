@@ -42,9 +42,9 @@ namespace CGD.Level
                         run.Add(new PartitionEdge(inside, outside, CoverHeights.Readable(_height.Evaluate(random)), dividesZones: false));
                         continue;
                     }
-                    stood += Raise(structure, run);
+                    stood += SiteOutline.Raise(structure, run);
                 }
-                stood += Raise(structure, run);
+                stood += SiteOutline.Raise(structure, run);
             }
             return stood;
         }
@@ -53,8 +53,7 @@ namespace CGD.Level
         public int StandStumps(RoomStructure structure, RectInt outline, RandomStream random)
         {
             int stood = 0;
-            foreach (Vector2Int corner in new[] { outline.min, new Vector2Int(outline.xMax - 1, outline.yMin),
-                                                  new Vector2Int(outline.xMin, outline.yMax - 1), outline.max - Vector2Int.one })
+            foreach (Vector2Int corner in SiteOutline.Corners(outline))
                 if (TryStump(structure, corner + Vector2.one * 0.5f, null, freeStanding: true, random)) stood++;
             return stood;
         }
@@ -62,12 +61,5 @@ namespace CGD.Level
         // A column at `position` cut down to a stump, if it keeps one.
         public bool TryStump(RoomStructure structure, Vector2 position, GameObject prefab, bool freeStanding, RandomStream random) =>
             random.Chance(_stumpChance) && structure.TryAddPillar(position, _stumpWidth, prefab, freeStanding, _stumpHeight.Evaluate(random));
-
-        private static int Raise(RoomStructure structure, List<PartitionEdge> run)
-        {
-            int stood = run.Count > 0 && structure.TryAddPartition(run) ? run.Count : 0;
-            run.Clear();
-            return stood;
-        }
     }
 }
