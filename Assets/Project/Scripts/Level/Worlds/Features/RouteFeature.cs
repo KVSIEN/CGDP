@@ -130,11 +130,7 @@ namespace CGD.Level
                 foreach (Vector2Int spot in spots)
                     if (!CanStandBeside(tile, spot)) return false;
                 if (!Structure.TryClaim(spots, RoomTileTags.Prop)) return false;
-                foreach (Vector2Int spot in spots)
-                {
-                    Structure.SetPropHeight(spot, piece.Height);
-                    Structure.AddFixture(new StructureFixture(spot + Vector2.one * 0.5f, tile - spot, piece.Prefab));
-                }
+                foreach (Vector2Int spot in spots) Structure.StandFixture(spot, tile - spot, piece.Prefab, piece.Height);
                 return true;
             }
 

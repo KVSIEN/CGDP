@@ -122,8 +122,7 @@ namespace CGD.Level
         {
             if (!IsFlatAndClear(new RectInt(tile, Vector2Int.one)) || Structure.LevelOf(tile) != Structure.LevelOf(Centre)) return false;
             if (!Structure.TryClaim(new[] { tile }, RoomTileTags.Prop)) return false;
-            Structure.SetPropHeight(tile, height);
-            Structure.AddFixture(new StructureFixture(tile + Vector2.one * 0.5f, facing, prefab));
+            Structure.StandFixture(tile, facing, prefab, height);
             return true;
         }
 

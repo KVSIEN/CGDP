@@ -501,16 +501,44 @@ namespace CGD.Level
 
         // A block of solid filling `tile` (StructurePillar.Block: a cave's rock), on open floor and
         // only where the room stays whole. Unlike a column it stays put when walls go up beside it.
-        public bool TryAddBlock(Vector2Int tile, float width, GameObject prefab)
+        public bool TryAddBlock(Vector2Int tile, float width, GameObject prefab) => TryAddBlocks(new[] { tile }, width, prefab);
+
+        // Blocks filling every one of `tiles` (TryAddBlock), all together or none: a tower's core.
+        public bool TryAddBlocks(IReadOnlyList<Vector2Int> tiles, float width, GameObject prefab)
         {
-            if (!IsOpen(tile) || !TryClaim(new[] { tile }, RoomTileTags.Structure)) return false;
-            _pillars.Add(new StructurePillar(tile + Vector2.one * 0.5f, width, prefab, block: true));
-            _blocks[IndexOf(tile)] = true;
+            foreach (Vector2Int tile in tiles)
+                if (!IsOpen(tile)) return false;
+            if (!TryClaim(tiles, RoomTileTags.Structure)) return false;
+            foreach (Vector2Int tile in tiles)
+            {
+                _pillars.Add(new StructurePillar(tile + Vector2.one * 0.5f, width, prefab, block: true));
+                _blocks[IndexOf(tile)] = true;
+            }
             return true;
+        }
+
+        // Takes blocks put up by TryAddBlocks down again, freeing their floor: for a piece that
+        // turned out not to fit after its blocks stood.
+        public void RemoveBlocks(IReadOnlyList<Vector2Int> tiles)
+        {
+            Release(tiles, RoomTileTags.Structure);
+            foreach (Vector2Int tile in tiles)
+            {
+                _blocks[IndexOf(tile)] = false;
+                _pillars.RemoveAll(pillar => pillar.Block && pillar.Position == tile + Vector2.one * 0.5f);
+            }
         }
 
         // A prop stood at a set spot (StructureFixture). It takes no floor: the caller keeps what it needs clear.
         public void AddFixture(StructureFixture fixture) => _fixtures.Add(fixture);
+
+        // A prop of `height` metres stood on the middle of `tile`, a tile it has claimed (TryClaim
+        // with Prop), its +Z toward `facing`: seen over or cover, as its height says.
+        public void StandFixture(Vector2Int tile, Vector2Int facing, GameObject prefab, float height)
+        {
+            SetPropHeight(tile, height);
+            AddFixture(new StructureFixture(tile + Vector2.one * 0.5f, facing, prefab));
+        }
 
         // Moves the free-standing columns a full-height inner or 45° wall passes closer to than a
         // tile from their middle: a column squeezed against a wall reads as a mistake, never as

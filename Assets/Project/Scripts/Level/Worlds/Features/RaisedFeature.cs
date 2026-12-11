@@ -4,62 +4,159 @@ using UnityEngine;
 
 namespace CGD.Level
 {
-    // A tower: a square top raised a storey or more over the ground (BIO's watchtower, a castle's
-    // corner towers), its edge guarded by a parapet (low cover up there), climbed by one long
-    // flight from the side facing the site's centre (in a compound, the yard; on its own, the
-    // way in) and, where one fits, a ladder up another side: high ground with two ways up and
-    // a long drop, never the only way anywhere. It stands nearest its site's centre where the
-    // ground is flat and clear for the tower and its stairs, on the room's own floor level
-    // (raised floor stands on that: RoomStructure.TryAddElevations).
+    // Raised floor on a site: an island a level or more over the ground, its edge guarded (a
+    // parapet is low cover up there, a railing none), climbed by stairs and, where it stands too
+    // high to mantle, a ladder up another side where one fits. High ground with more than one way
+    // up, never the only way anywhere. Built as:
+    //   - a tower (BIO's watchtower, a castle's corner towers, VOID's water tower): one long flight
+    //     from the side facing the site's centre (in a compound, the yard; on its own, the way in);
+    //   - a platform (TECH's transit platform): a flight at each end, a walk across;
+    //   - a tower core (TECH's): a solid block the room's full height behind the top (Core);
+    //   - a dais with something standing on it (TECH's pagoda): a piece on the top's middle (On Top).
+    // It stands nearest its site's centre where the ground is flat and clear for the top, its
+    // stairs and its core, on the room's own floor level (raised floor stands on that:
+    // RoomStructure.TryAddElevations).
     [CreateAssetMenu(fileName = "RaisedFeature", menuName = "CGD/Level/Worlds/Features/Raised")]
     public class RaisedFeature : WorldFeature
     {
         [Tooltip("Tiles across its top")]
         [SerializeField] private Vector2Int _size = new(2, 2);
-        [Tooltip("Levels (a metre each) its top stands over the ground, a step each on its flight; at least 2, too high to mantle")]
+        [Tooltip("Levels (a metre each) its top stands over the ground, a step each on its flights. 1 is mantled where unguarded; 2 or more is too high to")]
         [SerializeField] private IntRange _rise = new(3, 3);
         [Tooltip("What stands round the top's edge: a parapet (HalfWall, low cover) or a railing")]
         [SerializeField] private LedgeGuard _guard = LedgeGuard.HalfWall;
-        [Tooltip("Also a ladder up another side, where its foot is on the site")]
+        [Tooltip("Toward: one flight up the side facing the site's centre. Both Ends: a flight up each end of its longer side, a walk across")]
+        [SerializeField] private RaisedFlights _flights = RaisedFlights.Toward;
+        [Tooltip("Also a ladder up another side, where its foot is on the site and the top is too high to mantle (2 levels or more)")]
         [SerializeField] private bool _ladder = true;
+
+        [Header("Core")]
+        [Tooltip("Tiles deep of solid block, the room's full height, along the top's side away from its stairs: a tower core. 0 = none")]
+        [SerializeField, Min(0)] private int _core;
+        [Tooltip("Its look (a 1 m column prefab stretched to the block). Empty = a plain box")]
+        [SerializeField] private GameObject _corePrefab;
+        [Tooltip("Metres across each tile of block (a tile is 3 m)")]
+        [SerializeField, Min(0.5f)] private float _coreWidth = 3f;
+
+        [Header("On top")]
+        [Tooltip("What stands on the top's middle (a pagoda's tiered roof, a timetable sign). Empty = nothing")]
+        [SerializeField] private GameObject _onTop;
+        [Tooltip("Metres tall it stands over the top, for sight over it and cover behind it")]
+        [SerializeField, Min(0f)] private float _onTopHeight = 2f;
 
         public override bool TryBuild(WorldSite site, HostedPlace? place, RandomStream random)
         {
-            RoomStructure structure = site.Structure;
-            int rise = Mathf.Max(LedgeLadder.LeastRise, _rise.Evaluate(random));
-            if (!structure.AllowsFloor(rise)) return false;
+            int rise = Mathf.Max(1, _rise.Evaluate(random));
+            if (!site.Structure.AllowsFloor(rise)) return false;
 
             foreach (RectInt top in site.SpotsFor(_size))
             {
-                if (structure.LevelOf(top.min) != 0 || !site.IsFlatAndClear(top)) continue;
+                if (site.Structure.LevelOf(top.min) != 0 || !site.IsFlatAndClear(top)) continue;
                 Vector2 toward = top.Contains(site.Centre) ? site.WayIn : site.Centre + Vector2.one * 0.5f;
-                foreach (Vector2Int side in SiteBuilding.FrontsToward(top, toward))
-                {
-                    var stairs = new StairFlight(SiteOutline.Middle(top, side) + side * rise, -side, rise: rise);
-                    RectInt flight = Covering(stairs.Foot, stairs.Head + side);
-                    if (!Inside(site.Bounds, flight) || !site.IsFlatAndClear(flight)) continue;
-
-                    var tiles = new List<Vector2Int>();
-                    foreach (Vector2Int tile in top.allPositionsWithin) tiles.Add(tile);
-                    if (!structure.TryAddElevation(new ElevatedArea(ElevationKind.Island, rise, tiles, new[] { stairs }, LedgeGuards.All(_guard)))) continue;
-
-                    if (_ladder) TryLadder(site, top, side, rise);
-                    site.AddBuilt(top);
-                    site.AddBuilt(flight);
-                    return true;
-                }
+                foreach (Vector2Int[] sides in FlightSides(top, toward))
+                    if (TryRaise(site, top, sides, toward, rise)) return true;
             }
             return false;
         }
 
-        // A ladder up the middle of a side other than the stairs', the far side first, its foot on the site.
-        private static void TryLadder(WorldSite site, RectInt top, Vector2Int stairs, int level)
+        // The sides its flights may climb, each choice tried in turn: one side, the one facing
+        // `toward` first; or both ends, along its longer side (a square top: the way toward `toward` first).
+        private IEnumerable<Vector2Int[]> FlightSides(RectInt top, Vector2 toward)
         {
-            foreach (Vector2Int side in SiteBuilding.FrontsToward(top, top.center - (Vector2)stairs * top.width))
+            if (_flights == RaisedFlights.Toward)
             {
-                if (side == stairs) continue;
+                foreach (Vector2Int side in SiteBuilding.FrontsToward(top, toward)) yield return new[] { side };
+                yield break;
+            }
+
+            Vector2 way = toward - top.center;
+            bool alongX = top.width != top.height ? top.width > top.height : Mathf.Abs(way.x) >= Mathf.Abs(way.y);
+            yield return alongX ? new[] { Vector2Int.left, Vector2Int.right } : new[] { Vector2Int.down, Vector2Int.up };
+            if (top.width == top.height) yield return alongX ? new[] { Vector2Int.down, Vector2Int.up } : new[] { Vector2Int.left, Vector2Int.right };
+        }
+
+        // The top with a flight up each of `sides`, its core behind it, then a ladder and the
+        // piece on top where they fit. Nothing is left standing when the top or a flight can't.
+        private bool TryRaise(WorldSite site, RectInt top, Vector2Int[] sides, Vector2 toward, int rise)
+        {
+            RoomStructure structure = site.Structure;
+            var stairs = new List<StairFlight>(sides.Length);
+            var flights = new List<RectInt>(sides.Length);
+            foreach (Vector2Int side in sides)
+            {
+                var flight = new StairFlight(SiteOutline.Middle(top, side) + side * rise, -side, rise: rise);
+                RectInt ground = Covering(flight.Foot, flight.Head + side);
+                if (!Inside(site.Bounds, ground) || !site.IsFlatAndClear(ground)) return false;
+                stairs.Add(flight);
+                flights.Add(ground);
+            }
+
+            var core = new List<Vector2Int>();
+            RectInt coreGround = default;
+            if (_core > 0)
+            {
+                coreGround = CoreBehind(top, sides, toward);
+                if (!Inside(site.Bounds, coreGround) || !site.IsFlatAndClear(coreGround)) return false;
+                foreach (Vector2Int tile in coreGround.allPositionsWithin) core.Add(tile);
+                if (!structure.TryAddBlocks(core, _coreWidth, _corePrefab)) return false;
+            }
+
+            var tiles = new List<Vector2Int>();
+            foreach (Vector2Int tile in top.allPositionsWithin) tiles.Add(tile);
+            if (!structure.TryAddElevation(new ElevatedArea(ElevationKind.Island, rise, tiles, stairs, LedgeGuards.All(_guard))))
+            {
+                if (core.Count > 0) structure.RemoveBlocks(core);
+                return false;
+            }
+
+            if (_ladder && rise >= LedgeLadder.LeastRise) TryLadder(site, top, sides, rise);
+            if (_onTop != null) TryOnTop(structure, top, sides[0]);
+            site.AddBuilt(top);
+            foreach (RectInt ground in flights) site.AddBuilt(ground);
+            if (core.Count > 0) site.AddBuilt(coreGround);
+            return true;
+        }
+
+        // The core's ground: along the side of the top away from `toward` that has no flight,
+        // as long as that side and Core tiles deep.
+        private RectInt CoreBehind(RectInt top, Vector2Int[] sides, Vector2 toward)
+        {
+            foreach (Vector2Int side in SiteBuilding.FrontsToward(top, top.center * 2f - toward))
+            {
+                if (System.Array.IndexOf(sides, side) >= 0) continue;
+                if (side == Vector2Int.right) return new RectInt(top.xMax, top.y, _core, top.height);
+                if (side == Vector2Int.left)  return new RectInt(top.xMin - _core, top.y, _core, top.height);
+                if (side == Vector2Int.up)    return new RectInt(top.x, top.yMax, top.width, _core);
+                return new RectInt(top.x, top.yMin - _core, top.width, _core);
+            }
+            return default;
+        }
+
+        // A ladder up the middle of a side without a flight, the side across from the first
+        // flight first, its foot on the site.
+        private static void TryLadder(WorldSite site, RectInt top, Vector2Int[] sides, int level)
+        {
+            foreach (Vector2Int side in SiteBuilding.FrontsToward(top, top.center - (Vector2)sides[0] * top.width))
+            {
+                if (System.Array.IndexOf(sides, side) >= 0) continue;
                 Vector2Int onTop = SiteOutline.Middle(top, side);
                 if (site.Bounds.Contains(onTop + side) && site.Structure.TryAddLedgeLadder(new LedgeLadder(onTop + side, onTop, level))) return;
+            }
+        }
+
+        // The piece on the free tile of the top nearest its middle (not a flight's or ladder's
+        // landing), facing the first flight, where the top stays walkable round it.
+        private void TryOnTop(RoomStructure structure, RectInt top, Vector2Int facing)
+        {
+            var tiles = new List<Vector2Int>();
+            foreach (Vector2Int tile in top.allPositionsWithin) tiles.Add(tile);
+            Vector2Int middle = SiteOutline.Middle(top, Vector2Int.zero);
+            tiles.Sort((a, b) => (a - middle).sqrMagnitude.CompareTo((b - middle).sqrMagnitude));
+            foreach (Vector2Int tile in tiles)
+            {
+                if (!structure.IsFree(tile) || !structure.TryClaim(new[] { tile }, RoomTileTags.Prop)) continue;
+                structure.StandFixture(tile, facing, _onTop, _onTopHeight);
+                return;
             }
         }
 
