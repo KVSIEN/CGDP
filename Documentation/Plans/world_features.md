@@ -1,0 +1,235 @@
+# World Features
+
+The plan for one system that builds a reality's recognisable elements, consistently, in every
+world that uses them: VOID's noir alleys, vacant lots and main streets, BIO's castles, ruins,
+villages and crypts, TECH's vertical city pieces and its shrines.
+
+Status: **proposed, nothing built.** It follows the faction room rework
+(`faction_room_rework.md`), whose eleven steps are written but not yet run in Unity. See
+*Order* below before starting.
+
+---
+
+## 1. What exists, and the gap
+
+The rework gave each reality two **worlds** (`WorldForm`) and a **space builder** for each world's
+outside (an `IPlaceHost` structure rule). The things that stand *in* those spaces, though, are built
+five different ways:
+
+| Element | Built by | Where it lives |
+|---|---|---|
+| Cottage, keep, hamlet, ruins, camp | `HighlandSiteKind` assets on a `HighlandSite` | BIO highlands only |
+| Town buildings (house, bar, police station…) | `BuildingPlan` on a `TownLot`, inside `TownStructureRule` | VOID streets |
+| Alleys | a flag on `TownStructureRule` (*Alley Tiles*): a narrower gap, nothing in it | VOID streets |
+| Empty lots | `TownStructureRule` › *Empty Lot Chance*: left bare | VOID streets |
+| Shrine halls and the gate path | private code in `TerracedGroundsStructureRule` (`TryHall`, `LayPath`, `TryGate`) | TECH shrine |
+| Shopfronts, bridges, galleries | `PavilionStructureRule`, `OverpassStructureRule`, `GalleryStructureRule` under `LayeredStructureRule` | TECH city |
+| Dungeon and castle halls | `BuildingPlan` under `BuildingStructureRule` | BIO depths |
+| Street lamps, candles, trees, benches | the world's *Dressing* (`RoomDressing`), spread by the furnisher | every world |
+
+What that costs:
+
+* **Nothing is reusable across worlds.** The highland's site kinds are the closest thing to an
+  element system, but they only take a `HighlandSite`. A ruin can't stand on a VOID vacant lot or a
+  TECH terrace, and a castle in a cave pocket or a camp in a city plaza would need copies.
+* **The same code is written several times.** Rolling a building's size and shrinking it until it fits
+  is in `HighlandSite.TryMiddleBuilding`, `HamletSiteKind.TryPut` and
+  `TerracedGroundsStructureRule.RollSize`/`TryHall`. Standing a prop at a tile is in
+  `CampSiteKind.TryStand` and `TerracedGroundsStructureRule.TryGate`. A wall run with gaps is
+  `RuinsSiteKind.StandWalls`.
+* **Ruins aren't a state.** `RuinsSiteKind` is one fixed shape (a broken square). There's no way to
+  build a *ruined castle*, a *collapsed shrine* or a *burnt-out house*: "ruined" should apply to
+  anything.
+* **Order along a line has no home.** Gates every three tiles are hard-coded into the shrine rule.
+  Lanterns along a path, fire escapes along a wall, lamp posts along a main street and crenels along
+  a curtain wall are all the same idea: something placed along a path or edge at a spacing.
+* **Composites can't be composed.** A medieval castle is a curtain wall, towers at its corners, a
+  gatehouse facing the way in, a keep and a bailey. Today a castle is only the keep's floor plan.
+* **Dressing has no idea of place.** A world's dressing spreads its props over the whole room, so a
+  dumpster can't be put *in an alley*, a stone lantern *beside the gate path*, or a well *in a
+  bailey*.
+
+## 2. The system
+
+```
+WorldForm ─ Outside (space builder: Town, Highland, Terraced Grounds, Layered, Cave…)
+              │  hands out sites, each of a slot kind
+              ▼
+          FeatureSet (per world): for each slot kind, which features by weight
+              │
+              ▼
+          WorldFeature (asset): builds on one WorldSite with shared parts
+              ├─ leaf features: Building, PlanBuilding, WallRun, Fixture ring, Camp…
+              ├─ CompoundFeature: several parts on one site (a castle)
+              ├─ RuinedFeature: any feature, then decayed (a ruined castle)
+              └─ RouteFeature: things at a spacing along a path or edge (gates, lanterns, fire escapes)
+```
+
+### 2a. `WorldSite`: a piece of a world handed to a feature
+
+`HighlandSite` generalised and moved to `Scripts/Level/Worlds/Features/`. It already has what every
+feature needs: the structure, the area it may use, the way in, a shared list of what's built, and
+the checks (`IsFlatAndClear`, `SpotsFor`, `TryBuilding`). Added:
+
+* **Shape.** A rectangle (a town lot, a terrace, a chamber's bounds) or a centre and radius (a
+  plateau). `Covers`, `Tiles`, `SpotsFor` work the same on both.
+* **Slot** (`SiteSlot`): what kind of piece of the world it is, so a `FeatureSet` can say what goes
+  where:
+
+  | Slot | Handed out by | Example features |
+  |---|---|---|
+  | `Plot` | a highland plateau, a town lot, a terrace, a plaza bay | a building, castle, shrine, ruins, camp |
+  | `Gap` | an empty town lot, a clearing with no building | a vacant lot, a churchyard, a raked garden, a stone circle |
+  | `Lane` | an alley, a street, a gate path, a highland path | fire escapes, dumpsters and steam vents; lamp posts; gates and lanterns |
+  | `Frontage` | a building's street face, a terrace's edge, a gallery's rail | stoops and awnings, shopfront signs, a balustrade, banners |
+  | `Chamber` | a cave chamber, a building's room | a den, a crypt's rows, a shrine's altar |
+
+* **Parts** (`SiteParts`, shared helpers, the duplicated code from section 1 in one place):
+  `TryBuilding` (one room, rolled then shrunk to fit), `TryPlanBuilding` (a `BuildingPlan`, the
+  keep's code), `TryWallRun` (a run of partition with gaps, a height per piece: the ruins' code),
+  `TryFixture` (a prop stood at a tile and claimed: the camp's and the gate's code), `TryBlock` (a
+  solid tower or column), `TryRaise` (an `ElevatedArea` with its way up: a tower top, a dais).
+* **Piece log.** Every part records what it built (`SitePiece`: kind, tiles or edges, the fixture,
+  the building), so a wrapper can change it afterwards. This is what makes `RuinedFeature` work on
+  anything.
+
+### 2b. `WorldFeature`: one element, data-driven
+
+`HighlandSiteKind` renamed and widened (`TryBuild(WorldSite, HostedPlace?, RandomStream)`,
+`CanHost`, `DisplayName` as now) plus:
+
+* `Slots`: the slot kinds it accepts (a castle a `Plot`, a fire-escape run a `Lane` or `Frontage`).
+* `Footprint`: smallest and largest size, so a builder can tell before trying whether it fits.
+
+The five existing kinds become features unchanged (Building, Keep → `PlanBuildingFeature`, Hamlet,
+Ruins, Camp). Their asset files keep their GUIDs (class and file are renamed together with the
+.meta, so saved assets still resolve).
+
+### 2c. Composition
+
+* **`CompoundFeature`**: an ordered list of parts, each a feature with an **anchor** on the shared
+  site: `Centre`, `Corners`, `Perimeter`, `FacingWayIn`, `Back`, `Along` (a lane). All parts
+  draw from the same site and see what earlier parts built. A castle is one asset of parts, not a
+  class.
+* **`RuinedFeature`**: wraps any feature. After the inner feature builds, it goes through the piece
+  log: a share of wall edges taken out (never ones the room needs to stay whole, the check the ruins
+  already use), the rest cut to ragged heights, roofs dropped (a building becomes an open shell),
+  blocks cut down to stumps, rubble fixtures where pieces fell. Draws from its own stream, so the
+  intact version of the same seed is unchanged. *Ruined Castle*, *Burnt House*, *Collapsed
+  Shrine* and *Fallen Tower* are each one asset.
+* **`RouteFeature`**: fixtures at a spacing along a lane or a frontage, on one side, both sides or
+  overhead. Settings: prefab(s), spacing, first offset, maximum, side, clearance kept free (the
+  gate's `Access` tags), and whether it only stands where the lane runs straight. The shrine's gate
+  path moves onto it, with the same draws.
+
+### 2d. `FeatureSet`: one vocabulary per world
+
+A ScriptableObject per world (`VoidCityFeatureSet`, `BioHighlandsFeatureSet`…) holding, per slot
+kind, the features by weight, plus how many of each slot get one (a share, or a count per 64 tiles,
+as the leanings are measured). Every space builder that takes a `FeatureSet` asks it rather than
+holding its own list (`TownStructureRule` › *Lots*, `TerracedGroundsStructureRule` › *Halls*,
+`HighlandStructureRule` › *Site Kinds* move onto it, each with `FormerlySerializedAs` or a
+one-time migration).
+
+This is what makes the worlds consistent: what a world is made of is read off one asset, the Room
+Lab's *Coverage…* gains a column per feature (how often it stood, how often it failed to fit), and a
+test can check that every feature in a set fits at least one slot its world's builder hands out.
+
+The set also decides **which reality a feature belongs to**. A feature asset is shared freely (a
+`RuinedFeature` of VOID's house and one of BIO's chapel both point at the same decay settings), but
+only the reality's own sets list its elements, so castles never appear in VOID's streets.
+
+## 3. The vocabularies
+
+Placeholder props stay basic shapes (the prototype's rule); each line is a feature asset. Items
+marked *new* need a new feature class or prefab.
+
+### VOID: city and town (noir, then horror)
+
+| Slot | City | Town |
+|---|---|---|
+| `Plot` | office block, police station, bar, diner (existing plans), tenement *new plan*, a tower with lit windows high up (art) | house with a porch and fenced yard *compound*, church, corner store, diner, gas station *new plan* |
+| `Gap` | **vacant lot**: chain-link fence runs (low wall run, see-through: concealment no, cover no), rubble, a burning barrel, a car wreck | **empty lot**: long grass (concealment), a rusted swing set, a fallen fence; **churchyard**: headstones in rows (low cover) round the church |
+| `Lane` (alley) | **noir alley** *route*: fire escapes on both walls every 3–4 tiles (wall fixtures; climbable once walkable decks land), dumpsters (cover), steam vents (a puff of concealment), one sign light over the alley, puddles; a **dead-end alley** variant closed by a fence, tied to VOID's Dead ends leaning | **back lane**: trash cans, a clothes line, a lone porch light |
+| `Lane` (street) | lamp posts every 4 tiles, a newsstand or phone booth at a corner, hydrants, a parked car per block | main street: lamp posts, a water tower at the end, a bench outside the diner |
+| `Frontage` | stoops, awnings, a neon sign per bar | picket fences, porches, a mailbox per house |
+
+### BIO: highlands and depths (medieval wild)
+
+| Slot | Highlands | Depths |
+|---|---|---|
+| `Plot` | **castle** *compound*: curtain wall (full-height wall run round the plot, gap at the gatehouse), corner towers (blocks, a ladder up inside one to a raised top with battlements: `LedgeGuards`), gatehouse facing the way in (portcullis fixture over the gap), keep (the existing castle plan, hosts the place), bailey (open ground: a well, a cart, a stable lean-to); **watchtower** (one tower and a ladder: BIO's high ground); **abbey** (chapel plan, cloister of pillars round a garth); hamlet, cottage (existing) | great hall (castle plan), **crypt** *new plan*: sarcophagus rows as low cover, ossuary niches |
+| `Gap` | **ruins**: `RuinedFeature` of the castle, the abbey, the watchtower or a cottage (the current broken square stays as *Ruined Cottage*); **stone circle** (a ring of standing stones: cover all round, a dais in the middle); camp (existing) | **den** or **nest** (bones, a straw bed, in a cave chamber: where the food chain sleeps); a collapsed passage (`RuinedFeature` of a corridor) |
+| `Lane` | waymarker stones, a wooden bridge over a gully, a fence along the path near a hamlet | torches along the passage (the existing `TorchStand`) |
+| `Frontage` | banners along a curtain wall, crenels | iron sconces, chains |
+
+### TECH: vertical city and shrine grounds (Japan perfected)
+
+| Slot | City | Shrine grounds |
+|---|---|---|
+| `Plot` | **tower core**: a block rising the room's height with a lift (the existing lift) and a raised landing; **transit platform**: a raised strip, barriers, a timetable sign; shopfronts (existing pavilions) | hall (existing), **pagoda**: a tiered tower (stacked fixtures, a stair to its first tier), teahouse, bell tower *new* |
+| `Gap` | **rooftop garden** (a small shrine-set gap: a pocket of the other world at feature scale), a public plaza with a fountain | **raked garden**: low stones as cover in the gravel; **purification fountain** at the path's foot; **ema wall** / offering terminal |
+| `Lane` | **skybridge** (the existing overpass as a feature), signs and kiosks at intervals, barrier lines | **gate path** (the existing gates, now a route), **lantern avenue** (stone lanterns in pairs every 2 tiles, both sides), a guardian pair at the top step |
+| `Frontage` | gallery rails with signage, vending machines along a wall | vermilion fences along terrace edges |
+
+## 4. Rules every step follows
+
+* **Seeded output.** Every step that moves code (rename, extract) keeps every existing seed's
+  build the same, checked by a test that builds the same rooms before and after. New features draw
+  from new streams (`RandomStream` layers: `feature`, `decay`, `route`) and new sets are opt-in
+  per world.
+* **Serialized data.** Renamed classes keep their GUIDs (file and .meta move together); renamed
+  fields use `FormerlySerializedAs`. Shipped assets are migrated, never silently emptied.
+* **Plain C#.** Features are ScriptableObjects that only hold data and call plain C# parts;
+  `WorldSite` and `SiteParts` have no Unity lifecycle. EditMode tests for each part and for each
+  shipped compound.
+* **Gameplay checks stay where they are.** Every part builds through `RoomStructure`'s existing
+  checks (room stays whole, routes and doorway fronts open), so the posts, cover, concealment and
+  sight planners read features as they read anything else.
+* **Docs.** Each step updates ROOM_GENERATION.md (a new section, *World features*), SETUP.md (new
+  assets), FEATURES.md (what the player sees) and TASKS.md (Verify).
+
+## 5. Steps
+
+Each step is its own commit and can be stopped after.
+
+1. **Generalise, no visible change.** `HighlandSite` → `WorldSite`, `HighlandSiteKind` →
+   `WorldFeature`, `HighlandSiteChoice` → `FeatureChoice`; move to `Worlds/Features/`. Extract
+   `SiteParts` from the duplicated code (`TryMiddleBuilding`/`TryPut`/`RollSize`, `TryStand`/`TryGate`,
+   `StandWalls`). Existing tests (`HighlandSiteTests`, `HighlandTests`) pass unchanged; an added test
+   checks that highland and shrine rooms build the same for a set of seeds.
+2. **Sites from every builder.** `TownStructureRule` hands its lots out as `Plot`s, its empty lots
+   as `Gap`s and its alleys and streets as `Lane`s; `TerracedGroundsStructureRule` its terraces as
+   `Plot`s and its gate path as a `Lane`; `CaveChamber` as a `Chamber`. With no `FeatureSet`
+   assigned they build exactly as today.
+3. **`RouteFeature`**, and the shrine's gates move onto it (same draws, test as in step 1). Then
+   the **noir alley** and the **lantern avenue** as the first new routes.
+4. **`FeatureSet`** per world, the three builders read it, *Coverage…* lists features. Ship
+   VOID's city and town sets first (vacant lot, noir alley, dead-end alley, churchyard).
+5. **Piece log and `RuinedFeature`.** *Ruined Cottage* rebuilds today's ruins look from a cottage;
+   the old `RuinsSiteKind` stays until the owner prefers the new one (its output differs).
+6. **`CompoundFeature`** and the **castle**, **watchtower** and **abbey**, then their ruined
+   versions. Needs a tower top reached by a ladder: the existing `LedgeLadder` and `ElevatedArea`.
+7. **TECH's pieces**: tower core, transit platform, pagoda, raked garden, purification fountain.
+8. **Depths' pieces**: crypt plan, den and nest.
+9. **Room Sweep by feature**: what each feature does to the fight-room mix (cover, concealment), so
+   a vocabulary can be tuned toward its reality's priorities.
+
+## 6. Order and verification
+
+The rework's steps 0–11 and about 290 other items in TASKS.md › Verify in the editor have not been
+run in Unity. This plan builds directly on the least checked of them (highland sites, town
+alleys, shrine grounds, cave chambers). **Recommended:** do the rework's step 0 and its Unity pass
+first, or at least build a few seeds of each world in the Room Lab, before step 2. Step 1 is a pure
+refactor with tests and could go in first, but it still needs Unity to run those tests.
+
+## 7. Decisions for the owner
+
+* **Old ruins.** Keep `RuinsSiteKind` alongside `RuinedFeature`, or replace it (changes BIO
+  highland output for seeds that roll ruins).
+* **Climbable fire escapes and castle walls.** A walk along a curtain wall or up a fire escape needs
+  the walkable decks still open in TASKS.md (Doorways on other levels). Until then they are
+  wall fixtures (cover and looks) plus a ladder to a tower top.
+* **Feature density.** Per slot as a share (simple) or per 64 tiles (matches the leanings).
+* **Reality ownership.** Whether a feature may be lent across realities in a Breach room (a VOID
+  alley in a room TECH is taking over), as dressing already is.
