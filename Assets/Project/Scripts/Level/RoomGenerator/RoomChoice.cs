@@ -244,7 +244,7 @@ namespace CGD.Level
             return design != null && design.HasForm(form);
         }
 
-                // The index of the faction whose design lists `form`, or `rolled` when there is none.
+        // The index of the faction whose design lists `form`, or `rolled` when there is none.
         private static int OwnFactionOf(WorldForm form, LevelBuildSettings settings, MapContentSettings content, int rolled)
         {
             if (form == null || settings == null || content == null) return rolled;

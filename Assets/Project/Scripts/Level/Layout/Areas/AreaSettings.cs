@@ -19,5 +19,13 @@ namespace CGD.Level
         public bool     Enabled        => _enabled;
         public IntRange Rooms          => new(Mathf.Max(LevelArea.MinRooms, _rooms.Min), Mathf.Max(LevelArea.MinRooms, _rooms.Min, _rooms.Max), _rooms.Bias);
         public int      ThresholdTiles => Mathf.Max(1, _thresholdTiles);
+
+        // These settings with areas made, the sizes and thresholds kept (LevelBuildSettings.WithWorlds).
+        public AreaSettings On()
+        {
+            var on = (AreaSettings)MemberwiseClone();
+            on._enabled = true;
+            return on;
+        }
     }
 }

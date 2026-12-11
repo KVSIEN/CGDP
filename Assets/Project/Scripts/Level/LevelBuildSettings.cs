@@ -243,7 +243,23 @@ namespace CGD.Level
         public ShipSideDesign DesignFor(ShipSide side) =>
             side == ShipSide.None ? null : _sideDesigns.Find(d => d != null && d.Side == side);
 
+        // A copy of these settings that builds the worlds (Build World Forms and Areas on), for a
+        // scene that shows them (LevelBuilder › Build Worlds) while the asset keeps them off: other
+        // scenes, the editor tools and the tests build as the asset says. These settings themselves
+        // when both are already on; a copy is the caller's to destroy.
+        public LevelBuildSettings WithWorlds()
+        {
+            if (BuildsWorlds) return this;
+            LevelBuildSettings copy = Instantiate(this);
+            copy.name = name;
+            copy.hideFlags = HideFlags.DontSave;
+            copy._buildWorldForms = true;
+            copy._areas = _areas.On();
+            return copy;
+        }
+
         public bool  BuildWorldForms => _buildWorldForms;
+        public bool  BuildsWorlds   => _buildWorldForms && _areas.Enabled;
         public AreaSettings Areas => _areas;
         public IReadOnlyList<FactionDesign> FactionDesigns => _factionDesigns;
         public float AtmosphereBlendSeconds => _atmosphereBlendSeconds;

@@ -27,13 +27,14 @@ namespace CGD.Editor
         public override void OnInspectorGUI()
         {
             var generator = (RoomGenerator)target;
-            LevelBuildSettings settings = generator.TryGetComponent(out LevelBuilder builder) ? builder.Settings : null;
+            LevelBuildSettings settings = generator.TryGetComponent(out LevelBuilder builder) ? builder.SettingsAsset : null;
             var content = _content.objectReferenceValue as MapContentSettings;
 
             serializedObject.Update();
             if (Application.isPlaying) DrawBuilt(generator, content);
 
             EditorGUILayout.PropertyField(_playAs, new GUIContent("Play as", "Player: stand in the room. Spectator: the Player is switched off and the spectator camera looks round the room, as in the AI Simulator"));
+            _fields.BuildsForms = builder != null ? builder.BuildsWorldForms : (bool?)null;
             _fields.Draw(settings, content);
             serializedObject.ApplyModifiedProperties();
             RoomChoiceFields.WarnIfPlaceMissing(generator.Choice, settings);
@@ -42,7 +43,7 @@ namespace CGD.Editor
             RoomChoiceFields.DrawRandomizeAll(generator, generator.Choice);
             using (new EditorGUI.DisabledScope(settings == null))
                 if (GUILayout.Button(new GUIContent("Open in Room Lab", "The same room in the Room Lab: these choices and seed (while playing, the seed this room was built from), so its plan, checks and next seeds can be looked at")))
-                    OpenInRoomLab(generator, settings, content);
+                    OpenInRoomLab(generator, builder, settings, content);
 
             serializedObject.Update();
             EditorGUILayout.Space(6f);
@@ -57,15 +58,28 @@ namespace CGD.Editor
         }
 
         // With no seed typed, a room built while playing hands over the seed it rolled, and before
-        // Play a fresh one (the Lab needs a seed to show a room).
-        private static void OpenInRoomLab(RoomGenerator generator, LevelBuildSettings settings, MapContentSettings content)
+        // Play a fresh one (the Lab needs a seed to show a room). The Lab builds with the settings
+        // asset, so a room built as a world (LevelBuilder › Build Worlds) hands over its world and
+        // setting pinned, and the Lab shows the same room.
+        private static void OpenInRoomLab(RoomGenerator generator, LevelBuilder builder, LevelBuildSettings settings, MapContentSettings content)
         {
-            RoomChoice choice = generator.Choice;
+            RoomChoice choice = generator.Choice.Clone();
+            bool built = Application.isPlaying && generator.Recipe != null;
             string seed = !string.IsNullOrWhiteSpace(choice.SeedText) ? choice.SeedText
-                        : Application.isPlaying && generator.Recipe != null ? generator.Seed.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                        : built ? generator.Seed.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)
                         : RoomChoice.NewSeedText();
+            if (built) PinBuiltWorld(choice, builder);
             RoomLabWindow.OpenChoice(choice, seed, settings, content);
             GUIUtility.ExitGUI();
+        }
+
+        private static void PinBuiltWorld(RoomChoice choice, LevelBuilder builder)
+        {
+            if (builder == null || builder.Layout == null || !builder.Layout.Rooms.TryGetValue(RoomRecipeGraph.RoomId, out LevelRoom room) || room.Form == null) return;
+            choice.Form    = room.Form.name;
+            choice.Setting = !room.Outdoors ? FormSetting.Indoors
+                           : room.Pocket != null ? FormSetting.OutdoorsWithPocket
+                           : FormSetting.Outdoors;
         }
 
         // What the room rolled to, while playing: the choices left to Any, filled in.

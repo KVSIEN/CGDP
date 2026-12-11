@@ -69,6 +69,9 @@ namespace CGD.Editor
         public bool ShowSeed { get; set; } = true;
         // Overgrowth is grown in a built level only; the Room Lab's plan doesn't show it.
         public bool ShowOvergrowth { get; set; } = true;
+        // Whether rooms left on Any form are built as a world where these choices are used; empty =
+        // as the build settings say (a RoomGenerator scene's LevelBuilder › Build Worlds overrides them).
+        public bool? BuildsForms { get; set; }
 
         public void Draw(LevelBuildSettings settings, MapContentSettings content)
         {
@@ -271,7 +274,8 @@ namespace CGD.Editor
                 }
             if (_forms.Count == 0) return;
 
-            var labels = new List<string> { settings.BuildWorldForms ? AnyLabel : $"{AnyLabel} (forms off: the ship's place)" };
+            bool buildsForms = BuildsForms ?? settings.BuildWorldForms;
+            var labels = new List<string> { buildsForms ? AnyLabel : $"{AnyLabel} (forms off: the ship's place)" };
             foreach (WorldForm form in _forms) labels.Add(form.DisplayName);
 
             int selected = _forms.FindIndex(f => f.name == _form.stringValue) + 1;

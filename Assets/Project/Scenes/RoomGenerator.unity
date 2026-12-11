@@ -401,6 +401,7 @@ MonoBehaviour:
   _seed: 0
   _startRoom: -1
   _settings: {fileID: 11400000, guid: 28c172bbb9304c2f97454c92901461b4, type: 2}
+  _buildWorlds: 1
   _encounters: {fileID: 11400000, guid: a26e312326e14f8894ff820d529a5808, type: 2}
   _objectives: {fileID: 0}
   _navMesh: {fileID: 1211864641}
@@ -1072,6 +1073,8 @@ MonoBehaviour:
     Category: 0
     Place: 
     Layout: 
+    Form: 
+    Setting: 2
     Faction: -1
     SecondFaction: -1
     Section: -1
