@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 746f948d6e0549d3b63d859419acf54f, type: 3}
+  m_Name: VoidCityFeatureSet
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Level.FeatureSet
+  _slots:
+  - Slot: 3
+    Features:
+    - Feature: {fileID: 11400000, guid: 29589564ae7f4740b76b4df0f7c440f6, type: 2}
+      Weight: 3
+    - Feature: {fileID: 11400000, guid: 12f59601564145dea8680914d403cb46, type: 2}
+      Weight: 1
+    OpenWeight: 2
+    MostPerRoom: 0

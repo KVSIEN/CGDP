@@ -252,6 +252,15 @@ Each step is its own commit and can be stopped after.
    `TechGatePathFeature` in `TechShrineFeatureSet`, laid right after the path as the gates were,
    so the shipped grounds build exactly as before. Checked outside Unity as the earlier steps.
 
+   **The first routes in play.** TECH's gate path gained a lantern avenue: pairs of a new
+   placeholder `ShrineLantern` (1.2 m, low cover to match its height) every 2 tiles, laid after the
+   gates so they never take a gate's posts; the shrine still hosts its place in every room with
+   the same halls. VOID's city alleys (`VoidCityFeatureSet`): most dark, lined with pipes and a
+   breaker panel against their walls, one in six lit by a single lamp; they take no floor, so the
+   alleys stay open flanks and every building and wall stands where it did (only fixtures added).
+   Dumpsters and fire escapes wait: a one-tile alley has no floor beside its path, and a fire
+   escape needs art and walkable decks.
+
 4. **Shipped sets** (the `FeatureSet` itself came in step 2): VOID's city and town sets first
    (vacant lot, noir alley, dead-end alley, churchyard), an Open Ground layer in the shrine's and
    the cave's outside, and *Coverage…* listing features.
