@@ -87,7 +87,7 @@ namespace CGD.Level
             {
                 var flight = new StairFlight(SiteOutline.Middle(top, side) + side * rise, -side, rise: rise);
                 RectInt ground = Covering(flight.Foot, flight.Head + side);
-                if (!Inside(site.Bounds, ground) || !site.IsFlatAndClear(ground)) return false;
+                if (!site.InBounds(ground) || !site.IsFlatAndClear(ground)) return false;
                 stairs.Add(flight);
                 flights.Add(ground);
             }
@@ -129,7 +129,7 @@ namespace CGD.Level
                        : side == Vector2Int.left  ? new RectInt(top.xMin - _core, top.y, _core, top.height)
                        : side == Vector2Int.up    ? new RectInt(top.x, top.yMax, top.width, _core)
                        : new RectInt(top.x, top.yMin - _core, top.width, _core);
-                if (Inside(site.Bounds, ground) && site.IsFlatAndClear(ground)) return true;
+                if (site.InBounds(ground) && site.IsFlatAndClear(ground)) return true;
             }
             ground = default;
             return false;
@@ -168,8 +168,5 @@ namespace CGD.Level
             Vector2Int min = Vector2Int.Min(a, b), max = Vector2Int.Max(a, b);
             return new RectInt(min, max - min + Vector2Int.one);
         }
-
-        private static bool Inside(RectInt bounds, RectInt rect) =>
-            rect.xMin >= bounds.xMin && rect.yMin >= bounds.yMin && rect.xMax <= bounds.xMax && rect.yMax <= bounds.yMax;
     }
 }

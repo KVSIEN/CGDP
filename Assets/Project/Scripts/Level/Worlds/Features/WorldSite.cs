@@ -155,11 +155,15 @@ namespace CGD.Level
             return spots;
         }
 
+        // Every tile of `rect` inside the site's bounds (for a round site, the square round its circle).
+        public bool InBounds(RectInt rect) =>
+            rect.xMin >= Bounds.xMin && rect.yMin >= Bounds.yMin && rect.xMax <= Bounds.xMax && rect.yMax <= Bounds.yMax;
+
         // Inside the site: a rectangle's every tile in its bounds, and for a round site every corner
         // within its reach of the centre.
         private bool Within(RectInt spot)
         {
-            if (spot.xMin < Bounds.xMin || spot.yMin < Bounds.yMin || spot.xMax > Bounds.xMax || spot.yMax > Bounds.yMax) return false;
+            if (!InBounds(spot)) return false;
             if (_radius < 0) return true;
             float reach = (_radius + 0.5f) * (_radius + 0.5f);
             foreach (Vector2 corner in new[] { new Vector2(spot.xMin, spot.yMin), new Vector2(spot.xMax, spot.yMin), new Vector2(spot.xMin, spot.yMax), new Vector2(spot.xMax, spot.yMax) })
