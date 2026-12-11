@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c62695a967ab444b9cdd01f1d178d550, type: 3}
+  m_Name: TechCityLaneOpenGroundStructureRule
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Level.OpenGroundStructureRule
+  _features: {fileID: 11400000, guid: 208388d3f1ce41739e1d95276d19690c, type: 2}
+  _slot: 2
+  _shape: 1
+  _minRadius: 2
+  _maxRadius: 3
+  _stripWidth: 2
+  _minLength: 9
+  _maxLength: 9

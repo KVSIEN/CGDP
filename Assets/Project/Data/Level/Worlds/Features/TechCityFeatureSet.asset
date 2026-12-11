@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 746f948d6e0549d3b63d859419acf54f, type: 3}
+  m_Name: TechCityFeatureSet
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Level.FeatureSet
+  _slots:
+  - Slot: 2
+    Features:
+    - Feature: {fileID: 11400000, guid: cab0d482c2c44f28887ce18c460fd9e9, type: 2}
+      Weight: 1
+    - Feature: {fileID: 11400000, guid: a6248b9abfd14bb6933fd60a2ba26a1b, type: 2}
+      Weight: 1
+    OpenWeight: 1
+    MostPerRoom: 1
+  - Slot: 1
+    Features:
+    - Feature: {fileID: 11400000, guid: 6c91a1b3d82544edabd1c1bacf62ec7a, type: 2}
+      Weight: 1
+    OpenWeight: 1
+    MostPerRoom: 1

@@ -26,3 +26,9 @@ MonoBehaviour:
     Most: 4
     BothSides: 1
     Height: 1.2
+  - Prefab: {fileID: 656890871437555591, guid: 2d0c6c2de72f400699325990cc8aa88c, type: 3}
+    Stance: 2
+    Spacing: 1
+    Most: 1
+    BothSides: 0
+    Height: 0.6

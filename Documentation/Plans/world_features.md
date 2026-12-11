@@ -4,7 +4,7 @@ The plan for one system that builds a reality's recognisable elements, consisten
 world that uses them: VOID's noir alleys, vacant lots and main streets, BIO's castles, ruins,
 villages and crypts, TECH's vertical city pieces and its shrines.
 
-Status: **steps 1 to 6 in code** (step 6 in part, see its note) (compiled outside Unity, their tests run outside Unity; not yet run in Unity). The rest proposed. It follows the faction room rework
+Status: **steps 1 to 7 in code** (step 6 in part, see its note) (compiled outside Unity, their tests run outside Unity; not yet run in Unity). The rest proposed. It follows the faction room rework
 (`faction_room_rework.md`), whose eleven steps are written but not yet run in Unity. See
 *Order* below before starting.
 
@@ -320,6 +320,40 @@ Each step is its own commit and can be stopped after.
      highlands need either raised floor on ground (`TryAddElevations` and the ground mesh) or the
      highland to plan them into its ground as it does its crags, and larger plateaus for a castle.
 7. **TECH's pieces**: tower core, transit platform, pagoda, raked garden, purification fountain.
+   **As built.** The raked garden shipped in step 4; the rest built on what the worlds' ground allows:
+   * `TowerFeature` became `RaisedFeature` (one class for raised floor on a site) and gained
+     `Flights` (Toward, or Both Ends: a platform walked across), a `Core` (solid block the room's full
+     height along a side without stairs, behind the top where it fits, else beside:
+     `RoomStructure.TryAddBlocks`, all or none, `RemoveBlocks` if the top then can't stand) and a
+     piece `On Top` (on the top's middle, through `RoomStructure.StandFixture`, now the one way a
+     prop is stood on a claimed tile). A one-level top is allowed; the ladder only goes up two or more.
+   * **TECH's city plaza is terraced lanes** (0-1-0, stair landings every six tiles), and raised
+     floor only stands on level 0, so its pieces stand on the level-0 lanes. Squares of open ground
+     there are 5 × 5 at most and round, too tight for a top, its stairs and a core; so `OpenGround`
+     gained **strips** (`OpenGroundShape.Strips`: long narrow areas with a path down them, longest
+     first and nearest the room's middle among equals), and the city's set builds on 2 × 9 strips as
+     Lanes: a **transit platform** (2 × 5 a metre up, half-wall barriers, steps at both ends, a kiosk
+     on it) or a **tower core** (2 × 2 top three levels up, a 2 × 2 core block behind it, one long
+     flight). One a room; every plaza room gets one (45% platforms, 55% cores over 80 builds). A
+     Gap layer adds the shrine's fountain court in an open corner now and then. The lift the plan
+     names for the core is left out: lifts only ride galleries (`Gallery.HasLift`, its geometry in
+     `LiftGeometryBuilder`), and a lift onto raised floor needs Unity to build and check.
+   * **Pagoda** in the shrine's courtyards (Gap, weight 1): a 3 × 2 dais a metre up behind a parapet,
+     one step up from the way in, a 5 m placeholder `Pagoda` (tiered roofs) on its middle as high
+     cover. A 3 × 3 dais never fitted a courtyard (round sites of 5 × 5); it stands in about one
+     shrine room in twenty, as most courtyards are on the terraces, off level 0.
+   * **Purification fountain**: a fourth piece of `TechGatePathFeature`, one `Fountain` beside the
+     path from its first straight tile on, laid after the gates and lanterns so they stand as before:
+     every shrine room, about four tiles in.
+   * Open Ground layers now find their sites one at a time and stop once their slot has had its
+     most (`FeatureSet.BuildOn(slot, …)`), so the shrine's and cave's builds are unchanged but a room
+     isn't searched further than it builds.
+
+   Checked outside Unity: every world but the TECH plaza and shrine builds identically to step 6
+   (highland, VOID city and town streets, cave: 400 builds); plaza and shrine rooms stay whole and
+   host as before (80 builds each); `RaisedFeatureTests`, `WorldSiteTests` (strips, stopping when
+   full) and `ShippedFeatureSetsTests` (now with TECH's city) pass. Plaza build 7.6 → 9.1 ms (30 × 24),
+   18.5 → 20.2 ms (36 × 36).
 8. **Depths' pieces**: crypt plan, den and nest.
 9. **Room Sweep by feature**: what each feature does to the fight-room mix (cover, concealment), so
    a vocabulary can be tuned toward its reality's priorities.
