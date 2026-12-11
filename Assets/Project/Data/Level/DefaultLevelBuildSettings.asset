@@ -70,6 +70,7 @@ MonoBehaviour:
   _skyDomeHeight: 30
   _skyHorizon: {r: 0.78, g: 0.89, b: 1, a: 1}
   _skyZenith: {r: 0.27, g: 0.52, b: 0.92, a: 1}
+  _skyVistaMaterial: {fileID: 2100000, guid: 3023a25474d94ee59a2e9d59dfd91feb, type: 2}
   _lightBuildings: 1
   _buildingLightColor: {r: 1, g: 0.93, b: 0.8, a: 1}
   _buildingLightIntensity: 2

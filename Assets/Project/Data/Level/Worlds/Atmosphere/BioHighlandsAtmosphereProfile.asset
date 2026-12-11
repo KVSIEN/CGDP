@@ -26,3 +26,4 @@ MonoBehaviour:
   _rimFracture: 0.18
   _hullColor: {r: 0.17, g: 0.18, b: 0.2, a: 1}
   _seamColor: {r: 0.75, g: 0.92, b: 1, a: 1}
+  _vista: {fileID: 11400000, guid: fc255ed73f9447e580de778a9d6cc27e, type: 2}

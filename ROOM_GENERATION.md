@@ -2602,7 +2602,9 @@ a reality holds can be built as one of them, with its place inside it. The full 
 | `WorldForm` › *Roofed* | Ceiled even with the build settings' ceilings off, unless open to the sky: VOID's city and town and BIO's depths |
 | `WorldForm` › *Dressing* | The world's own props, after the faction's, on the holder's side of a Breach room |
 | `PracticalLight`, `PracticalLights` | A light on a prop (street lamp, floor lamp, candles, burning barrel), left off when placed and switched on in the rooms of a world lit by its props |
-| `SkyDomeBuilder` | Colours each dome with its world's sky; one material per sky |
+| `SkyDomeBuilder` | Colours each dome with its world's sky; one material per sky, or per sky and vista |
+| `VistaProfile`, `VistaLayer` (`Data/Level/Worlds/Vistas/`), `AtmosphereProfile` › *Vista* | What a world's domes show beyond the room, in front of the sky: a sea, up to three rings of silhouettes (a texture, or a ridgeline generated round the ring: `VistaRidge`), haze toward the sky's horizon |
+| `VistaMaterials`, `Art/Shaders/SkyVista.shader` | One material per sky, vista and deck, centred on the middle of the deck's rooms so the view runs on across rooms and areas; the shader traces each view ray to the sea plane and each layer's ring, so layers move as their distance says, and keeps the ship (the sky's alpha 0: `SkyRimPattern.ShowsShip`) in front of the vista |
 
 The four profiles: BIO highlands (far haze, warm sun), BIO depths (close, dim, lit by props),
 TECH (no fog, a little more ambient) and VOID (icy mist at 3–35 m, almost no sun or ambient,

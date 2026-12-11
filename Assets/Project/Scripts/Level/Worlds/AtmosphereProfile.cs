@@ -7,7 +7,8 @@ namespace CGD.Level
     // whether the things standing in its rooms (street lamps, candles, fires) are the light. The
     // AtmosphereDirector blends to it as the player walks into a room of the form, and back to the
     // scene's own on leaving for a room without one. Strengths are shares of the scene's own, so
-    // a profile reads the same whatever the scene is lit with.
+    // a profile reads the same whatever the scene is lit with. Its Vista is what the sky domes over
+    // its open-air rooms show beyond them (VistaProfile).
     [CreateAssetMenu(fileName = "AtmosphereProfile", menuName = "CGD/Level/Atmosphere Profile")]
     public class AtmosphereProfile : ScriptableObject
     {
@@ -41,6 +42,8 @@ namespace CGD.Level
         [SerializeField] private Color _hullColor = new(0.17f, 0.18f, 0.2f);
         [Tooltip("The light in the seams between shards")]
         [SerializeField] private Color _seamColor = new(0.75f, 0.92f, 1f);
+        [Tooltip("Optional — what the sky domes show beyond the room, in front of the sky: a sea and far coasts or hills (Level Build Settings › Sky Vista Material draws it). Empty = sky alone")]
+        [SerializeField] private VistaProfile _vista;
 
         public bool  Fog       => _fog;
         public Color FogColor  => _fogColor;
@@ -56,5 +59,6 @@ namespace CGD.Level
         public float RimFracture => _rimFracture;
         public Color HullColor  => _hullColor;
         public Color SeamColor  => _seamColor;
+        public VistaProfile Vista => _vista;
     }
 }

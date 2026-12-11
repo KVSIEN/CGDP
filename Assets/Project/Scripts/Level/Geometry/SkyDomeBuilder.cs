@@ -11,7 +11,9 @@ namespace CGD.Level
     // and out of the NavMesh. A room of a world with a sky of its own (World Form › Atmosphere:
     // VOID's dark sky) gets that world's colours, and a world whose atmosphere breaks its rim
     // (Atmosphere › Rim Fracture: BIO's highlands) shows shards of hull through the lowest band
-    // (SkyRimPattern). One texture and material serve every dome of one sky.
+    // (SkyRimPattern). A world with a vista (Atmosphere › Vista) shows it in front of its sky: the
+    // sea and far layers beyond the room, drawn by the sky vista shader (VistaMaterials). One
+    // texture serves every dome of one sky, and one material every dome of one sky and vista.
     public class SkyDomeBuilder
     {
         private const int Segments = 48, Rings = 10, GradientSteps = 32;
@@ -39,23 +41,32 @@ namespace CGD.Level
 
         private readonly LevelBuildSettings _settings;
         private readonly GeneratedAssets _assets;
+        private readonly VistaMaterials _vistas;
+        private readonly Dictionary<Sky, Texture2D> _textures = new();
+        private readonly Dictionary<Sky, Material> _plain = new();
+        // The vistas already checked on this deck (Check), so each problem is reported once.
+        private readonly HashSet<VistaProfile> _checked = new();
+        // The middle of the deck's rooms, in the world, at its floor: what vistas are centred on;
+        // and how far from it, in metres, the farthest room corner lies.
+        private Vector3 _middle;
+        private float _reach;
 
-        public SkyDomeBuilder(LevelBuildSettings settings, GeneratedAssets assets)
+        // `vistas`: the level's vista materials, shared by every deck (null: no vista is drawn).
+        public SkyDomeBuilder(LevelBuildSettings settings, GeneratedAssets assets, VistaMaterials vistas = null)
         {
             _settings = settings;
             _assets   = assets;
+            _vistas   = vistas;
         }
 
         // `shells`: given, each dome joins its room's shell (RoomShells), closing the room overhead where it covers it.
         public void Build(LevelLayout layout, Transform parent, RoomShells shells = null)
         {
-            var skies = new Dictionary<Sky, Material>();
+            MeasureRooms(layout, parent);
             foreach (LevelRoom room in layout.Rooms.Values)
             {
                 if (!layout.IsOpenToTheSky(room)) continue;
-                Sky look = SkyOf(room);
-                if (!skies.TryGetValue(look, out Material sky)) skies[look] = sky = MakeSkyMaterial(look);
-                MeshRenderer dome = BuildDome(layout, room, sky, parent);
+                MeshRenderer dome = BuildDome(layout, room, MaterialOf(layout, room), parent);
                 if (shells == null) continue;
                 shells.Add(room.Node.Id, dome);
                 if (ClosesOver(room)) shells.CloseOver(room);
@@ -100,6 +111,46 @@ namespace CGD.Level
             return renderer;
         }
 
+        private void MeasureRooms(LevelLayout layout, Transform parent)
+        {
+            bool any = false;
+            var box = new Rect();
+            foreach (LevelRoom room in layout.Rooms.Values)
+            {
+                RectInt b = room.Footprint.Bounds;
+                var r = Rect.MinMaxRect(b.xMin, b.yMin, b.xMax, b.yMax);
+                box = any ? Rect.MinMaxRect(Mathf.Min(box.xMin, r.xMin), Mathf.Min(box.yMin, r.yMin), Mathf.Max(box.xMax, r.xMax), Mathf.Max(box.yMax, r.yMax)) : r;
+                any = true;
+            }
+            _middle = parent.TransformPoint(new Vector3(box.center.x, 0f, box.center.y) * layout.TileSize);
+            _reach  = box.size.magnitude * 0.5f * layout.TileSize;
+        }
+
+        // The room's sky alone, or with its world's vista in front of it (all of a vista's domes on
+        // one deck share the middle of its rooms, so their view runs on unbroken).
+        private Material MaterialOf(LevelLayout layout, LevelRoom room)
+        {
+            Sky look = SkyOf(room);
+            VistaProfile vista = room.Form != null && room.Form.Atmosphere != null ? room.Form.Atmosphere.Vista : null;
+            if (vista == null) return PlainMaterial(look);
+            if (_checked.Add(vista)) Check(layout, vista);
+            return _vistas != null ? _vistas.For(SkyTexture(look), vista, _middle, look.Horizon) : PlainMaterial(look);
+        }
+
+        // What would keep a vista from showing as set: no material to draw it, or a layer nearer
+        // the middle than a room's far corner (from beyond its ring, a layer isn't drawn).
+        private void Check(LevelLayout layout, VistaProfile vista)
+        {
+            if (_vistas == null)
+            {
+                layout.Warnings.Add($"{vista.name} is not drawn: Level Build Settings › Sky Vista Material is empty.");
+                return;
+            }
+            foreach (VistaLayer layer in vista.DrawnLayers())
+                if (layer.Distance <= _reach)
+                    layout.Warnings.Add($"{vista.name} › {layer.Name} stands {layer.Distance:0} m out, inside the level ({_reach:0} m from its middle): it vanishes from rooms beyond it.");
+        }
+
         // The room's world's sky, or the build settings'; broken at the rim where the world says.
         private Sky SkyOf(LevelRoom room)
         {
@@ -114,15 +165,21 @@ namespace CGD.Level
 
         // The settings' sky material with the sky as its texture: the dome's uv is (around,
         // elevation), so a gradient (or a broken rim) needs no special shader.
-        private Material MakeSkyMaterial(Sky sky)
+        private Material PlainMaterial(Sky sky)
         {
-            Texture2D texture = sky.Fracture > 0f ? Fractured(sky) : Gradient(sky);
-            _assets.Track(texture);
+            if (_plain.TryGetValue(sky, out Material made)) return made;
 
             var material = _assets.Track(new Material(_settings.SkyDomeMaterial) { name = "SkyDome (gradient)" });
-            material.SetTexture("_BaseMap", texture);
+            material.SetTexture("_BaseMap", SkyTexture(sky));
             material.SetColor("_BaseColor", Color.white);
-            return material;
+            return _plain[sky] = material;
+        }
+
+        private Texture2D SkyTexture(Sky sky)
+        {
+            if (!_textures.TryGetValue(sky, out Texture2D texture))
+                _textures[sky] = texture = _assets.Track(sky.Fracture > 0f ? Fractured(sky) : Gradient(sky));
+            return texture;
         }
 
         // One column, horizon to zenith.
@@ -156,14 +213,25 @@ namespace CGD.Level
                 float elevation = (float)y / (FracturedHeight - 1);
                 Color own = SkyAt(sky, elevation);
                 for (int x = 0; x < FracturedWidth; x++)
-                    pixels[y * FracturedWidth + x] = pattern.ColourAt((x + 0.5f) / FracturedWidth, elevation, own, sky.Hull, sky.Seam);
+                {
+                    float around = (x + 0.5f) / FracturedWidth;
+                    Color colour = pattern.ColourAt(around, elevation, own, sky.Hull, sky.Seam);
+                    // Alpha marks the projection (1) from the ship (0): a vista shows only through the projection.
+                    colour.a = pattern.ShowsShip(around, elevation) ? 0f : 1f;
+                    pixels[y * FracturedWidth + x] = colour;
+                }
             }
             texture.SetPixels(pixels);
             texture.Apply(false, true);
             return texture;
         }
 
-        // Eased, so the haze hugs the horizon and the zenith takes over quickly.
-        private static Color SkyAt(Sky sky, float elevation) => Color.Lerp(sky.Horizon, sky.Zenith, Mathf.Sqrt(elevation));
+        // Eased, so the haze hugs the horizon and the zenith takes over quickly. Opaque: all projection.
+        private static Color SkyAt(Sky sky, float elevation)
+        {
+            Color colour = Color.Lerp(sky.Horizon, sky.Zenith, Mathf.Sqrt(elevation));
+            colour.a = 1f;
+            return colour;
+        }
     }
 }

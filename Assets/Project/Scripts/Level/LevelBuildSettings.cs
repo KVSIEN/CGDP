@@ -114,6 +114,8 @@ namespace CGD.Level
         [SerializeField, Min(1f)] private float _skyDomeHeight = 30f;
         [SerializeField] private Color _skyHorizon = new(0.78f, 0.89f, 1f);
         [SerializeField] private Color _skyZenith  = new(0.27f, 0.52f, 0.92f);
+        [Tooltip("A material with the CGD/Level/Sky Vista shader, for the domes of worlds with a vista (Atmosphere Profile › Vista): a sea and far layers beyond the room. Empty = those domes show only their sky")]
+        [SerializeField] private Material _skyVistaMaterial;
 
         [Header("Buildings")]
         [Tooltip("A light in each roofed building of a town, since its roof shuts out the sky. Rooms with ceilings need their own lights anyway")]
@@ -272,6 +274,7 @@ namespace CGD.Level
         public bool  LightFactionRooms => _lightFactionRooms;
         public bool  BuildSkyDomes  => _buildSkyDomes;
         public Material SkyDomeMaterial => _skyDomeMaterial;
+        public Material SkyVistaMaterial => _skyVistaMaterial;
         public float SkyDomeHeight  => _skyDomeHeight;
         public Color SkyHorizon     => _skyHorizon;
         public Color SkyZenith      => _skyZenith;

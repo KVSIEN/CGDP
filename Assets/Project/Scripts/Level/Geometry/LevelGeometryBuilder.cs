@@ -34,6 +34,8 @@ namespace CGD.Level
         private readonly LevelBuildSettings _settings;
         private readonly GeneratedAssets _assets;
         private readonly RoomShells _shells;
+        // The sky domes' vista materials and textures, made once for every deck (null: none drawn).
+        private readonly VistaMaterials _vistas;
         // The parts' colliders, cooked together at the end of each Build.
         private readonly MeshColliderBaker _colliders = new();
 
@@ -44,6 +46,7 @@ namespace CGD.Level
             _settings = settings;
             _assets   = assets;
             _shells   = shells;
+            _vistas   = settings.SkyVistaMaterial != null ? new VistaMaterials(settings.SkyVistaMaterial, assets) : null;
         }
 
         // The gate placed on each Locked or Secret connection, so the populator can wire
@@ -78,7 +81,7 @@ namespace CGD.Level
             bool roofedBuildings = HasRoofs(layout);
             if (_settings.BuildCeilings || roofedBuildings || HasRoofedForms(layout)) BuildCeilings(layout, outerRing, wallPlan, grid, parent);
             if (roofedBuildings && _settings.LightBuildings) new BuildingLightBuilder(_settings).Build(layout, parent);
-            if (_settings.BuildSkyDomes && _settings.SkyDomeMaterial != null) new SkyDomeBuilder(_settings, _assets).Build(layout, parent, _shells);
+            if (_settings.BuildSkyDomes && _settings.SkyDomeMaterial != null) new SkyDomeBuilder(_settings, _assets, _vistas).Build(layout, parent, _shells);
             PlaceDoors(layout, parent);
             // 4. Cook every part's collider at once.
             _colliders.Bake();

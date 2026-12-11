@@ -2756,6 +2756,8 @@ Defeating it recovers part of the lost gear. The body also carries a log in the 
 * **Limits.** The water must sit within the room's deck height, since decks are stacked, so a drop of a storey or two is real and anything deeper is part of the vista. The far layers are flat images at a distance: fine past about 50 m, so anything nearer stays real geometry.
 * Would answer: how an open world fits inside a ship without pretending the ship is not there.
 
+**Partly built:** the layered vista is drawn in the sky dome's shader (a sea, up to three rings of far land, haze), set per world, and the BIO highlands show a far mountain range over their walls. Rooms don't yet open onto it: the cliff edge with the sea below needs a room side without walls (see TASKS).
+
 ### How the Concepts Fit
 
 Live shifts, Paradise's attention and the last clone's body reinforce each other: the ship moves under the player, Paradise watches and tests them, and death feeds the next run. Attunement and the instability clock make every shift a decision, and anchors give the player a counter. Together the player does not just loot a hostile place, they survive a space that disagrees with itself, watched by the mind holding it together.
