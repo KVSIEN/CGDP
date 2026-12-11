@@ -9,7 +9,7 @@ using CGD.Level;
 namespace CGD.Tests
 {
     // The features a world's sites are built as (WorldFeature): a building, a building from a plan
-    // (a keep of several rooms), a hamlet round a green, ruins and a camp, each on flat ground, and
+    // (a keep of several rooms), a hamlet round a green, ruins and clusters (a camp, a graveyard), each on flat ground, and
     // the place hosted by the features that can; and the sizes they share (SiteSize).
     public class WorldFeatureTests
     {
@@ -137,13 +137,13 @@ namespace CGD.Tests
         [Test]
         public void ACampIsAFireWithTentsFacingIt()
         {
-            var feature = Make<CampFeature>();
+            var feature = Make<ClusterFeature>();
             var fire = new GameObject("Fire");
             var tent = new GameObject("Tent");
             _made.Add(fire);
             _made.Add(tent);
-            Set(feature, "_fire", fire);
-            Set(feature, "_tent", tent);
+            Set(feature, "_centre", fire);
+            Set(feature, "_pieces", new[] { new ClusterPiece { Prefab = tent, Height = 1.8f } });
 
             WorldSite site = Site(out RoomStructure room);
             Assert.IsTrue(feature.TryBuild(site, null, Stream(2)));
@@ -157,6 +157,38 @@ namespace CGD.Tests
                 Assert.IsTrue(room.Has(Vector2Int.FloorToInt(fixture.Position), RoomTileTags.Prop), "a tent takes its tile");
             }
             Assert.AreEqual(0.5f, room.PropHeightAt(site.Centre), 1e-4f, "the fire is seen over");
+        }
+
+        [Test]
+        public void ClusterRowsStandASpacingApartFacingTheWayIn()
+        {
+            var feature = Make<ClusterFeature>();
+            var headstone = new GameObject("Headstone");
+            _made.Add(headstone);
+            Set(feature, "_pieces", new[] { new ClusterPiece { Prefab = headstone, Height = 1f } });
+            Set(feature, "_count", new IntRange(9, 9));
+            Set(feature, "_layout", ClusterLayout.Rows);
+
+            WorldSite site = Site(out RoomStructure room);
+            Assert.IsTrue(feature.TryBuild(site, null, Stream(3)));
+            Assert.AreEqual(9, room.Fixtures.Count, "a full grid of three by three");
+            foreach (StructureFixture fixture in room.Fixtures)
+            {
+                Vector2Int tile = Vector2Int.FloorToInt(fixture.Position) - site.Centre;
+                Assert.AreEqual(0, tile.x % 2, "every other tile across");
+                Assert.AreEqual(0, tile.y % 2, "and along");
+                Assert.AreEqual(Vector2Int.left, fixture.Facing, "toward the way in, in the west");
+                Assert.AreEqual(1f, room.PropHeightAt(Vector2Int.FloorToInt(fixture.Position)), 1e-4f, "low cover");
+            }
+            Assert.IsTrue(room.StaysConnected(System.Array.Empty<Vector2Int>()), "lanes between the rows");
+        }
+
+        [Test]
+        public void AClusterWithoutACentreStandsOnlyIfAPieceDoes()
+        {
+            var feature = Make<ClusterFeature>();
+            Assert.IsFalse(feature.TryBuild(Site(out RoomStructure room), null, Stream(1)), "no centre, no pieces");
+            Assert.AreEqual(0, room.Fixtures.Count);
         }
 
         [Test]

@@ -11,13 +11,18 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 56c9ce679aa14cdbad411e959d725254, type: 3}
   m_Name: BioCampFeature
-  m_EditorClassIdentifier: CGD.Runtime::CGD.Level.CampFeature
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Level.ClusterFeature
   _displayName: Camp
-  _fire: {fileID: 4620974575252721621, guid: 78259fcd5a4c4a2e887731a33f21d002, type: 3}
-  _fireHeight: 0.5
-  _tent: {fileID: 547720857848513016, guid: b482649aaad5496799c19b96ea2be56c, type: 3}
-  _tentHeight: 1.8
-  _tents:
+  _centre: {fileID: 4620974575252721621, guid: 78259fcd5a4c4a2e887731a33f21d002, type: 3}
+  _centreHeight: 0.5
+  _pieces:
+  - Prefab: {fileID: 547720857848513016, guid: b482649aaad5496799c19b96ea2be56c, type: 3}
+    Height: 1.8
+    Weight: 1
+  _count:
     Min: 2
     Max: 3
     Bias: 0
+  _layout: 0
+  _reach: 2
+  _spacing: 2

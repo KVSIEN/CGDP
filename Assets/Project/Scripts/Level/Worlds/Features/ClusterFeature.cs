@@ -1,0 +1,88 @@
+using System;
+using System.Collections.Generic;
+using CGD.Core;
+using UnityEngine;
+
+namespace CGD.Level
+{
+    // A set piece of props round a site's centre: a camp (a fire, tents round it facing it), a
+    // fountain court, a stone circle round an altar, a graveyard's rows of headstones, stones in
+    // raked gravel. The centre piece stands first, if there is one, and the cluster stands only
+    // if it does; the pieces then take spots in a ring or in rows (Layout). Each is a prop stood
+    // at its tile (WorldSite.TryStandProp), of its height: seen over, or cover, as that says.
+    [CreateAssetMenu(fileName = "ClusterFeature", menuName = "CGD/Level/Worlds/Features/Cluster")]
+    public class ClusterFeature : WorldFeature
+    {
+        // The eight ways round a centre, in the order a ring's spots are shuffled from.
+        private static readonly Vector2Int[] Round =
+        {
+            new(1, 0), new(1, 1), new(0, 1), new(-1, 1), new(-1, 0), new(-1, -1), new(0, -1), new(1, -1),
+        };
+
+        [Tooltip("What stands on the site's centre (a fire, a fountain, an altar). Empty = nothing; the pieces alone")]
+        [SerializeField] private GameObject _centre;
+        [Tooltip("Metres tall the centre piece stands, for sight over it")]
+        [SerializeField, Min(0f)] private float _centreHeight = 0.5f;
+        [Tooltip("What stands round it, one picked by weight for each spot")]
+        [SerializeField] private ClusterPiece[] _pieces = Array.Empty<ClusterPiece>();
+        [Tooltip("How many pieces, at most (fewer where spots are taken)")]
+        [SerializeField] private IntRange _count = new(2, 3);
+        [SerializeField] private ClusterLayout _layout = ClusterLayout.Ring;
+        [Tooltip("Tiles from the centre the ring stands at, or the rows reach")]
+        [SerializeField, Min(1)] private int _reach = 2;
+        [Tooltip("Rows: tiles from one piece to the next, across and along")]
+        [SerializeField, Min(1)] private int _spacing = 2;
+
+        public override bool TryBuild(WorldSite site, HostedPlace? place, RandomStream random)
+        {
+            bool centred = _centre != null;
+            if (centred && !site.TryStandProp(site.Centre, Vector2Int.up, _centre, _centreHeight)) return false;
+
+            List<Vector2Int> spots = _layout == ClusterLayout.Ring ? RingSpots(site, random) : RowSpots(site, centred);
+            Vector2Int rowFacing = SiteBuilding.FrontsToward(new RectInt(site.Centre, Vector2Int.one), site.WayIn)[0];
+            int wanted = HasPieces() ? _count.Evaluate(random) : 0, stood = 0;
+            foreach (Vector2Int spot in spots)
+            {
+                if (stood >= wanted) break;
+                ClusterPiece piece = _pieces.Length == 1 ? _pieces[0] : random.PickWeighted(_pieces, p => p != null && p.Prefab != null ? p.Weight : 0f);
+                if (piece == null || piece.Prefab == null) continue;
+                // In a ring each faces the centre (a tent's open end toward the fire); in rows, the way in.
+                Vector2Int facing = _layout == ClusterLayout.Ring ? site.Centre - spot : rowFacing;
+                if (site.TryStandProp(spot, facing, piece.Prefab, piece.Height)) stood++;
+            }
+
+            if (!centred && stood == 0) return false;
+            site.AddBuilt(site.Middle(Vector2Int.one * (_reach * 2 + 1)));
+            return true;
+        }
+
+        private bool HasPieces()
+        {
+            foreach (ClusterPiece piece in _pieces)
+                if (piece != null && piece.Prefab != null && piece.Weight > 0f) return true;
+            return false;
+        }
+
+        // The eight spots a reach round the centre, shuffled.
+        private List<Vector2Int> RingSpots(WorldSite site, RandomStream random)
+        {
+            var spots = new List<Vector2Int>(Round.Length);
+            foreach (Vector2Int step in Round) spots.Add(site.Centre + step * _reach);
+            random.Shuffle(spots);
+            return spots;
+        }
+
+        // A grid a spacing apart within reach of the centre (the centre itself left to its piece),
+        // nearest the centre first.
+        private List<Vector2Int> RowSpots(WorldSite site, bool centred)
+        {
+            var spots = new List<Vector2Int>();
+            int steps = _reach / _spacing;
+            for (int y = -steps; y <= steps; y++)
+                for (int x = -steps; x <= steps; x++)
+                    if (!(centred && x == 0 && y == 0)) spots.Add(site.Centre + new Vector2Int(x, y) * _spacing);
+            spots.Sort((a, b) => (a - site.Centre).sqrMagnitude.CompareTo((b - site.Centre).sqrMagnitude));
+            return spots;
+        }
+    }
+}
