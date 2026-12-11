@@ -69,7 +69,7 @@ namespace CGD.Level
                     if (hosted.HasValue && lot.Equals(hosted.Value)) continue;
                     bool leftOpen = random.Chance(_emptyLotChance);
                     if (!IsClear(structure, lot)) continue;
-                    if (!leftOpen && TryBuild(structure, lot, random)) built.Add(lot);
+                    if (!leftOpen && TryBuild(structure, lot, random, place?.Function)) built.Add(lot);
                     else empty.Add(lot);
                 }
 
@@ -209,10 +209,11 @@ namespace CGD.Level
             return true;
         }
 
-        // A building from the lot list, its front door on a side that opens onto the street.
-        private bool TryBuild(RoomStructure structure, RectInt lot, RandomStream random)
+        // A building from the lot list, its front door on a side that opens onto the street. Never
+        // the building of the room's own place (`hostedPlace`): the place has one building, its own.
+        private bool TryBuild(RoomStructure structure, RectInt lot, RandomStream random, RoomFunction hostedPlace)
         {
-            BuildingPlan plan = PickPlan(lot, random);
+            BuildingPlan plan = PickPlan(lot, random, except: hostedPlace);
             if (plan == null) return false;
 
             var planner = new BuildingLayoutPlanner(plan);
@@ -227,13 +228,15 @@ namespace CGD.Level
             return false;
         }
 
-        // A plan by weight among those that fit the lot (and host `place`, when one is given).
-        private BuildingPlan PickPlan(RectInt lot, RandomStream random, RoomFunction place = null)
+        // A plan by weight among those that fit the lot (and host `place`, when one is given; never
+        // one that hosts `except`).
+        private BuildingPlan PickPlan(RectInt lot, RandomStream random, RoomFunction place = null, RoomFunction except = null)
         {
             var fitting = new List<TownLot>();
             foreach (TownLot candidate in _lots)
                 if (candidate != null && candidate.Plan != null && candidate.Weight > 0f
                     && (place == null || candidate.Plan.Hosts(place))
+                    && (except == null || !candidate.Plan.Hosts(except))
                     && (candidate.Plan.Fits(lot.height, lot.width) || candidate.Plan.Fits(lot.width, lot.height)))
                     fitting.Add(candidate);
             return fitting.Count > 0 ? random.PickWeighted(fitting, l => l.Weight).Plan : null;
