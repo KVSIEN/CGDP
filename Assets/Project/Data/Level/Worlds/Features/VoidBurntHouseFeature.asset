@@ -9,12 +9,11 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2782ac2606f044aa8bf9e0576af4fbfa, type: 3}
+  m_Script: {fileID: 11500000, guid: 1bc6e302852240ff9a08fc5f5b34faad, type: 3}
   m_Name: VoidBurntHouseFeature
-  m_EditorClassIdentifier: CGD.Runtime::CGD.Level.RuinsFeature
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Level.RuinedFeature
   _displayName: Burnt House
-  _minSize: {x: 4, y: 4}
-  _maxSize: {x: 6, y: 6}
+  _feature: {fileID: 11400000, guid: 0a39de6988044d13b41d3bea6d6223e1, type: 2}
   _decay:
     _standing: 0.45
     _height:

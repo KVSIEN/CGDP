@@ -4,7 +4,7 @@ The plan for one system that builds a reality's recognisable elements, consisten
 world that uses them: VOID's noir alleys, vacant lots and main streets, BIO's castles, ruins,
 villages and crypts, TECH's vertical city pieces and its shrines.
 
-Status: **steps 1 to 4 in code** (compiled outside Unity, their tests run outside Unity; not yet run in Unity). The rest proposed. It follows the faction room rework
+Status: **steps 1 to 5 in code** (compiled outside Unity, their tests run outside Unity; not yet run in Unity). The rest proposed. It follows the faction room rework
 (`faction_room_rework.md`), whose eleven steps are written but not yet run in Unity. See
 *Order* below before starting.
 
@@ -295,6 +295,10 @@ Each step is its own commit and can be stopped after.
      underneath draws from the site's stream as its intact version would; the decay from a stream
      of its own. No rubble yet: the only rubble prefab is ankle-high, and a tile that blocks the way
      without being cover only gets in the fight's way.
+   * Shipped: `BioRuinedCottageFeature` and `BioRuinedKeepFeature` in the highlands' Plot list
+     (weight 1 each, beside the old ruins, which stay until the owner decides), and VOID's
+     `VoidBurntHouseFeature` is now a ruined `VoidHouseFeature` (the town's house plan): its
+     inner walls fall too, so a burnt-out house reads as rooms rather than a square.
 6. **`CompoundFeature`** and the **castle**, **watchtower** and **abbey**, then their ruined
    versions. Needs a tower top reached by a ladder: the existing `LedgeLadder` and `ElevatedArea`.
 7. **TECH's pieces**: tower core, transit platform, pagoda, raked garden, purification fountain.
