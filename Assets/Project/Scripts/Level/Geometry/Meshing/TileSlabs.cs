@@ -7,24 +7,25 @@ namespace CGD.Level
     // neighbouring tiles going to the same builder, from the same bottom to the same top, are
     // merged into rectangles (greedy meshing). A room's floor is then a handful of boxes rather
     // than one per tile, without the sides buried between tiles. A rectangle never crosses a
-    // builder's chunk edge, so the chunks stay as they would be tile by tile.
+    // builder's chunk edge, nor joins two rooms' tiles (ChunkGrid), so the chunks stay as they
+    // would be tile by tile.
     public sealed class TileSlabs
     {
         private readonly LevelLayout _layout;
         // Tiles by the builder, chunk and span they go to; groups in the order first used, so a
         // build's boxes always come out in the same order.
-        private readonly Dictionary<(BoxMeshBuilder Builder, Vector2Int Chunk, float Bottom, float Top), HashSet<Vector2Int>> _groups = new();
-        private readonly List<(BoxMeshBuilder Builder, Vector2Int Chunk, float Bottom, float Top)> _order = new();
+        private readonly Dictionary<(BoxMeshBuilder Builder, ChunkKey Chunk, float Bottom, float Top), HashSet<Vector2Int>> _groups = new();
+        private readonly List<(BoxMeshBuilder Builder, ChunkKey Chunk, float Bottom, float Top)> _order = new();
 
         // `layout` places the tiles (LevelLayout.TileToLocal).
         public TileSlabs(LevelLayout layout) => _layout = layout;
 
-        // A slab over `tile` from `bottom` to `top` metres, for `builder`.
+        // A slab over `tile` from `bottom` to `top` metres, for `builder` and its current owner.
         public void Add(BoxMeshBuilder builder, Vector2Int tile, float bottom, float top)
         {
             if (top - bottom <= 0f) return;
 
-            var key = (builder, builder.ChunkOf(_layout.TileToLocal(tile)), bottom, top);
+            var key = (builder, builder.KeyOf(_layout.TileToLocal(tile)), bottom, top);
             if (!_groups.TryGetValue(key, out HashSet<Vector2Int> tiles))
             {
                 _groups[key] = tiles = new HashSet<Vector2Int>();
@@ -37,8 +38,9 @@ namespace CGD.Level
         public void Build()
         {
             foreach (var key in _order)
-                foreach (RectInt rect in Rectangles(_groups[key]))
-                    AddBox(key.Builder, rect, key.Bottom, key.Top);
+                using (key.Builder.OwnedBy(key.Chunk.Room))
+                    foreach (RectInt rect in Rectangles(_groups[key]))
+                        AddBox(key.Builder, rect, key.Bottom, key.Top);
             _groups.Clear();
             _order.Clear();
         }

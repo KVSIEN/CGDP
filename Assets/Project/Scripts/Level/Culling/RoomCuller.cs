@@ -1,24 +1,39 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace CGD.Level
 {
-    // Stops drawing the furniture of rooms the camera can't see into (RoomPortals): the level's
-    // walls and floors are merged meshes in spatial chunks, left to the camera's own frustum and
-    // occlusion culling, but each room's props are separate renderers, hundreds in a big level,
-    // and those in rooms behind walls are switched off until a doorway toward them comes into view. Only how they are drawn changes,
-    // and the props' own lights (PracticalLight: a VOID street's lamps) go dark with them; colliders,
-    // room lights and enemies are untouched. Added by LevelBuilder; disabling it shows everything,
-    // so it can be compared on and off (/cull in the dev console) while profiling.
+    // Stops drawing the rooms the camera can't see into (RoomPortals), so a level costs about
+    // what the rooms in view cost, however big it is. Each room has two parts it switches:
+    //   - its furniture (the props placed in it, hundreds in a big level), with the props' own
+    //     lights (PracticalLight: a VOID street's lamps), whenever the room is out of view;
+    //   - its shell (RoomShells: floors, walls, ceiling, ground, sky dome, landmark), only while
+    //     nothing shows over the walls of the rooms in view (RoomShells.CanHide): an open room
+    //     would show a hidden neighbour's taller walls vanishing. A hidden shell still casts its
+    //     shadows (drawn as shadows only), so a neighbour's wall keeps shading an open room under the sun.
+    // Only how they are drawn changes: colliders, room lights and enemies are untouched, and
+    // corridors and stairwells are always drawn. Added by LevelBuilder; disabling it shows
+    // everything, so it can be compared on and off (/cull in the dev console) while profiling.
     public class RoomCuller : MonoBehaviour
     {
         private const float CheckEvery = 0.1f;
         // Rooms deep through doorways a room can still count as in view.
         private const int MaxDepth = 4;
 
-        private readonly Dictionary<int, Renderer[]> _renderers = new();
-        private readonly Dictionary<int, PracticalLight[]> _lights = new();
-        private readonly Dictionary<int, bool> _shown = new();
+        // What is drawn of one room, and whether each part is drawn now.
+        private sealed class RoomDrawing
+        {
+            public Renderer[]       Furniture = System.Array.Empty<Renderer>();
+            public PracticalLight[] Lights    = System.Array.Empty<PracticalLight>();
+            public Renderer[]       Shell     = System.Array.Empty<Renderer>();
+            // Each shell renderer's own shadow casting, put back when it is shown.
+            public ShadowCastingMode[] ShellShadows = System.Array.Empty<ShadowCastingMode>();
+            public bool FurnitureShown = true;
+            public bool ShellShown     = true;
+        }
+
+        private readonly Dictionary<int, RoomDrawing> _rooms = new();
         private readonly HashSet<int> _visible = new();
         private readonly Plane[] _planes = new Plane[6];
 
@@ -27,38 +42,58 @@ namespace CGD.Level
         private Camera _camera;
         private PlayerRoomTracker _player;
         private RoomPortals _portals;
+        private RoomShells _shells;
         private System.Predicate<Bounds> _inView;
         private float _nextCheck;
 
-        public int RoomsHidden { get; private set; }
+        // Rooms whose furniture is hidden now, and of those, rooms whose shell is hidden too.
+        public int RoomsHidden  { get; private set; }
+        public int ShellsHidden { get; private set; }
 
         // Whether the room's furniture is being drawn: true while culling is off, and for a room it
         // has nothing of (so what else is drawn per room, such as its grass, can follow it).
-        public bool IsShown(int room) => !enabled || !_shown.TryGetValue(room, out bool shown) || shown;
+        public bool IsShown(int room) => !enabled || !_rooms.TryGetValue(room, out RoomDrawing drawing) || drawing.FurnitureShown;
 
-        // `roomObjects`: what was placed in each room, by room id.
+        // `roomObjects`: what was placed in each room, by room id. `shells`: each room's shell, as
+        // the geometry was built (null: only furniture is hidden).
         // `player`: where the player is, or null when there is none.
         public void Begin(LevelLayout layout, Transform level, Camera viewer, PlayerRoomTracker player,
-                          IReadOnlyDictionary<int, List<GameObject>> roomObjects)
+                          IReadOnlyDictionary<int, List<GameObject>> roomObjects, RoomShells shells = null)
         {
             _layout  = layout;
             _level   = level;
             _camera  = viewer;
             _player  = player;
+            _shells  = shells;
             _portals = new RoomPortals(layout, ToWorld);
             _inView  = box => GeometryUtility.TestPlanesAABB(_planes, box);
             foreach (KeyValuePair<int, List<GameObject>> room in roomObjects)
             {
                 var renderers = new List<Renderer>();
-                foreach (GameObject placed in room.Value)
-                    if (placed != null) renderers.AddRange(placed.GetComponentsInChildren<Renderer>(true));
-                _renderers[room.Key] = renderers.ToArray();
                 var lights = new List<PracticalLight>();
                 foreach (GameObject placed in room.Value)
-                    if (placed != null) lights.AddRange(placed.GetComponentsInChildren<PracticalLight>(true));
-                _lights[room.Key] = lights.ToArray();
-                _shown[room.Key] = true;
+                {
+                    if (placed == null) continue;
+                    renderers.AddRange(placed.GetComponentsInChildren<Renderer>(true));
+                    lights.AddRange(placed.GetComponentsInChildren<PracticalLight>(true));
+                }
+                RoomDrawing drawing = DrawingOf(room.Key);
+                drawing.Furniture = renderers.ToArray();
+                drawing.Lights    = lights.ToArray();
             }
+            if (shells != null)
+                foreach (KeyValuePair<int, List<Renderer>> room in shells.Renderers)
+                {
+                    RoomDrawing drawing = DrawingOf(room.Key);
+                    drawing.Shell        = room.Value.ToArray();
+                    drawing.ShellShadows = System.Array.ConvertAll(drawing.Shell, renderer => renderer.shadowCastingMode);
+                }
+        }
+
+        private RoomDrawing DrawingOf(int room)
+        {
+            if (!_rooms.TryGetValue(room, out RoomDrawing drawing)) _rooms[room] = drawing = new RoomDrawing();
+            return drawing;
         }
 
         private void LateUpdate()
@@ -67,20 +102,25 @@ namespace CGD.Level
             _nextCheck = Time.unscaledTime + CheckEvery;
 
             GeometryUtility.CalculateFrustumPlanes(_camera, _planes);
-            if (!_portals.TryVisible(_level.InverseTransformPoint(_camera.transform.position), _inView, MaxDepth, _visible, PlayerRoom()))
+            Vector3 local = _level.InverseTransformPoint(_camera.transform.position);
+            if (!_portals.TryVisible(local, _inView, MaxDepth, _visible, PlayerRoom()))
             {
                 ShowAll();
                 return;
             }
 
-            int hidden = 0;
-            foreach (KeyValuePair<int, Renderer[]> room in _renderers)
+            bool shellsMayHide = _shells != null && _shells.CanHide(_layout, local, _visible);
+            int hidden = 0, shellsHidden = 0;
+            foreach (KeyValuePair<int, RoomDrawing> room in _rooms)
             {
-                bool show = _visible.Contains(room.Key);
-                if (!show) hidden++;
-                if (_shown[room.Key] != show) Show(room.Key, show);
+                bool inView = _visible.Contains(room.Key);
+                bool shell  = inView || !shellsMayHide;
+                if (!inView) hidden++;
+                if (!shell) shellsHidden++;
+                Show(room.Value, inView, shell);
             }
-            RoomsHidden = hidden;
+            RoomsHidden  = hidden;
+            ShellsHidden = shellsHidden;
         }
 
         private void OnDisable() => ShowAll();
@@ -89,17 +129,45 @@ namespace CGD.Level
 
         private void ShowAll()
         {
-            foreach (int room in _renderers.Keys) if (!_shown[room]) Show(room, true);
-            RoomsHidden = 0;
+            foreach (RoomDrawing drawing in _rooms.Values) Show(drawing, furniture: true, shell: true);
+            RoomsHidden = ShellsHidden = 0;
         }
 
-        private void Show(int room, bool show)
+        // Switches only what changes, so a check that changes nothing touches no renderer.
+        private static void Show(RoomDrawing drawing, bool furniture, bool shell)
         {
-            _shown[room] = show;
-            foreach (Renderer renderer in _renderers[room])
-                if (renderer != null) renderer.forceRenderingOff = !show;
-            foreach (PracticalLight light in _lights[room])
-                if (light != null) light.SetShown(show);
+            if (drawing.FurnitureShown != furniture)
+            {
+                drawing.FurnitureShown = furniture;
+                SetDrawn(drawing.Furniture, furniture);
+                foreach (PracticalLight light in drawing.Lights)
+                    if (light != null) light.SetShown(furniture);
+            }
+            if (drawing.ShellShown != shell)
+            {
+                drawing.ShellShown = shell;
+                SetShellDrawn(drawing, shell);
+            }
+        }
+
+        // Hidden, a shell that casts shadows keeps casting them and is drawn for nothing else.
+        private static void SetShellDrawn(RoomDrawing drawing, bool drawn)
+        {
+            for (int i = 0; i < drawing.Shell.Length; i++)
+            {
+                Renderer renderer = drawing.Shell[i];
+                if (renderer == null) continue;
+                ShadowCastingMode own = drawing.ShellShadows[i];
+                bool castsShadows = own != ShadowCastingMode.Off;
+                renderer.shadowCastingMode = drawn || !castsShadows ? own : ShadowCastingMode.ShadowsOnly;
+                renderer.forceRenderingOff = !drawn && !castsShadows;
+            }
+        }
+
+        private static void SetDrawn(Renderer[] renderers, bool drawn)
+        {
+            foreach (Renderer renderer in renderers)
+                if (renderer != null) renderer.forceRenderingOff = !drawn;
         }
 
         // A box in the level's space as the world-space box round it, whatever the level's turn.

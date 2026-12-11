@@ -19,6 +19,11 @@ namespace CGD.Level
     // boxes as fit (TileSlabs), the faces pressed against each other hidden (HiddenFaceCuller), and
     // each part made into meshes in chunks the camera can cull (BoxMeshBuilder), their colliders
     // cooked together at the end (MeshColliderBaker).
+    //
+    // Given RoomShells, every chunk is split per room as well (ChunkGrid): what is laid for a room
+    // (its floor, walls, structure, ceiling, ground, growth, dome and prefabs) goes into meshes of
+    // its own, recorded in the shells, so RoomCuller can hide the whole room while it can't be
+    // seen. Corridors, stairwells and what two rooms share stay in shared meshes, always drawn.
     public class LevelGeometryBuilder
     {
         private static readonly Vector2Int[] Neighbours =
@@ -28,14 +33,17 @@ namespace CGD.Level
 
         private readonly LevelBuildSettings _settings;
         private readonly GeneratedAssets _assets;
+        private readonly RoomShells _shells;
         // The parts' colliders, cooked together at the end of each Build.
         private readonly MeshColliderBaker _colliders = new();
 
         // `assets` collects the meshes and materials made here, for the level's owner to free.
-        public LevelGeometryBuilder(LevelBuildSettings settings, GeneratedAssets assets)
+        // `shells`: given (when something will hide rooms), rooms are built apart and recorded there.
+        public LevelGeometryBuilder(LevelBuildSettings settings, GeneratedAssets assets, RoomShells shells = null)
         {
             _settings = settings;
             _assets   = assets;
+            _shells   = shells;
         }
 
         // The gate placed on each Locked or Secret connection, so the populator can wire
@@ -50,26 +58,27 @@ namespace CGD.Level
 
         public void Build(LevelLayout layout, Transform parent)
         {
-            var solids = new DeckSolids(_settings.GeometryChunkSize);
+            var grid = new ChunkGrid(_settings.GeometryChunkSize, byRoom: _shells != null);
+            var solids = new DeckSolids(grid);
             var floorSlabs = new TileSlabs(layout);
             LevelWallPlan wallPlan = LevelWallPlan.Create(layout, _settings);
 
             // 1. Lay every piece: box-built ones into `solids`, prefabs (columns, lifts, landmarks)
             //    straight under `parent`.
             Dictionary<Vector2Int, LevelRoom> outerRing = AddFloors(layout, floorSlabs, solids);
-            AddPieces(layout, wallPlan, solids, parent);
+            AddPieces(layout, wallPlan, grid, solids, parent);
             // 2. Merge the floor tiles into boxes, then hide the faces pressed against each other.
             floorSlabs.Build();
             HiddenFaceCuller.Cull(solids.Drawn(wallsDrawn: _settings.WallKit == null));
             // 3. Make the deck's solid parts, then what is built apart from them.
             CreateParts(layout, wallPlan, solids, parent);
-            BuildOvergrowth(layout, parent);
-            BuildGround(layout, parent);
+            BuildOvergrowth(layout, grid, parent);
+            BuildGround(layout, grid, parent);
             new FloorStripeBuilder(_settings, layout).Build(_assets, parent);
             bool roofedBuildings = HasRoofs(layout);
-            if (_settings.BuildCeilings || roofedBuildings || HasRoofedForms(layout)) BuildCeilings(layout, outerRing, wallPlan, parent);
+            if (_settings.BuildCeilings || roofedBuildings || HasRoofedForms(layout)) BuildCeilings(layout, outerRing, wallPlan, grid, parent);
             if (roofedBuildings && _settings.LightBuildings) new BuildingLightBuilder(_settings).Build(layout, parent);
-            if (_settings.BuildSkyDomes && _settings.SkyDomeMaterial != null) new SkyDomeBuilder(_settings, _assets).Build(layout, parent);
+            if (_settings.BuildSkyDomes && _settings.SkyDomeMaterial != null) new SkyDomeBuilder(_settings, _assets).Build(layout, parent, _shells);
             PlaceDoors(layout, parent);
             // 4. Cook every part's collider at once.
             _colliders.Bake();
@@ -77,7 +86,7 @@ namespace CGD.Level
 
         // Everything standing on the floors: the corridors' diagonal notches, walls, room structure,
         // raised floors, lifts, ladders, stairwells and corridor flights.
-        private void AddPieces(LevelLayout layout, LevelWallPlan wallPlan, DeckSolids solids, Transform parent)
+        private void AddPieces(LevelLayout layout, LevelWallPlan wallPlan, ChunkGrid grid, DeckSolids solids, Transform parent)
         {
             var elevation  = new ElevationGeometryBuilder(_settings, layout);
             var stairwells = new StairwellGeometryBuilder(_settings, layout);
@@ -91,6 +100,7 @@ namespace CGD.Level
             }
             new LevelWallBuilder(_settings, layout, solids.Walls).Build(wallPlan);
             foreach (LevelRoom room in layout.Rooms.Values)
+            using (grid.OwnedBy(room))
             {
                 if (room.Structure != null) AddStructure(layout, room, solids.Structure, solids.LowCover, parent);
                 elevation.Build(room, solids.Stairs, solids.Slopes, solids.Railings, solids.LowCover, solids.Decks, parent);
@@ -132,9 +142,6 @@ namespace CGD.Level
             CreatePart("Decks",     solids.Decks,     _settings.FloorMaterial,    parent);
         }
 
-        // A builder that splits what it is given into chunks the camera can cull one by one.
-        private BoxMeshBuilder Chunked() => new(_settings.GeometryChunkSize);
-
         // Curved-wall rooms also get floor on the ring of tiles around them: their diagonal
         // walls cut through those tiles. Returns that ring, with the room each tile is for.
         // Faction-held rooms get their own floor mesh in the faction's tint. The tiles go into
@@ -150,13 +157,13 @@ namespace CGD.Level
                 if (layout.LadderAt(layout.PlanDeck, t) is { } hatch && hatch.UpperDeck == layout.PlanDeck) continue;
                 LevelRoom room = layout.RoomAt(t);
                 if (layout.IsCorridor(t)) AddCorridorTile(layout, slabs, solids.CorridorFloors, t);
-                else AddFloorTile(slabs, solids.FloorsOf(room?.Faction), t, room?.Structure);
+                else AddFloorTile(slabs, solids.FloorsOf(room?.Faction), t, room);
 
                 if (room == null || !room.Footprint.CurvedWalls) continue;
                 foreach (Vector2Int n in Neighbours)
                     if (!layout.IsWalkable(t + n)) extra[t + n] = room;
             }
-            foreach (var (t, room) in extra) AddFloorTile(slabs, solids.FloorsOf(room.Faction), t, room.Structure);
+            foreach (var (t, room) in extra) AddFloorTile(slabs, solids.FloorsOf(room.Faction), t, room);
             return extra;
         }
 
@@ -188,31 +195,45 @@ namespace CGD.Level
         // merged into as few boxes as it can (TileSlabs). Rooms with an open ceiling stay open,
         // except for the buildings standing in them (a town's), which are roofed even when the
         // level builds no ceilings, as are the rooms of a roofed world (WorldForm › Roofed). The ceiling is left out of the NavMesh so nothing walks on
-        // the roof.
-        private void BuildCeilings(LevelLayout layout, Dictionary<Vector2Int, LevelRoom> outerRing, LevelWallPlan wallPlan, Transform parent)
+        // the roof. With RoomShells, records which rooms (every tile) and corridor tiles the ceiling closes overhead.
+        private void BuildCeilings(LevelLayout layout, Dictionary<Vector2Int, LevelRoom> outerRing, LevelWallPlan wallPlan, ChunkGrid grid, Transform parent)
         {
-            var ceilings = Chunked();
+            var ceilings = new BoxMeshBuilder(grid);
             var slabs = new TileSlabs(layout);
             float thickness = _settings.FloorThickness;
             var openToTheSky = new HashSet<LevelRoom>();
             foreach (LevelRoom room in layout.Rooms.Values)
                 if (layout.IsOpenToTheSky(room)) openToTheSky.Add(room);
+            // Rooms with a ceiling over some of their tiles, and over not all of them.
+            var covered = new HashSet<LevelRoom>();
+            var uncovered = new HashSet<LevelRoom>();
             void Add(Vector2Int t, LevelRoom room)
             {
+                bool ceiled = AddCeiling(t, room);
+                if (room != null) (ceiled ? covered : uncovered).Add(room);
+                else if (ceiled) _shells?.CloseOverCorridor(layout.PlanDeck, t);
+            }
+            bool AddCeiling(Vector2Int t, LevelRoom room)
+            {
                 // The deck at a stairwell's foot leaves it open to the deck above.
-                if (layout.StairwellAt(t) is { } stairwell && stairwell.LowerDeck == layout.PlanDeck) return;
+                if (layout.StairwellAt(t) is { } stairwell && stairwell.LowerDeck == layout.PlanDeck) return false;
                 // And over a hatch ladder, up through the room above.
-                if (layout.LadderAt(layout.PlanDeck, t) is { } ladder && ladder.LowerDeck == layout.PlanDeck) return;
+                if (layout.LadderAt(layout.PlanDeck, t) is { } ladder && ladder.LowerDeck == layout.PlanDeck) return false;
                 bool open = room != null ? openToTheSky.Contains(room) : layout.TryGetThreshold(t, out LevelThreshold threshold) && threshold.OpenToSky;
                 bool roofed = room != null && ((room.Structure != null && room.Structure.IsRoofed(t))
                                                || (!open && room.Form != null && room.Form.Roofed));
-                if (!roofed && (!_settings.BuildCeilings || open)) return;
+                if (!roofed && (!_settings.BuildCeilings || open)) return false;
                 float height = room != null ? room.WallHeight : layout.CorridorTop(t, _settings.WallHeight);
-                slabs.Add(ceilings, t, height, height + thickness);
+                using (grid.OwnedBy(room))
+                    slabs.Add(ceilings, t, height, height + thickness);
+                return true;
             }
             foreach (Vector2Int t in layout.WalkableTiles) Add(t, layout.RoomAt(t));
             foreach (var (t, room) in outerRing) Add(t, room);
             slabs.Build();
+            if (_shells != null)
+                foreach (LevelRoom room in covered)
+                    if (!uncovered.Contains(room)) _shells.CloseOver(room);
 
             // Over the notches a diagonal corridor's walls take in (corridors are always ceiled when the level is).
             if (_settings.BuildCeilings)
@@ -230,13 +251,14 @@ namespace CGD.Level
         // The surface of rolling ground (GroundMeshBuilder), one part per look (the outdoor ground
         // material of the world each tile is built as, WorldForm › Outdoor Ground, or the floor's: a
         // hidden valley in a cave is the highlands' ground), in chunks like the floors.
-        private void BuildGround(LevelLayout layout, Transform parent)
+        private void BuildGround(LevelLayout layout, ChunkGrid grid, Transform parent)
         {
-            var ground = new MeshesByMaterial<GroundMeshBuilder>(() => new GroundMeshBuilder(_settings.GeometryChunkSize));
+            var ground = new MeshesByMaterial<GroundMeshBuilder>(() => new GroundMeshBuilder(grid));
             foreach (LevelRoom room in layout.Rooms.Values)
             {
                 if (room.Structure == null || !room.Structure.HasGround) continue;
 
+                using var owned = grid.OwnedBy(room);
                 int highest = GroundMeshBuilder.HighestLevel(room);
                 foreach (Vector2Int tile in room.Footprint.Tiles)
                     if (room.Structure.IsGround(tile))
@@ -247,10 +269,11 @@ namespace CGD.Level
 
         // The growth lying on overgrown rooms' floors (LevelRoom.Overgrowths): one part per look, in
         // chunks like the floors, walked on and in the NavMesh like the floor under it.
-        private void BuildOvergrowth(LevelLayout layout, Transform parent)
+        private void BuildOvergrowth(LevelLayout layout, ChunkGrid grid, Transform parent)
         {
-            var growth = new MeshesByMaterial<OvergrowthMeshBuilder>(() => new OvergrowthMeshBuilder(_settings.GeometryChunkSize));
+            var growth = new MeshesByMaterial<OvergrowthMeshBuilder>(() => new OvergrowthMeshBuilder(grid));
             foreach (LevelRoom room in layout.Rooms.Values)
+            using (grid.OwnedBy(room))
                 foreach (OvergrowthField field in room.Overgrowths)
                     growth.For(GroundMaterial(field.Profile)).AddField(layout, room, field);
             CreateSurfaceParts("Overgrowth", growth, parent);
@@ -274,8 +297,11 @@ namespace CGD.Level
         // A tile's slab: its floor's thickness under it, reaching down to the lowest floor beside
         // it in a room with raised or sunken floor (ElevationGeometryBuilder.FloorSpan). Rolling
         // ground lies on a slab at the lowest level round the tile, under the smooth surface.
-        private void AddFloorTile(TileSlabs slabs, BoxMeshBuilder floors, Vector2Int t, RoomStructure structure)
+        // Part of `room`'s shell (a tile outside every room: shared).
+        private void AddFloorTile(TileSlabs slabs, BoxMeshBuilder floors, Vector2Int t, LevelRoom room)
         {
+            using var owned = floors.OwnedBy(room);
+            RoomStructure structure = room?.Structure;
             float floor = _settings.FloorThickness;
             if (structure != null && structure.IsGround(t))
             {
@@ -330,14 +356,14 @@ namespace CGD.Level
 
         // The interior prefab's origin goes on the room's south-west floor corner, or, for a
         // landmark placed turned, on the corner LandmarkTurn names, turned the same way.
-        private static void PlaceLandmark(LevelLayout layout, LevelRoom room, Transform parent)
+        private void PlaceLandmark(LevelLayout layout, LevelRoom room, Transform parent)
         {
             if (room.Landmark.Prefab == null) return;
             Vector2Int min = room.Footprint.Bounds.min;
             Vector2 offset = LandmarkTurn.PrefabOffset(room.Landmark.SizeTiles, room.LandmarkTurns);
             Vector3 corner = new Vector3(min.x + offset.x, 0f, min.y + offset.y) * layout.TileSize;
             Quaternion turn = Quaternion.Euler(0f, LandmarkTurn.Yaw(room.LandmarkTurns), 0f);
-            Object.Instantiate(room.Landmark.Prefab, parent.TransformPoint(corner), parent.rotation * turn, parent);
+            _shells?.Add(room, Object.Instantiate(room.Landmark.Prefab, parent.TransformPoint(corner), parent.rotation * turn, parent));
         }
 
         // Pieces short enough to shoot over go into `lowCover`, drawn in their own material, so
@@ -361,6 +387,7 @@ namespace CGD.Level
                     // column prefab fits every room height, broken columns included.
                     GameObject column = Object.Instantiate(pillar.Prefab, parent.TransformPoint(foot), parent.rotation, parent);
                     column.transform.localScale = Vector3.Scale(column.transform.localScale, new Vector3(pillar.Width, h, pillar.Width));
+                    _shells?.Add(room, column);
                     continue;
                 }
                 (CoverHeights.IsLow(h) ? lowCover : boxes).AddBox(foot + Vector3.up * (h * 0.5f), new Vector3(pillar.Width, h, pillar.Width));
@@ -373,7 +400,7 @@ namespace CGD.Level
                 if (fixture.Prefab == null) continue;
                 Vector3 foot = new Vector3(fixture.Position.x * tile, layout.GroundHeight(room.Deck, fixture.Position), fixture.Position.y * tile);
                 Quaternion turn = Quaternion.LookRotation(new Vector3(fixture.Facing.x, 0f, fixture.Facing.y));
-                Object.Instantiate(fixture.Prefab, parent.TransformPoint(foot), parent.rotation * turn, parent);
+                _shells?.Add(room, Object.Instantiate(fixture.Prefab, parent.TransformPoint(foot), parent.rotation * turn, parent));
             }
 
             // Inner walls stand centred on the edge between their two tiles.
@@ -439,7 +466,7 @@ namespace CGD.Level
 
             Vector3 local = (layout.TileToLocal(opening.Tile) + layout.TileToLocal(opening.Other)) * 0.5f + Vector3.up * FloorsEither(layout, opening).low;
             var outward = new Vector3(opening.Side.x, 0f, opening.Side.y);
-            Object.Instantiate(prefab, parent.TransformPoint(local), parent.rotation * Quaternion.LookRotation(outward), parent);
+            _shells?.Add(room, Object.Instantiate(prefab, parent.TransformPoint(local), parent.rotation * Quaternion.LookRotation(outward), parent));
         }
 
         // The floors on the two sides of an inner wall, lower first.
@@ -527,11 +554,15 @@ namespace CGD.Level
         private GameObject CreatePart(string name, BoxMeshBuilder builder, Material material, Transform parent, int layer = -1) =>
             builder.IsEmpty ? null : CreatePart(name, builder.ToMeshes(name), material, parent, layer);
 
-        private GameObject CreatePart(string name, IEnumerable<Mesh> meshes, Material material, Transform parent, int layer = -1)
+        // Each room's chunks join its shell (RoomShells).
+        private GameObject CreatePart(string name, IEnumerable<ChunkMesh> meshes, Material material, Transform parent, int layer = -1)
         {
             GameObject part = NewStatic(name, layer, parent);
-            foreach (Mesh mesh in meshes)
-                AddMesh(NewStatic(mesh.name, layer, part.transform), _assets.Track(mesh), material);
+            foreach (ChunkMesh chunk in meshes)
+            {
+                MeshRenderer renderer = AddMesh(NewStatic(chunk.Mesh.name, layer, part.transform), _assets.Track(chunk.Mesh), material);
+                _shells?.Add(chunk.Room, renderer);
+            }
             return part;
         }
 
@@ -547,12 +578,13 @@ namespace CGD.Level
         }
 
         // Its collider gets the mesh once every part of the build is cooked (MeshColliderBaker).
-        private void AddMesh(GameObject go, Mesh mesh, Material material)
+        private MeshRenderer AddMesh(GameObject go, Mesh mesh, Material material)
         {
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = go.AddComponent<MeshRenderer>();
             if (material != null) renderer.sharedMaterial = material;
             _colliders.Add(go.AddComponent<MeshCollider>(), mesh);
+            return renderer;
         }
     }
 }

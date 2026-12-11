@@ -10,7 +10,7 @@ namespace CGD.Level
     {
         bool IsEmpty { get; }
 
-        // A mesh per chunk, named after `name` and the chunk.
-        IEnumerable<Mesh> ToMeshes(string name);
+        // A mesh per chunk (and room), named after `name` and the chunk.
+        IEnumerable<ChunkMesh> ToMeshes(string name);
     }
 }

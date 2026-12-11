@@ -92,7 +92,10 @@ namespace CGD.Level
             float footing = FootingOf(segment.Room);
             Vector3 position = (a + b) * 0.5f + outward * (Thickness * 0.5f) + Vector3.up * ((segment.Height - footing) * 0.5f);
             float overlap = segment.SquareEnds ? Thickness * 2f : Thickness;
-            _walls.AddBox(position, new Vector3(Thickness, segment.Height + footing, length + overlap), Quaternion.LookRotation(dir));
+            // Only its own room sees a room's wall (a corridor's side is the corridor's wall), so
+            // it is part of that room's shell; corridor walls, lintels, sills and windows are shared.
+            using (_walls.OwnedBy(segment.Room))
+                _walls.AddBox(position, new Vector3(Thickness, segment.Height + footing, length + overlap), Quaternion.LookRotation(dir));
         }
 
         // Under each doorway a deck up a hall's wall (LevelDoorway.OpensOnDeckAbove): the hall's wall

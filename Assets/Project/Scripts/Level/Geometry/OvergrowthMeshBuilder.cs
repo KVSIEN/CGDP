@@ -17,8 +17,8 @@ namespace CGD.Level
 
         private readonly MeshChunks _chunks;
 
-        // `chunkSize`: metres across each chunk (LevelBuildSettings › Geometry Chunk Size).
-        public OvergrowthMeshBuilder(float chunkSize) => _chunks = new MeshChunks(chunkSize);
+        // `grid`: how the growth is split into meshes, shared with the rest of its deck.
+        public OvergrowthMeshBuilder(ChunkGrid grid) => _chunks = new MeshChunks(grid);
 
         public bool IsEmpty => _chunks.IsEmpty;
 
@@ -29,7 +29,7 @@ namespace CGD.Level
                 if (field.Covers(tile)) AddTile(layout, room.Deck, field, tile);
         }
 
-        public IEnumerable<Mesh> ToMeshes(string name) => _chunks.ToMeshes(name);
+        public IEnumerable<ChunkMesh> ToMeshes(string name) => _chunks.ToMeshes(name);
 
         private void AddTile(LevelLayout layout, int deck, OvergrowthField field, Vector2Int tile)
         {

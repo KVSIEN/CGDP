@@ -67,7 +67,7 @@ namespace CGD.Level
         [SerializeField] private CoverMap _coverMap;
         [Tooltip("Once the NavMesh is built, let enemies hop the low cover (low inner walls, barriers, counters) where it saves them a walk round")]
         [SerializeField] private bool _vaultLowCover = true;
-        [Tooltip("Optional — the camera the player sees through. With it, the furniture of rooms it can't see into through a doorway stops being drawn (RoomCuller), while Cull Hidden Rooms is on; /cull in the dev console switches it, to compare while profiling")]
+        [Tooltip("Optional — the camera the player sees through. With it, rooms it can't see into through a doorway stop being drawn (RoomCuller), while Cull Hidden Rooms is on: their furniture always, their floors, walls and ceilings too where nothing shows over the walls (under ceilings or sky domes). /cull in the dev console switches it, to compare while profiling")]
         [SerializeField] private Camera _cullingCamera;
         [SerializeField] private bool _cullHiddenRooms = true;
         [Tooltip("Optional — the director's reinforcements, given the level's route so groups arrive in rooms ahead of the player in the build-up and behind them at the peak")]
@@ -141,7 +141,9 @@ namespace CGD.Level
             BeatReview.ReviewSupplies(Layout, Settings, populator.PropsOf);
             new OvergrowthPlanner(Layout.TileSize).PlanLevel(Layout, _source.Overgrowth(Settings), LevelSeeds.Overgrowth(Seed));
 
-            var geometry = new LevelGeometryBuilder(Settings, _assets);
+            // Rooms are built apart only when something will hide them.
+            RoomShells shells = _cullingCamera != null ? new RoomShells() : null;
+            var geometry = new LevelGeometryBuilder(Settings, _assets, shells);
             var lights = new RoomLightBuilder(Settings, LevelSeeds.Lighting(Seed));
             LockBossRoom(geometry, objectives);
             ForEachDeck(transform, (deck, parent) =>
@@ -183,7 +185,7 @@ namespace CGD.Level
             AnnounceRooms(playerRoom);
             AddAtmosphere(playerRoom);
             AddRoomTravel(populator);
-            RoomCuller culler = AddRoomCulling(populator, playerRoom);
+            RoomCuller culler = AddRoomCulling(populator, playerRoom, shells);
             AddGroundCover(culler);
             // Last, so neither the NavMesh nor the cover map ever sees it.
             if (_roomOverview) AddOverviewCommand(BuildOverview());
@@ -261,21 +263,21 @@ namespace CGD.Level
             gameObject.AddComponent<AtmosphereDirector>().Begin(playerRoom, _sun, Settings.AtmosphereBlendSeconds);
         }
 
-        // Hundreds of props a level; the GPU's occlusion culling skips hidden ones too, but this
-        // spares even sending them (RoomCuller).
-        private RoomCuller AddRoomCulling(RoomPopulator populator, PlayerRoomTracker playerRoom)
+        // Hundreds of props and every room's shell a level; the GPU's occlusion culling skips hidden
+        // ones too, but this spares even sending them (RoomCuller).
+        private RoomCuller AddRoomCulling(RoomPopulator populator, PlayerRoomTracker playerRoom, RoomShells shells)
         {
             if (_cullingCamera == null) return null;
 
             var culler = gameObject.AddComponent<RoomCuller>();
-            culler.Begin(Layout, transform, _cullingCamera, playerRoom, populator.RoomObjects);
+            culler.Begin(Layout, transform, _cullingCamera, playerRoom, populator.RoomObjects, shells);
             culler.enabled = _cullHiddenRooms;
             if (!TryGetConsole(out DevCommands commands)) return culler;
             commands.Console.Register("cull", "", "Switch drawing only the rooms the camera can see into on or off",
                 _ =>
                 {
                     culler.enabled = !culler.enabled;
-                    return culler.enabled ? "Hidden rooms' furniture is no longer drawn." : "Every room is drawn.";
+                    return culler.enabled ? "Rooms out of sight are no longer drawn." : "Every room is drawn.";
                 });
             return culler;
         }

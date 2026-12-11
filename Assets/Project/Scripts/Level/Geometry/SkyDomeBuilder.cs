@@ -46,7 +46,8 @@ namespace CGD.Level
             _assets   = assets;
         }
 
-        public void Build(LevelLayout layout, Transform parent)
+        // `shells`: given, each dome joins its room's shell (RoomShells), closing the room overhead where it covers it.
+        public void Build(LevelLayout layout, Transform parent, RoomShells shells = null)
         {
             var skies = new Dictionary<Sky, Material>();
             foreach (LevelRoom room in layout.Rooms.Values)
@@ -54,11 +55,23 @@ namespace CGD.Level
                 if (!layout.IsOpenToTheSky(room)) continue;
                 Sky look = SkyOf(room);
                 if (!skies.TryGetValue(look, out Material sky)) skies[look] = sky = MakeSkyMaterial(look);
-                BuildDome(layout, room, sky, parent);
+                MeshRenderer dome = BuildDome(layout, room, sky, parent);
+                if (shells == null) continue;
+                shells.Add(room.Node.Id, dome);
+                if (ClosesOver(room)) shells.CloseOver(room);
             }
         }
 
-        private void BuildDome(LevelLayout layout, LevelRoom room, Material sky, Transform parent)
+        // The dome rises from the walls round the room's bounds: nothing shows over its walls when its
+        // floor fills them (an L-shaped room's notch, under the dome, could hold a taller neighbour)
+        // and it stands alone, not in an area whose open thresholds run out from under it.
+        private static bool ClosesOver(LevelRoom room)
+        {
+            RectInt bounds = room.Footprint.Bounds;
+            return room.Area == null && room.Footprint.Count == bounds.width * bounds.height;
+        }
+
+        private MeshRenderer BuildDome(LevelLayout layout, LevelRoom room, Material sky, Transform parent)
         {
             RectInt bounds = room.Footprint.Bounds;
             float tile = layout.TileSize;
@@ -84,6 +97,7 @@ namespace CGD.Level
             renderer.sharedMaterial    = sky;
             EffectParts.NoShadows(renderer);
             go.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
+            return renderer;
         }
 
         // The room's world's sky, or the build settings'; broken at the rim where the world says.

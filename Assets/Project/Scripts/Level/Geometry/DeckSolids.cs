@@ -4,24 +4,25 @@ using CGD.Factions;
 namespace CGD.Level
 {
     // The box-built pieces of one deck while LevelGeometryBuilder lays them: a BoxMeshBuilder per
-    // part, each drawn in one material and made into its own part of the level.
+    // part, each drawn in one material and made into its own part of the level. They share the
+    // deck's ChunkGrid, so `using (grid.OwnedBy(room))` hands every part's pieces to that room.
     internal sealed class DeckSolids
     {
-        private readonly float _chunkSize;
+        private readonly ChunkGrid _grid;
         private readonly Dictionary<FactionDefinition, BoxMeshBuilder> _factionFloors = new();
 
-        public DeckSolids(float chunkSize)
+        public DeckSolids(ChunkGrid grid)
         {
-            _chunkSize     = chunkSize;
-            RoomFloors     = new BoxMeshBuilder(chunkSize);
-            CorridorFloors = new BoxMeshBuilder(chunkSize);
-            Walls          = new BoxMeshBuilder(chunkSize);
-            Structure      = new BoxMeshBuilder(chunkSize);
-            LowCover       = new BoxMeshBuilder(chunkSize);
-            Stairs         = new BoxMeshBuilder(chunkSize);
-            Slopes         = new BoxMeshBuilder(chunkSize);
-            Railings       = new BoxMeshBuilder(chunkSize);
-            Decks          = new BoxMeshBuilder(chunkSize);
+            _grid          = grid;
+            RoomFloors     = new BoxMeshBuilder(grid);
+            CorridorFloors = new BoxMeshBuilder(grid);
+            Walls          = new BoxMeshBuilder(grid);
+            Structure      = new BoxMeshBuilder(grid);
+            LowCover       = new BoxMeshBuilder(grid);
+            Stairs         = new BoxMeshBuilder(grid);
+            Slopes         = new BoxMeshBuilder(grid);
+            Railings       = new BoxMeshBuilder(grid);
+            Decks          = new BoxMeshBuilder(grid);
         }
 
         public BoxMeshBuilder RoomFloors     { get; }
@@ -44,7 +45,7 @@ namespace CGD.Level
         {
             if (faction == null || faction.FloorTint <= 0f) return RoomFloors;
             if (!_factionFloors.TryGetValue(faction, out BoxMeshBuilder floors))
-                _factionFloors[faction] = floors = new BoxMeshBuilder(_chunkSize);
+                _factionFloors[faction] = floors = new BoxMeshBuilder(_grid);
             return floors;
         }
 
