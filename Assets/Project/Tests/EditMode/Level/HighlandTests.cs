@@ -208,6 +208,52 @@ namespace CGD.Tests
         }
 
         [Test]
+        public void TheGulliesAPathDipsThroughAreHandedOutAsCrossingsABridgeSpans()
+        {
+            var offered = Make<Offered>();
+            var crossings = Make<FeatureSet>();
+            typeof(FeatureSet).GetField("_slots", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                .SetValue(crossings, new[] { new SlotFeatures { Slot = SiteSlot.Crossing, Features = new[] { new FeatureChoice { Feature = offered, Weight = 1f } } } });
+            var rule = Make<HighlandStructureRule>();
+            typeof(HighlandStructureRule).GetField("_features", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(rule, crossings);
+            var bridge = Make<BridgeFeature>();
+
+            int bridged = 0;
+            for (int seed = 1; seed <= 40; seed++)
+            {
+                var footprint = RoomFootprint.Rectangle(new RectInt(0, 0, 48, 36));
+                RoomStructure room = new RoomStructurePlanner().Prepare(footprint, 14f, new[] { new Vector2Int(0, 18), new Vector2Int(47, 12) });
+                room.AllowLevels(0, 10);
+                room.SetArrival(new Vector2Int(0, 18));
+                room.AssignZones();
+                int before = offered.Sites.Count;
+                rule.Apply(room, Stream(seed));
+                for (int i = before; i < offered.Sites.Count; i++)
+                {
+                    WorldSite site = offered.Sites[i];
+                    IReadOnlyList<Vector2Int> run = site.Path;
+                    Assert.AreEqual(SiteSlot.Crossing, site.Slot);
+                    Assert.GreaterOrEqual(run.Count, 5, $"seed {seed}: a tile behind each bank, the banks and the gully");
+                    Vector2Int along = run[1] - run[0];
+                    int bank = room.LevelOf(run[1]);
+                    bool onPath = false;
+                    for (int t = 0; t < run.Count; t++)
+                    {
+                        if (t > 0) Assert.AreEqual(along, run[t] - run[t - 1], $"seed {seed}: straight");
+                        bool isBank = t <= 1 || t >= run.Count - 2;
+                        if (isBank) Assert.AreEqual(bank, room.LevelOf(run[t]), $"seed {seed}: {run[t]} on the banks' level");
+                        else Assert.LessOrEqual(room.LevelOf(run[t]), bank - 1, $"seed {seed}: {run[t]} down in the gully");
+                        if (!isBank && room.Has(run[t], RoomTileTags.Walkway)) onPath = true;
+                    }
+                    Assert.IsTrue(onPath, $"seed {seed}: the path goes down into the gully");
+                    if (bridge.TryBuild(site, null, Stream(seed))) bridged++;
+                }
+            }
+            Assert.Greater(offered.Sites.Count, 0, "wide highlands have paths through gullies");
+            Assert.Greater(bridged, 0, "a bridge spans some of them");
+        }
+
+        [Test]
         public void TheSameSeedShapesTheSameLand()
         {
             var rule = Make<HighlandStructureRule>();

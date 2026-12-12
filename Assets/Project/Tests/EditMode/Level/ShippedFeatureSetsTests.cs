@@ -66,6 +66,9 @@ namespace CGD.Tests
         {
             new("Worlds/Features/BioHighlandsFeatureSet.asset", "Structure/BioHighlandsStructureRule.asset", new Vector2Int(36, 24), 14f,
                 "Structure/BioHighlandsStructureRule.asset"),
+            // A wide highland too: its paths cross gullies a bridge spans far more often.
+            new("Worlds/Features/BioHighlandsFeatureSet.asset", "Structure/BioHighlandsStructureRule.asset", new Vector2Int(48, 36), 14f,
+                "Structure/BioHighlandsStructureRule.asset"),
             new("Worlds/Features/BioDepthsFeatureSet.asset", "Structure/BioCaveStructureRule.asset", new Vector2Int(30, 24), 6f,
                 "Structure/BioCaveOpenGroundStructureRule.asset", "Structure/BioCaveWaysInStructureRule.asset"),
             new("Worlds/Features/BioDepthsFeatureSet.asset", "Structure/BioCryptBuildingStructureRule.asset", new Vector2Int(30, 24), 6f,
@@ -145,7 +148,8 @@ namespace CGD.Tests
             room.SetArrival(doors[0]);
             room.AssignZones();
             outside.Apply(room, new RandomStream(new Seed((ulong)seed)));
-            return room.Fixtures.Count + room.Partitions.Count + room.Pillars.Count + room.Spaces.Count + room.Elevations.Count + room.LedgeLadders.Count;
+            return room.Fixtures.Count + room.Partitions.Count + room.Pillars.Count + room.Spaces.Count + room.Elevations.Count + room.LedgeLadders.Count
+                 + room.Overpasses.Count;
         }
 
         private FeatureSet Only(SiteSlot slot, WorldFeature feature)

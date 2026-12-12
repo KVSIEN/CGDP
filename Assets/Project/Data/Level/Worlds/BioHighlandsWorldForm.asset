@@ -24,6 +24,7 @@ MonoBehaviour:
   _outsideName: Highlands
   _outdoorGround: {fileID: 11400000, guid: 9d8d3ec5dbcf4a138fdda26b92c0766b, type: 2}
   _groundCover: {fileID: 11400000, guid: 099aa68b48ef440ca973acbc1833ef4d, type: 2}
+  _railing: {fileID: 3067345484667381137, guid: b67a8b93acae4859b2632f1920ac73b9, type: 3}
   _keptIndoors:
   - {fileID: 11400000, guid: d64da13ed0b6470fa3547ffbf57e0496, type: 2}
   - {fileID: 11400000, guid: 78e94437fb0b468ba1e4ee209af9794e, type: 2}

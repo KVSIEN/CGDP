@@ -4,7 +4,7 @@ The plan for one system that builds a reality's recognisable elements, consisten
 world that uses them: VOID's noir alleys, vacant lots and main streets, BIO's castles, ruins,
 villages and crypts, TECH's vertical city pieces and its shrines.
 
-Status: **steps 1 to 10 in code** (compiled outside Unity, their tests run outside Unity; not yet run in Unity). Step 10 is being extended to section 3's items never built (the owner's call): VOID town's back lane, TECH city's frontages and barrier lines and the shrine's vermilion fences are in; the shrine's vermilion fences and BIO's bridge over a gully are next. The skybridge-as-feature waits for a second world that wants a bridge. It follows the faction room rework
+Status: **steps 1 to 10 in code** (compiled outside Unity, their tests run outside Unity; not yet run in Unity). Step 10 is being extended to section 3's items never built (the owner's call): VOID town's back lane, TECH city's frontages and barrier lines, the shrine's vermilion fences and BIO's bridge over a gully are in. Left: the skybridge as a feature (a refactor with no visible change, now with BIO's bridge as a second bridge) and the items marked *Not done*. It follows the faction room rework
 (`faction_room_rework.md`), whose eleven steps are written but not yet run in Unity. See
 *Order* below before starting.
 
@@ -604,8 +604,32 @@ Each step is its own commit and can be stopped after.
    and galleries as the room's world. TECH Shrine's is a new placeholder `VermilionFence`. Geometry
    only: no structure, and so no seeded build, changes; compiled outside Unity, not seen.
 
-   **Left**: BIO's bridge over
-   a gully, and the skybridge as a feature (when a second world wants a bridge).
+   **BIO highland's bridges, as built.** A footbridge is an `Overpass` (a deck a level over the
+   floor either end, two over what it crosses, a flight up at each end), which the TECH city's
+   skybridge already is:
+   * The span search moved out of `OverpassStructureRule` into `Overpass.TryAcross` (the rule builds
+     identically), and `HighlandStructureRule` uses it to hand out each gully a path goes down into
+     as a new `SiteSlot.Crossing` (appended): from a bank tile on the path, straight along a row or
+     column over a dip of 1–5 tiles to the far bank, a tile on the banks' level behind each. After
+     the Lanes, from the same stream, so the lanes draw as before. The paths are Bresenham lines,
+     mostly diagonal, so a crossing only has to start on the path and have the path dip under it,
+     not run along it.
+   * `BridgeFeature` (`BioBridgeFeature`, Crossing weight 2, open 1, one a room) lays the overpass
+     on it; the room's guards refuse one that would cut floor off (most refusals) or stand over a
+     doorway's front or the centre.
+   * The highlands' railings, the bridge's among them, are a new placeholder `WoodenRailing`
+     (`WorldForm` › *Railing*, from the vermilion fences). The deck is the floor material, as every
+     overpass's.
+   * Measured outside Unity (80 builds each): rooms whole and hosting as before; everything else
+     identical, every other world too. A bridge in 16 of 80 rooms at 48 × 36, 2 of 80 at 36 × 24,
+     1–5 deck tiles, all 2 levels over the gully. Probed first: every highland room has dips a deck
+     could span (mostly a level deep), but few on a path; bridges off the paths were not built (a
+     bridge from nowhere to nowhere).
+   * The **skybridge as a feature** is still not done: with `Overpass.TryAcross` shared, what is
+     left of `OverpassStructureRule` is its search of a terraced room's lanes, which only TECH's
+     raised walks have; moving it onto a site would be a refactor with no visible change.
+
+   **Left**: the skybridge as a feature, and the items marked *Not done* above.
 
 ## 6. Order and verification
 

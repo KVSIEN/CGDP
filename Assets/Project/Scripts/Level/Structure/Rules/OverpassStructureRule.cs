@@ -80,7 +80,7 @@ namespace CGD.Level
                 {
                     if (structure.LevelOf(start) != level - 1) continue;
                     foreach (Vector2Int along in new[] { Vector2Int.right, Vector2Int.up })
-                        if (TryCross(structure, start, along, level, out Vector2Int end)) spans.Add((start, end, level));
+                        if (Overpass.TryAcross(structure, start, along, level, _span.Min, _span.Max, out Vector2Int end)) spans.Add((start, end, level));
                 }
             return spans;
         }
@@ -95,23 +95,6 @@ namespace CGD.Level
                 highest = Mathf.Max(highest, level);
             }
             return (lowest, highest);
-        }
-
-        private bool TryCross(RoomStructure structure, Vector2Int start, Vector2Int along, int level, out Vector2Int end)
-        {
-            end = start;
-            int span = 0;
-            for (Vector2Int tile = start + along; structure.Contains(tile); tile += along)
-            {
-                int below = structure.LevelOf(tile);
-                if (below == level - 1)
-                {
-                    end = tile;
-                    return span >= Mathf.Max(1, _span.Min) && span <= _span.Max;
-                }
-                if (level - below < RoomElevation.OverpassClearance || ++span > _span.Max) return false;
-            }
-            return false;
         }
 
         // Too close beside a deck already laid, along the lane both cross.

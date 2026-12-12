@@ -57,3 +57,9 @@ MonoBehaviour:
       Weight: 1
     OpenWeight: 1
     MostPerRoom: 3
+  - Slot: 9
+    Features:
+    - Feature: {fileID: 11400000, guid: de0e922cb3d546d5a0972995e86d8ae5, type: 2}
+      Weight: 2
+    OpenWeight: 1
+    MostPerRoom: 1
