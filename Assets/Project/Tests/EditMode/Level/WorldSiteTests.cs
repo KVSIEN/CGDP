@@ -197,6 +197,32 @@ namespace CGD.Tests
         }
 
         [Test]
+        public void TheGroundPastTheLastLotsIsHandedOutAsEmptyLotsAcrossAStreet()
+        {
+            // 24 × 24 with a 2-tile margin, 6-tile lots and 2-tile streets: lots at 2 and 10 each
+            // way, a street at 16–17, then 4 tiles too narrow for a lot before the margin.
+            var recorder = Make<Recorder>();
+            TownStructureRule town = Town(emptyLotChance: 0f, alleyTiles: 0, Set(Slot(SiteSlot.Gap, recorder), Slot(SiteSlot.Lane, recorder)));
+            Set(town, "_lotSize", new IntRange(6, 6));
+
+            RoomStructure room = Room(24, 24, new Vector2Int(0, 1));
+            town.Apply(room, Stream(1));
+            room.AssignZones();
+
+            var strips = recorder.Offered.FindAll(site => site.Slot == SiteSlot.Gap);
+            Assert.IsNotEmpty(strips, "the leftover is open ground for the features");
+            foreach (WorldSite strip in strips)
+            {
+                Assert.IsTrue(strip.Bounds.xMin == 18 && strip.Bounds.width == 4 || strip.Bounds.yMin == 18 && strip.Bounds.height == 4,
+                              $"{strip.Bounds} lies past the last lots, short of the margin");
+                foreach (Vector2Int tile in strip.Bounds.allPositionsWithin)
+                    Assert.IsFalse(room.Has(tile, RoomTileTags.Structure) || room.IsRoofed(tile), $"nothing built at {tile}");
+            }
+            Assert.IsTrue(recorder.Offered.Exists(site => site.Slot == SiteSlot.Lane && (site.Bounds.xMin == 16 || site.Bounds.yMin == 16)),
+                          "the street in front of the strip is a way like any other");
+        }
+
+        [Test]
         public void TheTownHandsOutEachBuildingsFrontWithItsDoorAlongIt()
         {
             var recorder = Make<Recorder>();

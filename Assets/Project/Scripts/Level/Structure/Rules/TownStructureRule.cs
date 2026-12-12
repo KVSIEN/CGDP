@@ -22,7 +22,7 @@ namespace CGD.Level
     // station, a bar), else a building of one room it furnishes, its front door on the street.
     //
     // With Features, the town hands its ground out as sites (WorldSite) once its buildings stand:
-    // the lots left empty as Gaps, each stretch of alley or street between two lots as an Alley
+    // the lots left empty (and the ground past the last lots, too narrow for a lot) as Gaps, each stretch of alley or street between two lots as an Alley
     // or a Lane, and the strip of way along each building's front as a Frontage, built on from a
     // stream of their own so the buildings are as they would be without.
     [CreateAssetMenu(fileName = "TownStructureRule", menuName = "CGD/Level/Structure/Town")]
@@ -56,8 +56,8 @@ namespace CGD.Level
         private void Build(RoomStructure structure, RandomStream random, HostedPlace? place)
         {
             RectInt bounds = structure.Footprint.Bounds;
-            List<(int start, int size)> columns = Spans(bounds.xMin + _margin, bounds.xMax - _margin, random);
-            List<(int start, int size)> rows    = Spans(bounds.yMin + _margin, bounds.yMax - _margin, random);
+            List<(int start, int size)> columns = Spans(bounds.xMin + _margin, bounds.xMax - _margin, random, out (int, int)? columnLeft);
+            List<(int start, int size)> rows    = Spans(bounds.yMin + _margin, bounds.yMax - _margin, random, out (int, int)? rowLeft);
 
             var built = new List<RectInt>();
             var empty = new List<RectInt>();
@@ -88,7 +88,31 @@ namespace CGD.Level
             if (_streetFunction != null && TryFirstStreet(structure, built, out Vector2Int street))
                 structure.AddSpace(street, _streetFunction, "Street");
 
-            if (_features != null) _features.BuildOn(Sites(structure, columns, rows, empty, built, fronts), random.Fork("features"));
+            if (_features == null) return;
+            // The ground past the last lots, too narrow for a lot of its own, is open ground the
+            // features may use too (a graveyard, an overgrown lot), across a street from the lots
+            // as every lot is: without it a strip as wide as a street and a lot together runs bare
+            // along the walls. It draws nothing, so the buildings stand as they did.
+            AddLeftover(structure, columns, rows, columnLeft, rowLeft, empty);
+            _features.BuildOn(Sites(structure, columns, rows, empty, built, fronts), random.Fork("features"));
+        }
+
+        // Puts the strips past the last lot column and row (`columnLeft`, `rowLeft`) on the span
+        // lists, so the streets in front of them are ways like any other, and their pieces
+        // beside each lot (and in the corner) on the empty lots where they are clear.
+        private static void AddLeftover(RoomStructure structure, List<(int start, int size)> columns, List<(int start, int size)> rows,
+                                        (int, int)? columnLeft, (int, int)? rowLeft, List<RectInt> empty)
+        {
+            int lotColumns = columns.Count, lotRows = rows.Count;
+            if (columnLeft.HasValue) columns.Add(columnLeft.Value);
+            if (rowLeft.HasValue) rows.Add(rowLeft.Value);
+            for (int c = 0; c < columns.Count; c++)
+                for (int r = 0; r < rows.Count; r++)
+                {
+                    if (c < lotColumns && r < lotRows) continue;
+                    var strip = new RectInt(columns[c].start, rows[r].start, columns[c].size, rows[r].size);
+                    if (IsClear(structure, strip)) empty.Add(strip);
+                }
         }
 
         // The town's ground as sites: its empty lots, then every stretch of alley, then of street,
@@ -136,22 +160,25 @@ namespace CGD.Level
 
         // Lots along one axis: spans of the lot size with a street (or an alley) between each,
         // starting and ending a margin in. Without alleys no draw is made for them, so a town
-        // without alleys lays out exactly as it always did.
-        private List<(int start, int size)> Spans(int from, int to, RandomStream random)
+        // without alleys lays out exactly as it always did. `leftover`: the ground past the last
+        // lot's street when it is at least a street wide, else null.
+        private List<(int start, int size)> Spans(int from, int to, RandomStream random, out (int, int)? leftover)
         {
             var spans = new List<(int, int)>();
             int least = Mathf.Max(BuildingPlan.MinRoomTiles * 2, _lotSize.Min);
-            for (int at = from; to - at >= least;)
+            int at = from;
+            while (to - at >= least)
             {
                 int remaining = to - at;
                 int size = Mathf.Clamp(_lotSize.Evaluate(random), least, remaining);
                 int gap = _alleyTiles > 0 && random.Chance(_alleyChance) ? _alleyTiles : _streetTiles;
                 // What is left after this lot is too little for another: the lot takes it if that
-                // keeps it within the lot size, otherwise it stays open ground.
+                // keeps it within the lot size, otherwise it is left over.
                 if (remaining - size - gap < least && remaining <= Mathf.Max(_lotSize.Max, least)) size = remaining;
                 spans.Add((at, size));
                 at += size + gap;
             }
+            leftover = spans.Count > 0 && to - at >= _streetTiles ? (at, to - at) : null;
             return spans;
         }
 
