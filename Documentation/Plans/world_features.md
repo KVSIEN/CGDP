@@ -4,7 +4,7 @@ The plan for one system that builds a reality's recognisable elements, consisten
 world that uses them: VOID's noir alleys, vacant lots and main streets, BIO's castles, ruins,
 villages and crypts, TECH's vertical city pieces and its shrines.
 
-Status: **steps 1 to 10 in code** (compiled outside Unity, their tests run outside Unity; not yet run in Unity). Step 10 is being extended to section 3's items never built (the owner's call): VOID town's back lane is in; TECH's barrier lines and frontages, the shrine's vermilion fences and BIO's bridge over a gully are next. The skybridge-as-feature waits for a second world that wants a bridge. It follows the faction room rework
+Status: **steps 1 to 10 in code** (compiled outside Unity, their tests run outside Unity; not yet run in Unity). Step 10 is being extended to section 3's items never built (the owner's call): VOID town's back lane and TECH city's frontages are in; TECH's barrier lines, the shrine's vermilion fences and BIO's bridge over a gully are next. The skybridge-as-feature waits for a second world that wants a bridge. It follows the faction room rework
 (`faction_room_rework.md`), whose eleven steps are written but not yet run in Unity. See
 *Order* below before starting.
 
@@ -569,7 +569,26 @@ Each step is its own commit and can be stopped after.
      (1.2 clothes lines, 1 bin); the three-a-room cap is shared, so streets with cars 3 → 2 a 36 × 36
      room, cars 2.1 → 1.4, lamps 5.2 → 4.4.
 
-   **Left**: TECH city's barrier lines and frontages, the shrine's vermilion fences, BIO's bridge over
+   **TECH city's frontages, as built.** The shopfronts (pavilions) handed out nothing:
+   * `FrontagesStructureRule`, a new layer last in the plaza (`TechCityFrontagesStructureRule`, after
+     the ways in), hands out each annex's front (a pavilion's area and the wall its doorway is in)
+     as a Frontage site, from a stream of its own (`frontages`), so the other layers build as before.
+     The strip a tile out along a wall is `WorldSite.Front`, moved out of `TownStructureRule` (the
+     town builds identically).
+   * **Vending machines along a wall** (`TechVendingFrontFeature`, Frontage weight 1): a Walls
+     cluster, one or two `VendingMachine`s (2 m, high cover) against the front beside its door, or
+     against the room's wall where the front reaches the corner (about one in four).
+   * **Signage** (`TechShopSignFeature`, weight 1, open 1): a new placeholder `ShopSign` (a cyan
+     panel 2.15–2.75 m up, under the pavilion's 3 m top) against the front, taking no floor. A
+     3-tile front's only wall tiles flank its door, and a route leaves the path's ends clear, so
+     only fronts of 4 tiles or more get one.
+   * Not done: **gallery rails with signage**: the galleries hand out no sites (their decks would
+     need a Frontage of their own along the rail).
+   * Measured outside Unity (80 builds each, 30 × 24 and 36 × 36): rooms whole and hosting as
+     before; the plaza's walls, raised floor, galleries and shopfronts identical, every other world
+     too. About 1.2 vending fronts (1.5 machines) and 0.4–0.6 signs a room.
+
+   **Left**: TECH city's barrier lines, the shrine's vermilion fences, BIO's bridge over
    a gully, and the skybridge as a feature (when a second world wants a bridge).
 
 ## 6. Order and verification

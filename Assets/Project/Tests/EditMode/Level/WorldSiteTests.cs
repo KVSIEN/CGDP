@@ -221,6 +221,40 @@ namespace CGD.Tests
             }
         }
 
+        [Test]
+        public void TheFrontagesLayerHandsOutEachPavilionsFrontWithItsDoorAlongIt()
+        {
+            var recorder = Make<Recorder>();
+            var pavilions = Make<PavilionStructureRule>();
+            Set(pavilions, "_kinds", new[] { new PavilionKind { Function = Make<RoomFunction>(), Name = "Shop", MinSize = new Vector2Int(3, 3), MaxSize = new Vector2Int(4, 4) } });
+            Set(pavilions, "_count", new IntRange(2, 3));
+            Set(pavilions, "_tilesEach", 40);
+            Set(pavilions, "_wallHeight", 3f);
+            var frontages = Make<FrontagesStructureRule>();
+            Set(frontages, "_features", Set(Slot(SiteSlot.Frontage, recorder)));
+
+            for (int seed = 1; seed <= 10; seed++)
+            {
+                recorder.Offered.Clear();
+                RoomStructure room = Room(24, 24, new Vector2Int(0, 12));
+                pavilions.Apply(room, Stream(seed));
+                frontages.Apply(room, Stream(seed));
+                int annexes = 0;
+                foreach (StructureSpace space in room.Spaces)
+                    if (space.Annex) annexes++;
+                Assert.Greater(annexes, 0, $"seed {seed}: pavilions stand");
+                Assert.AreEqual(annexes, recorder.Offered.Count, $"seed {seed}: each pavilion's front is handed out");
+                foreach (WorldSite site in recorder.Offered)
+                {
+                    Assert.AreEqual(SiteSlot.Frontage, site.Slot);
+                    Vector2Int along = site.Path[1] - site.Path[0];
+                    var across = new Vector2Int(along.y, along.x);
+                    int wall = Mathf.Max(Walled(room, site.Path, across), Walled(room, site.Path, -across));
+                    Assert.AreEqual(site.Path.Count - 1, wall, $"seed {seed}: a wall all along the front at {site.Path[0]}, but its door");
+                }
+            }
+        }
+
         private static int Walled(RoomStructure room, IReadOnlyList<Vector2Int> line, Vector2Int side)
         {
             int walled = 0;

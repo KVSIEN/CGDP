@@ -65,6 +65,25 @@ namespace CGD.Level
             return Area(structure, slot, new RectInt(min, max - min + Vector2Int.one), path[0], built, path);
         }
 
+        // A building's front as a site (Frontage): the strip of way a tile out from the `front` side
+        // of `building`, from one end of that wall to the other, its wall beside it. Null where part
+        // of the strip is outside the room. A town house's front, a shopfront pavilion's.
+        public static WorldSite Front(RoomStructure structure, RectInt building, Vector2Int front, List<RectInt> built)
+        {
+            var along = new Vector2Int(Mathf.Abs(front.y), Mathf.Abs(front.x));
+            Vector2Int start = new(front.x > 0 ? building.xMax : front.x < 0 ? building.xMin - 1 : building.xMin,
+                                   front.y > 0 ? building.yMax : front.y < 0 ? building.yMin - 1 : building.yMin);
+            int length = along.x != 0 ? building.width : building.height;
+            var line = new List<Vector2Int>(length);
+            for (int i = 0; i < length; i++)
+            {
+                Vector2Int tile = start + along * i;
+                if (!structure.Contains(tile)) return null;
+                line.Add(tile);
+            }
+            return Along(structure, SiteSlot.Frontage, line, built);
+        }
+
         // A part of this site: the rectangle `bounds` (inside it), its centre at `centre` (a corner
         // of a castle, its front), sharing what is built, so parts of one feature (CompoundFeature)
         // see each other and the rest of the room.

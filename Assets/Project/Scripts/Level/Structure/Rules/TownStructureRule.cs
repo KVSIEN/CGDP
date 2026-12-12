@@ -117,26 +117,8 @@ namespace CGD.Level
                 foreach ((SiteSlot kind, RectInt area, Vector2Int along) in ways)
                     if (kind == slot) sites.Add(WorldSite.Area(structure, slot, area, wayIn, new List<RectInt>(), MiddleLine(area, along)));
             foreach ((RectInt lot, Vector2Int front) in fronts)
-                if (FrontLine(structure, lot, front) is List<Vector2Int> line) sites.Add(WorldSite.Along(structure, SiteSlot.Frontage, line, built));
+                if (WorldSite.Front(structure, lot, front, built) is WorldSite site) sites.Add(site);
             return sites;
-        }
-
-        // The tiles a tile out from the lot's `front` side, from one end of it to the other; null
-        // where part of it is outside the room.
-        private static List<Vector2Int> FrontLine(RoomStructure structure, RectInt lot, Vector2Int front)
-        {
-            var along = new Vector2Int(Mathf.Abs(front.y), Mathf.Abs(front.x));
-            Vector2Int start = new(front.x > 0 ? lot.xMax : front.x < 0 ? lot.xMin - 1 : lot.xMin,
-                                   front.y > 0 ? lot.yMax : front.y < 0 ? lot.yMin - 1 : lot.yMin);
-            int length = along.x != 0 ? lot.width : lot.height;
-            var line = new List<Vector2Int>(length);
-            for (int i = 0; i < length; i++)
-            {
-                Vector2Int tile = start + along * i;
-                if (!structure.Contains(tile)) return null;
-                line.Add(tile);
-            }
-            return line;
         }
 
         // A gap between two lots is an alley when it is an alley's width and that differs from a street's.
