@@ -32,6 +32,8 @@ MonoBehaviour:
   - Slot: 7
     Features:
     - Feature: {fileID: 11400000, guid: 9d43c5adb6764aca81cb8a2fff7c8ef0, type: 2}
+      Weight: 2
+    - Feature: {fileID: 11400000, guid: 9a1898124ccc48f99ad91d933a60f2f0, type: 2}
       Weight: 1
     OpenWeight: 1
     MostPerRoom: 2

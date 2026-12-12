@@ -4,7 +4,7 @@ The plan for one system that builds a reality's recognisable elements, consisten
 world that uses them: VOID's noir alleys, vacant lots and main streets, BIO's castles, ruins,
 villages and crypts, TECH's vertical city pieces and its shrines.
 
-Status: **steps 1 to 10 in code** (compiled outside Unity, their tests run outside Unity; not yet run in Unity). Step 10 is being extended to section 3's items never built (the owner's call): VOID town's back lane and TECH city's frontages are in; TECH's barrier lines, the shrine's vermilion fences and BIO's bridge over a gully are next. The skybridge-as-feature waits for a second world that wants a bridge. It follows the faction room rework
+Status: **steps 1 to 10 in code** (compiled outside Unity, their tests run outside Unity; not yet run in Unity). Step 10 is being extended to section 3's items never built (the owner's call): VOID town's back lane and TECH city's frontages and barrier lines are in; the shrine's vermilion fences and BIO's bridge over a gully are next. The skybridge-as-feature waits for a second world that wants a bridge. It follows the faction room rework
 (`faction_room_rework.md`), whose eleven steps are written but not yet run in Unity. See
 *Order* below before starting.
 
@@ -588,7 +588,15 @@ Each step is its own commit and can be stopped after.
      before; the plaza's walls, raised floor, galleries and shopfronts identical, every other world
      too. About 1.2 vending fronts (1.5 machines) and 0.4–0.6 signs a room.
 
-   **Left**: TECH city's barrier lines, the shrine's vermilion fences, BIO's bridge over
+   **TECH city's barrier lines, as built.** `TechBarrierLineFeature` (a route on the Way In slot):
+   pairs of a new placeholder `Barrier` (2.8 m long, 1 m: low cover) either side of up to three
+   straight tiles of the way, as BIO's fenced path does. Weights kiosk row 2, barrier line 1, open 1:
+   the kiosk rows draw exactly as before (a roll under 2 of 4 is a roll under 1 of 2), so the
+   barriers only take ways in that were left bare. Measured outside Unity (80 builds each): every
+   other piece stands as before; about 0.4 barrier lines a 30 × 24 plaza (2.5 barriers), 0.2 a
+   36 × 36 one. Not on the plaza's Lane strips: those already hold its one city piece a room.
+
+   **Left**: the shrine's vermilion fences, BIO's bridge over
    a gully, and the skybridge as a feature (when a second world wants a bridge).
 
 ## 6. Order and verification
