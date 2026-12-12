@@ -135,6 +135,26 @@ namespace CGD.Tests
         }
 
         [Test]
+        public void TwoRoutesAlongTheSameWayNeverStandInOneTile()
+        {
+            // An alley's pipes and a frontage's signs lay along the same tiles from two sites.
+            RoomStructure room = Alley(door: false);
+            Route(new RoutePiece { Prefab = Prefab("Pipes"), Stance = RouteStance.AgainstWall, Spacing = 2, Most = 20 })
+                .TryBuild(Lane(room, 1, 12), null, Stream(4));
+            int pipes = room.Fixtures.Count;
+            Route(new RoutePiece { Prefab = Prefab("Sign"), Stance = RouteStance.AgainstWall, Spacing = 1, Most = 20 })
+                .TryBuild(Lane(room, 1, 12), null, Stream(5));
+            Route(new RoutePiece { Prefab = Prefab("Gantry"), Stance = RouteStance.Over, Spacing = 1, Most = 20 })
+                .TryBuild(Lane(room, 1, 12), null, Stream(6));
+
+            Assert.Greater(pipes, 0);
+            Assert.Greater(room.Fixtures.Count, pipes, "the later routes stand in the tiles left");
+            var tiles = new HashSet<Vector2Int>();
+            foreach (StructureFixture fixture in room.Fixtures)
+                Assert.IsTrue(tiles.Add(Vector2Int.FloorToInt(fixture.Position)), $"two pieces in {Vector2Int.FloorToInt(fixture.Position)}");
+        }
+
+        [Test]
         public void OneSidedPiecesTakeTurnsBetweenTheSides()
         {
             RoomStructure room = Alley(door: false);

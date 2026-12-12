@@ -71,12 +71,12 @@ namespace CGD.Level
             return reversed;
         }
 
-        // One path being stood along: its tiles for a quick look-up, and the tiles something
-        // already stands over, so two pieces never share one.
+        // One path being stood along, its tiles kept for a quick look-up. A tile something already
+        // stands in (this route's pieces or another feature's: an alley's pipes where a frontage
+        // would hang its sign) takes no other piece over it or on its walls.
         private sealed class Route
         {
             private readonly HashSet<Vector2Int> _path;
-            private readonly HashSet<Vector2Int> _overhead = new();
 
             public Route(WorldSite site)
             {
@@ -91,7 +91,7 @@ namespace CGD.Level
             // its level and kept free.
             public bool TryOver(RoutePiece piece, Vector2Int tile, Vector2Int along, Vector2Int across)
             {
-                if (!Structure.IsFree(tile) || _overhead.Contains(tile)) return false;
+                if (!Structure.IsFree(tile) || Structure.HasFixtureIn(tile)) return false;
                 if (piece.BothSides)
                 {
                     foreach (Vector2Int side in new[] { tile + across, tile - across })
@@ -100,7 +100,7 @@ namespace CGD.Level
                     Structure.Tag(tile + across, RoomTileTags.Access);
                     Structure.Tag(tile - across, RoomTileTags.Access);
                 }
-                Stand(piece, tile + Vector2.one * 0.5f, along, tile);
+                Stand(piece, tile + Vector2.one * 0.5f, along);
                 return true;
             }
 
@@ -109,13 +109,13 @@ namespace CGD.Level
             // with both sides, else on `first`'s side or the other.
             public bool TryAgainstWall(RoutePiece piece, Vector2Int tile, Vector2Int first)
             {
-                if (!Structure.IsFree(tile) || _overhead.Contains(tile) || Structure.Has(tile, RoomTileTags.NearDoor)) return false;
+                if (!Structure.IsFree(tile) || Structure.HasFixtureIn(tile) || Structure.Has(tile, RoomTileTags.NearDoor)) return false;
                 bool stood = false;
                 foreach (Vector2Int wall in new[] { first, -first })
                 {
                     if (!Site.HasTallWall(tile, wall)) continue;
                     Vector2 at = PropWallClearance.WallSpot(tile, wall, piece.Prefab, WorldSite.WallSetBack);
-                    Stand(piece, at, -wall, tile);
+                    Stand(piece, at, -wall);
                     stood = true;
                     if (!piece.BothSides) break;
                 }
@@ -143,11 +143,8 @@ namespace CGD.Level
                 Structure.IsFree(spot) && !Structure.Has(spot, KeepOut) && !_path.Contains(spot)
                 && Structure.LevelOf(spot) == Structure.LevelOf(tile) && !Structure.IsPartitioned(tile, spot);
 
-            private void Stand(RoutePiece piece, Vector2 position, Vector2Int facing, Vector2Int tile)
-            {
+            private void Stand(RoutePiece piece, Vector2 position, Vector2Int facing) =>
                 Structure.AddFixture(new StructureFixture(position, facing, piece.Prefab));
-                _overhead.Add(tile);
-            }
         }
     }
 }

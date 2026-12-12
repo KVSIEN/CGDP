@@ -541,6 +541,16 @@ namespace CGD.Level
         // A prop stood at a set spot (StructureFixture). It takes no floor: the caller keeps what it needs clear.
         public void AddFixture(StructureFixture fixture) => _fixtures.Add(fixture);
 
+        // Whether a fixture already stands in `tile`: on its floor, over it or on one of its
+        // walls. Fixtures that take no floor (a gate over a path, pipes on an alley's wall) are
+        // only found this way, so two features laying along the same tiles don't stand one in the other.
+        public bool HasFixtureIn(Vector2Int tile)
+        {
+            foreach (StructureFixture fixture in _fixtures)
+                if (Vector2Int.FloorToInt(fixture.Position) == tile) return true;
+            return false;
+        }
+
         // A prop of `height` metres stood on the middle of `tile`, a tile it has claimed (TryClaim
         // with Prop), its +Z toward `facing`: seen over or cover, as its height says.
         public void StandFixture(Vector2Int tile, Vector2Int facing, GameObject prefab, float height)
