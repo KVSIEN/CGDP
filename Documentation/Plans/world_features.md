@@ -497,7 +497,23 @@ Each step is its own commit and can be stopped after.
      before; the grounds' halls, walls and other pieces identical. Guardians in 86% and 100% of
      rooms, 2–6 tiles from the hall (mostly 2–4); bell towers 0.09 and 0.25 a room.
 
-   Next, by world (section 3): BIO's highlands (waymarkers and a fence along its paths), VOID's frontages (stoops, awnings,
+   **BIO's highlands, as built.** Their paths were kept clear but handed out to nothing:
+   * `HighlandStructureRule` now hands out each stretch of path outside the buildings (3 tiles or
+     more) as a Lane, after the sites are built, from a stream of its own (`paths`), so the land,
+     sites and buildings are as without them. `WorldSite.Along` (a path as a site) came first, in
+     its own commit, shared by the shrine's gate path, the ways in and these.
+   * **Waymarkers** (`BioWaymarkersFeature`, Lane weight 2): a new placeholder `Waymarker` stone
+     (1.1 m, low cover) beside the path every 4 tiles, two at most, taking turns between sides.
+   * **Fence** (`BioFencedPathFeature`, weight 1, open 1, three a room): pairs of `LowWall` (0.9 m)
+     either side of up to three straight tiles in a row. Not tied to a hamlet: the plan's "near a
+     hamlet" would need the path to know which sites it joins, and a fenced stretch reads as farmland
+     anywhere on the highlands.
+   * Measured outside Unity (80 builds each, 36 × 24 and 48 × 36): rooms whole and hosting as before;
+     everything but the new pieces identical. About 1.5–2.1 waymarkers and 2.5–3 wall pieces a room.
+     The paths are straight lines between sites (Bresenham), so only their stretches along a row or
+     column get anything: a route stands only where the path runs straight through a tile.
+
+   Next, by world (section 3): VOID's frontages (stoops, awnings,
    neon: needs a builder that hands out a Frontage), VOID town's overgrown lot (long grass as
    concealment: needs a piece that hides without taking the floor).
 

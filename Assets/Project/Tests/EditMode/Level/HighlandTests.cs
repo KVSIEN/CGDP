@@ -172,6 +172,42 @@ namespace CGD.Tests
         }
 
         [Test]
+        public void ThePathsAreHandedOutAsLanesAndTheLandIsAsWithoutThem()
+        {
+            var lanes = Make<Offered>();
+            var withLanes = Make<FeatureSet>();
+            typeof(FeatureSet).GetField("_slots", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                .SetValue(withLanes, new[] { new SlotFeatures { Slot = SiteSlot.Lane, Features = new[] { new FeatureChoice { Feature = lanes, Weight = 1f } } } });
+            var with = Make<HighlandStructureRule>();
+            var without = Make<HighlandStructureRule>();
+            typeof(HighlandStructureRule).GetField("_features", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(with, withLanes);
+
+            for (int seed = 1; seed <= 10; seed++)
+            {
+                RoomStructure lined = Land(), bare = Land();
+                int before = lanes.Sites.Count;
+                with.Apply(lined, Stream(seed));
+                without.Apply(bare, Stream(seed));
+                Assert.Greater(lanes.Sites.Count, before, $"seed {seed}: the paths are handed out");
+                for (int i = before; i < lanes.Sites.Count; i++)
+                {
+                    WorldSite site = lanes.Sites[i];
+                    Assert.AreEqual(SiteSlot.Lane, site.Slot);
+                    Assert.GreaterOrEqual(site.Path.Count, 3, $"seed {seed}: long enough to line");
+                    for (int t = 0; t < site.Path.Count; t++)
+                    {
+                        Vector2Int tile = site.Path[t];
+                        Assert.IsTrue(lined.Has(tile, RoomTileTags.Walkway) && lined.IsFree(tile), $"seed {seed}: {tile} is open path, not in a building");
+                        if (t > 0) Assert.LessOrEqual(Mathf.Max(Mathf.Abs(tile.x - site.Path[t - 1].x), Mathf.Abs(tile.y - site.Path[t - 1].y)), 1, $"seed {seed}: tile by tile");
+                    }
+                }
+                foreach (Vector2Int tile in lined.Footprint.Tiles)
+                    Assert.AreEqual(bare.LevelOf(tile), lined.LevelOf(tile), $"seed {seed}: the land at {tile} as without them");
+                Assert.AreEqual(bare.Partitions.Count, lined.Partitions.Count, $"seed {seed}: the buildings as without them");
+            }
+        }
+
+        [Test]
         public void TheSameSeedShapesTheSameLand()
         {
             var rule = Make<HighlandStructureRule>();

@@ -21,12 +21,19 @@ namespace CGD.Level
     // that can host it (in a keep's back room, as one of a hamlet's houses), or else as a one-room
     // building of its own.
     //
+    // The paths between the sites are then handed out as Lanes (each stretch outside the
+    // buildings), from a stream of their own, so what lines them (waymarkers, a fence) leaves the
+    // rest of the land as it would be without it.
+    //
     // Does nothing in a room already raised or sunk anywhere, or one that allows no level above 0.
     [CreateAssetMenu(fileName = "HighlandStructureRule", menuName = "CGD/Level/Structure/Highland")]
     public class HighlandStructureRule : RoomStructureRule, IPlaceHost
     {
         // Tiles a site may move, either way, to make room for a great plateau.
         private const int GreatShift = 4;
+        // Fewest tiles a stretch of path needs to be handed out as a Lane: a route needs a tile
+        // clear at each end and one between.
+        private const int ShortestLane = 3;
 
         [SerializeField] private HighlandShape _shape = new();
 
@@ -57,7 +64,7 @@ namespace CGD.Level
         [SerializeField, Min(2)] private int _greatPlateauHalfWidth = 5;
 
         [Header("What stands on the sites")]
-        [Tooltip("What the sites are built as: its Plot features, one picked by weight for each site (or an open clearing, by its Open Weight); the place's own site picks among those that can host it")]
+        [Tooltip("What the sites are built as: its Plot features, one picked by weight for each site (or an open clearing, by its Open Weight); the place's own site picks among those that can host it. Its Lane features line the paths")]
         [SerializeField] private FeatureSet _features;
         [Tooltip("Smallest and largest inside, in tiles, of the one-room building that holds the room's own place when no feature can")]
         [SerializeField] private Vector2Int _hostMinSize = new(4, 4);
@@ -94,6 +101,7 @@ namespace CGD.Level
                 else if (PickFeature(site.Slot, random, hostsOnly: false) is WorldFeature feature) site.TryBuild(feature, null, random);
             }
             KeepPathsClear(structure, skeleton, built);
+            LinePaths(structure, skeleton, built, random);
         }
 
         // The place on its site: built by a feature that can host it, or else as a one-room building.
@@ -204,6 +212,36 @@ namespace CGD.Level
                 distance = d;
             }
             return farthest;
+        }
+
+        // Each path's stretches outside the buildings, handed out as Lanes, from the site at its
+        // start; built from a stream of their own.
+        private void LinePaths(RoomStructure structure, HighlandSkeleton skeleton, List<RectInt> built, RandomStream random)
+        {
+            if (_features == null || !_features.Builds(SiteSlot.Lane)) return;
+
+            var lanes = new List<WorldSite>();
+            foreach ((int a, int b) in skeleton.Paths)
+            {
+                var stretch = new List<Vector2Int>();
+                foreach (Vector2Int tile in CGD.Algorithms.GridLine.Between(skeleton.Nodes[a], skeleton.Nodes[b]))
+                {
+                    if (structure.Has(tile, RoomTileTags.Walkway) && !built.Exists(spot => spot.Contains(tile))) stretch.Add(tile);
+                    else if (stretch.Count > 0)
+                    {
+                        AddLane(structure, lanes, stretch, built);
+                        stretch = new List<Vector2Int>();
+                    }
+                }
+                AddLane(structure, lanes, stretch, built);
+            }
+            _features.BuildOn(lanes, random.Fork("paths"));
+        }
+
+        // The stretch as a Lane, if it is long enough to stand anything along.
+        private static void AddLane(RoomStructure structure, List<WorldSite> lanes, List<Vector2Int> stretch, List<RectInt> built)
+        {
+            if (stretch.Count >= ShortestLane) lanes.Add(WorldSite.Along(structure, SiteSlot.Lane, stretch, built));
         }
 
         // Each path's tiles outside the buildings, kept as walkway so no furniture stands on them.
