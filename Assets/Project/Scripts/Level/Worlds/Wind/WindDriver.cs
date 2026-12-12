@@ -56,7 +56,7 @@ namespace CGD.Level
 
         private void OnDisable() => Apply(WindState.Still, Vector2.zero);
 
-        private static WindState StateOf(WindProfile profile) => profile != null ? profile.State : WindState.Still;
+        private static WindState StateOf(WindProfile profile) => profile != null ? profile.StateAtTime(Time.time) : WindState.Still;
 
         private static void Apply(WindState wind, Vector2 drift)
         {

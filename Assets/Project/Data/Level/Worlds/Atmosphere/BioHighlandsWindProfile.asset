@@ -14,6 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: CGD.Runtime::CGD.Level.WindProfile
   _direction: 60
   _intensity: 0.25
+  _weatherSwing: 0.25
+  _weatherMinutes: 4
   _gustSize: 9
   _breeze:
     Lean: 0.04
