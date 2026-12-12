@@ -7,8 +7,9 @@ namespace CGD.Level
     // them: the player, a creature. Each active bender is handed to the CGD/Level/Scatter shader
     // as a point and a radius (shader globals, at most MaxBenders: the ones marked Always, the
     // player, then those nearest the first of them), and the shader leans everything within the
-    // radius out away from it, the tips furthest. Purely visual: it moves nothing a system
-    // reads, so it never changes where anyone can hide.
+    // radius out away from it, the tips furthest. An Always bender also leaves a trail: the
+    // spots it has just come from stay pressed down, springing back as they fade. Purely
+    // visual: it moves nothing a system reads, so it never changes where anyone can hide.
     public class ScatterBender : MonoBehaviour
     {
         // The shader's array size; must match _CGDBenders in Art/Shaders/Scatter.shader.
@@ -26,6 +27,20 @@ namespace CGD.Level
         [SerializeField] private Vector3 _footOffset = new(0f, -1f, 0f);
         [Tooltip("Always handed to the shader, however many others there are (the player). The rest go by how near they are to the first of these")]
         [SerializeField] private bool _always;
+        [Tooltip("Always benders only: spots behind it that stay pressed down after it passes, each taking one of the shader's eight places (0 = none)")]
+        [SerializeField, Range(0, MaxTrail)] private int _trail = 3;
+        [Tooltip("Seconds a pressed spot takes to spring back")]
+        [SerializeField, Min(0.1f)] private float _springBack = 1.5f;
+
+        private const int MaxTrail = 4;
+        // How far it moves, as a share of its radius, before the spot it left is pressed.
+        private const float TrailSpacing = 0.6f;
+
+        private readonly Vector3[] _trailPoints = new Vector3[MaxTrail];
+        private readonly float[] _trailTimes = new float[MaxTrail];
+        private int _trailNext;
+        private Vector3 _lastMark;
+        private bool _marked;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
@@ -34,7 +49,30 @@ namespace CGD.Level
             _publishedFrame = -1;
         }
 
-        private void OnEnable() => _active.Add(this);
+        private void OnEnable()
+        {
+            _active.Add(this);
+            for (int i = 0; i < MaxTrail; i++) _trailTimes[i] = float.NegativeInfinity;
+            _marked = false;
+        }
+
+        // Presses the spot it has moved on from, once it is far enough away.
+        private void Update()
+        {
+            if (!_always || _trail == 0) return;
+            Vector3 foot = transform.position + _footOffset;
+            float spacing = _radius * TrailSpacing;
+            if (_marked && (foot - _lastMark).sqrMagnitude < spacing * spacing) return;
+
+            if (_marked)
+            {
+                _trailPoints[_trailNext] = _lastMark;
+                _trailTimes[_trailNext] = Time.time;
+                _trailNext = (_trailNext + 1) % _trail;
+            }
+            _lastMark = foot;
+            _marked = true;
+        }
 
         private void OnDisable()
         {
@@ -59,6 +97,8 @@ namespace CGD.Level
                 centred = true;
                 _published[count++] = bender.Point;
             }
+            foreach (ScatterBender bender in _active)
+                if (bender._always) count = bender.PublishTrail(count);
 
             // The rest nearest the centre first, a slot at a time without sorting or allocating:
             // each pass takes the nearest one farther out than the last one taken.
@@ -81,6 +121,19 @@ namespace CGD.Level
             }
             Shader.SetGlobalVectorArray(BendersId, _published);
             Shader.SetGlobalFloat(BenderCountId, count);
+        }
+
+        // Its pressed spots after `count`, each shrinking as it springs back; the new count.
+        private int PublishTrail(int count)
+        {
+            for (int i = 0; i < _trail && count < MaxBenders; i++)
+            {
+                float left = 1f - (Time.time - _trailTimes[i]) / _springBack;
+                if (left <= 0f) continue;
+                Vector3 spot = _trailPoints[i];
+                _published[count++] = new Vector4(spot.x, spot.y, spot.z, _radius * left);
+            }
+            return count;
         }
 
         private Vector4 Point

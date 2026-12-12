@@ -859,3 +859,5 @@ MonoBehaviour:
   _radius: 0.7
   _footOffset: {x: 0, y: 0, z: 0}
   _always: 0
+  _trail: 0
+  _springBack: 1.5
