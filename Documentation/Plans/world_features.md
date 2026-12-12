@@ -4,7 +4,7 @@ The plan for one system that builds a reality's recognisable elements, consisten
 world that uses them: VOID's noir alleys, vacant lots and main streets, BIO's castles, ruins,
 villages and crypts, TECH's vertical city pieces and its shrines.
 
-Status: **steps 1 to 10 in code** (compiled outside Unity, their tests run outside Unity; not yet run in Unity). The rest proposed. It follows the faction room rework
+Status: **steps 1 to 10 in code** (compiled outside Unity, their tests run outside Unity; not yet run in Unity). Step 10's frontages, overgrown lot, signs and skybridge-as-feature are left (see step 10). It follows the faction room rework
 (`faction_room_rework.md`), whose eleven steps are written but not yet run in Unity. See
 *Order* below before starting.
 
@@ -513,9 +513,11 @@ Each step is its own commit and can be stopped after.
      The paths are straight lines between sites (Bresenham), so only their stretches along a row or
      column get anything: a route stands only where the path runs straight through a tile.
 
-   Next, by world (section 3): VOID's frontages (stoops, awnings,
-   neon: needs a builder that hands out a Frontage), VOID town's overgrown lot (long grass as
-   concealment: needs a piece that hides without taking the floor).
+   **Left**, each needing something new first: VOID's frontages (stoops, awnings, neon: a builder
+   that hands out a building's street face as a Frontage site), VOID town's overgrown lot (long
+   grass as concealment: a piece that hides without taking the floor), TECH city's signs (art, and
+   a gantry piece to hang one over the way) and the skybridge as a feature (when a second world
+   wants a bridge).
 
 ## 6. Order and verification
 
