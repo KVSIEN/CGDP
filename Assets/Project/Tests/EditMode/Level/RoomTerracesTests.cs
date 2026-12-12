@@ -75,6 +75,40 @@ namespace CGD.Tests
         }
 
         [Test]
+        public void ADoorwayInARaisedLaneClimbsOntoItByAFlightFromItsLanding()
+        {
+            // The west doorway falls in the raised middle (0-1-0): its floor stays level with it
+            // as a landing, and the walkway from it climbs onto the lane by a flight, never a bare ledge.
+            RoomStructure room = Hall(new Vector2Int(0, 5), new Vector2Int(15, 1));
+            Apply(Rule(true, true, (0, 1f), (1, 2f), (0, 1f)), room);
+
+            Assert.That(room.LevelOf(new Vector2Int(8, 5)), Is.EqualTo(1), "the middle raised");
+            Assert.That(room.LevelOf(new Vector2Int(0, 5)), Is.Zero, "the doorway's floor level with it");
+            foreach (Vector2Int door in room.Entrances)
+                Assert.IsTrue(WalkwayReachesCentre(room, door), $"the walkway from {door} is walked to the centre, step by step");
+            AssertSound(room);
+        }
+
+        private static bool WalkwayReachesCentre(RoomStructure room, Vector2Int door)
+        {
+            var seen = new HashSet<Vector2Int> { door };
+            var open = new Queue<Vector2Int>();
+            open.Enqueue(door);
+            while (open.Count > 0)
+            {
+                Vector2Int tile = open.Dequeue();
+                if (room.Has(tile, RoomTileTags.Centre)) return true;
+                foreach (Vector2Int side in GridNeighbours.Four)
+                {
+                    Vector2Int next = tile + side;
+                    if (!room.Has(next, RoomTileTags.Walkway) || room.IsPartitioned(tile, next) || !room.CanStep(tile, next) || !seen.Add(next)) continue;
+                    open.Enqueue(next);
+                }
+            }
+            return false;
+        }
+
+        [Test]
         public void WithoutTheShiftAProfileTheDoorwaysDontFitIsLeftFlat()
         {
             RoomStructure room = Hall(SideDoors);

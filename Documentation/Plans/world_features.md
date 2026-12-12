@@ -474,9 +474,10 @@ Each step is its own commit and can be stopped after.
      (1.1 m) and up to two `VendingMachine`s (2 m) beside the way.
    * Measured outside Unity (80 builds each): rooms whole and hosting as before; the plaza's walls,
      raised floor and shopfronts identical. Gap pieces a room 0.88 → 0.97 (garden 0.57, fountain
-     0.40). Kiosk rows about 1 a 36 × 36 room, none at 30 × 24: there the ways in climb onto the
-     raised walk with no stair where they meet it (the walk is raised after the walkway is laid), so
-     the ways-in rule finds no walkable way (TASKS.md).
+     0.40). Kiosk rows about 1 a 36 × 36 room, none at 30 × 24: there the ways in met the raised walk
+     at a bare ledge. That was a terrace bug (a doorway's landing in a raised lane never got its
+     flight), fixed after: kiosk rows now about 0.95 a 30 × 24 room and 0.52 a 36 × 36 one (the
+     landing's stair takes a tile of the way).
    * **Signs** (added after, at the owner's call): a new placeholder `SignGantry` (posts either side,
      a lit panel 2.55 m up) as the kiosk row's first piece, Over the way like a shrine gate, every 4
      tiles, two at most: about 1.8 a wide plaza room, the kiosks and vending machines as often as
