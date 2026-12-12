@@ -4,7 +4,7 @@ The plan for one system that builds a reality's recognisable elements, consisten
 world that uses them: VOID's noir alleys, vacant lots and main streets, BIO's castles, ruins,
 villages and crypts, TECH's vertical city pieces and its shrines.
 
-Status: **steps 1 to 10 in code** (compiled outside Unity, their tests run outside Unity; not yet run in Unity). Of step 10 only the skybridge-as-feature is left, until a second world wants a bridge. It follows the faction room rework
+Status: **steps 1 to 10 in code** (compiled outside Unity, their tests run outside Unity; not yet run in Unity). Step 10 is being extended to section 3's items never built (the owner's call): VOID town's back lane is in; TECH's barrier lines and frontages, the shrine's vermilion fences and BIO's bridge over a gully are next. The skybridge-as-feature waits for a second world that wants a bridge. It follows the faction room rework
 (`faction_room_rework.md`), whose eleven steps are written but not yet run in Unity. See
 *Order* below before starting.
 
@@ -552,7 +552,25 @@ Each step is its own commit and can be stopped after.
      clear; an awning needs art), picket fences round a yard (the lot is all building), a neon sign
      only on bars (the site doesn't know its building's plan).
 
-   **Left**: only the skybridge as a feature (when a second world wants a bridge).
+   **The rest of section 3** (the owner's call, after the above): the items never built, a world
+   per change.
+
+   **VOID town's back lane, as built.** The town has no alleys (*Alley Tiles* 0: turning them on
+   would lay its lots out anew), so the back lane is a street of another kind:
+   * `VoidBackLaneFeature` (a route in the town's Lane slot: weights street 2, back lane 1, open 1,
+     three a room as before): a new placeholder `ClothesLine` Over the way like a shrine gate (posts
+     at its edges, the floor either side kept free; the sheets hang to 2.1 m and have no colliders,
+     so a jump never catches them), every 3 tiles, two at most, then a `RecyclingBin` (1.2 m, low
+     cover) beside it every 3 tiles, two at most, taking turns between sides.
+   * No lone porch light: the town's fronts already have them (Frontage), and a back lane reads as
+     the unlit one.
+   * Measured outside Unity (80 builds each, 36 × 36 and 30 × 24): rooms whole and hosting; the
+     town's walls, buildings and lots identical, every other world too. About one back lane a room
+     (1.2 clothes lines, 1 bin); the three-a-room cap is shared, so streets with cars 3 → 2 a 36 × 36
+     room, cars 2.1 → 1.4, lamps 5.2 → 4.4.
+
+   **Left**: TECH city's barrier lines and frontages, the shrine's vermilion fences, BIO's bridge over
+   a gully, and the skybridge as a feature (when a second world wants a bridge).
 
 ## 6. Order and verification
 
