@@ -6,25 +6,27 @@ using UnityEngine;
 namespace CGD.Level
 {
     // The ways in: each doorway's walkway to the room's centre (RoomTileTags.Walkway, laid before
-    // any rule runs and kept clear by them all), handed out as Lane sites for the world's features
-    // to stand along: torches leading in down a cave's passages. A layer that goes last in a
+    // any rule runs and kept clear by them all), handed out as WayIn sites for the world's features
+    // to stand along: torches leading in down a cave's passages, kiosks along a city's way in.
+    // A slot of their own, apart from the Lanes other builders hand out (a strip of open lane, a
+    // street), so a world can line its ways in with something else than its lanes. A layer that goes last in a
     // world's outside (LayeredStructureRule), so it sees what the others built; its features build
     // from a stream of their own, so the other layers build as they would without it.
     [CreateAssetMenu(fileName = "WaysInStructureRule", menuName = "CGD/Level/Structure/Ways In")]
     public class WaysInStructureRule : RoomStructureRule
     {
-        [Tooltip("What stands along the ways in: the set's Lane features")]
+        [Tooltip("What stands along the ways in: the set's Way In features")]
         [SerializeField] private FeatureSet _features;
 
         public override void Apply(RoomStructure structure, RandomStream random)
         {
-            if (_features == null || !_features.Builds(SiteSlot.Lane)) return;
+            if (_features == null || !_features.Builds(SiteSlot.WayIn)) return;
 
             var built = new List<RectInt>();
             var ways = new List<WorldSite>();
             foreach (Vector2Int entrance in structure.Entrances)
                 if (TryWayIn(structure, entrance, out List<Vector2Int> path))
-                    ways.Add(WorldSite.Area(structure, SiteSlot.Lane, BoundsOf(path), entrance, built, path));
+                    ways.Add(WorldSite.Area(structure, SiteSlot.WayIn, BoundsOf(path), entrance, built, path));
             _features.BuildOn(ways, random.Fork("ways in"));
         }
 

@@ -351,7 +351,7 @@ namespace CGD.Tests
         {
             var recorder = Make<Recorder>();
             var rule = Make<WaysInStructureRule>();
-            Set(rule, "_features", Set(Slot(SiteSlot.Lane, recorder)));
+            Set(rule, "_features", Set(Slot(SiteSlot.WayIn, recorder)));
             Vector2Int[] doors = { new(0, 6), new(19, 3) };
             RoomStructure room = Room(20, 12, doors);
             RandomStream random = Stream(4);
@@ -360,7 +360,7 @@ namespace CGD.Tests
             Assert.AreEqual(2, recorder.Offered.Count, "one way in a doorway");
             foreach (WorldSite site in recorder.Offered)
             {
-                Assert.AreEqual(SiteSlot.Lane, site.Slot);
+                Assert.AreEqual(SiteSlot.WayIn, site.Slot);
                 Assert.Contains(site.Path[0], doors, "from the doorway");
                 Assert.IsTrue(room.Has(site.Path[site.Path.Count - 1], RoomTileTags.Centre), "to the centre");
                 for (int i = 0; i < site.Path.Count; i++)

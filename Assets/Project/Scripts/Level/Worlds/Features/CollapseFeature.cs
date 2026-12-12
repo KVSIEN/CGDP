@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace CGD.Level
 {
-    // A way half-buried by a fall of rock (a Lane site: a cave's passage in): a bank of rubble
+    // A way half-buried by a fall of rock (a WayIn site: a cave's passage in): a bank of rubble
     // across it at a straight stretch, one tile at a side left open. The bank is low cover (about
     // waist high), so it is fought over; it is low enough for the player to mantle and deep enough
     // to stand on, so it is climbed straight over or walked round through the gap, the way enemies
