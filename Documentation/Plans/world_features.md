@@ -4,7 +4,7 @@ The plan for one system that builds a reality's recognisable elements, consisten
 world that uses them: VOID's noir alleys, vacant lots and main streets, BIO's castles, ruins,
 villages and crypts, TECH's vertical city pieces and its shrines.
 
-Status: **steps 1 to 8 in code** (compiled outside Unity, their tests run outside Unity; not yet run in Unity). The rest proposed. It follows the faction room rework
+Status: **steps 1 to 9 in code** (compiled outside Unity, their tests run outside Unity; not yet run in Unity). The rest proposed. It follows the faction room rework
 (`faction_room_rework.md`), whose eleven steps are written but not yet run in Unity. See
 *Order* below before starting.
 
@@ -433,6 +433,21 @@ Each step is its own commit and can be stopped after.
    shared by several outsides needs each feature to stand in one) run outside Unity.
 9. **Room Sweep by feature**: what each feature does to the fight-room mix (cover, concealment), so
    a vocabulary can be tuned toward its reality's priorities.
+   **As built.** A section of the Room Sweep's report, not a sweep of its own: every swept room
+   already notes the features its sites tried (`RoomStructure.Features`, step 4's coverage), so
+   each `RoomSweepResult` keeps the ones that stood (`Features`, named as the coverage names them:
+   `FeatureTally.Label`), and *By feature* (`FeatureEffects`) reads them per world: the share of the
+   world's rooms a feature stood in, its stands per room, and, on concealed, covered, hazard and
+   narrow %, exposure, sightline and miss, rooms with it less rooms without it. The comparison is
+   place by place (a place sets a room's size and layout, which move every measure; a camp that only
+   fits wide caves would otherwise be credited with their width): each place's difference of
+   medians, then the median of those, over the places with rooms both ways (the *Places* column).
+   It is a comparison of rooms, not a counterfactual: rooms differ in more than one feature, so
+   small differences are noise. Run with *By form* on (worlds only appear then) and enough seeds
+   that most places have rooms both ways. `FeatureEffectsTests` (outside Unity, with stand-ins for
+   the result's readings); the report and window compiled outside Unity, not run: no numbers yet.
+   Tuning from it (a world's `FeatureSet` weights toward features with a miss below 0) is the
+   owner's, once a sweep has run.
 
 ## 6. Order and verification
 

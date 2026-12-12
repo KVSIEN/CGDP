@@ -59,7 +59,7 @@ namespace CGD.Editor
             EditorGUILayout.LabelField("Recipe", RoomSweep.Describe(_recipe));
             EditorGUILayout.LabelField("Rooms", "every place but the landmarks × every faction in the content × the seeds");
             _seeds = EditorGUILayout.IntSlider(new GUIContent("Seeds", "Rooms built per place and faction"), _seeds, 1, 50);
-            _byForm = EditorGUILayout.Toggle(new GUIContent("By form", "Also build each faction's rooms out in each of its worlds (highlands, a city plaza, streets…), each reported as a faction of its own against its reality's priorities. Three times the rooms"), _byForm);
+            _byForm = EditorGUILayout.Toggle(new GUIContent("By form", "Also build each faction's rooms out in each of its worlds (highlands, a city plaza, streets…), each reported as a faction of its own against its reality's priorities, with what each of its world features does to the rooms it stands in (By feature). Three times the rooms"), _byForm);
 
             using (new EditorGUILayout.HorizontalScope())
             {

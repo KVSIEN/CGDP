@@ -2837,6 +2837,7 @@ side, open thresholds between them.
 | `WorldForm` › *Own Leanings*, *Leanings* | The world's own high ground, fortified entrances, loops, dead ends, light and ground cover, in place of its faction's (plan › Step 11 for the values and why) |
 | `FactionStyle.Form`, `FactionStyle.Leanings` | What a room leans into: its world's leanings where it has them; `LevelBuildSettings.StyleFor(room)` and the structure planner pass the room's form |
 | Room Sweep › *By form* | Each faction's rooms also out in each of its worlds, reported as "BIO · Highlands" and so on |
+| Room Sweep › *By feature* (`FeatureEffects`; World features step 9) | Per world, each feature that stood in its rooms (`RoomSweepResult.Features`, read off `RoomStructure.Features`): the share of rooms it stood in, how often per room, and how rooms with it read against rooms without it on concealed, covered, hazard and narrow %, exposure, sightline and miss (levels off the reality's priorities). Compared place by place (each place's difference of medians, then their median), so a feature that only fits large rooms isn't credited with their size. Read with *By form* on; tune a world's `FeatureSet` weights toward the features whose miss is below 0 |
 
 - **Seeded output.** Unchanged with forms off. With them on, rooms built as a world draw their
   entrance barriers, loops, dead ends and floor lean by the world's levels.

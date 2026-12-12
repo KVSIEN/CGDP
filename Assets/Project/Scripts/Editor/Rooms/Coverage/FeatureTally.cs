@@ -17,7 +17,7 @@ namespace CGD.Editor
         {
             var rows = new List<(string name, SiteSlot slot, int tried, int stood)>();
             foreach (KeyValuePair<(WorldFeature feature, SiteSlot slot), (int tried, int stood)> count in _counts)
-                rows.Add((NameOf(count.Key.feature), count.Key.slot, count.Value.tried, count.Value.stood));
+                rows.Add((Label(count.Key.feature), count.Key.slot, count.Value.tried, count.Value.stood));
             rows.Sort((a, b) => a.slot != b.slot ? a.slot.CompareTo(b.slot) : string.CompareOrdinal(a.name, b.name));
             return rows;
         }
@@ -34,6 +34,7 @@ namespace CGD.Editor
             }
         }
 
-        private static string NameOf(WorldFeature feature) => $"{feature.DisplayName} ({feature.name})";
+        // How a feature is named in the Room Lab's reports: its display name and its asset.
+        internal static string Label(WorldFeature feature) => $"{feature.DisplayName} ({feature.name})";
     }
 }

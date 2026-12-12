@@ -12,7 +12,8 @@ namespace CGD.Editor
     // scores behind them), how often they fit its priorities and which furnishing try was
     // kept; the expressive range (how the rooms play from the way in, how widely each faction's
     // rooms spread and how alike the factions are); per place and faction, the median scores;
-    // and the worst-fitting rooms by seed.
+    // per world, what each of its features does to the rooms it stands in (FeatureEffects); and
+    // the worst-fitting rooms by seed.
     public static class RoomSweepReport
     {
         private const int WorstShown = 15;
@@ -45,6 +46,7 @@ namespace CGD.Editor
             WriteReadings(text, results, recipe.BuildSettings.IsovistFor);
             WriteRange(text, results);
             WritePlaces(text, results);
+            WriteFeatures(text, results);
             WriteWorst(text, results);
             return text.ToString();
         }
@@ -223,6 +225,40 @@ namespace CGD.Editor
             }
             text.AppendLine();
         }
+
+        // Per faction (with By form: per world), its world features and what each does to the rooms
+        // it stands in; factions whose rooms had none are left out.
+        private static void WriteFeatures(StringBuilder text, IReadOnlyList<RoomSweepResult> results)
+        {
+            List<IGrouping<string, RoomSweepResult>> worlds = results.GroupBy(r => r.Faction).Where(g => g.Any(r => r.Features.Count > 0)).ToList();
+            if (worlds.Count == 0) return;
+
+            text.AppendLine("## By feature");
+            text.AppendLine("What each world feature does to the rooms it stands in: in rooms, the share of the world's rooms it stood in; per room, how often it stood in each; " +
+                            "the rest, rooms with it less rooms without it, compared place by place (the median of each place's difference of medians, over the places with rooms both ways). " +
+                            "Miss is levels off the reality's priorities: below 0, the feature brings its rooms nearer them. Rooms differ in more than one feature, so read small differences as noise.");
+            text.AppendLine();
+            foreach (IGrouping<string, RoomSweepResult> world in worlds)
+            {
+                List<RoomSweepResult> rooms = world.ToList();
+                text.AppendLine($"### {world.Key} (wants C / Co / H {Wants(rooms[0].Design)}, {rooms.Count} rooms)");
+                text.AppendLine();
+                text.Append("| Feature | In rooms | Per room | Places |");
+                foreach ((string name, _) in FeatureEffects.Measures) text.Append($" Δ {name} |");
+                text.AppendLine();
+                text.AppendLine("|---|---|---|---|" + string.Concat(FeatureEffects.Measures.Select(_ => "---|")));
+                foreach (FeatureEffects.Row row in FeatureEffects.Of(rooms))
+                {
+                    text.Append($"| {row.Feature} | {Percent(row.Share)} | {row.PerRoom.ToString("0.0", CultureInfo.InvariantCulture)} | {row.PlacesCompared} |");
+                    foreach (float? effect in row.Effects) text.Append($" {Signed(effect)} |");
+                    text.AppendLine();
+                }
+                text.AppendLine();
+            }
+        }
+
+        private static string Signed(float? value) =>
+            !value.HasValue ? "—" : (value.Value >= 0f ? "+" : "") + value.Value.ToString("0.#", CultureInfo.InvariantCulture);
 
         private static void WriteWorst(StringBuilder text, IReadOnlyList<RoomSweepResult> results)
         {
