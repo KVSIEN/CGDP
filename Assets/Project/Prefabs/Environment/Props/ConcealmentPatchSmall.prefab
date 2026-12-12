@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 8100000000000031002}
   - component: {fileID: 8100000000000031003}
   - component: {fileID: 8100000000000031004}
+  - component: {fileID: 8100000000000031005}
   m_Layer: 2
   m_Name: ConcealmentPatchSmall
   m_TagString: Untagged
@@ -70,6 +71,27 @@ MonoBehaviour:
   _kind: 0
   _blocksSight: 0
   _requiresCrouch: 1
+--- !u!114 &8100000000000031005
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8100000000000031001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 998e70b024194b368ebf7662a5739624, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Level.ScatterPatch
+  _element: {fileID: 11400000, guid: b61b104027194bc19333989b3545b69d, type: 2}
+  _material: {fileID: 2100000, guid: 9590965f59e14812b29a6c5b42a85fdf, type: 2}
+  _density: 6
+  _fill: 1
+  _smallest: 0.7
+  _inset: 0.1
+  _standIn: {fileID: 8100000000000031014}
+  _castShadows: 0
+  _drawDistance: 60
 --- !u!1 &8100000000000031011
 GameObject:
   m_ObjectHideFlags: 0
