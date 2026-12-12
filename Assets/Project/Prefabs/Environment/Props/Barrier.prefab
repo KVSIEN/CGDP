@@ -48,7 +48,6 @@ GameObject:
   - component: {fileID: 8605272012121270680}
   - component: {fileID: 5954680753665576582}
   - component: {fileID: 6614118903328310833}
-  - component: {fileID: 6778242541869215844}
   m_Layer: 0
   m_Name: FootLeft
   m_TagString: Untagged
@@ -128,27 +127,6 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!65 &6778242541869215844
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6124360024919904970}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 1, y: 1, z: 1}
-  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &5732800660236816750
 GameObject:
   m_ObjectHideFlags: 0
@@ -160,7 +138,6 @@ GameObject:
   - component: {fileID: 5140984881227522174}
   - component: {fileID: 5611079940454441174}
   - component: {fileID: 831758483920933801}
-  - component: {fileID: 5111233206547625878}
   m_Layer: 0
   m_Name: FootRight
   m_TagString: Untagged
@@ -240,27 +217,6 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!65 &5111233206547625878
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5732800660236816750}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 1, y: 1, z: 1}
-  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &4073023586586283001
 GameObject:
   m_ObjectHideFlags: 0

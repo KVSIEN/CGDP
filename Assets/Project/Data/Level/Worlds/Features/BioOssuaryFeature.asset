@@ -17,7 +17,7 @@ MonoBehaviour:
   _centreHeight: 0
   _pieces:
   - Prefab: {fileID: 6568410603367579355, guid: 166afe96d05645029567ba034fece1ee, type: 3}
-    Height: 2
+    Height: 2.3
     Weight: 1
   _count:
     Min: 3
