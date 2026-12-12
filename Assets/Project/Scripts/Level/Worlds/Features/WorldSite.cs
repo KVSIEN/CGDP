@@ -6,9 +6,10 @@ using UnityEngine;
 namespace CGD.Level
 {
     // One site of a world being built: a piece of its ground handed to a feature (WorldFeature) to
-    // build on. Every world's builder hands them out, each of a kind (Slot): a highland's plateaus
-    // (HighlandStructureRule), a town's empty lots, alleys and streets (TownStructureRule), a
-    // shrine's gate path (TerracedGroundsStructureRule), open ground left in any world
+    // build on. Every world's builder hands them out, each of a kind (Slot): a highland's plateaus,
+    // paths and the gullies they dip through (HighlandStructureRule), a town's empty lots, alleys,
+    // streets and building fronts (TownStructureRule), a shopfront pavilion's front
+    // (FrontagesStructureRule), a shrine's gate path (TerracedGroundsStructureRule), open ground left in any world
     // (OpenGroundStructureRule), a building's bare rooms (BuildingStructureRule: a crypt's vaults),
     // each doorway's way in (WaysInStructureRule: a cave's passages). It knows where it stands, the
     // way in and what is already standing on the room's ground, and it offers the parts every
