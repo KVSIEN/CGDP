@@ -42,6 +42,8 @@ namespace CGD.Level
 
         public override void Apply(RoomStructure structure, RandomStream random) => Build(structure, random, new List<RectInt>());
 
+        public bool CanHost => true;
+
         public void Apply(RoomStructure structure, RandomStream random, HostedPlace place)
         {
             var placed = new List<RectInt>();

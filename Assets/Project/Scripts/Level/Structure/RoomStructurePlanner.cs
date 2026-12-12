@@ -161,7 +161,7 @@ namespace CGD.Level
             return elevation.Apply(structure, random, trial => RoomAnchorFit.Of(trial, room.Anchor, anchors) >= fit, lean);
         }
 
-        // `host`: a place to build as a site of the first rule that can host it (IPlaceHost).
+        // `host`: a place to build as a site of the first rule that can host it (IPlaceHost.CanHost).
         private static void Apply(IReadOnlyList<RoomStructureRule> rules, RoomStructure structure, RandomStream random, float chance = 1f,
                                   HostedPlace? host = null)
         {
@@ -169,7 +169,7 @@ namespace CGD.Level
             foreach (RoomStructureRule rule in rules)
             {
                 if (rule == null || (chance < 1f && !random.Chance(chance))) continue;
-                if (host.HasValue && rule is IPlaceHost hosting)
+                if (host.HasValue && rule is IPlaceHost { CanHost: true } hosting)
                 {
                     hosting.Apply(structure, random, host.Value);
                     host = null;

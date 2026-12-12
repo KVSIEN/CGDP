@@ -101,12 +101,61 @@ namespace CGD.Tests
         }
 
         [Test]
+        public void AChoiceThatCannotHostPassesThePlaceToTheNextLayer()
+        {
+            var shop = Make<RoomFunction>();
+            var bar = Make<RoomFunction>();
+            var terraces = Make<ChoiceStructureRule>();
+            Set(terraces, "_choices", new[] { new StructureRuleChoice { Rule = Make<TerracesStructureRule>(), Weight = 1f } });
+            Assert.IsFalse(terraces.CanHost, "terraces alone give a place nowhere");
+
+            var layered = Make<LayeredStructureRule>();
+            Set(layered, "_layers", new RoomStructureRule[] { terraces, Shopfronts(shop) });
+            Assert.IsTrue(layered.CanHost);
+            for (int seed = 1; seed <= 10; seed++)
+            {
+                RoomStructure plaza = Room(30, 30, new Vector2Int(0, 15));
+                plaza.AllowLevels(RoomElevation.AnyLowest, RoomElevation.AnyHighest);
+                layered.Apply(plaza, Stream(seed), new HostedPlace(bar, null));
+                Assert.AreEqual(1, SpacesOf(plaza, bar), $"seed {seed}: the shopfronts after the choice host the place");
+            }
+        }
+
+        [Test]
+        public void TechsCityPlazaVariesItsTerracesByRoomAndRepeatsThemForASeed()
+        {
+            var plazaRule = AssetDatabase.LoadAssetAtPath<RoomStructureRule>("Assets/Project/Data/Level/Structure/TechCityPlazaStructureRule.asset");
+            Assert.IsNotNull(plazaRule);
+
+            string Levels(int seed)
+            {
+                Vector2Int[] doors = { new(0, 12), new(29, 8) };
+                RoomStructure plaza = Room(30, 24, doors);
+                plaza.AllowLevels(RoomElevation.AnyLowest, RoomElevation.AnyHighest);
+                plazaRule.Apply(plaza, Stream(seed));
+                var levels = new System.Text.StringBuilder();
+                foreach (Vector2Int tile in plaza.Footprint.Tiles) levels.Append(plaza.LevelOf(tile)).Append(',');
+                return levels.ToString();
+            }
+
+            var layouts = new HashSet<string>();
+            for (int seed = 1; seed <= 20; seed++)
+            {
+                string levels = Levels(seed);
+                Assert.AreEqual(levels, Levels(seed), $"seed {seed}: the same seed builds the same plaza");
+                layouts.Add(levels);
+            }
+            Assert.GreaterOrEqual(layouts.Count, 4, "the plaza's floor differs from room to room");
+        }
+
+        [Test]
         public void TechsCityHasAPlazaThatHostsItsPlace()
         {
             var form = AssetDatabase.LoadAssetAtPath<WorldForm>("Assets/Project/Data/Level/Worlds/TechCityWorldForm.asset");
             Assert.IsNotNull(form);
             Assert.IsTrue(form.HasOutdoors);
             Assert.IsInstanceOf<IPlaceHost>(form.Outside, "the plaza gives the room's place a site");
+            Assert.IsTrue(((IPlaceHost)form.Outside).CanHost, "one of its layers hosts");
         }
 
         [Test]
@@ -115,7 +164,9 @@ namespace CGD.Tests
             foreach (string guid in AssetDatabase.FindAssets("t:WorldForm", new[] { "Assets/Project/Data/Level/Worlds" }))
             {
                 var form = AssetDatabase.LoadAssetAtPath<WorldForm>(AssetDatabase.GUIDToAssetPath(guid));
-                if (form.Outside != null) Assert.IsInstanceOf<IPlaceHost>(form.Outside, form.name);
+                if (form.Outside == null) continue;
+                Assert.IsInstanceOf<IPlaceHost>(form.Outside, form.name);
+                Assert.IsTrue(((IPlaceHost)form.Outside).CanHost, form.name);
             }
         }
     }
