@@ -8,8 +8,8 @@ namespace CGD.Level
     // the same walls fallen, the columns as stumps and only some of the props. Read as the
     // difference between the room before and the copy after, it holds for any feature, without
     // each part having to report what it built. Raised floor (a tower's top, RaisedFeature) is
-    // carried with the level it stood on; doorways, spaces (and their roofs), ladders and blocks of
-    // solid are not: a wrapper builds its own from what is here.
+    // carried with the level it stood on; doorways, spaces (and their roofs), ladders, lifts and blocks
+    // of solid are not: a wrapper builds its own from what is here.
     public sealed class SitePieces
     {
         private readonly List<PartitionEdge> _walls = new();

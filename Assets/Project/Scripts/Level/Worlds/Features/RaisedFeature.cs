@@ -1,3 +1,4 @@
+using CGD.Algorithms;
 using System.Collections.Generic;
 using CGD.Core;
 using UnityEngine;
@@ -12,7 +13,7 @@ namespace CGD.Level
     //     from the side facing the site's centre (in a compound, the yard; on its own, the way in);
     //   - a platform (TECH's transit platform): a flight at each end, a walk across;
     //   - a tower core (TECH's): a solid block the room's full height behind the top, or beside
-    //     it where there is no room behind (Core);
+    //     it where there is no room behind (Core), and a lift up in the corner between them (Lift);
     //   - a dais with something standing on it (TECH's pagoda): a piece on the top's middle (On Top).
     // It stands nearest its site's centre where the ground is flat and clear for the top, its
     // stairs and its core, on floor of any level (a hill's plateau, a terrace), its top Rise over
@@ -38,6 +39,8 @@ namespace CGD.Level
         [SerializeField] private GameObject _corePrefab;
         [Tooltip("Metres across each tile of block (a tile is 3 m)")]
         [SerializeField, Min(0.5f)] private float _coreWidth = 3f;
+        [Tooltip("A lift up beside the core (with a core only): the core reaches a tile past the top's side and the shaft stands in the corner between them, boarded from the floor beside it, where that fits")]
+        [SerializeField] private bool _lift;
 
         [Header("On top")]
         [Tooltip("What stands on the top's middle (a pagoda's tiered roof, a timetable sign). Empty = nothing")]
@@ -109,6 +112,8 @@ namespace CGD.Level
                 return false;
             }
 
+            int floor = level - rise;
+            if (_lift && core.Count > 0) TryLift(site, tiles, core, floor, level);
             if (_ladder && rise >= LedgeLadder.LeastRise) TryLadder(site, top, sides, level);
             if (_onTop != null) TryOnTop(structure, top, sides[0]);
             site.AddBuilt(top);
@@ -119,20 +124,57 @@ namespace CGD.Level
 
         // The core's ground: along a side of the top without a flight, as long as that side and
         // Core tiles deep, on the site and flat and clear; behind the top (away from `toward`)
-        // where it fits, else beside it.
+        // where it fits, else beside it. With a lift, a tile longer at one end or the other first,
+        // leaving a corner for the shaft.
         private bool TryCoreGround(WorldSite site, RectInt top, Vector2Int[] sides, Vector2 toward, out RectInt ground)
         {
             foreach (Vector2Int side in SiteBuilding.FrontsToward(top, top.center * 2f - toward))
             {
                 if (System.Array.IndexOf(sides, side) >= 0) continue;
-                ground = side == Vector2Int.right ? new RectInt(top.xMax, top.y, _core, top.height)
-                       : side == Vector2Int.left  ? new RectInt(top.xMin - _core, top.y, _core, top.height)
-                       : side == Vector2Int.up    ? new RectInt(top.x, top.yMax, top.width, _core)
-                       : new RectInt(top.x, top.yMin - _core, top.width, _core);
-                if (site.InBounds(ground) && site.IsFlatAndClear(ground)) return true;
+                RectInt beside = side == Vector2Int.right ? new RectInt(top.xMax, top.y, _core, top.height)
+                               : side == Vector2Int.left  ? new RectInt(top.xMin - _core, top.y, _core, top.height)
+                               : side == Vector2Int.up    ? new RectInt(top.x, top.yMax, top.width, _core)
+                               : new RectInt(top.x, top.yMin - _core, top.width, _core);
+                foreach (RectInt tried in _lift ? Lengthened(beside, side) : new[] { beside })
+                {
+                    ground = tried;
+                    if (site.InBounds(ground) && site.IsFlatAndClear(ground)) return true;
+                }
             }
             ground = default;
             return false;
+        }
+
+        // `beside` a tile longer along the top's side at its far end, then at its near end, then as it is.
+        private static RectInt[] Lengthened(RectInt beside, Vector2Int side)
+        {
+            Vector2Int along = side.x != 0 ? Vector2Int.up : Vector2Int.right;
+            var longer = new RectInt(beside.position, beside.size + along);
+            return new[] { longer, new RectInt(beside.position - along, longer.size), beside };
+        }
+
+        // A lift in a tile beside the top and against the core, boarded at the top from the top
+        // and at the bottom from free floor beside it (RoomStructure.TryAddLift), where one fits.
+        private static void TryLift(WorldSite site, List<Vector2Int> top, List<Vector2Int> core, int floor, int level)
+        {
+            var onTop = new HashSet<Vector2Int>(top);
+            var solid = new HashSet<Vector2Int>(core);
+            foreach (Vector2Int upper in top)
+                foreach (Vector2Int side in GridNeighbours.Four)
+                {
+                    Vector2Int shaft = upper + side;
+                    if (onTop.Contains(shaft) || solid.Contains(shaft) || !site.Bounds.Contains(shaft)) continue;
+                    foreach (Vector2Int wall in GridNeighbours.Four)
+                    {
+                        if (!solid.Contains(shaft + wall)) continue;
+                        foreach (Vector2Int entry in GridNeighbours.Four)
+                        {
+                            Vector2Int below = shaft + entry;
+                            if (onTop.Contains(below) || solid.Contains(below) || !site.Bounds.Contains(below)) continue;
+                            if (site.Structure.TryAddLift(new LiftShaft(shaft, floor, level, entry, -side, wall))) return;
+                        }
+                    }
+                }
         }
 
         // A ladder up the middle of a side without a flight, the side across from the first

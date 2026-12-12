@@ -1185,6 +1185,30 @@ namespace CGD.Level
         // Ladders up the sides of decks (TryAddLedgeLadder).
         public IReadOnlyList<LedgeLadder> LedgeLadders => _levels.LedgeLadders;
 
+        // Stands a lift on its own (LiftShaft: a tower core's; a gallery's comes with it,
+        // TryAddGallery), if it fits: its shaft free floor at its bottom level, against something
+        // solid (the room's wall, a wall or a block) on its panels' side; the floor it is boarded
+        // from at the bottom free, at that level and open to it; the floor at the top free raised
+        // floor at its top level, at least LeastRise over the bottom; and the room whole with the
+        // shaft taken. The shaft becomes solid and both boarding tiles Landing, kept clear.
+        public bool TryAddLift(LiftShaft lift)
+        {
+            if (lift == null || lift.Top - lift.Bottom < LedgeLadder.LeastRise) return false;
+            bool backed = IsWall(lift.Tile, lift.Wall) || Has(lift.Tile + lift.Wall, RoomTileTags.Structure);
+            if (!backed || !IsFree(lift.Tile) || LevelOf(lift.Tile) != lift.Bottom) return false;
+            if (!IsFree(lift.BottomFloor) || LevelOf(lift.BottomFloor) != lift.Bottom || IsPartitioned(lift.Tile, lift.BottomFloor)) return false;
+            if (!IsFree(lift.TopFloor) || LevelOf(lift.TopFloor) != lift.Top || _levels.HasStairs(lift.TopFloor) || IsPartitioned(lift.Tile, lift.TopFloor)) return false;
+            if (!TryClaim(new[] { lift.Tile }, RoomTileTags.Structure)) return false;
+
+            Tag(lift.BottomFloor, RoomTileTags.Landing);
+            Tag(lift.TopFloor, RoomTileTags.Landing);
+            _levels.AddLift(lift);
+            return true;
+        }
+
+        // Lifts standing on their own (TryAddLift); a gallery's is its own (Gallery.Lift).
+        public IReadOnlyList<LiftShaft> Lifts => _levels.Lifts;
+
         // The ladder climbing onto this deck tile from the side toward `from`, if one does.
         public LedgeLadder LedgeLadderOnto(Vector2Int top, Vector2Int from)
         {

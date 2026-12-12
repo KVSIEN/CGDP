@@ -92,6 +92,9 @@ namespace CGD.Level
                 // A lift's shaft is seen across over its fence; the cab, wherever it is, is open-sided.
                 if (gallery.HasLift) _cornerTops[gallery.LiftTile] = RoomElevation.GuardHeight;
             }
+            // A lift on its own (a tower core's) likewise, over the fence round its foot.
+            foreach (LiftShaft lift in structure.Lifts)
+                _cornerTops[lift.Tile] = RoomElevation.HeightOf(lift.Bottom) + RoomElevation.GuardHeight;
         }
 
         // Nobody stands here: off the floor plan, or taken by a pillar or a prop.

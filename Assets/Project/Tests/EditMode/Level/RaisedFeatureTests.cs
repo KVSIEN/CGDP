@@ -177,6 +177,52 @@ namespace CGD.Tests
         }
 
         [Test]
+        public void ATowerCoresLiftStandsInTheCornerBetweenItsTopAndItsCore()
+        {
+            RaisedFeature tower = Raised(new Vector2Int(2, 1), 3);
+            Set(tower, "_core", 2);
+            Set(tower, "_lift", true);
+            // A lane two tiles across, as the TECH plaza's strips.
+            var doors = new[] { new Vector2Int(0, 22) };
+            RoomStructure room = new RoomStructurePlanner().Prepare(RoomFootprint.Rectangle(new RectInt(0, 0, 40, 40)), 10f, doors);
+            room.AllowLevels(0, 6);
+            room.SetArrival(doors[0]);
+            var lane = new List<Vector2Int>();
+            for (int x = 20; x < 29; x++) lane.Add(new Vector2Int(x, 31));
+            WorldSite site = WorldSite.Area(room, SiteSlot.Lane, new RectInt(20, 30, 9, 2), doors[0], new List<RectInt>(), lane);
+            Assert.IsTrue(tower.TryBuild(site, null, Stream(1)));
+
+            Assert.AreEqual(1, room.Lifts.Count, "a lift");
+            LiftShaft lift = room.Lifts[0];
+            ElevatedArea top = room.Elevations[0];
+            CollectionAssert.Contains(top.Tiles, lift.TopFloor, "boarded from the top at the top");
+            Assert.AreEqual(0, lift.Bottom);
+            Assert.AreEqual(3, lift.Top);
+            Assert.AreEqual(0, room.LevelOf(lift.BottomFloor), "and from the floor at the bottom");
+            Assert.IsTrue(room.Has(lift.Tile + lift.Wall, RoomTileTags.Structure), "its panels against the core");
+            Assert.IsTrue(site.Bounds.Contains(lift.Tile), "inside the lane");
+            Assert.IsTrue(room.Has(lift.Tile, RoomTileTags.Structure) && room.Has(lift.BottomFloor, RoomTileTags.Landing) && room.Has(lift.TopFloor, RoomTileTags.Landing));
+            Assert.IsTrue(room.StaysConnected(System.Array.Empty<Vector2Int>()), "the stairs still the way up");
+        }
+
+        [Test]
+        public void ALiftNeedsSomethingSolidBehindItAndAStoreyToClimb()
+        {
+            Site(5, out RoomStructure room);
+            var tiles = new List<Vector2Int> { new(27, 22), new(28, 22) };
+            var flight = new[] { new StairFlight(new Vector2Int(24, 22), Vector2Int.right, rise: 3) };
+            Assert.IsTrue(room.TryAddElevationOn(new ElevatedArea(ElevationKind.Island, 3, tiles, flight, LedgeGuards.All(LedgeGuard.HalfWall))));
+
+            var shaft = new Vector2Int(28, 23);
+            Assert.IsFalse(room.TryAddLift(new LiftShaft(shaft, 0, 3, Vector2Int.up, Vector2Int.down, Vector2Int.right)), "nothing solid on its panels' side");
+            Assert.IsTrue(room.TryAddBlocks(new[] { new Vector2Int(29, 23) }, 3f, null));
+            Assert.IsFalse(room.TryAddLift(new LiftShaft(shaft, 0, 1, Vector2Int.up, Vector2Int.down, Vector2Int.right)), "not a storey up");
+            Assert.IsTrue(room.TryAddLift(new LiftShaft(shaft, 0, 3, Vector2Int.up, Vector2Int.down, Vector2Int.right)));
+            Assert.AreEqual(1, room.Lifts.Count);
+            Assert.IsFalse(room.IsFree(shaft), "the shaft taken");
+        }
+
+        [Test]
         public void BlocksStandTogetherOrNotAtAllAndComeDownAgain()
         {
             Site(5, out RoomStructure room);

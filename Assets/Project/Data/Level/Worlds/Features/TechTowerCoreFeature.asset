@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: TechTowerCoreFeature
   m_EditorClassIdentifier: CGD.Runtime::CGD.Level.RaisedFeature
   _displayName: Tower Core
-  _size: {x: 2, y: 2}
+  _size: {x: 2, y: 1}
   _rise:
     Min: 3
     Max: 3
@@ -24,5 +24,6 @@ MonoBehaviour:
   _core: 2
   _corePrefab: {fileID: 0}
   _coreWidth: 3
+  _lift: 1
   _onTop: {fileID: 0}
   _onTopHeight: 0

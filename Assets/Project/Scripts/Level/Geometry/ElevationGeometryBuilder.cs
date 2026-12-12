@@ -268,7 +268,7 @@ namespace CGD.Level
                     if (cut.Contains(outside)) continue;
                     LedgeGuard guard = structure.GuardOn(inside, outside);
                     if (guard == LedgeGuard.None || area.GuardOn(inside, outside) != guard || structure.IsPartitioned(inside, outside)) continue;
-                    if (LeadsOntoADeck(structure, inside, outside)) continue;
+                    if (LeadsOntoADeck(structure, inside, outside) || IsLiftDoor(structure, inside, outside)) continue;
                     ElevatedArea other = structure.AreaOf(outside);
                     if (other != null && other.GuardOn(outside, inside) == guard && structure.LevelOf(outside) > structure.LevelOf(inside)) continue;
 
@@ -292,6 +292,14 @@ namespace CGD.Level
                     foreach (float sign in new[] { -1f, 1f })
                         AddGuard(guard, foot + along * (sign * (LadderGap + piece) * 0.5f), facing, railings, halfWalls, parent, piece);
                 }
+        }
+
+        // Whether a lift is boarded across this edge at its top stop (its gate shuts it instead: LiftGeometryBuilder).
+        private static bool IsLiftDoor(RoomStructure structure, Vector2Int a, Vector2Int b)
+        {
+            foreach (LiftShaft lift in structure.Lifts)
+                if ((lift.Tile == a && lift.TopFloor == b) || (lift.Tile == b && lift.TopFloor == a)) return true;
+            return false;
         }
 
         // A ledge's railing or half wall standing at `foot`, `length` metres long (a tile's when 0).

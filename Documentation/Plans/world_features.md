@@ -363,8 +363,7 @@ Each step is its own commit and can be stopped after.
      on it) or a **tower core** (2 × 2 top three levels up, a 2 × 2 core block behind it, one long
      flight). One a room; every plaza room gets one (45% platforms, 55% cores over 80 builds). A
      Gap layer adds the shrine's fountain court in an open corner now and then. The lift the plan
-     names for the core is left out: lifts only ride galleries (`Gallery.HasLift`, its geometry in
-     `LiftGeometryBuilder`), and a lift onto raised floor needs Unity to build and check.
+     names for the core came after (see below).
    * **Pagoda** in the shrine's courtyards (Gap, weight 1): a 3 × 2 dais a metre up behind a parapet,
      one step up from the way in, a 5 m placeholder `Pagoda` (tiered roofs) on its middle as high
      cover. A 3 × 3 dais never fitted a courtyard (round sites of 5 × 5); it stands in about one
@@ -372,6 +371,12 @@ Each step is its own commit and can be stopped after.
    * **Purification fountain**: a fourth piece of `TechGatePathFeature`, one `Fountain` beside the
      path from its first straight tile on, laid after the gates and lanterns so they stand as before:
      every shrine room, about four tiles in.
+   * **The core's lift** (added afterwards): a lift's shaft is now data of its own (`LiftShaft`;
+     a gallery's is one, `Gallery.Lift`, and builds as before), placed by `RoomStructure.TryAddLift`
+     against something solid, boarded from the raised top at the top and from the floor at the
+     bottom. `RaisedFeature` › *Lift* lengthens the core a tile so the shaft fits in the corner; the
+     tower core's landing is now 2 × 1 so core, landing, shaft and flight fit a 2 × 9 lane strip. Every
+     tower core has its lift; rooms stay whole. Geometry compiled only: Unity to check.
    * Open Ground layers now find their sites one at a time and stop once their slot has had its
      most (`FeatureSet.BuildOn(slot, …)`), so the shrine's and cave's builds are unchanged but a room
      isn't searched further than it builds.

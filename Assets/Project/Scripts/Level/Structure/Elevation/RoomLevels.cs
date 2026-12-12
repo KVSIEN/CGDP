@@ -16,6 +16,7 @@ namespace CGD.Level
         private readonly List<Overpass> _overpasses = new();
         private readonly List<Gallery> _galleries = new();
         private readonly List<LedgeLadder> _ledgeLadders = new();
+        private readonly List<LiftShaft> _lifts = new();
         // Per tile, as flat arrays over the grid (read on every step of the reachability search):
         // the floor's level (0 = the doorways' level), the flight on it (0 = none, else 1 + its
         // Up's index in GridNeighbours.Four, plus 4 for a slope) and the elevated area it belongs
@@ -45,6 +46,7 @@ namespace CGD.Level
         public IReadOnlyList<Overpass> Overpasses => _overpasses;
         public IReadOnlyList<Gallery> Galleries => _galleries;
         public IReadOnlyList<LedgeLadder> LedgeLadders => _ledgeLadders;
+        public IReadOnlyList<LiftShaft> Lifts => _lifts;
         public bool HasGround => _ground != null;
 
         public bool IsGround(Vector2Int tile) => _ground != null && _grid.Contains(tile) && _ground[_grid.IndexOf(tile)];
@@ -56,6 +58,7 @@ namespace CGD.Level
             copy._overpasses.AddRange(_overpasses);
             copy._galleries.AddRange(_galleries);
             copy._ledgeLadders.AddRange(_ledgeLadders);
+            copy._lifts.AddRange(_lifts);
             System.Array.Copy(_level, copy._level, _level.Length);
             System.Array.Copy(_stairUp, copy._stairUp, _stairUp.Length);
             System.Array.Copy(_areaOf, copy._areaOf, _areaOf.Length);
@@ -65,7 +68,7 @@ namespace CGD.Level
         }
 
         // Takes in the levels of a part of the room built on its own (RoomStructure.Absorb), on the
-        // same grid: its tiles' levels, flights, areas and ground, and its decks and ladders.
+        // same grid: its tiles' levels, flights, areas and ground, and its decks, ladders and lifts.
         public void Absorb(RoomLevels part, IEnumerable<Vector2Int> tiles)
         {
             int offset = _elevations.Count;
@@ -73,6 +76,7 @@ namespace CGD.Level
             _overpasses.AddRange(part._overpasses);
             _galleries.AddRange(part._galleries);
             _ledgeLadders.AddRange(part._ledgeLadders);
+            _lifts.AddRange(part._lifts);
             foreach (Vector2Int tile in tiles)
             {
                 int index = _grid.IndexOf(tile);
@@ -249,6 +253,7 @@ namespace CGD.Level
         public void AddOverpass(Overpass overpass) => _overpasses.Add(overpass);
         public void AddGallery(Gallery gallery) => _galleries.Add(gallery);
         public void AddLedgeLadder(LedgeLadder ladder) => _ledgeLadders.Add(ladder);
+        public void AddLift(LiftShaft lift) => _lifts.Add(lift);
 
         public Gallery GalleryAbove(Vector2Int tile)
         {

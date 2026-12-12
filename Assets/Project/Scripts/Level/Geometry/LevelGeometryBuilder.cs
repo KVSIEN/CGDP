@@ -109,7 +109,8 @@ namespace CGD.Level
                 elevation.Build(room, solids.Stairs, solids.Slopes, solids.Railings, solids.LowCover, solids.Decks, parent);
                 if (room.Structure != null)
                 {
-                    foreach (Gallery gallery in room.Structure.Galleries) lifts.Build(room.Structure, gallery, solids.Railings, parent);
+                    foreach (Gallery gallery in room.Structure.Galleries) lifts.Build(room.Structure, gallery.Lift, solids.Railings, parent);
+                    foreach (LiftShaft lift in room.Structure.Lifts) lifts.Build(room.Structure, lift, solids.Railings, parent);
                     foreach (LedgeLadder ladder in room.Structure.LedgeLadders) ladders.Build(room.Structure, ladder, solids.Railings, parent);
                 }
                 if (room.Landmark != null) PlaceLandmark(layout, room, parent);
