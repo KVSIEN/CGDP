@@ -218,6 +218,68 @@ namespace CGD.Tests
             Assert.IsTrue(room.StaysConnected(System.Array.Empty<Vector2Int>()), "the vault stays walkable");
         }
 
+        // A passage `across` tiles wide and 14 long, its doorways at the two ends, as a Lane down its middle.
+        private static WorldSite Passage(int across, out RoomStructure room)
+        {
+            int middle = across / 2;
+            room = RoomTestKit.Room(14, across, new Vector2Int(0, middle), new Vector2Int(13, middle));
+            var path = new List<Vector2Int>();
+            for (int x = 0; x < 14; x++) path.Add(new Vector2Int(x, middle));
+            return WorldSite.Area(room, SiteSlot.Lane, new RectInt(0, middle, 14, 1), path[0], new List<RectInt>(), path);
+        }
+
+        private CollapseFeature Collapse()
+        {
+            var feature = Make<CollapseFeature>();
+            var rubble = new GameObject("Rubble");
+            _made.Add(rubble);
+            Set(feature, "_piece", rubble);
+            return feature;
+        }
+
+        [Test]
+        public void ACollapseBanksRubbleAcrossThePassageLeavingAGapAtASide()
+        {
+            CollapseFeature collapse = Collapse();
+            for (int seed = 1; seed <= 8; seed++)
+            {
+                WorldSite site = Passage(3, out RoomStructure room);
+                Assert.IsTrue(collapse.TryBuild(site, null, Stream(seed)), $"seed {seed}");
+                Assert.AreEqual(2, room.Fixtures.Count, $"seed {seed}: two of the three tiles across");
+
+                int x = Vector2Int.FloorToInt(room.Fixtures[0].Position).x;
+                Assert.That(x, Is.InRange(3, 10), $"seed {seed}: away from both ends");
+                var banked = new HashSet<int>();
+                foreach (StructureFixture fixture in room.Fixtures)
+                {
+                    var tile = Vector2Int.FloorToInt(fixture.Position);
+                    Assert.AreEqual(x, tile.x, $"seed {seed}: one bank straight across");
+                    Assert.AreEqual(Vector2Int.right, fixture.Facing, $"seed {seed}: turned along the way");
+                    float height = room.PropHeightAt(tile);
+                    Assert.IsTrue(CoverHeights.IsLow(height), $"seed {seed}: low cover, {height} m");
+                    Assert.Less(height, 1.5f, $"seed {seed}: under the player's mantle reach");
+                    banked.Add(tile.y);
+                }
+                int gap = banked.Contains(0) ? 2 : 0;
+                Assert.IsTrue(banked.Contains(1), $"seed {seed}: the way itself banked");
+                Assert.IsFalse(banked.Contains(gap), $"seed {seed}: the gap at a side");
+                Assert.IsTrue(room.Has(new Vector2Int(x, gap), RoomTileTags.Access), $"seed {seed}: the gap kept free");
+                Assert.IsTrue(room.StaysConnected(System.Array.Empty<Vector2Int>()), $"seed {seed}: walked round through the gap");
+            }
+        }
+
+        [Test]
+        public void ACollapseLeavesWaysTooNarrowOrTooWideOpen()
+        {
+            CollapseFeature collapse = Collapse();
+            foreach (int across in new[] { 2, 7 })
+            {
+                WorldSite site = Passage(across, out RoomStructure room);
+                Assert.IsFalse(collapse.TryBuild(site, null, Stream(1)), $"{across} tiles across");
+                Assert.AreEqual(0, room.Fixtures.Count);
+            }
+        }
+
         [Test]
         public void AClusterWithoutACentreStandsOnlyIfAPieceDoes()
         {

@@ -417,10 +417,13 @@ Each step is its own commit and can be stopped after.
      doorway's walkway to the centre out as a Lane; `BioPassageTorchesFeature` (a route: `TorchStand`
      beside the path every 5 tiles, 2 at most, alternating sides) stands on about half of them
      (open 1, two a room). About 2 torches a 30 × 24 cave; other layers build as before.
-   * Not done: the collapsed passage (a `RuinedFeature` of a corridor; a rockfall that blocks
-     without being cover only gets in the fight's way, so it waits for a rubble piece that is
-     cover), and the den or nest as where the food chain sleeps (sleeping creatures on it: an
-     encounter, not a feature).
+   * **Collapsed passage** (`CollapseFeature`, `BioCollapsedPassageFeature`; the owner's call: cover
+     height and mantled over): not a `RuinedFeature` of a corridor (the cave has none), but a bank
+     of new placeholder `Rockfall` (1.1 m, flat on top) across a way in where its open floor is 3–5
+     tiles across, one tile at a side left open. Low cover across the passage; the player mantles
+     it (a shortcut), enemies walk round through the gap. Lane weights now torches 2, collapse 1,
+     open 1 (torches as often as before). About one cave in three has one; caves 12 → 14 ms.
+   * Not done, by the owner's call: sleeping creatures in a den or nest.
 
    Checked outside Unity: every other world builds identically (highland, shrine, plaza, shrine
    outside, VOID's city and town streets: 480 builds); depths rooms stay whole and host as before
