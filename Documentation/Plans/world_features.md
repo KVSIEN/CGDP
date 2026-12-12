@@ -482,8 +482,22 @@ Each step is its own commit and can be stopped after.
      already builds it, and moving it into a feature is a refactor with no visible change, worth it
      once a second world wants a bridge.
 
-   Next, by world (section 3): TECH's shrine (teahouse, bell tower, a guardian pair at the top step),
-   BIO's highlands (waymarkers and a fence along its paths), VOID's frontages (stoops, awnings,
+   **TECH's shrine, as built.**
+   * The **teahouse** was already there: it is one of the grounds' halls (`TerracedGroundsStructureRule`
+     › *Halls*: Shrine Hall, Teahouse, Gift Shop), so nothing was added for it.
+   * **Guardian pair**: `RoutePiece` gained *From End* (walk the path from its far end back), and
+     `TechGatePathFeature` a fifth piece, a pair of new placeholder `GuardianStatue`s (1.2 m, low
+     cover) beside the path a tile short of where it arrives at the top hall's door, or the first
+     straight tile back. Laid after the gates, lanterns and fountain, so those stand as before.
+   * **Bell tower** (`TechBellTowerFeature`, courtyard Gap weight 1): a cluster, a new placeholder
+     `BellTower` (a bell 2 m tall under a roof on four posts: high cover) with a lantern either side.
+     A one-tile piece rather than raised floor: a dais the size of the pagoda's fits a courtyard in
+     one room in twenty.
+   * Measured outside Unity (80 builds each, 26 × 26 and 32 × 32): rooms whole and hosting as
+     before; the grounds' halls, walls and other pieces identical. Guardians in 86% and 100% of
+     rooms, 2–6 tiles from the hall (mostly 2–4); bell towers 0.09 and 0.25 a room.
+
+   Next, by world (section 3): BIO's highlands (waymarkers and a fence along its paths), VOID's frontages (stoops, awnings,
    neon: needs a builder that hands out a Frontage), VOID town's overgrown lot (long grass as
    concealment: needs a piece that hides without taking the floor).
 

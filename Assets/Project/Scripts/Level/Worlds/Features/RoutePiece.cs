@@ -19,5 +19,7 @@ namespace CGD.Level
         public bool BothSides;
         [Tooltip("Beside: metres tall, for sight over it and cover behind it (low cover 0.9–1.2 m, high from 2.2 m)")]
         [Min(0f)] public float Height = 1f;
+        [Tooltip("Walks the path from its far end back, so the first stands a spacing short of where the path arrives: guardians before the top hall's door")]
+        public bool FromEnd;
     }
 }

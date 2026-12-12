@@ -20,15 +20,25 @@ MonoBehaviour:
     Most: 5
     BothSides: 1
     Height: 0
+    FromEnd: 0
   - Prefab: {fileID: 1456974823095562581, guid: c9d497d9376f4c4f8b17b20aa0d03c5e, type: 3}
     Stance: 2
     Spacing: 2
     Most: 4
     BothSides: 1
     Height: 1.2
+    FromEnd: 0
   - Prefab: {fileID: 656890871437555591, guid: 2d0c6c2de72f400699325990cc8aa88c, type: 3}
     Stance: 2
     Spacing: 1
     Most: 1
     BothSides: 0
     Height: 0.6
+    FromEnd: 0
+  - Prefab: {fileID: 7634607020913382672, guid: 42c35ce92d47467787c47c55f586e727, type: 3}
+    Stance: 2
+    Spacing: 1
+    Most: 1
+    BothSides: 1
+    Height: 1.2
+    FromEnd: 1

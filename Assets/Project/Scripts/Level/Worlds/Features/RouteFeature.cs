@@ -7,7 +7,8 @@ namespace CGD.Level
 {
     // Things standing along a way at a spacing (a Lane or an Alley site's Path): a shrine's gates
     // and its lantern avenue, the pipes and panels on a noir alley's walls, lamp posts along a
-    // street. Each piece (RoutePiece) walks the path from its start, standing where the path runs
+    // street. Each piece (RoutePiece) walks the path from its start (or from its far end, a pair
+    // of guardians before the hall a shrine's path climbs to), standing where the path runs
     // straight through a tile, a spacing on from the last; the path's two ends are left clear.
     //
     // The path itself is never taken: pieces over it or on its walls take no floor, and pieces
@@ -37,7 +38,7 @@ namespace CGD.Level
         // The piece along the path, a spacing apart, where the path runs straight. How many stood.
         private static int Lay(Route route, RoutePiece piece, RandomStream random)
         {
-            IReadOnlyList<Vector2Int> path = route.Site.Path;
+            IReadOnlyList<Vector2Int> path = piece.FromEnd ? Reversed(route.Site.Path) : route.Site.Path;
             // Which side a one-sided piece tries first; it swaps after each that stands.
             bool flip = piece.Stance != RouteStance.Over && !piece.BothSides && random.Chance(0.5f);
             int last = 0, stood = 0;
@@ -61,6 +62,13 @@ namespace CGD.Level
                 flip = !flip;
             }
             return stood;
+        }
+
+        private static List<Vector2Int> Reversed(IReadOnlyList<Vector2Int> path)
+        {
+            var reversed = new List<Vector2Int>(path);
+            reversed.Reverse();
+            return reversed;
         }
 
         // One path being stood along: its tiles for a quick look-up, and the tiles something

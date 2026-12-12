@@ -93,6 +93,23 @@ namespace CGD.Tests
         }
 
         [Test]
+        public void APieceFromTheEndStandsASpacingShortOfWhereThePathArrives()
+        {
+            RoomStructure room = Room(14, 5, new Vector2Int(0, 2));
+            GameObject guardian = Prefab("Guardian");
+            RouteFeature route = Route(new RoutePiece { Prefab = guardian, Stance = RouteStance.Beside, Spacing = 1, Most = 1, BothSides = true, Height = 1.2f, FromEnd = true });
+
+            Assert.IsTrue(route.TryBuild(Lane(room, 2, 14), null, Stream(3)));
+            Assert.AreEqual(2, room.Fixtures.Count, "a pair");
+            foreach (StructureFixture fixture in room.Fixtures)
+            {
+                var tile = Vector2Int.FloorToInt(fixture.Position);
+                Assert.AreEqual(12, tile.x, "a tile short of the path's last");
+                Assert.AreNotEqual(2, tile.y, "beside the path, not on it");
+            }
+        }
+
+        [Test]
         public void PiecesAgainstTheWallStandOnTallWallsOnlyAndNeverOnADoor()
         {
             RoomStructure room = Alley();
