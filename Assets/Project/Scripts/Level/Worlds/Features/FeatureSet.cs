@@ -8,7 +8,7 @@ namespace CGD.Level
     // What one world is made of (BioHighlandsFeatureSet, later VOID's streets and TECH's grounds):
     // for each kind of site its builders hand out (SiteSlot), the features that stand there by
     // weight. A world's builders (HighlandStructureRule, TownStructureRule, TerracedGroundsStructureRule,
-    // OpenGroundStructureRule) ask it rather than each holding a list of its own, so a world's
+    // OpenGroundStructureRule, BuildingStructureRule) ask it rather than each holding a list of its own, so a world's
     // vocabulary is read off one asset (Documentation/Plans/world_features.md).
     [CreateAssetMenu(fileName = "FeatureSet", menuName = "CGD/Level/Worlds/Feature Set")]
     public class FeatureSet : ScriptableObject

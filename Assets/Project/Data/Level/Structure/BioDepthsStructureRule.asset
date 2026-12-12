@@ -19,3 +19,5 @@ MonoBehaviour:
     Weight: 1
   - Rule: {fileID: 11400000, guid: 6e92ada1b042427bb4b73188739e17fd, type: 2}
     Weight: 1
+  - Rule: {fileID: 11400000, guid: 6efddaba0a74446e9a837051c1561914, type: 2}
+    Weight: 1

@@ -9,7 +9,7 @@ namespace CGD.Level
     // build on. Every world's builder hands them out, each of a kind (Slot): a highland's plateaus
     // (HighlandStructureRule), a town's empty lots, alleys and streets (TownStructureRule), a
     // shrine's gate path (TerracedGroundsStructureRule), open ground left in any world
-    // (OpenGroundStructureRule). It knows where it stands, the way in and what is already standing
+    // (OpenGroundStructureRule), a building's bare rooms (BuildingStructureRule: a crypt's vaults). It knows where it stands, the way in and what is already standing
     // on the room's ground, and it offers the parts every feature builds through (buildings, props
     // stood at a tile), so no two buildings crowd each other and the room stays whole.
     //

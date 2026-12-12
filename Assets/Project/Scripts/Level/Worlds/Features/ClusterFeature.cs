@@ -8,8 +8,9 @@ namespace CGD.Level
     // A set piece of props round a site's centre: a camp (a fire, tents round it facing it), a
     // fountain court, a stone circle round an altar, a graveyard's rows of headstones, stones in
     // raked gravel. The centre piece stands first, if there is one, and the cluster stands only
-    // if it does; the pieces then take spots in a ring or in rows (Layout). Each is a prop stood
-    // at its tile (WorldSite.TryStandProp), of its height: seen over, or cover, as that says.
+    // if it does; the pieces then take spots in a ring or in rows (Layout), only within the site
+    // (a narrow crypt vault's rows never reach through its wall into the next room). Each is a prop
+    // stood at its tile (WorldSite.TryStandProp), of its height: seen over, or cover, as that says.
     [CreateAssetMenu(fileName = "ClusterFeature", menuName = "CGD/Level/Worlds/Features/Cluster")]
     public class ClusterFeature : WorldFeature
     {
@@ -44,6 +45,7 @@ namespace CGD.Level
             foreach (Vector2Int spot in spots)
             {
                 if (stood >= wanted) break;
+                if (!site.InBounds(new RectInt(spot, Vector2Int.one))) continue;
                 ClusterPiece piece = _pieces.Length == 1 ? _pieces[0] : random.PickWeighted(_pieces, p => p != null && p.Prefab != null ? p.Weight : 0f);
                 if (piece == null || piece.Prefab == null) continue;
                 // In a ring each faces the centre (a tent's open end toward the fire); in rows, the way in.

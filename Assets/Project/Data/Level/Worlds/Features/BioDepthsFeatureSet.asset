@@ -17,5 +17,15 @@ MonoBehaviour:
     Features:
     - Feature: {fileID: 11400000, guid: 24fc1de7a2004e85b1ce2701165a8c7c, type: 2}
       Weight: 1
+    - Feature: {fileID: 11400000, guid: e0be61b742104137ab12c905d692f87c, type: 2}
+      Weight: 1
+    - Feature: {fileID: 11400000, guid: cff48b237d4b465e9b335bb5d43da3cf, type: 2}
+      Weight: 1
     OpenWeight: 3
     MostPerRoom: 1
+  - Slot: 6
+    Features:
+    - Feature: {fileID: 11400000, guid: ada5110320f14ace80dcb26333ea2c58, type: 2}
+      Weight: 3
+    OpenWeight: 1
+    MostPerRoom: 0

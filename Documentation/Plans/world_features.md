@@ -4,7 +4,7 @@ The plan for one system that builds a reality's recognisable elements, consisten
 world that uses them: VOID's noir alleys, vacant lots and main streets, BIO's castles, ruins,
 villages and crypts, TECH's vertical city pieces and its shrines.
 
-Status: **steps 1 to 7 in code** (compiled outside Unity, their tests run outside Unity; not yet run in Unity). The rest proposed. It follows the faction room rework
+Status: **steps 1 to 8 in code** (compiled outside Unity, their tests run outside Unity; not yet run in Unity). The rest proposed. It follows the faction room rework
 (`faction_room_rework.md`), whose eleven steps are written but not yet run in Unity. See
 *Order* below before starting.
 
@@ -388,6 +388,36 @@ Each step is its own commit and can be stopped after.
    full) and `ShippedFeatureSetsTests` (now with TECH's city) pass. Plaza build 7.6 → 9.1 ms (30 × 24),
    18.5 → 20.2 ms (36 × 36).
 8. **Depths' pieces**: crypt plan, den and nest.
+   **As built.** The crypt is a building, not a feature: the depths' outside builds a whole room as
+   one building already (`BuildingStructureRule`: dungeon, castle halls), so the crypt is a third
+   plan there and its contents come from the world's set:
+   * `SiteSlot.Vault` (appended): a room of a building no place furnishes. `BuildingStructureRule`
+     › *Features* hands each bare room out as a Vault site (its way in the room's doorway from the
+     hall) once the building stands, from a stream of its own (`vaults`), so the building, its
+     rooms and the hosted place are as without it. Dungeon and castle halls have no bare rooms and
+     no set, and build as before.
+   * **Crypt** (`BioCryptBuildingPlan`, `BioCryptBuildingStructureRule`, weight 1 beside the cave's 2
+     and the dungeon's and castle's 1 in `BioDepthsStructureRule`): a one-tile aisle under 2.4 m
+     doorways, a Sanctum (Chapel) across the far end that the room's place takes, Burial Vaults
+     filling both sides. `BioDepthsFeatureSet` › Vault: `BioBurialVaultFeature` (a cluster in rows:
+     2–4 new placeholder `Sarcophagus`, 1 m, low cover) weight 3, open 1 (an empty vault).
+   * **Den** and **nest** (`BioDenFeature`, `BioNestFeature`) in the cave's chambers beside the
+     camp, weight 1 each (open 3, one a room): a `StrawBed` (0.3 m, seen over) or a `Nest` (a ring
+     of twigs 2.4 m across, 1 m: low cover) with `BonePile`s (0.6 m) round it. New placeholders.
+     Caves with a chamber piece: 38 → 64 in 80 (30 × 24); the camp is half as common as before.
+   * Fixed on the way: a cluster's ring and rows were not held to their site (`WorldSite.InBounds`
+     now), so a narrow vault's rows reached through its wall into the sanctum. No shipped site of
+     any other world was affected (identical builds).
+   * Not done: ossuary niches (no wall-niche piece yet), the collapsed passage (a `RuinedFeature`
+     of a corridor: the cave hands out no Lane), torches along a passage (same), and the den or
+     nest as where the food chain sleeps (sleeping creatures on it: an encounter, not a feature).
+
+   Checked outside Unity: every other world builds identically (highland, shrine, plaza, shrine
+   outside, VOID's city and town streets: 480 builds); depths rooms stay whole and host as before
+   or better (36 → 38 of 40 at 30 × 24); crypts 2.3 ms at 30 × 24 with about 24 sarcophagi; caves
+   unchanged in time (about 12 ms). `DepthsTests` (new: the crypt's vaults and sanctum; a building
+   with no set leaves its bare rooms bare) and `ShippedFeatureSetsTests` (now with the crypt; a set
+   shared by several outsides needs each feature to stand in one) run outside Unity.
 9. **Room Sweep by feature**: what each feature does to the fight-room mix (cover, concealment), so
    a vocabulary can be tuned toward its reality's priorities.
 

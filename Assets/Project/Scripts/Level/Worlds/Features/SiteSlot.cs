@@ -9,5 +9,6 @@ namespace CGD.Level
         Alley,    // a narrow way between two buildings
         Chamber,  // a pocket of open floor walled in by rock or rooms: a cave's chamber
         Grounds,  // wide ground for a large set piece of several parts: a highland's great plateau, a castle's
+        Vault,    // a room of a building no place furnishes, left for the world to fill: a crypt's burial vaults
     }
 }

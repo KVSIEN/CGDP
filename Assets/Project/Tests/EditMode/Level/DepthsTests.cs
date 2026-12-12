@@ -10,8 +10,8 @@ using static CGD.Tests.RoomTestKit;
 namespace CGD.Tests
 {
     // BIO's depths: caves carved out of rock (CaveStructureRule), rounded at its corners and with
-    // a walled chamber for the room's place, dungeons and castle halls that host the room's place
-    // (BuildingStructureRule as an IPlaceHost), and one of them picked per room (ChoiceStructureRule).
+    // a walled chamber for the room's place, dungeons, castle halls and crypts that host the room's
+    // place (BuildingStructureRule as an IPlaceHost), and one of them picked per room (ChoiceStructureRule).
     public class DepthsTests
     {
         private const string Structure = "Assets/Project/Data/Level/Structure/";
@@ -231,6 +231,58 @@ namespace CGD.Tests
             Assert.Greater(plain.Spaces.Count, 0);
             Assert.AreEqual(plain.Spaces.Count, hosted.Spaces.Count, "hosting swaps a room's place, nothing else");
             Assert.AreEqual(plain.Partitions.Count, hosted.Partitions.Count);
+        }
+
+        [Test]
+        public void ACryptLaysSarcophagiInItsBurialVaultsAndGivesThePlaceItsSanctum()
+        {
+            var rule = AssetDatabase.LoadAssetAtPath<BuildingStructureRule>(Structure + "BioCryptBuildingStructureRule.asset");
+            Assert.IsNotNull(rule);
+            var place = Make<RoomFunction>();
+            int vaulted = 0;
+            for (int seed = 1; seed <= 10; seed++)
+            {
+                RoomStructure room = Room(24, 24, Doors);
+                rule.Apply(room, Stream(seed), new HostedPlace(place, null));
+                room.AssignZones();
+                StructureSpace? hosted = null, hall = null;
+                foreach (StructureSpace space in room.Spaces)
+                {
+                    Assert.AreNotEqual("Sanctum", space.Name, $"seed {seed}: the sanctum is the place's");
+                    if (space.Function == place) hosted = space;
+                    if (space.Name == "Hall") hall = space;
+                }
+                Assert.IsTrue(hosted.HasValue, $"seed {seed}: one room is the place's");
+                Assert.IsTrue(hall.HasValue, $"seed {seed}");
+
+                int placeZone = room.ZoneOf(hosted.Value.Tile), hallZone = room.ZoneOf(hall.Value.Tile);
+                foreach (StructureFixture fixture in room.Fixtures)
+                {
+                    int zone = room.ZoneOf(Vector2Int.FloorToInt(fixture.Position));
+                    Assert.AreNotEqual(placeZone, zone, $"seed {seed}: nothing laid in the place's room");
+                    Assert.AreNotEqual(hallZone, zone, $"seed {seed}: nothing laid in the hall");
+                }
+                if (room.Fixtures.Count > 0) vaulted++;
+                Assert.IsTrue(room.StaysConnected(System.Array.Empty<Vector2Int>()), $"seed {seed}");
+            }
+            Assert.AreEqual(10, vaulted, "every crypt has sarcophagi in its vaults");
+        }
+
+        [Test]
+        public void ABuildingWithNoFeaturesLeavesItsBareRoomsBare()
+        {
+            var shipped = AssetDatabase.LoadAssetAtPath<BuildingStructureRule>(Structure + "BioCryptBuildingStructureRule.asset");
+            var bare = Make<BuildingStructureRule>();
+            Set(bare, "_plan", AssetDatabase.LoadAssetAtPath<BuildingPlan>("Assets/Project/Data/Level/Buildings/BioCryptBuildingPlan.asset"));
+            for (int seed = 1; seed <= 5; seed++)
+            {
+                RoomStructure plain = Room(24, 24, Doors), filled = Room(24, 24, Doors);
+                bare.Apply(plain, Stream(seed));
+                shipped.Apply(filled, Stream(seed));
+                Assert.AreEqual(0, plain.Fixtures.Count, $"seed {seed}");
+                Assert.AreEqual(plain.Partitions.Count, filled.Partitions.Count, $"seed {seed}: the vaults' contents draw from a stream of their own");
+                Assert.AreEqual(plain.Spaces.Count, filled.Spaces.Count, $"seed {seed}");
+            }
         }
 
         [Test]

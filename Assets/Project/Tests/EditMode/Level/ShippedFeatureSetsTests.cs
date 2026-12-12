@@ -68,6 +68,8 @@ namespace CGD.Tests
                 "Structure/BioHighlandsStructureRule.asset"),
             new("Worlds/Features/BioDepthsFeatureSet.asset", "Structure/BioCaveStructureRule.asset", new Vector2Int(30, 24), 6f,
                 "Structure/BioCaveOpenGroundStructureRule.asset"),
+            new("Worlds/Features/BioDepthsFeatureSet.asset", "Structure/BioCryptBuildingStructureRule.asset", new Vector2Int(30, 24), 6f,
+                "Structure/BioCryptBuildingStructureRule.asset"),
             new("Worlds/Features/TechShrineFeatureSet.asset", "Structure/TechShrineOutsideStructureRule.asset", new Vector2Int(26, 26), 8f,
                 "Structure/TechShrineGroundsStructureRule.asset", "Structure/TechShrineOpenGroundStructureRule.asset"),
             new("Worlds/Features/TechCityFeatureSet.asset", "Structure/TechCityPlazaStructureRule.asset", new Vector2Int(30, 24), 10f,
@@ -78,25 +80,38 @@ namespace CGD.Tests
                 "Structure/VoidTownStreetsStructureRule.asset"),
         };
 
+        // A world with several outsides (BIO's depths: caves, and crypts) lists them once each
+        // with the same set; a feature need only stand in one of them.
         [Test]
         public void EveryFeatureOfEveryShippedWorldStandsInIt()
         {
             var never = new List<string>();
+            var checkedSets = new HashSet<string>();
             foreach (World world in Worlds)
             {
+                if (!checkedSets.Add(world.Set)) continue;
                 var set = Load<FeatureSet>(world.Set);
-                var outside = Load<RoomStructureRule>(world.Outside);
-                var readers = new List<RoomStructureRule>();
-                foreach (string reader in world.Readers) readers.Add(Load<RoomStructureRule>(reader));
-
                 var slots = (SlotFeatures[])Field(typeof(FeatureSet), "_slots").GetValue(set);
                 Assert.IsNotEmpty(slots, world.Set);
                 foreach (SlotFeatures slot in slots)
                     foreach (FeatureChoice choice in slot.Features)
-                        if (!Stands(world, outside, readers, set, slot.Slot, choice.Feature))
-                            never.Add($"{choice.Feature.name} ({slot.Slot}) in {outside.name}");
+                        if (!StandsInAny(world.Set, set, slot.Slot, choice.Feature))
+                            never.Add($"{choice.Feature.name} ({slot.Slot}) in {world.Set}");
             }
             Assert.IsEmpty(never, "never stood: " + string.Join(", ", never));
+        }
+
+        private bool StandsInAny(string setPath, FeatureSet set, SiteSlot slot, WorldFeature feature)
+        {
+            foreach (World world in Worlds)
+            {
+                if (world.Set != setPath) continue;
+                var outside = Load<RoomStructureRule>(world.Outside);
+                var readers = new List<RoomStructureRule>();
+                foreach (string reader in world.Readers) readers.Add(Load<RoomStructureRule>(reader));
+                if (Stands(world, outside, readers, set, slot, feature)) return true;
+            }
+            return false;
         }
 
         // Whether the world, built with `feature` alone on its `slot` sites, builds more than with
