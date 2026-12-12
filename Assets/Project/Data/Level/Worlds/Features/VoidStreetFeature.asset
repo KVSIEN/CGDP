@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: babed73897f44e4cbefb57aa13560425, type: 3}
+  m_Name: VoidStreetFeature
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Level.RouteFeature
+  _displayName: Street
+  _pieces:
+  - Prefab: {fileID: 6906065216663407416, guid: 16ade9b7b28740f18182730c2618fda0, type: 3}
+    Stance: 2
+    Spacing: 5
+    Most: 2
+    BothSides: 0
+    Height: 1.2
+  - Prefab: {fileID: 8100000000000019001, guid: 36041f5bd7dd45ecba9724cbd6a5fcc2, type: 3}
+    Stance: 2
+    Spacing: 3
+    Most: 1
+    BothSides: 0
+    Height: 0.5

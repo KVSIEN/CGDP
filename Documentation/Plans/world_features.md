@@ -4,7 +4,7 @@ The plan for one system that builds a reality's recognisable elements, consisten
 world that uses them: VOID's noir alleys, vacant lots and main streets, BIO's castles, ruins,
 villages and crypts, TECH's vertical city pieces and its shrines.
 
-Status: **steps 1 to 9 in code** (compiled outside Unity, their tests run outside Unity; not yet run in Unity). The rest proposed. It follows the faction room rework
+Status: **steps 1 to 10 in code** (compiled outside Unity, their tests run outside Unity; not yet run in Unity). The rest proposed. It follows the faction room rework
 (`faction_room_rework.md`), whose eleven steps are written but not yet run in Unity. See
 *Order* below before starting.
 
@@ -448,6 +448,25 @@ Each step is its own commit and can be stopped after.
    the result's readings); the report and window compiled outside Unity, not run: no numbers yet.
    Tuning from it (a world's `FeatureSet` weights toward features with a miss below 0) is the
    owner's, once a sweep has run.
+
+10. **The vocabularies left** (section 3), the thinnest world first, a world per change.
+   **VOID's streets, as built.** Its streets (Lane sites) had nothing on them and its city's empty
+   lots only a burnt-out house:
+   * `VoidStreetFeature` (a route, in both VOID sets' new Lane slot, weight 1, open 1, three a
+     room): new placeholder `CarWreck` (2.8 × 1.6 m, 1.2 m: low cover) beside the way every 5 tiles,
+     two at most, taking turns between sides, then one `StreetLamp` beside it. The way itself stays
+     free. Lanes are handed out after the town's empty lots and alleys, so those build as before
+     in the town (the city's empty lots now draw from a longer list).
+   * `VoidVacantLotFeature` (a cluster, city Gap weight 1 beside the burnt-out house): a
+     `BurningBarrel` with one or two car wrecks round it.
+   * Measured outside Unity (80 builds each): every room whole and hosting; per 36 × 36 room about
+     2.5 cars and 2.5 more lamps (on top of the dressing's 1–2); 30 × 24 about 1.7 cars. Every world
+     but VOID's streets builds identically.
+   Next, by world (section 3): TECH's city (rooftop garden, skybridge as a feature, signs and
+   kiosks along its lanes), TECH's shrine (teahouse, bell tower, a guardian pair at the top step),
+   BIO's highlands (waymarkers and a fence along its paths), VOID's frontages (stoops, awnings,
+   neon: needs a builder that hands out a Frontage), VOID town's overgrown lot (long grass as
+   concealment: needs a piece that hides without taking the floor).
 
 ## 6. Order and verification
 
