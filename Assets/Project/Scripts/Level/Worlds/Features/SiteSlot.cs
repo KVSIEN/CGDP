@@ -8,5 +8,6 @@ namespace CGD.Level
         Lane,     // a way through: a street between two blocks, a shrine's gate path
         Alley,    // a narrow way between two buildings
         Chamber,  // a pocket of open floor walled in by rock or rooms: a cave's chamber
+        Grounds,  // wide ground for a large set piece of several parts: a highland's great plateau, a castle's
     }
 }

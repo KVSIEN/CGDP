@@ -46,8 +46,9 @@ namespace CGD.Tests
             return room;
         }
 
-        // Every step of the land a slope walked both ways, or a cliff (more than a level: a ledge),
-        // and every tile reachable, so each cliff has a way round. Returns how many cliff edges.
+        // Every step of the land (its rolling ground; a tower's raised floor and stairs are built
+        // floor, with their own rules) a slope walked both ways, or a cliff (more than a level: a
+        // ledge), and every tile reachable, so each cliff has a way round. Returns how many cliff edges.
         private static int AssertWalkable(RoomStructure room, string context)
         {
             int cliffs = 0;
@@ -55,6 +56,7 @@ namespace CGD.Tests
                 foreach (Vector2Int side in GridNeighbours.Four)
                 {
                     if (!room.Contains(tile + side) || room.IsPartitioned(tile, tile + side)) continue;
+                    if (room.HasGround && (!room.IsGround(tile) || !room.IsGround(tile + side))) continue;
                     if (Mathf.Abs(room.LevelOf(tile) - room.LevelOf(tile + side)) > 1)
                     {
                         Assert.IsTrue(room.IsLedge(tile, tile + side), $"{context}: the cliff from {tile} to {tile + side} is a ledge");
@@ -122,6 +124,51 @@ namespace CGD.Tests
                 }
             }
             Assert.GreaterOrEqual(hosted, 8, "nearly every highland finds its place a plateau");
+        }
+
+        // A feature that notes the sites it is offered and builds nothing.
+        private sealed class Offered : WorldFeature
+        {
+            public readonly List<WorldSite> Sites = new();
+
+            public override bool TryBuild(WorldSite site, HostedPlace? place, RandomStream random)
+            {
+                Sites.Add(site);
+                return false;
+            }
+        }
+
+        [Test]
+        public void AGreatPlateauIsASquareOfFlatGroundHandedOutAsGrounds()
+        {
+            var grounds = Make<Offered>();
+            var set = Make<FeatureSet>();
+            typeof(FeatureSet).GetField("_slots", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                .SetValue(set, new[] { new SlotFeatures { Slot = SiteSlot.Grounds, Features = new[] { new FeatureChoice { Feature = grounds, Weight = 1f } } } });
+            var rule = Make<HighlandStructureRule>();
+            foreach ((string field, object value) in new (string, object)[] { ("_features", set), ("_greatPlateauChance", 1f) })
+                typeof(HighlandStructureRule).GetField(field, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(rule, value);
+
+            Vector2Int[] doors = { new(0, 18), new(47, 12) };
+            for (int seed = 1; seed <= 10; seed++)
+            {
+                RoomStructure room = new RoomStructurePlanner().Prepare(RoomFootprint.Rectangle(new RectInt(0, 0, 48, 36)), 14f, doors);
+                room.AllowLevels(0, 10);
+                room.SetArrival(doors[0]);
+                room.AssignZones();
+                int before = grounds.Sites.Count;
+                rule.Apply(room, Stream(seed));
+                AssertWalkable(room, $"seed {seed}");
+                Assert.LessOrEqual(grounds.Sites.Count - before, 1, $"seed {seed}: one great plateau at most");
+                for (int i = before; i < grounds.Sites.Count; i++)
+                {
+                    WorldSite site = grounds.Sites[i];
+                    Assert.AreEqual(SiteSlot.Grounds, site.Slot);
+                    Assert.AreEqual(new Vector2Int(11, 11), site.Bounds.size, $"seed {seed}: eleven tiles square");
+                    Assert.IsTrue(site.IsFlatAndClear(site.Bounds), $"seed {seed}: all of it flat, free and off the doorways and the centre");
+                }
+            }
+            Assert.GreaterOrEqual(grounds.Sites.Count, 5, "most large highlands have room for one");
         }
 
         [Test]

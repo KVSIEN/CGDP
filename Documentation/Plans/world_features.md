@@ -319,6 +319,24 @@ Each step is its own commit and can be stopped after.
      doesn't carry raised floor). Owner's call (plan › Decisions): castles and watchtowers on the
      highlands need either raised floor on ground (`TryAddElevations` and the ground mesh) or the
      highland to plan them into its ground as it does its crags, and larger plateaus for a castle.
+
+   **Completed** (the owner chose raised floor on any ground and an occasional great plateau):
+   * `RoomStructure.TryAddElevationOn`: a feature's raised floor on flat floor of any level, its
+     top its rise over it; the rules' own areas still stand on level 0 only, so their output is
+     unchanged. `RoomLevels` puts back the level and ground an area was laid on when it is taken
+     back; tiles under raised floor and its stairs stop being rolling ground.
+   * **Watchtower** (`BioWatchtowerFeature`, 2 × 2, three levels up, parapet, flight and ladder) in
+     the highlands' Plot list: about one room in four has one.
+   * **Great plateau** (`HighlandStructureRule` › *Great Plateau Chance* 0.3, *Half Width* 5): the
+     site farthest from the way in that has room for an 11 × 11 square within 4 tiles is moved
+     there and flattened as a square, never a crag; the sites crowding it are left out
+     (`HighlandSkeleton.ClearedRound`) and it is handed out as a new slot, `Grounds`, so a castle is
+     only tried where it fits. Rolled from its own stream: rooms without one build as before.
+   * **Castle** (`BioCastleFeature`, the set's Grounds): a 5 × 5 keep of the castle plan (it hosts
+     the place: its great hall), a 4 m curtain wall with a two-tile gate toward the way in, up to two
+     corner watchtowers. In 26 of 80 highland builds (36 × 24 and 48 × 36 alike), every room whole
+     and hosting as before; the place is in the keep whenever the castle stands on the host site.
+   * Left for task 3 of this pass: the abbey and the ruined castle and towers.
 7. **TECH's pieces**: tower core, transit platform, pagoda, raked garden, purification fountain.
    **As built.** The raked garden shipped in step 4; the rest built on what the worlds' ground allows:
    * `TowerFeature` became `RaisedFeature` (one class for raised floor on a site) and gained
@@ -370,10 +388,8 @@ refactor with tests and could go in first, but it still needs Unity to run those
 
 * **Old ruins.** Keep `RuinsSiteKind` alongside `RuinedFeature`, or replace it (changes BIO
   highland output for seeds that roll ruins).
-* **Castles and towers on the highlands.** Raise floor on the ground's own levels (core change to
-  `TryAddElevations`, `RoomLevels.Remove` and the ground mesh, Unity to check), or have the
-  highland raise towers in its ground as it does crags; and one larger plateau for a castle
-  (11 × 11 flat; today about 5 × 5).
+* ~~**Castles and towers on the highlands.**~~ Decided: raised floor on any ground, and now and
+  then a great plateau for a castle (step 6, Completed).
 * **Climbable fire escapes and castle walls.** A walk along a curtain wall or up a fire escape needs
   the walkable decks still open in TASKS.md (Doorways on other levels). Until then they are
   wall fixtures (cover and looks) plus a ladder to a tower top.

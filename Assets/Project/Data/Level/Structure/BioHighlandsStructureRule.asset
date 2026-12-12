@@ -50,6 +50,8 @@ MonoBehaviour:
     Min: 2
     Max: 3
     Bias: 0
+  _greatPlateauChance: 0.3
+  _greatPlateauHalfWidth: 5
   _features: {fileID: 11400000, guid: 8807de47cd5646fca59aace892eea8f1, type: 2}
   _hostMinSize: {x: 4, y: 4}
   _hostMaxSize: {x: 5, y: 5}

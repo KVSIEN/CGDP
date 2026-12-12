@@ -12,7 +12,11 @@ namespace CGD.Level
     // stand on the plateaus (SiteBuilding), and the paths are kept clear of furniture.
     //
     // Each site is a Plot of the world's features (FeatureSet: a cottage, a keep, a hamlet, ruins,
-    // a camp) picked by weight, or left an open plateau. As a world's outside (IPlaceHost) the room's own place
+    // a camp) picked by weight, or left an open plateau. Now and then (Great Plateau) the site
+    // farthest from the way in that has room is a square of flat ground wide enough for a castle,
+    // the sites crowding it left out, handed out as Grounds instead: what stands there is the set's
+    // Grounds features, and it is never a crag. The chance is rolled from a stream of its own, so
+    // rooms without one are built as they would be without it. As a world's outside (IPlaceHost) the room's own place
     // stands on the site farthest from the way in, the first raised as a crag, built by a feature
     // that can host it (in a keep's back room, as one of a hamlet's houses), or else as a one-room
     // building of its own.
@@ -21,6 +25,9 @@ namespace CGD.Level
     [CreateAssetMenu(fileName = "HighlandStructureRule", menuName = "CGD/Level/Structure/Highland")]
     public class HighlandStructureRule : RoomStructureRule, IPlaceHost
     {
+        // Tiles a site may move, either way, to make room for a great plateau.
+        private const int GreatShift = 4;
+
         [SerializeField] private HighlandShape _shape = new();
 
         [Header("Sites")]
@@ -43,6 +50,12 @@ namespace CGD.Level
         [Tooltip("Levels a crag stands over the ground at its foot; under 2 is no cliff and is left flat")]
         [SerializeField] private IntRange _cragRise = new(2, 3);
 
+        [Header("Great plateau")]
+        [Tooltip("Chance a room's site farthest from the way in (that has room) is a great plateau, a square of flat ground for a castle (the set's Grounds features). 0 = never")]
+        [SerializeField, Range(0f, 1f)] private float _greatPlateauChance;
+        [Tooltip("Tiles of flat ground from the great plateau's centre each way: 5 is 11 × 11")]
+        [SerializeField, Min(2)] private int _greatPlateauHalfWidth = 5;
+
         [Header("What stands on the sites")]
         [Tooltip("What the sites are built as: its Plot features, one picked by weight for each site (or an open clearing, by its Open Weight); the place's own site picks among those that can host it")]
         [SerializeField] private FeatureSet _features;
@@ -64,18 +77,21 @@ namespace CGD.Level
                                                              _sites.Evaluate(random), _siteSpacing, _edge, _loops, random);
             var heights = new HighlandHeights(_shape, bounds, structure.Contains);
             Vector2 wayIn = WorldSite.WayInto(structure);
+            int great = GreatSite(ref skeleton, structure, wayIn, random);
             int hostSite = FarthestSite(skeleton, wayIn);
             HighlandLand land = heights.Build(skeleton, random.Range(0, int.MaxValue), highest, _plateauRadius, _doorRadius,
-                                              Crags(skeleton, hostSite, random));
+                                              Crags(skeleton, hostSite, great, random), great, _greatPlateauHalfWidth);
             if (!structure.TrySetGround(tile => land.Levels[heights.IndexOf(tile)], land.Relief)) return;
 
             var built = new List<RectInt>();
             for (int index = 0; index < skeleton.SiteCount; index++)
             {
                 // A crag's top reaches a tile past its plateau; features only build where it is flat.
-                var site = WorldSite.Round(structure, SiteSlot.Plot, skeleton.SiteAt(index), _plateauRadius + 1, wayIn, built);
+                WorldSite site = index == great
+                    ? WorldSite.Area(structure, SiteSlot.Grounds, Square(skeleton.SiteAt(index), _greatPlateauHalfWidth), wayIn, built)
+                    : WorldSite.Round(structure, SiteSlot.Plot, skeleton.SiteAt(index), _plateauRadius + 1, wayIn, built);
                 if (index == hostSite && place.HasValue && place.Value.Function != null) Host(site, place.Value, random);
-                else PickFeature(random, hostsOnly: false)?.TryBuild(site, null, random);
+                else PickFeature(site.Slot, random, hostsOnly: false)?.TryBuild(site, null, random);
             }
             KeepPathsClear(structure, skeleton, built);
         }
@@ -83,27 +99,90 @@ namespace CGD.Level
         // The place on its site: built by a feature that can host it, or else as a one-room building.
         private void Host(WorldSite site, HostedPlace place, RandomStream random)
         {
-            WorldFeature feature = PickFeature(random, hostsOnly: true);
+            WorldFeature feature = PickFeature(site.Slot, random, hostsOnly: true);
             if (feature != null && feature.TryBuild(site, place, random)) return;
             site.TryMiddleBuilding(place.Function, place.Layout, null, _hostMinSize, _hostMaxSize, random);
         }
 
-        // A feature by weight, or null for an open plateau (never, among hosts only).
-        private WorldFeature PickFeature(RandomStream random, bool hostsOnly) =>
-            _features != null ? _features.Pick(SiteSlot.Plot, random, hostsOnly) : null;
+        // A feature for a site of `slot` by weight, or null for an open plateau (never, among hosts only).
+        private WorldFeature PickFeature(SiteSlot slot, RandomStream random, bool hostsOnly) =>
+            _features != null ? _features.Pick(slot, random, hostsOnly) : null;
 
-        // The sites raised as crags and by how much: the place's own site first, then the others in turn.
-        private List<(int site, int rise)> Crags(HighlandSkeleton skeleton, int hostSite, RandomStream random)
+        // The sites raised as crags and by how much: the place's own site first, then the others in
+        // turn, never the great plateau.
+        private List<(int site, int rise)> Crags(HighlandSkeleton skeleton, int hostSite, int great, RandomStream random)
         {
             var crags = new List<(int, int)>();
             int count = Mathf.Min(_crags.Evaluate(random), skeleton.SiteCount);
             for (int i = 0; i < skeleton.SiteCount && crags.Count < count; i++)
             {
                 int site = hostSite >= 0 ? (hostSite + i) % skeleton.SiteCount : i;
-                crags.Add((site, _cragRise.Evaluate(random)));
+                if (site != great) crags.Add((site, _cragRise.Evaluate(random)));
             }
             return crags;
         }
+
+        // Whether this room has a great plateau (by chance, from a stream of its own) and which site:
+        // the farthest from the way in that has room for its square within GreatShift tiles of where
+        // it stands, moved there. The square stands two tiles inside the walls, clear of the doorways'
+        // ground and off what every site keeps clear (the doorways' fronts, the centre spot). The sites
+        // near enough to crowd it are left out of `skeleton`. -1 for none.
+        private int GreatSite(ref HighlandSkeleton skeleton, RoomStructure structure, Vector2 wayIn, RandomStream random)
+        {
+            if (_greatPlateauChance <= 0f || _features == null || !_features.Builds(SiteSlot.Grounds)) return -1;
+            if (!random.Fork("great plateau").Chance(_greatPlateauChance)) return -1;
+
+            var order = new List<int>(skeleton.SiteCount);
+            for (int site = 0; site < skeleton.SiteCount; site++) order.Add(site);
+            HighlandSkeleton sites = skeleton;
+            order.Sort((a, b) => (sites.SiteAt(b) - wayIn).sqrMagnitude.CompareTo((sites.SiteAt(a) - wayIn).sqrMagnitude));
+            foreach (int site in order)
+            {
+                if (!TryGreatCentre(structure, skeleton.SiteAt(site), out Vector2Int centre)) continue;
+                skeleton = skeleton.ClearedRound(site, centre, _greatPlateauHalfWidth + _plateauRadius + 2, _loops, out int kept);
+                return kept;
+            }
+            return -1;
+        }
+
+        // The open tile nearest `site` (within GreatShift tiles, either way) whose square has room
+        // for a great plateau.
+        private bool TryGreatCentre(RoomStructure structure, Vector2Int site, out Vector2Int centre)
+        {
+            for (int reach = 0; reach <= GreatShift; reach++)
+                for (int y = site.y - reach; y <= site.y + reach; y++)
+                    for (int x = site.x - reach; x <= site.x + reach; x++)
+                    {
+                        if (Mathf.Max(Mathf.Abs(x - site.x), Mathf.Abs(y - site.y)) != reach) continue;
+                        centre = new Vector2Int(x, y);
+                        if (structure.IsOpen(centre) && FitsGreat(structure, centre)) return true;
+                    }
+            centre = default;
+            return false;
+        }
+
+        private bool FitsGreat(RoomStructure structure, Vector2Int centre)
+        {
+            RectInt bounds = structure.Footprint.Bounds, square = Square(centre, _greatPlateauHalfWidth);
+            if (square.xMin < bounds.xMin + 2 || square.yMin < bounds.yMin + 2 || square.xMax > bounds.xMax - 2 || square.yMax > bounds.yMax - 2) return false;
+            return !NearAny(structure.Entrances, centre, _greatPlateauHalfWidth + _doorRadius + 2) && !KeepsOut(structure, square);
+        }
+
+        private static bool KeepsOut(RoomStructure structure, RectInt square)
+        {
+            foreach (Vector2Int tile in square.allPositionsWithin)
+                if (structure.Has(tile, WorldSite.KeepOut)) return true;
+            return false;
+        }
+
+        private static bool NearAny(IReadOnlyList<Vector2Int> tiles, Vector2Int centre, int reach)
+        {
+            foreach (Vector2Int tile in tiles)
+                if (Mathf.Max(Mathf.Abs(tile.x - centre.x), Mathf.Abs(tile.y - centre.y)) <= reach) return true;
+            return false;
+        }
+
+        private static RectInt Square(Vector2Int centre, int half) => new(centre.x - half, centre.y - half, half * 2 + 1, half * 2 + 1);
 
         // The highest level the room's floor may take, under its ceiling.
         private static int HighestFloor(RoomStructure structure)

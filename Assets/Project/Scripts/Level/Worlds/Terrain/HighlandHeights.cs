@@ -45,15 +45,19 @@ namespace CGD.Level
         // The land: levels per tile and the relief over them. `plateauRadius`: tiles of flat ground
         // round a site's centre; `doorRadius`, round a doorway's tile. `crags`: sites (by index
         // among the skeleton's sites) to raise as crags, and by how many levels; null for none.
+        // `great`: a site (by index, never a crag) whose plateau is instead a square of flat
+        // ground `halfWidth` tiles each way from its centre, room for a castle; -1 for none.
         public HighlandLand Build(HighlandSkeleton skeleton, int seed, int highestLevel, int plateauRadius, int doorRadius,
-                                  IReadOnlyList<(int site, int rise)> crags = null)
+                                  IReadOnlyList<(int site, int rise)> crags = null, int great = -1, int halfWidth = 0)
         {
             float[] heights = BaseShape(seed);
             var flats = new List<(List<int> tiles, float level)>();
             for (int i = 0; i < skeleton.Nodes.Count; i++)
             {
                 bool door = i < skeleton.EntranceCount;
-                List<int> tiles = Disc(skeleton.Nodes[i], door ? doorRadius : plateauRadius);
+                List<int> tiles = i - skeleton.EntranceCount == great && great >= 0
+                    ? Square(skeleton.Nodes[i], halfWidth)
+                    : Disc(skeleton.Nodes[i], door ? doorRadius : plateauRadius);
                 float level = door ? 0f : Mathf.Clamp(heights[IndexOf(skeleton.Nodes[i])], 0f, highestLevel);
                 flats.Add((tiles, level));
                 foreach (int tile in tiles) heights[tile] = level;
@@ -234,6 +238,16 @@ namespace CGD.Level
         }
 
         // The tiles of the room within `radius` of `centre`.
+        // The tiles at most `halfWidth` from `centre` either way, inside the room.
+        private List<int> Square(Vector2Int centre, int halfWidth)
+        {
+            var tiles = new List<int>();
+            for (int y = centre.y - halfWidth; y <= centre.y + halfWidth; y++)
+                for (int x = centre.x - halfWidth; x <= centre.x + halfWidth; x++)
+                    if (_inside(new Vector2Int(x, y))) tiles.Add(IndexOf(new Vector2Int(x, y)));
+            return tiles;
+        }
+
         private List<int> Disc(Vector2Int centre, int radius)
         {
             var tiles = new List<int>();
