@@ -14,15 +14,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: CGD.Runtime::CGD.Level.RouteFeature
   _displayName: Kiosk Row
   _pieces:
+  - Prefab: {fileID: 302736980937558658, guid: 0e3f60a311e649878aed4e5a15bdeb6e, type: 3}
+    Stance: 0
+    Spacing: 4
+    Most: 2
+    BothSides: 1
+    Height: 0
+    FromEnd: 0
   - Prefab: {fileID: 2458544940598705500, guid: 91f39b336d124516a1069c0068ebba87, type: 3}
     Stance: 2
     Spacing: 5
     Most: 1
     BothSides: 0
     Height: 1.1
+    FromEnd: 0
   - Prefab: {fileID: 8100000000000043001, guid: 75eda16b963b4f559a6e5045c85a6a25, type: 3}
     Stance: 2
     Spacing: 3
     Most: 2
     BothSides: 0
     Height: 2
+    FromEnd: 0

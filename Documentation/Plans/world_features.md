@@ -4,7 +4,7 @@ The plan for one system that builds a reality's recognisable elements, consisten
 world that uses them: VOID's noir alleys, vacant lots and main streets, BIO's castles, ruins,
 villages and crypts, TECH's vertical city pieces and its shrines.
 
-Status: **steps 1 to 10 in code** (compiled outside Unity, their tests run outside Unity; not yet run in Unity). Step 10's frontages, overgrown lot, signs and skybridge-as-feature are left (see step 10). It follows the faction room rework
+Status: **steps 1 to 10 in code** (compiled outside Unity, their tests run outside Unity; not yet run in Unity). Of step 10 only the skybridge-as-feature is left, until a second world wants a bridge. It follows the faction room rework
 (`faction_room_rework.md`), whose eleven steps are written but not yet run in Unity. See
 *Order* below before starting.
 
@@ -477,8 +477,11 @@ Each step is its own commit and can be stopped after.
      0.40). Kiosk rows about 1 a 36 × 36 room, none at 30 × 24: there the ways in climb onto the
      raised walk with no stair where they meet it (the walk is raised after the walkway is laid), so
      the ways-in rule finds no walkable way (TASKS.md).
-   * Not done: **signs** (an overhead or wall sign needs art, and a sign over the way needs
-     something to hang from: a gantry piece) and the **skybridge as a feature**: `OverpassStructureRule`
+   * **Signs** (added after, at the owner's call): a new placeholder `SignGantry` (posts either side,
+     a lit panel 2.55 m up) as the kiosk row's first piece, Over the way like a shrine gate, every 4
+     tiles, two at most: about 1.8 a wide plaza room, the kiosks and vending machines as often as
+     before.
+   * Not done: the **skybridge as a feature**: `OverpassStructureRule`
      already builds it, and moving it into a feature is a refactor with no visible change, worth it
      once a second world wants a bridge.
 
@@ -548,9 +551,7 @@ Each step is its own commit and can be stopped after.
      clear; an awning needs art), picket fences round a yard (the lot is all building), a neon sign
      only on bars (the site doesn't know its building's plan).
 
-   **Left**, each needing something new first: TECH city's signs (art, and
-   a gantry piece to hang one over the way) and the skybridge as a feature (when a second world
-   wants a bridge).
+   **Left**: only the skybridge as a feature (when a second world wants a bridge).
 
 ## 6. Order and verification
 
