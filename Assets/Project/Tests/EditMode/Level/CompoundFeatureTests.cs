@@ -139,6 +139,38 @@ namespace CGD.Tests
             Assert.AreEqual(2, site.Built.Count, "the top and its flight kept clear of other sites");
         }
 
+        [Test]
+        public void AnAbbeyIsItsChurchInsideARingOfColumns()
+        {
+            var church = Make<BuildingFeature>();
+            Set(church, "_buildings", new[] { new PavilionKind { Function = Make<RoomFunction>(), Name = "Church", MinSize = new Vector2Int(4, 5), MaxSize = new Vector2Int(4, 5), Weight = 1f } });
+            var abbey = Make<CompoundFeature>();
+            Set(abbey, "_minSize", new Vector2Int(10, 10));
+            Set(abbey, "_maxSize", new Vector2Int(10, 10));
+            Set(abbey, "_parts", new[]
+            {
+                new CompoundPart { Feature = church, Anchor = SiteAnchor.Centre },
+                new CompoundPart { Feature = Make<ColonnadeFeature>(), Anchor = SiteAnchor.Centre },
+            });
+
+            WorldSite site = Site(8, out RoomStructure room);
+            Assert.IsTrue(abbey.TryBuild(site, null, Stream(1)));
+            Assert.AreEqual(1, room.Spaces.Count, "the church");
+            RectInt outline = Outline(site.Built);
+            Assert.GreaterOrEqual(room.Pillars.Count, 12, "columns all round");
+            foreach (StructurePillar column in room.Pillars)
+            {
+                var tile = new Vector2Int(Mathf.FloorToInt(column.Position.x), Mathf.FloorToInt(column.Position.y));
+                bool onEdge = tile.x == outline.xMin || tile.x == outline.xMax - 1 || tile.y == outline.yMin || tile.y == outline.yMax - 1;
+                Assert.IsTrue(onEdge && outline.Contains(tile), $"{tile}: round the outline's edge");
+                Assert.AreEqual(3.5f, column.Height, "an arcade's height, high cover");
+                foreach (Vector2Int side in new[] { Vector2Int.right, Vector2Int.up })
+                    Assert.IsFalse(room.Has(tile + side, RoomTileTags.Structure) && outline.Contains(tile + side) && Count(room.Pillars, p => p.Position == column.Position + (Vector2)side) > 0,
+                        $"{tile}: a tile open between columns");
+            }
+            Assert.IsTrue(room.StaysConnected(System.Array.Empty<Vector2Int>()), "walked through anywhere");
+        }
+
         private static RectInt Outline(IReadOnlyList<RectInt> built)
         {
             RectInt largest = built[0];

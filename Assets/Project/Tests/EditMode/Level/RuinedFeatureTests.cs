@@ -158,5 +158,38 @@ namespace CGD.Tests
             Assert.IsFalse(Ruined(Make<ClusterFeature>()).TryBuild(Site(out RoomStructure room), null, Stream(1)), "a feature that builds nothing");
             Assert.AreEqual(0, room.Partitions.Count + room.Fixtures.Count + room.Pillars.Count + empty.Pillars.Count);
         }
+
+        [Test]
+        public void ARuinedTowerStandsCutDownLowerWithItsStairsToMatch()
+        {
+            var tower = Make<RaisedFeature>();
+            Set(tower, "_rise", new IntRange(3, 3));
+            RuinedFeature ruined = Ruined(tower);
+            var decay = new RuinDecay();
+            Set(decay, "_standing", 1f);
+            Set(ruined, "_decay", decay);
+            for (int seed = 1; seed <= 5; seed++)
+            {
+                var doors = new[] { new Vector2Int(0, 22) };
+                RoomStructure room = new RoomStructurePlanner().Prepare(RoomFootprint.Rectangle(new RectInt(0, 0, 40, 40)), 8f, doors);
+                room.AllowLevels(0, 6);
+                room.SetArrival(doors[0]);
+                WorldSite site = WorldSite.Round(room, SiteSlot.Plot, new Vector2Int(28, 22), 5, doors[0], new List<RectInt>());
+                Assert.IsTrue(ruined.TryBuild(site, null, Stream(seed)), $"seed {seed}");
+                Assert.AreEqual(1, room.Elevations.Count, $"seed {seed}: the top still stands");
+                ElevatedArea top = room.Elevations[0];
+                Assert.IsTrue(top.Level >= 1 && top.Level < 3, $"seed {seed}: cut down lower than its three levels");
+                Assert.AreEqual(top.Level, top.Stairs[0].Rise, $"seed {seed}: its flight cut to match");
+                Assert.AreEqual(0, room.LedgeLadders.Count, $"seed {seed}: the ladder fell with it");
+                Assert.IsTrue(room.StaysConnected(System.Array.Empty<Vector2Int>()), $"seed {seed}");
+            }
+
+            Set(decay, "_standing", 0f);
+            Set(decay, "_stumpChance", 0f);
+            WorldSite bare = Site(out RoomStructure flat);
+            flat.AllowLevels(0, 3);
+            Assert.IsFalse(ruined.TryBuild(bare, null, Stream(1)), "nothing left standing, not even a stump");
+            Assert.AreEqual(0, flat.Elevations.Count);
+        }
     }
 }

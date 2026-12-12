@@ -49,6 +49,20 @@ namespace CGD.Level
             return stood;
         }
 
+        // Raised floor (a tower's top) fallen, if it keeps any: by chance (Standing) it stands cut
+        // down to a lower top, a level or more over `floor`, its flights cut to match, its guard
+        // gone where it is low enough to mantle onto; its ladders fall with it.
+        public bool TryStandRaised(RoomStructure structure, ElevatedArea area, int floor, RandomStream random)
+        {
+            int rise = area.Level - floor;
+            if (rise <= 0 || !random.Chance(_standing)) return false;
+            int kept = rise > 1 ? random.Range(1, rise) : 1;
+            var stairs = new List<StairFlight>(area.Stairs.Count);
+            foreach (StairFlight flight in area.Stairs) stairs.Add(new StairFlight(flight.Head - flight.Up * kept, flight.Up, flight.Slope, kept));
+            LedgeGuards guards = kept >= LedgeLadder.LeastRise ? area.Guards : LedgeGuards.None;
+            return structure.TryAddElevationOn(new ElevatedArea(area.Kind, floor + kept, area.Tiles, stairs, guards, area.Corners));
+        }
+
         // A stump at each corner of `outline` that keeps one. How many stood.
         public int StandStumps(RoomStructure structure, RectInt outline, RandomStream random)
         {

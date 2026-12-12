@@ -7,14 +7,16 @@ namespace CGD.Level
     // (WorldSite.TryOnCopy), so a wrapper can build something else from it. RuinedFeature stands
     // the same walls fallen, the columns as stumps and only some of the props. Read as the
     // difference between the room before and the copy after, it holds for any feature, without
-    // each part having to report what it built. Doorways, spaces (and their roofs) and raised
-    // ground are not carried: a wrapper builds its own from what is here.
+    // each part having to report what it built. Raised floor (a tower's top, RaisedFeature) is
+    // carried with the level it stood on; doorways, spaces (and their roofs), ladders and blocks of
+    // solid are not: a wrapper builds its own from what is here.
     public sealed class SitePieces
     {
         private readonly List<PartitionEdge> _walls = new();
         private readonly List<StructurePillar> _pillars = new();
         private readonly List<(StructureFixture fixture, float height)> _props = new();
         private readonly List<RectInt> _built = new();
+        private readonly List<(ElevatedArea area, int floor)> _raised = new();
 
         internal SitePieces(RoomStructure before, RoomStructure after, IReadOnlyList<RectInt> builtBefore, IReadOnlyList<RectInt> builtAfter)
         {
@@ -31,6 +33,8 @@ namespace CGD.Level
                 if (after.Has(tile, RoomTileTags.Prop) && !before.Has(tile, RoomTileTags.Prop)) _props.Add((fixture, after.PropHeightAt(tile)));
             }
             for (int i = builtBefore.Count; i < builtAfter.Count; i++) _built.Add(builtAfter[i]);
+            for (int i = before.Elevations.Count; i < after.Elevations.Count; i++)
+                _raised.Add((after.Elevations[i], before.LevelOf(after.Elevations[i].Tiles[0])));
         }
 
         // The inner walls it raised (doorways not among them).
@@ -41,8 +45,10 @@ namespace CGD.Level
         public IReadOnlyList<(StructureFixture fixture, float height)> Props => _props;
         // The rectangles it noted as built on, which later sites keep apart from.
         public IReadOnlyList<RectInt> Built => _built;
+        // The raised floor it laid, each with the level of the floor it stood on.
+        public IReadOnlyList<(ElevatedArea area, int floor)> Raised => _raised;
 
-        public bool IsEmpty => _walls.Count == 0 && _pillars.Count == 0 && _props.Count == 0;
+        public bool IsEmpty => _walls.Count == 0 && _pillars.Count == 0 && _props.Count == 0 && _raised.Count == 0;
 
         // The walls in straight lines, each line's edges end to end (a gap where none stood
         // breaks it), as the tile on one side and the tile on the other.

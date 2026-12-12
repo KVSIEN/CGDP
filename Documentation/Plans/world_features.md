@@ -4,7 +4,7 @@ The plan for one system that builds a reality's recognisable elements, consisten
 world that uses them: VOID's noir alleys, vacant lots and main streets, BIO's castles, ruins,
 villages and crypts, TECH's vertical city pieces and its shrines.
 
-Status: **steps 1 to 7 in code** (step 6 in part, see its note) (compiled outside Unity, their tests run outside Unity; not yet run in Unity). The rest proposed. It follows the faction room rework
+Status: **steps 1 to 7 in code** (compiled outside Unity, their tests run outside Unity; not yet run in Unity). The rest proposed. It follows the faction room rework
 (`faction_room_rework.md`), whose eleven steps are written but not yet run in Unity. See
 *Order* below before starting.
 
@@ -336,7 +336,16 @@ Each step is its own commit and can be stopped after.
      the place: its great hall), a 4 m curtain wall with a two-tile gate toward the way in, up to two
      corner watchtowers. In 26 of 80 highland builds (36 × 24 and 48 × 36 alike), every room whole
      and hosting as before; the place is in the keep whenever the castle stands on the host site.
-   * Left for task 3 of this pass: the abbey and the ruined castle and towers.
+   * **Abbey** (`BioAbbeyFeature`, Grounds weight 1 beside the castle's 2): an Abbey Church (the
+     Chapel place, hosting the room's own) inside a cloister, `ColonnadeFeature`: columns 3.5 m tall
+     every second tile round the outline, cover to dodge between, never a wall.
+   * **Ruined towers**: the piece log (`SitePieces`) now carries raised floor with the level it
+     stood on, and `RuinDecay.TryStandRaised` stands it cut down lower (a level or more), its flights
+     to match, its guard gone where it can be mantled, its ladders fallen. Shipped: a ruined castle
+     (Grounds, weight 1) and a ruined watchtower (Plot, weight 1). The ruins that existed before carry
+     no raised floor and build exactly as before.
+   * Measured outside Unity (80 builds at 36 × 24): castles in 17, abbeys about 1 in 13, every room
+     whole and hosting as before.
 7. **TECH's pieces**: tower core, transit platform, pagoda, raked garden, purification fountain.
    **As built.** The raked garden shipped in step 4; the rest built on what the worlds' ground allows:
    * `TowerFeature` became `RaisedFeature` (one class for raised floor on a site) and gained
