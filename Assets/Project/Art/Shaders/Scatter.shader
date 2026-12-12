@@ -2,8 +2,8 @@
 // world's ground (GroundCoverRenderer) or baked into a patch (ScatterPatch). The shape and colour
 // are in the mesh (ScatterMeshData lists what each vertex carries); here they are swayed by the
 // wind (WindDriver's globals: a steady lean, gusts as a noise drifting downwind, a shiver),
-// thinned out with distance (whole elements dropping out in the order of their rank, between
-// _ThinStart and _ThinEnd metres), and lit from both faces, with light glowing through from
+// pushed aside by anything walking through (ScatterBender), thinned out with distance (whole
+// elements dropping out in the order of their rank, between _ThinStart and _ThinEnd metres), and lit from both faces, with light glowing through from
 // behind. Lit by URP (main and additional lights, shadows, Forward+) and fogged.
 Shader "CGD/Level/Scatter"
 {
@@ -37,6 +37,10 @@ Shader "CGD/Level/Scatter"
         float4 _CGDWind;
         // xy how far the gusts have drifted, z metres across a gust, w how hard tips shiver.
         float4 _CGDWindMotion;
+        // Set by ScatterBender: where each thing pushing through stands (xyz, its foot) and how
+        // far round it it pushes (w). The size matches ScatterBender.MaxBenders.
+        float4 _CGDBenders[8];
+        float _CGDBenderCount;
 
         struct ScatterAttributes
         {
@@ -68,7 +72,26 @@ Shader "CGD/Level/Scatter"
             return lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y);
         }
 
-        // Where the vertex is once the wind has moved it, in world space. `dropped` when its
+        // How far, as shares of an element's reach, the benders round it push it aside: away from
+        // each, most right beside it, nothing at its radius or two metres above or below it.
+        float2 ScatterBend(float3 positionWS)
+        {
+            float2 push = 0;
+            int count = (int)_CGDBenderCount;
+            for (int i = 0; i < 8; i++)
+            {
+                if (i >= count) break;
+                float4 bender = _CGDBenders[i];
+                float2 away = positionWS.xz - bender.xz;
+                float apart = length(away);
+                if (apart >= bender.w || abs(positionWS.y - bender.y) > 2.0) continue;
+                float closeness = 1.0 - apart / bender.w;
+                push += away / max(apart, 1e-3) * closeness * closeness;
+            }
+            return push;
+        }
+
+        // Where the vertex is once the wind (and anything pushing through) has moved it, in world space. `dropped` when its
         // element has thinned out at this distance: judged from the object's origin (a cluster,
         // or a patch), so a whole element goes at once rather than tearing.
         float3 ScatterPositionWS(ScatterAttributes input, out bool dropped)
@@ -76,7 +99,8 @@ Shader "CGD/Level/Scatter"
             float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
             float3 originWS = float3(UNITY_MATRIX_M._m03, UNITY_MATRIX_M._m13, UNITY_MATRIX_M._m23);
             float scale = length(float3(UNITY_MATRIX_M._m01, UNITY_MATRIX_M._m11, UNITY_MATRIX_M._m21));
-            float reach = input.shape.w * scale * input.color.a * _WindResponse;
+            float bendable = input.shape.w * scale * input.color.a;
+            float reach = bendable * _WindResponse;
 
             float2 direction = _CGDWind.xy;
             float gust = ScatterNoise((positionWS.xz - _CGDWindMotion.xy) / max(_CGDWindMotion.z, 0.1));
@@ -84,8 +108,15 @@ Shader "CGD/Level/Scatter"
             float rank = input.shape.y;
             float shiver = sin(_Time.y * (7.0 + rank * 5.0) + rank * 40.0) * input.shape.z * _CGDWindMotion.w * 0.15;
             float2 across = float2(-direction.y, direction.x);
-            positionWS.xz += (direction * push + across * shiver) * reach;
-            positionWS.y -= push * push * reach * 0.5; // bending over, not stretching
+            float2 lean = (direction * push + across * shiver) * reach;
+            float2 bend = ScatterBend(positionWS) * bendable;
+            float bendLength = length(bend);
+            if (bendLength > bendable) bend *= bendable / bendLength; // laid flat at most
+            lean += bend;
+            positionWS.xz += lean;
+            // Bending over, not stretching: the further it leans, the lower its tip.
+            float leanShare = length(lean) / max(input.shape.w * scale, 1e-3);
+            positionWS.y -= min(leanShare * leanShare, 1.0) * input.shape.w * scale * input.shape.x * 0.5;
 
             float cameraDistance = length(GetCameraPositionWS() - originWS);
             float keep = 1.0 - saturate((cameraDistance - _ThinStart) / max(_ThinEnd - _ThinStart, 0.01));

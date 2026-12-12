@@ -527,6 +527,7 @@ GameObject:
   - component: {fileID: 7100000000000000003}
   - component: {fileID: 7100000000000000004}
   - component: {fileID: 7100000000000000005}
+  - component: {fileID: 7100000000000000006}
   m_Layer: 3
   m_Name: Player
   m_TagString: Untagged
@@ -1178,3 +1179,18 @@ MonoBehaviour:
   _tapsRequired: 8
   _decayPerSecond: 0.4
   _maxSeconds: 0
+--- !u!114 &7100000000000000006
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7429481957253513727}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 598312495eea486590ae4d1869d02578, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Level.ScatterBender
+  _radius: 0.7
+  _footOffset: {x: 0, y: -1, z: 0}
+  _always: 1
