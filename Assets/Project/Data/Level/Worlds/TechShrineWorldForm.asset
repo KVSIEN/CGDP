@@ -24,6 +24,7 @@ MonoBehaviour:
   _outsideName: Shrine grounds
   _outdoorGround: {fileID: 11400000, guid: 1e1da89febee44f7ab6b240bafa1df41, type: 2}
   _groundCover: {fileID: 0}
+  _railing: {fileID: 7476724220623531270, guid: 8815a3f7bf3340c69b38ceb34932281b, type: 3}
   _keptIndoors:
   - {fileID: 11400000, guid: d64da13ed0b6470fa3547ffbf57e0496, type: 2}
   - {fileID: 11400000, guid: 78e94437fb0b468ba1e4ee209af9794e, type: 2}

@@ -46,6 +46,8 @@ namespace CGD.Level
         [SerializeField] private OvergrowthProfile _outdoorGround;
         [Tooltip("Grass drawn over its rolling ground (BIO's highlands), instanced; decoration only. Empty = none")]
         [SerializeField] private GroundCoverProfile _groundCover;
+        [Tooltip("The railing along its railed ledges, decks and galleries (TECH shrine's vermilion fences), made as Level Build Settings › Railing Prefab is. Empty = that one")]
+        [SerializeField] private GameObject _railing;
         [Tooltip("Places its outside has no site for (yet): a room of one of them is always one of this world's interiors, never out in it (weight 0 outdoors). Pinning a room outdoors still builds it there. The Room Lab's Coverage… lists every place's site in every world")]
         [SerializeField] private RoomFunction[] _keptIndoors = Array.Empty<RoomFunction>();
 
@@ -73,6 +75,7 @@ namespace CGD.Level
         public float OutdoorWallHeight => _outdoorWallHeight;
         public OvergrowthProfile OutdoorGround => _outdoorGround;
         public GroundCoverProfile GroundCover => _groundCover;
+        public GameObject Railing => _railing;
         public bool OutsideOpenToSky => _outsideOpenToSky;
         public IReadOnlyList<RoomFunction> KeptIndoors => _keptIndoors;
         public bool MakesAreas => _makesAreas && HasOutdoors;

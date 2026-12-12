@@ -4,7 +4,7 @@ The plan for one system that builds a reality's recognisable elements, consisten
 world that uses them: VOID's noir alleys, vacant lots and main streets, BIO's castles, ruins,
 villages and crypts, TECH's vertical city pieces and its shrines.
 
-Status: **steps 1 to 10 in code** (compiled outside Unity, their tests run outside Unity; not yet run in Unity). Step 10 is being extended to section 3's items never built (the owner's call): VOID town's back lane and TECH city's frontages and barrier lines are in; the shrine's vermilion fences and BIO's bridge over a gully are next. The skybridge-as-feature waits for a second world that wants a bridge. It follows the faction room rework
+Status: **steps 1 to 10 in code** (compiled outside Unity, their tests run outside Unity; not yet run in Unity). Step 10 is being extended to section 3's items never built (the owner's call): VOID town's back lane, TECH city's frontages and barrier lines and the shrine's vermilion fences are in; the shrine's vermilion fences and BIO's bridge over a gully are next. The skybridge-as-feature waits for a second world that wants a bridge. It follows the faction room rework
 (`faction_room_rework.md`), whose eleven steps are written but not yet run in Unity. See
 *Order* below before starting.
 
@@ -596,7 +596,15 @@ Each step is its own commit and can be stopped after.
    other piece stands as before; about 0.4 barrier lines a 30 × 24 plaza (2.5 barriers), 0.2 a
    36 × 36 one. Not on the plaza's Lane strips: those already hold its one city piece a room.
 
-   **Left**: the shrine's vermilion fences, BIO's bridge over
+   **TECH shrine's vermilion fences, as built.** The shrine's terraces were already railed along
+   their edges (its terrace rules' *Railed*), so the fence is the railing itself rather than a
+   feature beside it: `WorldForm` gained *Railing* (a prefab made as the build settings' *Railing
+   Prefab* is; empty = that one), and `ElevationGeometryBuilder` rails each raised area as the world
+   at its tiles (a shrine terrace in a city pocket is railed as the shrine) and the room's overpasses
+   and galleries as the room's world. TECH Shrine's is a new placeholder `VermilionFence`. Geometry
+   only: no structure, and so no seeded build, changes; compiled outside Unity, not seen.
+
+   **Left**: BIO's bridge over
    a gully, and the skybridge as a feature (when a second world wants a bridge).
 
 ## 6. Order and verification
