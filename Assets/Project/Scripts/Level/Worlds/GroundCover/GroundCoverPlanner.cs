@@ -18,19 +18,19 @@ namespace CGD.Level
 
         public readonly struct Tuft
         {
-            public Tuft(Vector3 position, float turn, float height)
+            public Tuft(Vector3 position, float turn, float scale)
             {
                 Position = position;
                 Turn     = turn;
-                Height   = height;
+                Scale    = scale;
             }
 
             // In the level's space, metres: x and z across the floor plan, y the ground under it.
             public Vector3 Position { get; }
             // Degrees about the vertical.
             public float   Turn     { get; }
-            // Metres tall.
-            public float   Height   { get; }
+            // Times its element's own size.
+            public float   Scale    { get; }
         }
 
         // `groundHeight`: metres at a point of the floor plan (tile units). `grows`: the ground tiles
@@ -54,7 +54,7 @@ namespace CGD.Level
                     var point = new Vector2(tile.x + random.Value, tile.y + random.Value);
                     if (Slope(point, tileSize, groundHeight) > profile.Steepest) continue;
                     var position = new Vector3(point.x * tileSize, groundHeight(point), point.y * tileSize);
-                    tufts.Add(new Tuft(position, random.Range(0f, 360f), profile.Height.Evaluate(random)));
+                    tufts.Add(new Tuft(position, random.Range(0f, 360f), profile.Scale.Evaluate(random)));
                 }
             }
             return tufts;

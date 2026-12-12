@@ -1,22 +1,25 @@
+using System.Collections.Generic;
 using CGD.Core;
 using UnityEngine;
 
 namespace CGD.Level
 {
-    // A world's ground cover (WorldForm › Ground Cover): tufts of grass scattered over its rolling
-    // ground, drawn instanced (GroundCoverRenderer). Decoration only: nothing collides with it or
-    // hides in it, so the cover and concealment that play stay props the planners count.
+    // A world's ground cover (WorldForm › Ground Cover): clusters of its elements (grass, clover,
+    // pebbles: ScatterElement) scattered over its rolling ground, drawn instanced
+    // (GroundCoverRenderer). This sets where and how thickly they grow; what each looks like is the
+    // element's. Decoration only: nothing collides with it or hides in it, so the cover and
+    // concealment that play stay props the planners count.
     [CreateAssetMenu(fileName = "GroundCoverProfile", menuName = "CGD/Level/Worlds/Ground Cover")]
     public class GroundCoverProfile : ScriptableObject
     {
-        [Tooltip("Drawn for every tuft, instanced: enable GPU Instancing on it, and render both faces")]
+        [Tooltip("Drawn for every cluster, instanced: a material with the CGD/Level/Scatter shader, GPU Instancing on")]
         [SerializeField] private Material _material;
-        [Tooltip("Blades in each tuft's mesh")]
-        [SerializeField, Range(1, 12)] private int _blades = 7;
-        [Tooltip("Tufts on a tile where the grass grows thickest")]
+        [Tooltip("What grows, each as often as its weight. Which one a cluster is doesn't change where clusters grow")]
+        [SerializeField] private List<ScatterMix> _elements = new();
+        [Tooltip("Clusters on a tile where it grows thickest")]
         [SerializeField, Min(0f)] private float _tuftsPerTile = 8f;
-        [Tooltip("Metres tall a tuft stands")]
-        [SerializeField] private FloatRange _height = new(0.3f, 0.6f);
+        [Tooltip("Each cluster's size, times its element's own (Scatter Element › Length)")]
+        [SerializeField] private FloatRange _scale = new(0.8f, 1.2f);
         [Tooltip("Tiles across a patch of thicker or thinner grass")]
         [SerializeField, Min(0.5f)] private float _patchSize = 4f;
         [Tooltip("Share of the grass the thinnest patches keep")]
@@ -25,14 +28,17 @@ namespace CGD.Level
         [SerializeField, Range(0f, 1f)] private float _steepest = 0.2f;
         [Tooltip("Metres from the camera past which it isn't drawn")]
         [SerializeField, Min(1f)] private float _drawDistance = 45f;
+        [Tooltip("Share of the draw distance from which elements start dropping out, fewer and fewer until none are left at the draw distance (so it thins away rather than stops)")]
+        [SerializeField, Range(0f, 1f)] private float _thinFrom = 0.5f;
 
         public Material  Material     => _material;
-        public int       Blades       => _blades;
+        public IReadOnlyList<ScatterMix> Elements => _elements;
         public float     TuftsPerTile => _tuftsPerTile;
-        public FloatRange Height      => _height;
+        public FloatRange Scale       => _scale;
         public float     PatchSize    => _patchSize;
         public float     Thinnest     => _thinnest;
         public float     Steepest     => _steepest;
         public float     DrawDistance => _drawDistance;
+        public float     ThinFrom     => _thinFrom * _drawDistance;
     }
 }

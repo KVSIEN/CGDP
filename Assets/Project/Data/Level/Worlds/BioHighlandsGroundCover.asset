@@ -13,13 +13,18 @@ MonoBehaviour:
   m_Name: BioHighlandsGroundCover
   m_EditorClassIdentifier: CGD.Runtime::CGD.Level.GroundCoverProfile
   _material: {fileID: 2100000, guid: 9590965f59e14812b29a6c5b42a85fdf, type: 2}
-  _blades: 7
+  _elements:
+  - Element: {fileID: 11400000, guid: 0be1525e6d614155996957b53ad22d5a, type: 2}
+    Weight: 1
+  - Element: {fileID: 11400000, guid: bc802ffbd9c54ea292f5b69baabdec8e, type: 2}
+    Weight: 0.12
   _tuftsPerTile: 8
-  _height:
-    Min: 0.3
-    Max: 0.6
+  _scale:
+    Min: 0.8
+    Max: 1.2
     Bias: 0
   _patchSize: 4
   _thinnest: 0.2
   _steepest: 0.2
   _drawDistance: 45
+  _thinFrom: 0.5

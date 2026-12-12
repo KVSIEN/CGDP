@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CGD.Algorithms;
 using CGD.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -6,32 +7,41 @@ using UnityEngine.Rendering;
 namespace CGD.Level
 {
     // Draws the ground cover of every room that has some (GroundCoverPlanner), instanced: a few
-    // draw calls of up to 1023 tufts each rather than thousands of objects. A room's tufts are
-    // skipped while the RoomCuller hides the room, and batches farther from the camera than the
-    // profile's draw distance aren't sent. Casts no shadows. Added by LevelBuilder.
+    // draw calls of up to 1023 clusters each rather than thousands of objects, a batch per room
+    // and cluster mesh (an element of the profile's mix and one of its variants). A room's
+    // clusters are skipped while the RoomCuller hides the room, batches farther from the camera
+    // than the profile's draw distance aren't sent, and nearer ones thin out toward it in the
+    // shader. The meshes come from ScatterMeshes each frame, so an element changed in play mode
+    // reshapes the field at once. Casts no shadows. Added by LevelBuilder.
     public class GroundCoverRenderer : MonoBehaviour
     {
         private const int BatchSize = 1023;
+        // Salts for the hashes that pick a cluster's element and variant from where it stands.
+        private const uint ElementSalt = 0x5ca77e01u, VariantSalt = 0x5ca77e02u;
+
+        private static readonly int ThinStartId = Shader.PropertyToID("_ThinStart");
+        private static readonly int ThinEndId   = Shader.PropertyToID("_ThinEnd");
 
         private sealed class Batch
         {
             public int Room;
-            public Mesh Mesh;
+            public ScatterElement Element;
+            public int Variant;
             public Material Material;
             public float DrawDistance;
+            public MaterialPropertyBlock Thinning;
             public Matrix4x4[] Matrices;
             public Bounds Bounds;
         }
 
         private readonly List<Batch> _batches = new();
-        // One tuft mesh per blade count the profiles ask for.
-        private readonly Dictionary<int, Mesh> _meshes = new();
+        private readonly ScatterMeshes _meshes = new();
         private Camera _camera;
         private RoomCuller _culler;
 
         public int TuftCount { get; private set; }
 
-        // `level`: the level's root (tufts are planned in its space). `culler` may be null.
+        // `level`: the level's root (clusters are planned in its space). `culler` may be null.
         // `seed`: LevelSeeds.GroundCover; each room draws from its own stream of it.
         public void Begin(LevelLayout layout, Transform level, Camera viewer, RoomCuller culler, Seed seed)
         {
@@ -40,7 +50,7 @@ namespace CGD.Level
             foreach (LevelRoom room in layout.Rooms.Values)
             {
                 if (room.Structure == null || !room.Structure.HasGround) continue;
-                // The room's own world's grass, then each pocket's (a hidden valley in a cave), each
+                // The room's own world's cover, then each pocket's (a hidden valley in a cave), each
                 // over the ground of its own world.
                 Seed roomSeed = seed.Derive(room.Node.Id);
                 Plant(layout, level, room, room.Form, roomSeed);
@@ -53,35 +63,56 @@ namespace CGD.Level
         private void Plant(LevelLayout layout, Transform level, LevelRoom room, WorldForm form, Seed seed)
         {
             GroundCoverProfile profile = form != null ? form.GroundCover : null;
-            if (profile == null || profile.Material == null) return;
+            if (profile == null || profile.Material == null || ScatterMix.Pick(profile.Elements, 0f) == null) return;
 
-            if (!_meshes.ContainsKey(profile.Blades)) _meshes[profile.Blades] = GrassTuftMesh.Build(profile.Blades);
             int deck = room.Deck;
             List<GroundCoverPlanner.Tuft> tufts = GroundCoverPlanner.Plan(room.Structure, layout.TileSize,
                 point => layout.GroundHeight(deck, point), profile, new RandomStream(seed), tile => room.FormAt(tile) == form);
-            if (tufts.Count > 0) AddBatches(room.Node.Id, profile, tufts, level.localToWorldMatrix);
+            if (tufts.Count == 0) return;
+
+            TuftCount += tufts.Count;
+            var thinning = new MaterialPropertyBlock();
+            thinning.SetFloat(ThinStartId, profile.ThinFrom);
+            thinning.SetFloat(ThinEndId, profile.DrawDistance);
+            foreach (KeyValuePair<(ScatterElement, int), List<Matrix4x4>> group in Group(profile, tufts, level.localToWorldMatrix))
+                AddBatches(room.Node.Id, profile, thinning, group.Key.Item1, group.Key.Item2, group.Value);
         }
 
-        private void AddBatches(int room, GroundCoverProfile profile, List<GroundCoverPlanner.Tuft> tufts, Matrix4x4 toWorld)
+        // Each cluster's matrix under the element and variant it draws, chosen by where it stands
+        // rather than from the room's stream, so the mix never moves the clusters themselves.
+        private static Dictionary<(ScatterElement, int), List<Matrix4x4>> Group(GroundCoverProfile profile,
+            List<GroundCoverPlanner.Tuft> tufts, Matrix4x4 toWorld)
         {
-            TuftCount += tufts.Count;
-            for (int start = 0; start < tufts.Count; start += BatchSize)
+            var groups = new Dictionary<(ScatterElement, int), List<Matrix4x4>>();
+            foreach (GroundCoverPlanner.Tuft tuft in tufts)
             {
-                int count = Mathf.Min(BatchSize, tufts.Count - start);
+                int x = Mathf.RoundToInt(tuft.Position.x * 100f), z = Mathf.RoundToInt(tuft.Position.z * 100f);
+                ScatterElement element = ScatterMix.Pick(profile.Elements, CoordinateHash.Value01(x, z, ElementSalt));
+                int variant = CoordinateHash.Pick(x, z, VariantSalt, element.Variants);
+                var key = (element, variant);
+                if (!groups.TryGetValue(key, out List<Matrix4x4> matrices)) groups[key] = matrices = new List<Matrix4x4>();
+                matrices.Add(toWorld * Matrix4x4.TRS(tuft.Position, Quaternion.Euler(0f, tuft.Turn, 0f), Vector3.one * tuft.Scale));
+            }
+            return groups;
+        }
+
+        private void AddBatches(int room, GroundCoverProfile profile, MaterialPropertyBlock thinning,
+                                ScatterElement element, int variant, List<Matrix4x4> matrices)
+        {
+            for (int start = 0; start < matrices.Count; start += BatchSize)
+            {
+                int count = Mathf.Min(BatchSize, matrices.Count - start);
                 var batch = new Batch
                 {
-                    Room = room, Mesh = _meshes[profile.Blades], Material = profile.Material,
-                    DrawDistance = profile.DrawDistance, Matrices = new Matrix4x4[count],
+                    Room = room, Element = element, Variant = variant, Material = profile.Material,
+                    DrawDistance = profile.DrawDistance, Thinning = thinning, Matrices = new Matrix4x4[count],
                 };
-                for (int i = 0; i < count; i++)
-                {
-                    GroundCoverPlanner.Tuft tuft = tufts[start + i];
-                    batch.Matrices[i] = toWorld * Matrix4x4.TRS(tuft.Position, Quaternion.Euler(0f, tuft.Turn, 0f), Vector3.one * tuft.Height);
-                    Vector3 at = batch.Matrices[i].GetColumn(3);
-                    if (i == 0) batch.Bounds = new Bounds(at, Vector3.zero);
-                    else batch.Bounds.Encapsulate(at);
-                }
-                batch.Bounds.Expand(2f);
+                matrices.CopyTo(start, batch.Matrices, 0, count);
+                // Room for the tallest cluster and its sway round the feet.
+                float reach = element.Length.Max * profile.Scale.Max + 0.5f;
+                batch.Bounds = new Bounds(batch.Matrices[0].GetColumn(3), Vector3.zero);
+                for (int i = 1; i < count; i++) batch.Bounds.Encapsulate(batch.Matrices[i].GetColumn(3));
+                batch.Bounds.Expand(2f * reach);
                 _batches.Add(batch);
             }
         }
@@ -98,14 +129,12 @@ namespace CGD.Level
                     shadowCastingMode = ShadowCastingMode.Off,
                     receiveShadows = true,
                     worldBounds = batch.Bounds,
+                    matProps = batch.Thinning,
                 };
-                Graphics.RenderMeshInstanced(parameters, batch.Mesh, 0, batch.Matrices);
+                Graphics.RenderMeshInstanced(parameters, _meshes.Get(batch.Element, batch.Variant), 0, batch.Matrices);
             }
         }
 
-        private void OnDestroy()
-        {
-            foreach (Mesh mesh in _meshes.Values) Destroy(mesh);
-        }
+        private void OnDestroy() => _meshes.Clear();
     }
 }
