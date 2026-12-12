@@ -53,6 +53,8 @@ namespace CGD.Level
         [SerializeField] private WeightedLootFilter[] _searchLean = Array.Empty<WeightedLootFilter>();
         [Tooltip("Optional — what grows over its floor where it stands indoors (a park's lawn): a ground cover kept off its paths and furniture. Outdoors, its world's cover grows instead. Empty = bare floor")]
         [SerializeField] private GroundCoverProfile _groundCover;
+        [Tooltip("Share of its indoor rooms that grow the ground cover, rolled per room (1 = every one): a farm that is sometimes grassed over between its beds")]
+        [SerializeField, Range(0f, 1f)] private float _groundCoverChance = 1f;
 
         public string DisplayName => _displayName;
         public RoomCategory Category => _category;
@@ -62,6 +64,7 @@ namespace CGD.Level
         public LandmarkRoomDefinition Landmark => _landmark;
         public WeightedLootFilter[] SearchLean => _searchLean;
         public GroundCoverProfile GroundCover => _groundCover;
+        public float GroundCoverChance => _groundCoverChance;
         public bool   IsUnique    => _unique || _landmark != null;
         public bool   OpenCeiling => _openCeiling;
         // Corner chamfer in tiles, or `fallback` when this function doesn't set one.

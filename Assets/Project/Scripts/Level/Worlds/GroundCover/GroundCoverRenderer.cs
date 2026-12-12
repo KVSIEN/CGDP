@@ -56,10 +56,19 @@ namespace CGD.Level
                 PlantWorld(layout, level, room, room.Form, roomSeed);
                 foreach (StructurePocket pocket in room.Structure.Pockets)
                     PlantWorld(layout, level, room, pocket.Form, roomSeed.Derive("pocket").Derive(pocket.Area.x).Derive(pocket.Area.y));
-                if (!room.Outdoors && room.Function != null)
+                if (GrowsPlaceCover(room, roomSeed))
                     Plant(layout, level, room, room.Function.GroundCover, roomSeed.Derive("place"), tile => room.FormAt(tile) == room.Form);
             }
             enabled = _batches.Count > 0;
+        }
+
+        // An indoor room of a place with a cover of its own, if the room's roll (its own stream, so
+        // nothing else moves) comes up within the place's chance.
+        private static bool GrowsPlaceCover(LevelRoom room, Seed roomSeed)
+        {
+            RoomFunction place = room.Function;
+            if (room.Outdoors || place == null || place.GroundCover == null) return false;
+            return place.GroundCoverChance >= 1f || new RandomStream(roomSeed.Derive("place chance")).Chance(place.GroundCoverChance);
         }
 
         // A world's open-floor cover grows only in its outdoor rooms.
