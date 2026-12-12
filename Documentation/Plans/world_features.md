@@ -462,8 +462,27 @@ Each step is its own commit and can be stopped after.
    * Measured outside Unity (80 builds each): every room whole and hosting; per 36 × 36 room about
      2.5 cars and 2.5 more lamps (on top of the dressing's 1–2); 30 × 24 about 1.7 cars. Every world
      but VOID's streets builds identically.
-   Next, by world (section 3): TECH's city (rooftop garden, skybridge as a feature, signs and
-   kiosks along its lanes), TECH's shrine (teahouse, bell tower, a guardian pair at the top step),
+   **TECH's city, as built.**
+   * Ways in became a slot of their own first (`SiteSlot.WayIn`, appended): `WaysInStructureRule`
+     handed them out as Lanes, the slot the city's lane strips (platforms, tower cores, one a room)
+     already use, so the city could not line its ways in with anything else. The depths' set moved
+     its torches and collapse to Way In in its file; every world built identically (560 builds).
+   * **Roof garden** (`TechRoofGardenFeature`, Gap weight 1 beside the fountain court's 1): a
+     cluster, a `ShrineLantern` among rows of `Bush`es (1.1 m, low cover) and `RockSmall`s.
+   * **Kiosks along the ways in** (`TechKioskRowFeature`, a route on the new Way In slot, weight 1,
+     open 1, two a room, read by `TechCityWaysInStructureRule`, the plaza's last layer): a `Kiosk`
+     (1.1 m) and up to two `VendingMachine`s (2 m) beside the way.
+   * Measured outside Unity (80 builds each): rooms whole and hosting as before; the plaza's walls,
+     raised floor and shopfronts identical. Gap pieces a room 0.88 → 0.97 (garden 0.57, fountain
+     0.40). Kiosk rows about 1 a 36 × 36 room, none at 30 × 24: there the ways in climb onto the
+     raised walk with no stair where they meet it (the walk is raised after the walkway is laid), so
+     the ways-in rule finds no walkable way (TASKS.md).
+   * Not done: **signs** (an overhead or wall sign needs art, and a sign over the way needs
+     something to hang from: a gantry piece) and the **skybridge as a feature**: `OverpassStructureRule`
+     already builds it, and moving it into a feature is a refactor with no visible change, worth it
+     once a second world wants a bridge.
+
+   Next, by world (section 3): TECH's shrine (teahouse, bell tower, a guardian pair at the top step),
    BIO's highlands (waymarkers and a fence along its paths), VOID's frontages (stoops, awnings,
    neon: needs a builder that hands out a Frontage), VOID town's overgrown lot (long grass as
    concealment: needs a piece that hides without taking the floor).

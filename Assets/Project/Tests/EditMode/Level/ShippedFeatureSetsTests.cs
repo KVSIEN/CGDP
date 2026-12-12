@@ -73,7 +73,10 @@ namespace CGD.Tests
             new("Worlds/Features/TechShrineFeatureSet.asset", "Structure/TechShrineOutsideStructureRule.asset", new Vector2Int(26, 26), 8f,
                 "Structure/TechShrineGroundsStructureRule.asset", "Structure/TechShrineOpenGroundStructureRule.asset"),
             new("Worlds/Features/TechCityFeatureSet.asset", "Structure/TechCityPlazaStructureRule.asset", new Vector2Int(30, 24), 10f,
-                "Structure/TechCityLaneOpenGroundStructureRule.asset", "Structure/TechCityOpenGroundStructureRule.asset"),
+                "Structure/TechCityLaneOpenGroundStructureRule.asset", "Structure/TechCityOpenGroundStructureRule.asset", "Structure/TechCityWaysInStructureRule.asset"),
+            // A wide plaza too: a small one's ways in climb onto its raised lane with no stair, so nothing lines them.
+            new("Worlds/Features/TechCityFeatureSet.asset", "Structure/TechCityPlazaStructureRule.asset", new Vector2Int(36, 36), 10f,
+                "Structure/TechCityLaneOpenGroundStructureRule.asset", "Structure/TechCityOpenGroundStructureRule.asset", "Structure/TechCityWaysInStructureRule.asset"),
             new("Worlds/Features/VoidCityFeatureSet.asset", "Structure/VoidCityStreetsStructureRule.asset", new Vector2Int(36, 36), 12f,
                 "Structure/VoidCityStreetsStructureRule.asset"),
             new("Worlds/Features/VoidTownFeatureSet.asset", "Structure/VoidTownStreetsStructureRule.asset", new Vector2Int(36, 36), 8f,
