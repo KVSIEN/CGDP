@@ -22,8 +22,9 @@ namespace CGD.Level
     // station, a bar), else a building of one room it furnishes, its front door on the street.
     //
     // With Features, the town hands its ground out as sites (WorldSite) once its buildings stand:
-    // the lots left empty as Gaps, and each stretch of alley or street between two lots as an Alley
-    // or a Lane, built on from a stream of their own so the buildings are as they would be without.
+    // the lots left empty as Gaps, each stretch of alley or street between two lots as an Alley
+    // or a Lane, and the strip of way along each building's front as a Frontage, built on from a
+    // stream of their own so the buildings are as they would be without.
     [CreateAssetMenu(fileName = "TownStructureRule", menuName = "CGD/Level/Structure/Town")]
     public class TownStructureRule : RoomStructureRule, IPlaceHost
     {
@@ -45,7 +46,7 @@ namespace CGD.Level
         [SerializeField, Range(0f, 1f)] private float _emptyLotChance = 0.15f;
         [Tooltip("What furnishes the streets and plazas (benches, lamp posts, parked carts). Empty = bare streets")]
         [SerializeField] private RoomFunction _streetFunction;
-        [Tooltip("What stands on the town's empty lots (Gap), alleys (Alley) and streets (Lane). Empty = they are left bare")]
+        [Tooltip("What stands on the town's empty lots (Gap), alleys (Alley), streets (Lane) and along its buildings' fronts (Frontage). Empty = they are left bare")]
         [SerializeField] private FeatureSet _features;
 
         public override void Apply(RoomStructure structure, RandomStream random) => Build(structure, random, null);
@@ -60,8 +61,15 @@ namespace CGD.Level
 
             var built = new List<RectInt>();
             var empty = new List<RectInt>();
-            RectInt? hosted = place.HasValue ? TryHost(structure, Lots(columns, rows), place.Value, random) : null;
-            if (hosted.HasValue) built.Add(hosted.Value);
+            // Each building's lot and the side its front door is on.
+            var fronts = new List<(RectInt lot, Vector2Int front)>();
+            Vector2Int hostFront = default;
+            RectInt? hosted = place.HasValue ? TryHost(structure, Lots(columns, rows), place.Value, random, out hostFront) : null;
+            if (hosted.HasValue)
+            {
+                built.Add(hosted.Value);
+                fronts.Add((hosted.Value, hostFront));
+            }
             foreach ((int x, int width) in columns)
                 foreach ((int y, int depth) in rows)
                 {
@@ -69,21 +77,26 @@ namespace CGD.Level
                     if (hosted.HasValue && lot.Equals(hosted.Value)) continue;
                     bool leftOpen = random.Chance(_emptyLotChance);
                     if (!IsClear(structure, lot)) continue;
-                    if (!leftOpen && TryBuild(structure, lot, random, place?.Function)) built.Add(lot);
+                    if (!leftOpen && TryBuild(structure, lot, random, place?.Function, out Vector2Int front))
+                    {
+                        built.Add(lot);
+                        fronts.Add((lot, front));
+                    }
                     else empty.Add(lot);
                 }
 
             if (_streetFunction != null && TryFirstStreet(structure, built, out Vector2Int street))
                 structure.AddSpace(street, _streetFunction, "Street");
 
-            if (_features != null) _features.BuildOn(Sites(structure, columns, rows, empty, built), random.Fork("features"));
+            if (_features != null) _features.BuildOn(Sites(structure, columns, rows, empty, built, fronts), random.Fork("features"));
         }
 
         // The town's ground as sites: its empty lots, then every stretch of alley, then of street,
-        // between two lots. A way through is its own site with no buildings of its own to keep
-        // clear of (it runs between them), and its path runs down its middle.
+        // between two lots, then each building's front. A way through is its own site with no
+        // buildings of its own to keep clear of (it runs between them), and its path runs down its
+        // middle; a front's path runs along the building's front wall, a tile out from it.
         private List<WorldSite> Sites(RoomStructure structure, List<(int start, int size)> columns, List<(int start, int size)> rows,
-                                      List<RectInt> empty, List<RectInt> built)
+                                      List<RectInt> empty, List<RectInt> built, List<(RectInt lot, Vector2Int front)> fronts)
         {
             Vector2 wayIn = WorldSite.WayInto(structure);
             var sites = new List<WorldSite>();
@@ -103,7 +116,27 @@ namespace CGD.Level
             foreach (SiteSlot slot in new[] { SiteSlot.Alley, SiteSlot.Lane })
                 foreach ((SiteSlot kind, RectInt area, Vector2Int along) in ways)
                     if (kind == slot) sites.Add(WorldSite.Area(structure, slot, area, wayIn, new List<RectInt>(), MiddleLine(area, along)));
+            foreach ((RectInt lot, Vector2Int front) in fronts)
+                if (FrontLine(structure, lot, front) is List<Vector2Int> line) sites.Add(WorldSite.Along(structure, SiteSlot.Frontage, line, built));
             return sites;
+        }
+
+        // The tiles a tile out from the lot's `front` side, from one end of it to the other; null
+        // where part of it is outside the room.
+        private static List<Vector2Int> FrontLine(RoomStructure structure, RectInt lot, Vector2Int front)
+        {
+            var along = new Vector2Int(Mathf.Abs(front.y), Mathf.Abs(front.x));
+            Vector2Int start = new(front.x > 0 ? lot.xMax : front.x < 0 ? lot.xMin - 1 : lot.xMin,
+                                   front.y > 0 ? lot.yMax : front.y < 0 ? lot.yMin - 1 : lot.yMin);
+            int length = along.x != 0 ? lot.width : lot.height;
+            var line = new List<Vector2Int>(length);
+            for (int i = 0; i < length; i++)
+            {
+                Vector2Int tile = start + along * i;
+                if (!structure.Contains(tile)) return null;
+                line.Add(tile);
+            }
+            return line;
         }
 
         // A gap between two lots is an alley when it is an alley's width and that differs from a street's.
@@ -153,8 +186,9 @@ namespace CGD.Level
         // place's own building where a plan on the lot list hosts it (BuildingPlan.Hosts) and fits
         // a lot, else a building of one room. The lot it took, or null when no lot could hold it.
         // A place no plan hosts draws exactly as before.
-        private RectInt? TryHost(RoomStructure structure, List<RectInt> lots, HostedPlace place, RandomStream random)
+        private RectInt? TryHost(RoomStructure structure, List<RectInt> lots, HostedPlace place, RandomStream random, out Vector2Int built)
         {
+            built = default;
             Vector2 middle = structure.Footprint.Bounds.center;
             lots.Sort((a, b) => (a.center - middle).sqrMagnitude.CompareTo((b.center - middle).sqrMagnitude));
             lots.RemoveAll(lot => !IsClear(structure, lot));
@@ -164,7 +198,7 @@ namespace CGD.Level
                 foreach (RectInt lot in lots)
                 {
                     BuildingPlan plan = PickPlan(lot, random, place.Function);
-                    if (plan != null && TryOwnBuilding(structure, lot, plan, place, fronts, random)) return lot;
+                    if (plan != null && TryOwnBuilding(structure, lot, plan, place, fronts, random, out built)) return lot;
                 }
 
             foreach (RectInt lot in lots)
@@ -174,15 +208,18 @@ namespace CGD.Level
                 {
                     BuildingBlueprint blueprint = BuildingLayoutPlanner.OneRoom(lot, front, place.Function, place.Layout);
                     if (blueprint == null || !structure.Contains(blueprint.FrontDoor.B)) continue;
-                    if (BuildingBlueprintWriter.Write(structure, blueprint, shell: true, keepRoutesOpen: false)) return lot;
+                    if (!BuildingBlueprintWriter.Write(structure, blueprint, shell: true, keepRoutesOpen: false)) continue;
+                    built = front;
+                    return lot;
                 }
             }
             return null;
         }
 
         private static bool TryOwnBuilding(RoomStructure structure, RectInt lot, BuildingPlan plan, HostedPlace place,
-                                           List<Vector2Int> fronts, RandomStream random)
+                                           List<Vector2Int> fronts, RandomStream random, out Vector2Int built)
         {
+            built = default;
             var planner = new BuildingLayoutPlanner(plan);
             random.Shuffle(fronts);
             foreach (Vector2Int front in fronts)
@@ -190,7 +227,9 @@ namespace CGD.Level
                 BuildingBlueprint blueprint = planner.Plan(lot, front, random);
                 if (blueprint == null || !structure.Contains(blueprint.FrontDoor.B)) continue;
                 if (!BuildingHosting.TryHostInOwnBuilding(blueprint, place, plan.DisplayName)) continue;
-                if (BuildingBlueprintWriter.Write(structure, blueprint, shell: true, keepRoutesOpen: false)) return true;
+                if (!BuildingBlueprintWriter.Write(structure, blueprint, shell: true, keepRoutesOpen: false)) continue;
+                built = front;
+                return true;
             }
             return false;
         }
@@ -209,10 +248,12 @@ namespace CGD.Level
             return true;
         }
 
-        // A building from the lot list, its front door on a side that opens onto the street. Never
-        // the building of the room's own place (`hostedPlace`): the place has one building, its own.
-        private bool TryBuild(RoomStructure structure, RectInt lot, RandomStream random, RoomFunction hostedPlace)
+        // A building from the lot list, its front door on a side that opens onto the street
+        // (`built`: that side). Never the building of the room's own place (`hostedPlace`): the
+        // place has one building, its own.
+        private bool TryBuild(RoomStructure structure, RectInt lot, RandomStream random, RoomFunction hostedPlace, out Vector2Int built)
         {
+            built = default;
             BuildingPlan plan = PickPlan(lot, random, except: hostedPlace);
             if (plan == null) return false;
 
@@ -223,7 +264,9 @@ namespace CGD.Level
             {
                 BuildingBlueprint blueprint = planner.Plan(lot, front, random);
                 if (blueprint == null || !structure.Contains(blueprint.FrontDoor.B)) continue;
-                if (BuildingBlueprintWriter.Write(structure, blueprint, shell: true, keepRoutesOpen: false)) return true;
+                if (!BuildingBlueprintWriter.Write(structure, blueprint, shell: true, keepRoutesOpen: false)) continue;
+                built = front;
+                return true;
             }
             return false;
         }

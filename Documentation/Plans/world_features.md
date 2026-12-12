@@ -530,8 +530,25 @@ Each step is its own commit and can be stopped after.
      identical, its empty lots re-picked; an overgrown lot in about half of 36 × 36 rooms (0.12 at
      30 × 24), about 10 grass tiles each, almost none on a walkway.
 
-   **Left**, each needing something new first: VOID's frontages (stoops, awnings, neon: a builder
-   that hands out a building's street face as a Frontage site), TECH city's signs (art, and
+   **VOID's frontages, as built.**
+   * `SiteSlot.Frontage` (appended). `TownStructureRule` records the side each building's front
+     door was written on (the side it already chose; no new draws) and hands out the strip of way a
+     tile out along that wall as a Frontage, last among its sites, so the lots, alleys and streets
+     build as before.
+   * The front wall is a tall wall beside the strip, so a route's Against Wall pieces line it with
+     no new code: they take no floor and never stand on the door or its front.
+   * **Neon** (`VoidNeonFrontFeature`, city Frontage weight 1, open 2): a new placeholder
+     `NeonSign`, emissive, no light. **Porch light** (`VoidPorchLightFeature`, town, weight 1, open
+     1, three a room): a `StreetLamp` by the door.
+   * Measured outside Unity (80 builds, 36 × 36): rooms whole and hosting; the buildings and every
+     other piece identical. Neon 3.7 a city room; porch lights 2.2 a town room (lamps a town room
+     3 → 5.2). About 84% of signs hang on their own front: a one-sided wall piece picks its side at
+     random, so in a one-tile alley a sign can land on the building across the way.
+   * Not done: stoops and awnings (a stoop is a step at the door, which the doorway's front keeps
+     clear; an awning needs art), picket fences round a yard (the lot is all building), a neon sign
+     only on bars (the site doesn't know its building's plan).
+
+   **Left**, each needing something new first: TECH city's signs (art, and
    a gantry piece to hang one over the way) and the skybridge as a feature (when a second world
    wants a bridge).
 

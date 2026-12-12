@@ -11,5 +11,6 @@ namespace CGD.Level
         Grounds,  // wide ground for a large set piece of several parts: a highland's great plateau, a castle's
         Vault,    // a room of a building no place furnishes, left for the world to fill: a crypt's burial vaults
         WayIn,    // a doorway's walkway to the room's centre, the way the room is crossed: a cave's passage in
+        Frontage, // the strip of way along a building's front, its wall beside it: where a bar's sign or a porch light goes
     }
 }

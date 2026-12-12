@@ -197,6 +197,39 @@ namespace CGD.Tests
         }
 
         [Test]
+        public void TheTownHandsOutEachBuildingsFrontWithItsDoorAlongIt()
+        {
+            var recorder = Make<Recorder>();
+            TownStructureRule town = Town(emptyLotChance: 0f, alleyTiles: 0, Set(Slot(SiteSlot.Frontage, recorder)));
+
+            for (int seed = 1; seed <= 10; seed++)
+            {
+                recorder.Offered.Clear();
+                RoomStructure room = Room(40, 40, new Vector2Int(0, 20));
+                town.Apply(room, Stream(seed));
+                Assert.IsNotEmpty(recorder.Offered, $"seed {seed}: the buildings' fronts are handed out");
+                foreach (WorldSite site in recorder.Offered)
+                {
+                    Assert.AreEqual(SiteSlot.Frontage, site.Slot);
+                    Vector2Int along = site.Path[1] - site.Path[0];
+                    var across = new Vector2Int(along.y, along.x);
+                    // The front wall runs along one side of the line, all of it but the front door.
+                    int walled = Walled(room, site.Path, across), otherSide = Walled(room, site.Path, -across);
+                    int wall = Mathf.Max(walled, otherSide);
+                    Assert.AreEqual(site.Path.Count - 1, wall, $"seed {seed}: a wall all along the front at {site.Path[0]}, but its door");
+                }
+            }
+        }
+
+        private static int Walled(RoomStructure room, IReadOnlyList<Vector2Int> line, Vector2Int side)
+        {
+            int walled = 0;
+            foreach (Vector2Int tile in line)
+                if (room.IsPartitioned(tile, tile + side)) walled++;
+            return walled;
+        }
+
+        [Test]
         public void FeaturesLeaveTheTownsBuildingsAsTheyWere()
         {
             FeatureSet set = Set(Slot(SiteSlot.Gap, Make<RuinsFeature>()));
