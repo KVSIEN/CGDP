@@ -513,9 +513,25 @@ Each step is its own commit and can be stopped after.
      The paths are straight lines between sites (Bresenham), so only their stretches along a row or
      column get anything: a route stands only where the path runs straight through a tile.
 
+   **VOID town's overgrown lot, as built.** The piece that hides without taking the floor was
+   already there in part: `ConcealmentPatchSmall` (walk-through foliage with a `ConcealmentZone`,
+   about a tile) is the dressing's, and gates already stand as fixtures that claim nothing.
+   * `ClusterPiece.WalkThrough`: a cluster's piece laid with `WorldSite.TryLay` (free floor off
+     the doorways' fronts and the centre, of the centre's level, claimed by nothing, tagged Access
+     so furniture keeps off it) instead of stood as a prop.
+   * `RoomTraitMeasure` counted concealment from furnished props only, so grass laid by the
+     structure would have hidden the player but read as no concealment to the room's reading, the
+     stealth route and the Room Sweep. It now counts the structure's fixtures too (concealed and
+     hazard floor alike); no shipped fixture concealed before, so no other room reads differently.
+   * **Overgrown lot** (`VoidOvergrownLotFeature`, town Gap weight 1): 10–14 pieces in rows a tile
+     apart, mostly grass, a `LowWall` or two (a fallen fence). No swing set: it would be a new
+     placeholder that adds nothing to the fight a fence doesn't.
+   * Measured outside Unity (80 builds each): rooms whole and hosting; the town's buildings
+     identical, its empty lots re-picked; an overgrown lot in about half of 36 × 36 rooms (0.12 at
+     30 × 24), about 10 grass tiles each, almost none on a walkway.
+
    **Left**, each needing something new first: VOID's frontages (stoops, awnings, neon: a builder
-   that hands out a building's street face as a Frontage site), VOID town's overgrown lot (long
-   grass as concealment: a piece that hides without taking the floor), TECH city's signs (art, and
+   that hands out a building's street face as a Frontage site), TECH city's signs (art, and
    a gantry piece to hang one over the way) and the skybridge as a feature (when a second world
    wants a bridge).
 

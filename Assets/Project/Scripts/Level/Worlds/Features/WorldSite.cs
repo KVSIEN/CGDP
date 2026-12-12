@@ -144,6 +144,18 @@ namespace CGD.Level
             return true;
         }
 
+        // Something walked through (long grass) laid on the open floor of `tile`, of the centre's
+        // level, its +Z toward `facing`. It takes no floor, so the room stays whole and the way
+        // through it open, but the tile is kept clear of furniture (Access) so it stays somewhere
+        // to hide; only on free floor off what every site keeps clear (doorways' fronts, the centre).
+        public bool TryLay(Vector2Int tile, Vector2Int facing, GameObject prefab)
+        {
+            if (!Structure.IsFree(tile) || Structure.Has(tile, KeepOut) || Structure.LevelOf(tile) != Structure.LevelOf(Centre)) return false;
+            Structure.Tag(tile, RoomTileTags.Access);
+            Structure.AddFixture(new StructureFixture(tile + Vector2.one * 0.5f, facing, prefab));
+            return true;
+        }
+
         // A prop of `height` metres stood at `tile` against its wall on side `wall` (HasTallWall),
         // pushed back to it as a room's wall props are and facing away from it: a niche, a shelf.
         // It takes the tile as TryStandProp does.

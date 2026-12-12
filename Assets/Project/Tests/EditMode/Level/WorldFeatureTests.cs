@@ -160,6 +160,32 @@ namespace CGD.Tests
         }
 
         [Test]
+        public void WalkThroughPiecesLieOnOpenFloorWithoutTakingIt()
+        {
+            var feature = Make<ClusterFeature>();
+            var grass = new GameObject("Grass");
+            _made.Add(grass);
+            Set(feature, "_pieces", new[] { new ClusterPiece { Prefab = grass, WalkThrough = true } });
+            Set(feature, "_layout", ClusterLayout.Rows);
+            Set(feature, "_spacing", 1);
+            Set(feature, "_count", new IntRange(8, 8));
+
+            WorldSite site = Site(out RoomStructure room);
+            Assert.IsTrue(feature.TryBuild(site, null, Stream(3)));
+            Assert.AreEqual(8, room.Fixtures.Count, "as many as the count rolls");
+            var tiles = new HashSet<Vector2Int>();
+            foreach (StructureFixture fixture in room.Fixtures)
+            {
+                var tile = Vector2Int.FloorToInt(fixture.Position);
+                Assert.IsTrue(tiles.Add(tile), "one a tile");
+                Assert.IsFalse(room.Has(tile, RoomTileTags.Prop), $"{tile} is walked through, not taken");
+                Assert.IsTrue(room.Has(tile, RoomTileTags.Access), $"{tile} is kept clear of furniture");
+                Assert.AreEqual(0f, room.PropHeightAt(tile), 1e-4f, "never cover");
+            }
+            Assert.IsTrue(room.StaysConnected(System.Array.Empty<Vector2Int>()), "the room stays whole");
+        }
+
+        [Test]
         public void ClusterRowsStandASpacingApartFacingTheWayIn()
         {
             var feature = Make<ClusterFeature>();

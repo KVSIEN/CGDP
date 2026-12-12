@@ -11,7 +11,8 @@ namespace CGD.Level
     // raked gravel. The centre piece stands first, if there is one, and the cluster stands only
     // if it does; the pieces then take spots in a ring, in rows or against its walls (Layout), only within the site
     // (a narrow crypt vault's rows never reach through its wall into the next room). Each is a prop
-    // stood at its tile (WorldSite.TryStandProp), of its height: seen over, or cover, as that says.
+    // stood at its tile (WorldSite.TryStandProp), of its height: seen over, or cover, as that says;
+    // or, walked through (long grass), laid on the floor without taking it (WorldSite.TryLay).
     [CreateAssetMenu(fileName = "ClusterFeature", menuName = "CGD/Level/Worlds/Features/Cluster")]
     public class ClusterFeature : WorldFeature
     {
@@ -61,7 +62,8 @@ namespace CGD.Level
                 if (piece == null) continue;
                 // In a ring each faces the centre (a tent's open end toward the fire); in rows, the way in.
                 Vector2Int facing = _layout == ClusterLayout.Ring ? site.Centre - spot : rowFacing;
-                if (site.TryStandProp(spot, facing, piece.Prefab, piece.Height)) stood++;
+                bool laid = piece.WalkThrough ? site.TryLay(spot, facing, piece.Prefab) : site.TryStandProp(spot, facing, piece.Prefab, piece.Height);
+                if (laid) stood++;
             }
             return stood;
         }

@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 56c9ce679aa14cdbad411e959d725254, type: 3}
+  m_Name: VoidOvergrownLotFeature
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Level.ClusterFeature
+  _displayName: Overgrown Lot
+  _centre: {fileID: 0}
+  _centreHeight: 0
+  _pieces:
+  - Prefab: {fileID: 8100000000000031001, guid: c3d5e7f9a1b24c68d0e2f4a6b8c1d3e5, type: 3}
+    Height: 0
+    Weight: 5
+    WalkThrough: 1
+  - Prefab: {fileID: 6904676228801743758, guid: b2b8353b6e6870581403ab7a1cae6800, type: 3}
+    Height: 0.9
+    Weight: 1
+    WalkThrough: 0
+  _count:
+    Min: 10
+    Max: 14
+    Bias: 0
+  _layout: 1
+  _reach: 2
+  _spacing: 1
