@@ -89,6 +89,9 @@ MonoBehaviour:
   _fill: 1
   _smallest: 0.7
   _inset: 0.1
+  _ground:
+    serializedVersion: 2
+    m_Bits: 1
   _standIn: {fileID: 8100000000000031014}
   _castShadows: 0
   _drawDistance: 60

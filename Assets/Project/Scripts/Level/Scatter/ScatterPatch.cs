@@ -13,6 +13,9 @@ namespace CGD.Level
     // patch is, so the grass a character hides in is exactly the zone that hides them. The prop's
     // stand-in (its placeholder box) is switched off once the grass is in. Where each cluster
     // stands follows from the patch's position, so a patch looks the same each time it is built.
+    // Each cluster stands on whatever ground lies under it (Ground), so a patch on a slope or
+    // over a step follows it rather than floating off its box's flat bottom; the level's
+    // geometry is built before its props, so the ground is there when the patch wakes.
     [RequireComponent(typeof(BoxCollider))]
     public class ScatterPatch : MonoBehaviour
     {
@@ -32,11 +35,16 @@ namespace CGD.Level
         [SerializeField, Range(0.1f, 1f)] private float _smallest = 0.7f;
         [Tooltip("Metres in from the box's edges the outermost clusters stand")]
         [SerializeField, Min(0f)] private float _inset = 0.1f;
+        [Tooltip("Layers each cluster is set down on, looking down through the box (and a little below it). Nothing found = the box's bottom")]
+        [SerializeField] private LayerMask _ground = 1;
         [Tooltip("Optional — what drew the patch before it grew (the prop's placeholder box): switched off once the grass is in")]
         [SerializeField] private Renderer _standIn;
         [SerializeField] private bool _castShadows;
         [Tooltip("Metres from the camera past which it isn't drawn: it thins out from half of this")]
         [SerializeField, Min(1f)] private float _drawDistance = 60f;
+
+        // Metres above the box's top a cluster's look for ground starts, and below its bottom it gives up.
+        private const float GroundSearch = 1.5f;
 
         private Mesh _mesh;
 
@@ -57,9 +65,14 @@ namespace CGD.Level
             RandomStream random = Stream();
             var data = new ScatterMeshData();
             List<Vector2> points = ScatterPatchLayout.Points(new Vector2(Mathf.Abs(size.x), Mathf.Abs(size.z)), _density, _inset, random);
+            // The child's space: the object's position and turn, in metres.
+            Matrix4x4 toWorld = Matrix4x4.TRS(transform.position, transform.rotation, Vector3.one);
+            Matrix4x4 toLocal = toWorld.inverse;
+            if (_ground.value != 0) Physics.SyncTransforms();
             foreach (Vector2 point in points)
             {
                 var origin = new Vector3(foot.x + point.x, foot.y, foot.z + point.y);
+                origin.y = GroundUnder(origin, Mathf.Abs(size.y), toWorld, toLocal);
                 ScatterClusterBuilder.AddCluster(data, _element, random, origin, random.Range(0f, 360f), tallest * random.Range(_smallest, 1f));
             }
             if (data.VertexCount == 0) return;
@@ -67,6 +80,18 @@ namespace CGD.Level
             _mesh = data.ToMesh($"{name} {_element.name}");
             Draw(scale);
             if (_standIn != null) _standIn.enabled = false;
+        }
+
+        // The height in the child's space of the first ground under `origin`, looking down from
+        // above the box's top; the box's bottom when there is none.
+        private float GroundUnder(Vector3 origin, float boxHeight, Matrix4x4 toWorld, Matrix4x4 toLocal)
+        {
+            if (_ground.value == 0) return origin.y;
+            Vector3 up = transform.up;
+            Vector3 start = toWorld.MultiplyPoint3x4(origin) + up * (boxHeight + GroundSearch);
+            float reach = boxHeight + 2f * GroundSearch;
+            if (!Physics.Raycast(start, -up, out RaycastHit hit, reach, _ground, QueryTriggerInteraction.Ignore)) return origin.y;
+            return toLocal.MultiplyPoint3x4(hit.point).y;
         }
 
         // On a child in metres (the object's scale undone), turned and placed with the object.
