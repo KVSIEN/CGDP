@@ -393,6 +393,40 @@ namespace CGD.Tests
         }
 
         [Test]
+        public void OutdoorFloorCoverGrowsOnFlatFloorAndWallReachKeepsItByTheWalls()
+        {
+            RoomStructure room = Land();
+            GroundCoverProfile cover = Grass();
+            SetField(cover, "_ground", GroundCoverGround.OutdoorFloor);
+            List<GroundCoverPlanner.Tuft> anywhere = GroundCoverPlanner.Plan(room, 3f, point => 0f, cover, Stream(4));
+            Assert.Greater(anywhere.Count, room.Footprint.Count, "it grows over flat floor");
+
+            SetField(cover, "_wallReach", 2);
+            List<GroundCoverPlanner.Tuft> byWalls = GroundCoverPlanner.Plan(room, 3f, point => 0f, cover, Stream(4));
+            Assert.Greater(byWalls.Count, 0);
+            Assert.Less(byWalls.Count, anywhere.Count, "fewer, only near the walls");
+            foreach (GroundCoverPlanner.Tuft tuft in byWalls)
+            {
+                var tile = new Vector2Int(Mathf.FloorToInt(tuft.Position.x / 3f), Mathf.FloorToInt(tuft.Position.z / 3f));
+                Assert.IsTrue(NearWallOrStructure(room, tile, 2), $"{tile} is within two tiles of a wall");
+            }
+        }
+
+        private static bool NearWallOrStructure(RoomStructure room, Vector2Int tile, int reach)
+        {
+            for (int x = -reach; x <= reach; x++)
+                for (int y = -reach; y <= reach; y++)
+                {
+                    Vector2Int near = tile + new Vector2Int(x, y);
+                    if (!room.Contains(near) || room.Has(near, RoomTileTags.Structure)) return true;
+                }
+            return false;
+        }
+
+        private static void SetField(object target, string field, object value) =>
+            target.GetType().GetField(field, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(target, value);
+
+        [Test]
         public void GrassIsTheSameForTheSameSeedAndNoneOnFlatFloor()
         {
             var rule = Make<HighlandStructureRule>();

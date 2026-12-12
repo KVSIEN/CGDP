@@ -49,7 +49,7 @@ namespace CGD.Level
             _culler = culler;
             foreach (LevelRoom room in layout.Rooms.Values)
             {
-                if (room.Structure == null || !room.Structure.HasGround) continue;
+                if (room.Structure == null) continue;
                 // The room's own world's cover, then each pocket's (a hidden valley in a cave), each
                 // over the ground of its own world.
                 Seed roomSeed = seed.Derive(room.Node.Id);
@@ -64,6 +64,7 @@ namespace CGD.Level
         {
             GroundCoverProfile profile = form != null ? form.GroundCover : null;
             if (profile == null || profile.Material == null || ScatterMix.Pick(profile.Elements, 0f) == null) return;
+            if (profile.Ground == GroundCoverGround.OutdoorFloor && !room.Outdoors) return;
 
             int deck = room.Deck;
             List<GroundCoverPlanner.Tuft> tufts = GroundCoverPlanner.Plan(room.Structure, layout.TileSize,

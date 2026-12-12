@@ -18,6 +18,8 @@ MonoBehaviour:
     Weight: 1
   - Element: {fileID: 11400000, guid: bc802ffbd9c54ea292f5b69baabdec8e, type: 2}
     Weight: 0.12
+  _ground: 0
+  _wallReach: 0
   _tuftsPerTile: 8
   _scale:
     Min: 0.8

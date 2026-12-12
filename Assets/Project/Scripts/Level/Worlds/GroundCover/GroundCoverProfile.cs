@@ -5,7 +5,7 @@ using UnityEngine;
 namespace CGD.Level
 {
     // A world's ground cover (WorldForm › Ground Cover): clusters of its elements (grass, clover,
-    // pebbles: ScatterElement) scattered over its rolling ground, drawn instanced
+    // pebbles: ScatterElement) scattered over its rolling ground or its outdoor rooms' floor, drawn instanced
     // (GroundCoverRenderer). This sets where and how thickly they grow; what each looks like is the
     // element's. Decoration only: nothing collides with it or hides in it, so the cover and
     // concealment that play stay props the planners count.
@@ -16,6 +16,10 @@ namespace CGD.Level
         [SerializeField] private Material _material;
         [Tooltip("What grows, each as often as its weight. Which one a cluster is doesn't change where clusters grow")]
         [SerializeField] private List<ScatterMix> _elements = new();
+        [Tooltip("Rolling Ground: only over rolling ground (BIO's highlands). Outdoor Floor: over any open floor of the world's outdoor rooms")]
+        [SerializeField] private GroundCoverGround _ground = GroundCoverGround.RollingGround;
+        [Tooltip("Tiles from the room's walls and anything built in it that it grows within, thinner the further out (tufts along a wall's foot). 0 = anywhere")]
+        [SerializeField, Min(0)] private int _wallReach;
         [Tooltip("Clusters on a tile where it grows thickest")]
         [SerializeField, Min(0f)] private float _tuftsPerTile = 8f;
         [Tooltip("Each cluster's size, times its element's own (Scatter Element › Length)")]
@@ -33,6 +37,8 @@ namespace CGD.Level
 
         public Material  Material     => _material;
         public IReadOnlyList<ScatterMix> Elements => _elements;
+        public GroundCoverGround Ground => _ground;
+        public int       WallReach    => _wallReach;
         public float     TuftsPerTile => _tuftsPerTile;
         public FloatRange Scale       => _scale;
         public float     PatchSize    => _patchSize;

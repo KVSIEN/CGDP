@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fd21224799b94e018f0f393f99897eef, type: 3}
+  m_Name: BioDepthsGroundCover
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Level.GroundCoverProfile
+  _material: {fileID: 2100000, guid: 9590965f59e14812b29a6c5b42a85fdf, type: 2}
+  _elements:
+  - Element: {fileID: 11400000, guid: 64d835f8195a4a5292a49d7737909b12, type: 2}
+    Weight: 1
+  _ground: 1
+  _wallReach: 0
+  _tuftsPerTile: 5
+  _scale:
+    Min: 0.8
+    Max: 1.3
+    Bias: 0
+  _patchSize: 3
+  _thinnest: 0.1
+  _steepest: 0.2
+  _drawDistance: 30
+  _thinFrom: 0.5

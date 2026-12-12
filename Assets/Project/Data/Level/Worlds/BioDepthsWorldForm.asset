@@ -23,7 +23,7 @@ MonoBehaviour:
   _outsideOpenToSky: 0
   _outsideName: Caves and halls
   _outdoorGround: {fileID: 11400000, guid: 3e13faf5f5f14d3097f6be39ebf8126c, type: 2}
-  _groundCover: {fileID: 0}
+  _groundCover: {fileID: 11400000, guid: 84c78e4389454fffa77b4a7f39934ed5, type: 2}
   _keptIndoors:
   - {fileID: 11400000, guid: d64da13ed0b6470fa3547ffbf57e0496, type: 2}
   - {fileID: 11400000, guid: 78e94437fb0b468ba1e4ee209af9794e, type: 2}
