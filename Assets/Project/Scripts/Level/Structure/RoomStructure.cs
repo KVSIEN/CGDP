@@ -26,6 +26,7 @@ namespace CGD.Level
         private const RoomTileTags Taken = Solid | RoomTileTags.Access | RoomTileTags.Stairs | RoomTileTags.Landing | RoomTileTags.Overpass;
 
         private readonly List<StructurePillar> _pillars = new();
+        private readonly List<FeatureTry> _features = new();
         private readonly List<StructureFixture> _fixtures = new();
         private readonly List<PartitionEdge> _partitions = new();
         private readonly List<DiagonalWall> _diagonals = new();
@@ -147,6 +148,7 @@ namespace CGD.Level
         {
             var copy = new RoomStructure(Footprint, WallHeight, _grid);
             copy._pillars.AddRange(_pillars);
+            copy._features.AddRange(_features);
             copy._fixtures.AddRange(_fixtures);
             copy._partitions.AddRange(_partitions);
             copy._diagonals.AddRange(_diagonals);
@@ -263,6 +265,7 @@ namespace CGD.Level
             Relief ??= part.Relief;
 
             _pillars.AddRange(part._pillars);
+            _features.AddRange(part._features);
             _fixtures.AddRange(part._fixtures);
             _partitions.AddRange(part._partitions);
             _diagonals.AddRange(part._diagonals);
@@ -528,6 +531,12 @@ namespace CGD.Level
                 _pillars.RemoveAll(pillar => pillar.Block && pillar.Position == tile + Vector2.one * 0.5f);
             }
         }
+
+        // The world features its sites tried to build, in order (WorldSite.TryBuild).
+        public IReadOnlyList<FeatureTry> Features => _features;
+
+        // Notes a feature a site tried, and whether it stood.
+        public void NoteFeature(WorldFeature feature, SiteSlot slot, bool stood) => _features.Add(new FeatureTry(feature, slot, stood));
 
         // A prop stood at a set spot (StructureFixture). It takes no floor: the caller keeps what it needs clear.
         public void AddFixture(StructureFixture fixture) => _fixtures.Add(fixture);

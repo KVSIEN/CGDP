@@ -2782,7 +2782,7 @@ the outside, where the place needs a site of its own.
 | `WorldForm` › *Kept Indoors*, `BuildsOutside` | Places the world's outside has no site for: a room of one is always one of its interiors (`RoomPlacer.IsOutdoors` makes no outdoor draw for it). A pin outdoors still wins |
 | `BuildingPlan` › *Hosts* | The places a plan is the building of. `TownStructureRule` puts a hosted place in its own building on the lot nearest the room's middle when a plan on its lot list hosts it and fits a lot, else a building of one room as before |
 | `BuildingHosting.TryHostInOwnBuilding` | The place in the plan's own room for it (the first it furnishes), else the back room, named as the building (Police Station, Hospital) |
-| `PlaceCoverage`, `PlaceCoverageCell`, `PlaceCoverageReport`, `PlaceCoverageWindow` (Room Lab › *Coverage…*) | Every place out in every world over a few seeds: whether it got a site, what and how big, whether its required pieces stood in it; places kept indoors listed; gaps (neither hosted nor kept indoors) first |
+| `PlaceCoverage`, `PlaceCoverageCell`, `PlaceCoverageReport`, `PlaceCoverageWindow`, `FeatureTally` (Room Lab › *Coverage…*) | Every place out in every world over a few seeds: whether it got a site, what and how big, whether its required pieces stood in it; places kept indoors listed; gaps (neither hosted nor kept indoors) first. Per world, a table of its world features over the rooms built: how often each was tried on its kind of site and stood (marked *never fits* at 0), read off each room's record (`RoomStructure.Features`: every feature a site tries goes through `WorldSite.TryBuild`, which notes it) |
 
 - **Hosted** means a site in at least half its rooms and everything the place requires in that
   site every time.

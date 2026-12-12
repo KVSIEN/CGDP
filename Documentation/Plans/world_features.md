@@ -276,8 +276,9 @@ Each step is its own commit and can be stopped after.
    in its world and checks it stands. Measured outside Unity: every room stays whole and hosts its
    place as before; per room the town gains about 10 walls of burnt-out shell and 6 headstones,
    the city 1.2 dead ends, the shrine one or two courtyards; the open-ground search costs 1–4 ms a
-   room. Left: the Room Lab's *Coverage…* listing features needs a record of which feature built
-   what, and the Editor can't be compiled outside Unity; it waits for a Unity session.
+   room. The Room Lab's *Coverage…* listing features came after: every feature a site tries is
+   noted on the room (`WorldSite.TryBuild` → `RoomStructure.Features`), and the coverage report
+   ends each world with a table of its features, how often tried and stood (`FeatureTally`).
 
 5. **Piece log and `RuinedFeature`.** *Ruined Cottage* rebuilds today's ruins look from a cottage;
    the old `RuinsSiteKind` stays until the owner prefers the new one (its output differs).

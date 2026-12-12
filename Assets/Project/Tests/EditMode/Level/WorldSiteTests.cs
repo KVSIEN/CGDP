@@ -307,6 +307,29 @@ namespace CGD.Tests
         }
 
         [Test]
+        public void EveryFeatureASiteTriesIsNotedOnTheRoom()
+        {
+            var stands = Make<Recorder>();
+            stands.Claims = true;
+            var fails = Make<Recorder>();
+            RoomStructure room = Room(30, 24, new Vector2Int(0, 12));
+            var sites = new List<WorldSite>(OpenGround.Sites(room, SiteSlot.Gap, 1, 2));
+
+            Assert.IsTrue(sites[0].TryBuild(stands, null, Stream(1)));
+            Assert.IsFalse(sites[1].TryBuild(fails, null, Stream(1)));
+            Assert.AreEqual(2, room.Features.Count);
+            Assert.AreSame(stands, room.Features[0].Feature);
+            Assert.IsTrue(room.Features[0].Stood);
+            Assert.AreEqual(SiteSlot.Gap, room.Features[0].Slot);
+            Assert.IsFalse(room.Features[1].Stood, "a feature that didn't fit is noted too");
+
+            FeatureSet set = Set(Slot(SiteSlot.Gap, stands, most: 1));
+            set.BuildOn(SiteSlot.Gap, OpenGround.Sites(room, SiteSlot.Gap, 1, 2), Stream(2));
+            Assert.AreEqual(3, room.Features.Count, "the set's pick noted as well");
+            Assert.AreEqual(1, room.Copy().Features.Count - 2, "a copy keeps the record");
+        }
+
+        [Test]
         public void TheOpenGroundRuleBuildsFromItsOwnStream()
         {
             var rule = Make<OpenGroundStructureRule>();

@@ -71,7 +71,7 @@ namespace CGD.Level
                 if (features == null || (features.MostPerRoom > 0 && built[(int)site.Slot] >= features.MostPerRoom)) continue;
 
                 WorldFeature feature = Pick(site.Slot, random);
-                if (feature == null || !feature.TryBuild(site, null, random)) continue;
+                if (feature == null || !site.TryBuild(feature, null, random)) continue;
                 built[(int)site.Slot]++;
                 total++;
             }

@@ -91,7 +91,7 @@ namespace CGD.Level
                     ? WorldSite.Area(structure, SiteSlot.Grounds, Square(skeleton.SiteAt(index), _greatPlateauHalfWidth), wayIn, built)
                     : WorldSite.Round(structure, SiteSlot.Plot, skeleton.SiteAt(index), _plateauRadius + 1, wayIn, built);
                 if (index == hostSite && place.HasValue && place.Value.Function != null) Host(site, place.Value, random);
-                else PickFeature(site.Slot, random, hostsOnly: false)?.TryBuild(site, null, random);
+                else if (PickFeature(site.Slot, random, hostsOnly: false) is WorldFeature feature) site.TryBuild(feature, null, random);
             }
             KeepPathsClear(structure, skeleton, built);
         }
@@ -100,7 +100,7 @@ namespace CGD.Level
         private void Host(WorldSite site, HostedPlace place, RandomStream random)
         {
             WorldFeature feature = PickFeature(site.Slot, random, hostsOnly: true);
-            if (feature != null && feature.TryBuild(site, place, random)) return;
+            if (feature != null && site.TryBuild(feature, place, random)) return;
             site.TryMiddleBuilding(place.Function, place.Layout, null, _hostMinSize, _hostMaxSize, random);
         }
 

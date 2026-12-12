@@ -13,7 +13,8 @@ namespace CGD.Editor
     // from a run of seeds, through the level's own pipeline (RoomSampleBuilder). Each room is read
     // for whether the outside gave the place a site of its own (a structure space it furnishes),
     // what that site was and how big, and whether the place's required pieces stood in it
-    // (PlaceCoverageCell). Places a world keeps indoors and town squares are listed, not built.
+    // (PlaceCoverageCell), and for the world features its sites tried (FeatureTally). Places a
+    // world keeps indoors and town squares are listed, not built.
     // A few rooms are built per editor tick, as the sweep does.
     public sealed class PlaceCoverage
     {
@@ -37,6 +38,7 @@ namespace CGD.Editor
         private readonly List<PlaceCoverageCell> _cells = new();
         private readonly List<WorldForm> _forms = new();
         private readonly List<Job> _jobs = new();
+        private readonly Dictionary<WorldForm, FeatureTally> _features = new();
         private int _next;
 
         // `recipe`: what every room is built as (type, tier, doorways, settings and content)
@@ -75,6 +77,8 @@ namespace CGD.Editor
         // One per world and place, the worlds in order and the places by name within each.
         public IReadOnlyList<PlaceCoverageCell> Cells => _cells;
         public int Total => _jobs.Count;
+        // The world features tried in `form`'s rooms so far, or null when none of its rooms was built.
+        public FeatureTally FeaturesIn(WorldForm form) => _features.TryGetValue(form, out FeatureTally tally) ? tally : null;
         public int Done => _next;
         public bool IsFinished => _next >= _jobs.Count;
 
@@ -115,6 +119,8 @@ namespace CGD.Editor
             }
 
             RoomStructure structure = sample.Room.Structure;
+            if (!_features.TryGetValue(job.Cell.Form, out FeatureTally tally)) _features[job.Cell.Form] = tally = new FeatureTally();
+            tally.Add(structure);
             foreach (StructureSpace space in structure.Spaces)
             {
                 if (space.Function != job.Cell.Place) continue;

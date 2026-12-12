@@ -126,6 +126,16 @@ namespace CGD.Level
             return true;
         }
 
+        // Builds `feature` here (with the room's place when one is given), noting on the room
+        // whether it stood (RoomStructure.Features). The way a world's builders try a feature on a
+        // site they hand out; a compound's parts and a ruin's copy build straight through TryBuild.
+        public bool TryBuild(WorldFeature feature, HostedPlace? place, RandomStream random)
+        {
+            bool stood = feature.TryBuild(this, place, random);
+            Structure.NoteFeature(feature, Slot, stood);
+            return stood;
+        }
+
         // Notes a building put up some other way (one from a building plan).
         public void AddBuilt(RectInt spot) => _built.Add(spot);
 
