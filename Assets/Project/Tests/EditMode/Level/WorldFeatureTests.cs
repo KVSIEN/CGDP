@@ -184,6 +184,41 @@ namespace CGD.Tests
         }
 
         [Test]
+        public void ClusterWallsStandAgainstTheSitesWallsFacingIntoIt()
+        {
+            var feature = Make<ClusterFeature>();
+            var niche = new GameObject("Niche");
+            _made.Add(niche);
+            Set(feature, "_pieces", new[] { new ClusterPiece { Prefab = niche, Height = 2f } });
+            Set(feature, "_count", new IntRange(20, 20));
+            Set(feature, "_layout", ClusterLayout.Walls);
+
+            // A 4 × 6 vault in the room's south-east corner behind a full-height wall with a doorway.
+            RoomStructure room = RoomTestKit.Room(12, 6, new Vector2Int(0, 3));
+            var walls = new List<PartitionEdge>();
+            for (int y = 0; y < 6; y++)
+                if (y != 3) walls.Add(new PartitionEdge(new Vector2Int(7, y), new Vector2Int(8, y), 0f, dividesZones: false));
+            Assert.IsTrue(room.TryAddPartition(walls), "the vault's wall");
+            room.AddOpening(new PartitionEdge(new Vector2Int(7, 3), new Vector2Int(8, 3), 2.4f, dividesZones: false), separatesZones: true);
+            var vault = new RectInt(8, 0, 4, 6);
+            WorldSite site = WorldSite.Area(room, SiteSlot.Vault, vault, new Vector2Int(7, 3), new List<RectInt>());
+
+            Assert.IsTrue(feature.TryBuild(site, null, Stream(5)), "niches stand");
+            Assert.Greater(room.Fixtures.Count, 4);
+            foreach (StructureFixture fixture in room.Fixtures)
+            {
+                var tile = Vector2Int.FloorToInt(fixture.Position);
+                Vector2Int wall = -fixture.Facing;
+                Assert.IsTrue(vault.Contains(tile), $"inside the vault at {tile}");
+                Assert.IsTrue(site.HasTallWall(tile, wall), $"against a wall at {tile}");
+                Assert.IsFalse(tile == new Vector2Int(8, 3) && wall == Vector2Int.left, "never on the doorway");
+                Assert.Greater(Vector2.Dot(fixture.Position - (tile + Vector2.one * 0.5f), wall), 0f, "set back toward it");
+                Assert.AreEqual(2f, room.PropHeightAt(tile), 1e-4f);
+            }
+            Assert.IsTrue(room.StaysConnected(System.Array.Empty<Vector2Int>()), "the vault stays walkable");
+        }
+
+        [Test]
         public void AClusterWithoutACentreStandsOnlyIfAPieceDoes()
         {
             var feature = Make<ClusterFeature>();

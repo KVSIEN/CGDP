@@ -9,9 +9,11 @@ namespace CGD.Level
     // build on. Every world's builder hands them out, each of a kind (Slot): a highland's plateaus
     // (HighlandStructureRule), a town's empty lots, alleys and streets (TownStructureRule), a
     // shrine's gate path (TerracedGroundsStructureRule), open ground left in any world
-    // (OpenGroundStructureRule), a building's bare rooms (BuildingStructureRule: a crypt's vaults). It knows where it stands, the way in and what is already standing
-    // on the room's ground, and it offers the parts every feature builds through (buildings, props
-    // stood at a tile), so no two buildings crowd each other and the room stays whole.
+    // (OpenGroundStructureRule), a building's bare rooms (BuildingStructureRule: a crypt's vaults),
+    // each doorway's way in (WaysInStructureRule: a cave's passages). It knows where it stands, the
+    // way in and what is already standing on the room's ground, and it offers the parts every
+    // feature builds through (buildings, props stood at a tile or against a wall), so no two
+    // buildings crowd each other and the room stays whole.
     //
     // A site is round (Round: as far as a radius from its centre, a plateau) or a rectangle (Area:
     // a lot, a stretch of street), and a lane also has its Path, the tiles along it in order.
@@ -19,6 +21,9 @@ namespace CGD.Level
     {
         // What a site keeps clear of: the doorways' fronts, the room's centre spot and anything built.
         public const RoomTileTags KeepOut = RoomTileTags.NearDoor | RoomTileTags.Centre | RoomTileTags.Structure;
+        // How far a prop against a wall sits from its tile's middle toward the wall, in tiles, at
+        // most, as a room's wall props do.
+        public const float WallSetBack = 0.25f;
 
         private readonly List<RectInt> _built;
         private readonly int _radius;
@@ -123,6 +128,31 @@ namespace CGD.Level
             if (!IsFlatAndClear(new RectInt(tile, Vector2Int.one)) || Structure.LevelOf(tile) != Structure.LevelOf(Centre)) return false;
             if (!Structure.TryClaim(new[] { tile }, RoomTileTags.Prop)) return false;
             Structure.StandFixture(tile, facing, prefab, height);
+            return true;
+        }
+
+        // A prop of `height` metres stood at `tile` against its wall on side `wall` (HasTallWall),
+        // pushed back to it as a room's wall props are and facing away from it: a niche, a shelf.
+        // It takes the tile as TryStandProp does.
+        public bool TryStandPropAgainstWall(Vector2Int tile, Vector2Int wall, GameObject prefab, float height)
+        {
+            if (!HasTallWall(tile, wall) || !IsFlatAndClear(new RectInt(tile, Vector2Int.one)) || Structure.LevelOf(tile) != Structure.LevelOf(Centre)) return false;
+            if (!Structure.TryClaim(new[] { tile }, RoomTileTags.Prop)) return false;
+            Structure.SetPropHeight(tile, height);
+            Structure.AddFixture(new StructureFixture(PropWallClearance.WallSpot(tile, wall, prefab, WallSetBack), -wall, prefab));
+            return true;
+        }
+
+        // The room's own wall on side `side` of `tile`, or an inner wall there that hides someone
+        // standing; never a doorway. What a prop can be stood against (a route's pipes, a niche).
+        public bool HasTallWall(Vector2Int tile, Vector2Int side)
+        {
+            Vector2Int beyond = tile + side;
+            if (!Structure.Contains(beyond)) return true;
+            if (!Structure.IsPartitioned(tile, beyond)) return false;
+            foreach (PartitionEdge edge in Structure.Partitions)
+                if ((edge.Tile == tile && edge.Other == beyond) || (edge.Tile == beyond && edge.Other == tile))
+                    return !edge.HasDoor && !CoverHeights.IsLow(edge.Height);
             return true;
         }
 

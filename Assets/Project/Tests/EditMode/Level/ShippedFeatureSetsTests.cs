@@ -67,7 +67,7 @@ namespace CGD.Tests
             new("Worlds/Features/BioHighlandsFeatureSet.asset", "Structure/BioHighlandsStructureRule.asset", new Vector2Int(36, 24), 14f,
                 "Structure/BioHighlandsStructureRule.asset"),
             new("Worlds/Features/BioDepthsFeatureSet.asset", "Structure/BioCaveStructureRule.asset", new Vector2Int(30, 24), 6f,
-                "Structure/BioCaveOpenGroundStructureRule.asset"),
+                "Structure/BioCaveOpenGroundStructureRule.asset", "Structure/BioCaveWaysInStructureRule.asset"),
             new("Worlds/Features/BioDepthsFeatureSet.asset", "Structure/BioCryptBuildingStructureRule.asset", new Vector2Int(30, 24), 6f,
                 "Structure/BioCryptBuildingStructureRule.asset"),
             new("Worlds/Features/TechShrineFeatureSet.asset", "Structure/TechShrineOutsideStructureRule.asset", new Vector2Int(26, 26), 8f,

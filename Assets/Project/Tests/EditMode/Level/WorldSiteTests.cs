@@ -345,5 +345,32 @@ namespace CGD.Tests
             Assert.AreEqual(Stream(5).NextULong(), random.NextULong(), "the room's own stream untouched");
             Assert.IsTrue(room.StaysConnected(System.Array.Empty<Vector2Int>()), "the room stays whole");
         }
+
+        [Test]
+        public void TheWaysInAreEachDoorwaysWalkwayToTheCentre()
+        {
+            var recorder = Make<Recorder>();
+            var rule = Make<WaysInStructureRule>();
+            Set(rule, "_features", Set(Slot(SiteSlot.Lane, recorder)));
+            Vector2Int[] doors = { new(0, 6), new(19, 3) };
+            RoomStructure room = Room(20, 12, doors);
+            RandomStream random = Stream(4);
+
+            rule.Apply(room, random);
+            Assert.AreEqual(2, recorder.Offered.Count, "one way in a doorway");
+            foreach (WorldSite site in recorder.Offered)
+            {
+                Assert.AreEqual(SiteSlot.Lane, site.Slot);
+                Assert.Contains(site.Path[0], doors, "from the doorway");
+                Assert.IsTrue(room.Has(site.Path[site.Path.Count - 1], RoomTileTags.Centre), "to the centre");
+                for (int i = 0; i < site.Path.Count; i++)
+                {
+                    Assert.IsTrue(room.Has(site.Path[i], RoomTileTags.Walkway), $"along the walkway at {site.Path[i]}");
+                    Assert.IsTrue(site.Bounds.Contains(site.Path[i]));
+                    if (i > 0) Assert.AreEqual(1, Mathf.Abs(site.Path[i].x - site.Path[i - 1].x) + Mathf.Abs(site.Path[i].y - site.Path[i - 1].y), "tile by tile");
+                }
+            }
+            Assert.AreEqual(Stream(4).NextULong(), random.NextULong(), "the room's own stream untouched");
+        }
     }
 }

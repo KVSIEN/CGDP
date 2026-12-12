@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using CGD.Algorithms;
 using CGD.Core;
 using UnityEngine;
 
@@ -8,7 +9,7 @@ namespace CGD.Level
     // A set piece of props round a site's centre: a camp (a fire, tents round it facing it), a
     // fountain court, a stone circle round an altar, a graveyard's rows of headstones, stones in
     // raked gravel. The centre piece stands first, if there is one, and the cluster stands only
-    // if it does; the pieces then take spots in a ring or in rows (Layout), only within the site
+    // if it does; the pieces then take spots in a ring, in rows or against its walls (Layout), only within the site
     // (a narrow crypt vault's rows never reach through its wall into the next room). Each is a prop
     // stood at its tile (WorldSite.TryStandProp), of its height: seen over, or cover, as that says.
     [CreateAssetMenu(fileName = "ClusterFeature", menuName = "CGD/Level/Worlds/Features/Cluster")]
@@ -39,23 +40,59 @@ namespace CGD.Level
             bool centred = _centre != null;
             if (centred && !site.TryStandProp(site.Centre, Vector2Int.up, _centre, _centreHeight)) return false;
 
-            List<Vector2Int> spots = _layout == ClusterLayout.Ring ? RingSpots(site, random) : RowSpots(site, centred);
-            Vector2Int rowFacing = SiteBuilding.FrontsToward(new RectInt(site.Centre, Vector2Int.one), site.WayIn)[0];
-            int wanted = HasPieces() ? _count.Evaluate(random) : 0, stood = 0;
-            foreach (Vector2Int spot in spots)
-            {
-                if (stood >= wanted) break;
-                if (!site.InBounds(new RectInt(spot, Vector2Int.one))) continue;
-                ClusterPiece piece = _pieces.Length == 1 ? _pieces[0] : random.PickWeighted(_pieces, p => p != null && p.Prefab != null ? p.Weight : 0f);
-                if (piece == null || piece.Prefab == null) continue;
-                // In a ring each faces the centre (a tent's open end toward the fire); in rows, the way in.
-                Vector2Int facing = _layout == ClusterLayout.Ring ? site.Centre - spot : rowFacing;
-                if (site.TryStandProp(spot, facing, piece.Prefab, piece.Height)) stood++;
-            }
+            int stood = _layout == ClusterLayout.Walls ? StandAgainstWalls(site, random) : StandRound(site, centred, random);
 
             if (!centred && stood == 0) return false;
             site.AddBuilt(site.Middle(Vector2Int.one * (_reach * 2 + 1)));
             return true;
+        }
+
+        // Pieces on the ring's or rows' spots, as many as the count rolls. How many stood.
+        private int StandRound(WorldSite site, bool centred, RandomStream random)
+        {
+            List<Vector2Int> spots = _layout == ClusterLayout.Ring ? RingSpots(site, random) : RowSpots(site, centred);
+            Vector2Int rowFacing = SiteBuilding.FrontsToward(new RectInt(site.Centre, Vector2Int.one), site.WayIn)[0];
+            int wanted = RollCount(random), stood = 0;
+            foreach (Vector2Int spot in spots)
+            {
+                if (stood >= wanted) break;
+                if (!site.InBounds(new RectInt(spot, Vector2Int.one))) continue;
+                ClusterPiece piece = PickPiece(random);
+                if (piece == null) continue;
+                // In a ring each faces the centre (a tent's open end toward the fire); in rows, the way in.
+                Vector2Int facing = _layout == ClusterLayout.Ring ? site.Centre - spot : rowFacing;
+                if (site.TryStandProp(spot, facing, piece.Prefab, piece.Height)) stood++;
+            }
+            return stood;
+        }
+
+        // Pieces against the site's walls, a tile each, in random order, as many as the count
+        // rolls. How many stood.
+        private int StandAgainstWalls(WorldSite site, RandomStream random)
+        {
+            int wanted = RollCount(random);
+            var spots = new List<(Vector2Int tile, Vector2Int wall)>();
+            foreach (Vector2Int tile in site.Bounds.allPositionsWithin)
+                foreach (Vector2Int side in GridNeighbours.Four)
+                    if (site.HasTallWall(tile, side)) spots.Add((tile, side));
+            random.Shuffle(spots);
+
+            int stood = 0;
+            foreach ((Vector2Int tile, Vector2Int wall) in spots)
+            {
+                if (stood >= wanted) break;
+                ClusterPiece piece = PickPiece(random);
+                if (piece != null && site.TryStandPropAgainstWall(tile, wall, piece.Prefab, piece.Height)) stood++;
+            }
+            return stood;
+        }
+
+        private int RollCount(RandomStream random) => HasPieces() ? _count.Evaluate(random) : 0;
+
+        private ClusterPiece PickPiece(RandomStream random)
+        {
+            ClusterPiece piece = _pieces.Length == 1 ? _pieces[0] : random.PickWeighted(_pieces, p => p != null && p.Prefab != null ? p.Weight : 0f);
+            return piece != null && piece.Prefab != null ? piece : null;
         }
 
         private bool HasPieces()

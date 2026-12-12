@@ -19,9 +19,6 @@ namespace CGD.Level
     {
         // What a piece beside the path keeps off, besides the path: routes, doorways' fronts, the centre spot.
         private const RoomTileTags KeepOut = WorldSite.KeepOut | RoomTileTags.Walkway;
-        // How far a piece on a wall sits from its tile's middle toward the wall, in tiles, at most,
-        // as a room's wall props do.
-        private const float WallSetBack = 0.25f;
 
         [Tooltip("Laid in order along the path, each at its own spacing: what stands over it before what stands beside it")]
         [SerializeField] private RoutePiece[] _pieces = Array.Empty<RoutePiece>();
@@ -108,8 +105,8 @@ namespace CGD.Level
                 bool stood = false;
                 foreach (Vector2Int wall in new[] { first, -first })
                 {
-                    if (!HasWall(tile, tile + wall)) continue;
-                    Vector2 at = PropWallClearance.WallSpot(tile, wall, piece.Prefab, WallSetBack);
+                    if (!Site.HasTallWall(tile, wall)) continue;
+                    Vector2 at = PropWallClearance.WallSpot(tile, wall, piece.Prefab, WorldSite.WallSetBack);
                     Stand(piece, at, -wall, tile);
                     stood = true;
                     if (!piece.BothSides) break;
@@ -142,18 +139,6 @@ namespace CGD.Level
             {
                 Structure.AddFixture(new StructureFixture(position, facing, piece.Prefab));
                 _overhead.Add(tile);
-            }
-
-            // The room's own wall, or an inner wall between the two that hides someone standing;
-            // never a doorway in it.
-            private bool HasWall(Vector2Int tile, Vector2Int beyond)
-            {
-                if (!Structure.Contains(beyond)) return true;
-                if (!Structure.IsPartitioned(tile, beyond)) return false;
-                foreach (PartitionEdge edge in Structure.Partitions)
-                    if ((edge.Tile == tile && edge.Other == beyond) || (edge.Tile == beyond && edge.Other == tile))
-                        return !edge.HasDoor && !CoverHeights.IsLow(edge.Height);
-                return true;
             }
         }
     }

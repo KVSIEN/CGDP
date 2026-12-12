@@ -408,9 +408,19 @@ Each step is its own commit and can be stopped after.
    * Fixed on the way: a cluster's ring and rows were not held to their site (`WorldSite.InBounds`
      now), so a narrow vault's rows reached through its wall into the sanctum. No shipped site of
      any other world was affected (identical builds).
-   * Not done: ossuary niches (no wall-niche piece yet), the collapsed passage (a `RuinedFeature`
-     of a corridor: the cave hands out no Lane), torches along a passage (same), and the den or
-     nest as where the food chain sleeps (sleeping creatures on it: an encounter, not a feature).
+   * **Ossuary** (`BioOssuaryFeature`, Vault weight 1 beside the burial vault's 3): 3–5 new
+     placeholder `OssuaryNiche`s (2 m) against a vault's walls. `ClusterLayout.Walls` stands a
+     cluster's pieces against the site's tall walls (never a doorway), pushed back to the wall
+     (`WorldSite.TryStandPropAgainstWall`); the wall check is `WorldSite.HasTallWall`, moved out of
+     `RouteFeature` so both use it (routes build identically).
+   * **Torches along the passages**: `WaysInStructureRule`, a layer last in the cave, hands each
+     doorway's walkway to the centre out as a Lane; `BioPassageTorchesFeature` (a route: `TorchStand`
+     beside the path every 5 tiles, 2 at most, alternating sides) stands on about half of them
+     (open 1, two a room). About 2 torches a 30 × 24 cave; other layers build as before.
+   * Not done: the collapsed passage (a `RuinedFeature` of a corridor; a rockfall that blocks
+     without being cover only gets in the fight's way, so it waits for a rubble piece that is
+     cover), and the den or nest as where the food chain sleeps (sleeping creatures on it: an
+     encounter, not a feature).
 
    Checked outside Unity: every other world builds identically (highland, shrine, plaza, shrine
    outside, VOID's city and town streets: 480 builds); depths rooms stay whole and host as before
