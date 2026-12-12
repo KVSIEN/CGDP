@@ -1164,6 +1164,50 @@ namespace CGD.Level
         // Balconies along the room's walls (TryAddGallery).
         public IReadOnlyList<Gallery> Galleries => _levels.Galleries;
 
+        // Lays a deck from one gallery to another facing it (Skybridge), if it fits:
+        //   - both ends are deck tiles of galleries at its level, the first's open side toward the
+        //     second and the second's back toward the first, no ladder onto either end from that side;
+        //   - every tile between is floor at least GalleryClearance under it, not built on (a
+        //     pillar, a tower core, a stair's or lift's shaft) and under no other deck; nothing on the
+        //     floor is taken, so the room stays as whole as it was;
+        //   - it leaves headroom over it (AllowsDeck).
+        // The floor under it becomes Overpass: walked under, but nothing more is put there.
+        public bool TryAddSkybridge(Skybridge bridge)
+        {
+            if (bridge == null || bridge.Deck.Count == 0 || !AllowsDeck(bridge.Level)) return false;
+            if (!GalleryEnd(bridge.Start, bridge.Along, bridge.Level) || !GalleryEnd(bridge.End, -bridge.Along, bridge.Level)) return false;
+
+            foreach (Vector2Int tile in bridge.Deck)
+            {
+                if (!Contains(tile) || Has(tile, RoomTileTags.Structure | RoomTileTags.Overpass) || _levels.HasStairs(tile)) return false;
+                if (bridge.Level - LevelOf(tile) < RoomElevation.GalleryClearance) return false;
+                foreach (LiftShaft lift in _levels.Lifts)
+                    if (lift.Tile == tile) return false;
+            }
+
+            foreach (Vector2Int tile in bridge.Deck) Tag(tile, RoomTileTags.Overpass);
+            _levels.AddSkybridge(bridge);
+            return true;
+        }
+
+        // A gallery's deck tile at `level` whose open side is toward `open`, no ladder onto it from there.
+        private bool GalleryEnd(Vector2Int tile, Vector2Int open, int level)
+        {
+            Gallery gallery = GalleryAbove(tile);
+            return gallery != null && gallery.Level == level && gallery.Wall == -open && LedgeLadderOnto(tile, open) == null;
+        }
+
+        // Decks from one gallery to another (TryAddSkybridge).
+        public IReadOnlyList<Skybridge> Skybridges => _levels.Skybridges;
+
+        // The skybridge meeting the gallery deck tile `tile` from side `side`, if one does.
+        public Skybridge SkybridgeOnto(Vector2Int tile, Vector2Int side)
+        {
+            foreach (Skybridge bridge in _levels.Skybridges)
+                if (bridge.Meets(tile, side)) return bridge;
+            return null;
+        }
+
         // The gallery whose deck stands above a tile, if one does.
         public Gallery GalleryAbove(Vector2Int tile) => Has(tile, RoomTileTags.Overpass) ? _levels.GalleryAbove(tile) : null;
 

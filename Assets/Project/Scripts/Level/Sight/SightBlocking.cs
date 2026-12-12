@@ -84,6 +84,11 @@ namespace CGD.Level
                 foreach (Vector2Int tile in overpass.Deck) _decks[tile] = (top - RoomElevation.DeckThickness, top);
                 foreach (StairFlight flight in overpass.Stairs) _cornerTops[flight.Tile] = top;
             }
+            foreach (Skybridge bridge in structure.Skybridges)
+            {
+                float top = RoomElevation.HeightOf(bridge.Level);
+                foreach (Vector2Int tile in bridge.Deck) _decks[tile] = (top - RoomElevation.DeckThickness, top);
+            }
             foreach (Gallery gallery in structure.Galleries)
             {
                 float top = RoomElevation.HeightOf(gallery.Level);

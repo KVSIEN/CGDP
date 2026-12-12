@@ -9,7 +9,8 @@ namespace CGD.Level
     // a sunken one its sides; a ramp of stairs on each flight; a ramp of ground the full width of
     // the tile on each slope, so slopes side by side read as one bank, and a diagonal one on each
     // corner of a mound or crater; a long flight a step a tile, railed where it stands over the
-    // floor beside it; a gap in a ledge's guard where a ladder climbs it; a sheer half-tile of ground on a platform's cut corner, its
+    // floor beside it; a gap in a ledge's guard where a ladder climbs it; each skybridge's deck
+    // between two galleries, railed along both sides; a sheer half-tile of ground on a platform's cut corner, its
     // guard across the diagonal; a railing along each railed ledge; and each overpass's deck,
     // with a flight onto each end and a railing along both sides. Stairs and railings are the
     // settings' prefabs when it has them, plain boxes otherwise (railings the world's own where it
@@ -64,6 +65,7 @@ namespace CGD.Level
             GameObject roomRailing = RailingOf(room.Form);
             foreach (Overpass overpass in structure.Overpasses) AddOverpass(structure, overpass, stairs, decks, railings, roomRailing, parent);
             foreach (Gallery gallery in structure.Galleries) AddGallery(structure, gallery, stairs, decks, railings, roomRailing, parent);
+            foreach (Skybridge bridge in structure.Skybridges) AddSkybridge(structure, bridge, decks, railings, roomRailing, parent);
             if (!structure.HasElevation) return;
 
             foreach (ElevatedArea area in structure.Elevations)
@@ -114,6 +116,26 @@ namespace CGD.Level
             {
                 AddStairs(structure, flight, stairs, parent);
                 AddFlightRails(structure, flight, railings);
+            }
+        }
+
+        // A deck slab over each tile between the galleries it joins, its top at their level,
+        // railed along both sides; its ends are the galleries' own decks, left open toward it.
+        private void AddSkybridge(RoomStructure structure, Skybridge bridge, BoxMeshBuilder decks, BoxMeshBuilder railings,
+                                  GameObject railing, Transform parent)
+        {
+            float tile = _layout.TileSize, top = RoomElevation.HeightOf(bridge.Level);
+            Vector3 along = new(bridge.Along.x, 0f, bridge.Along.y);
+            Vector3 across = new(-along.z, 0f, along.x);
+            foreach (Vector2Int deck in bridge.Deck)
+            {
+                Vector3 middle = _layout.TileToLocal(deck);
+                decks.AddBox(middle + Vector3.up * (top - RoomElevation.DeckThickness * 0.5f), new Vector3(tile, RoomElevation.DeckThickness, tile));
+                foreach (float side in new[] { 1f, -1f })
+                {
+                    Vector3 inward = -across * side;
+                    AddDeckRailing(structure, deck, middle - inward * (tile * 0.5f - RailInset) + Vector3.up * top, inward, railings, railing, parent);
+                }
             }
         }
 
@@ -324,14 +346,15 @@ namespace CGD.Level
             boxes.AddBox(middle + Vector3.up * (RoomElevation.GuardHeight * 0.5f),
                          new Vector3(length > 0f ? length : _layout.TileSize, RoomElevation.GuardHeight, HalfWallThickness), facing);
 
-        // A railing `length` metres long (a tile's when 0) standing at `foot`, facing `facing` (its length runs across that).
         // A deck tile's railing along one side (`inward`: from that side into the deck), with a gap
-        // in its middle where a ladder climbs onto the deck from that side (LedgeLadder).
+        // in its middle where a ladder climbs onto the deck from that side (LedgeLadder), and none
+        // where a skybridge meets a gallery's deck from that side.
         private void AddDeckRailing(RoomStructure structure, Vector2Int deck, Vector3 foot, Vector3 inward, BoxMeshBuilder railings,
                                     GameObject railing, Transform parent)
         {
             Quaternion facing = Quaternion.LookRotation(inward);
             var from = new Vector2Int(-Mathf.RoundToInt(inward.x), -Mathf.RoundToInt(inward.z));
+            if (structure.SkybridgeOnto(deck, from) != null) return;
             if (structure.LedgeLadderOnto(deck, from) == null)
             {
                 AddRailing(foot, facing, railings, railing, parent);
@@ -344,6 +367,8 @@ namespace CGD.Level
                 AddRailing(foot + along * (side * (LadderGap + piece) * 0.5f), facing, railings, railing, parent, piece);
         }
 
+        // A railing `length` metres long (a tile's when 0) standing at `foot`, facing `facing` (its length
+        // runs across that): `railing` (a prefab) scaled to the run, or a plain bar when it is null.
         private void AddRailing(Vector3 foot, Quaternion facing, BoxMeshBuilder boxes, GameObject railing, Transform parent, float length = 0f)
         {
             float run = length > 0f ? length : _layout.TileSize;

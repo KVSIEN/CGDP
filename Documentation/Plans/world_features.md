@@ -4,7 +4,7 @@ The plan for one system that builds a reality's recognisable elements, consisten
 world that uses them: VOID's noir alleys, vacant lots and main streets, BIO's castles, ruins,
 villages and crypts, TECH's vertical city pieces and its shrines.
 
-Status: **steps 1 to 10 in code** (compiled outside Unity, their tests run outside Unity; not yet run in Unity). Step 10 is being extended to section 3's items never built (the owner's call): VOID town's back lane, TECH city's frontages and barrier lines, the shrine's vermilion fences and BIO's bridge over a gully are in. Left: the skybridge as a feature (a refactor with no visible change, now with BIO's bridge as a second bridge) and the items marked *Not done*. It follows the faction room rework
+Status: **steps 1 to 10 in code** (compiled outside Unity, their tests run outside Unity; not yet run in Unity). Step 10 is being extended to section 3's items never built (the owner's call): VOID town's back lane, TECH city's frontages and barrier lines, the shrine's vermilion fences and BIO's bridge over a gully are in. TECH city's skybridges are in too (not the overpass the plan thought it had: a new deck between the plaza's galleries). Left: the items marked *Not done*. It follows the faction room rework
 (`faction_room_rework.md`), whose eleven steps are written but not yet run in Unity. See
 *Order* below before starting.
 
@@ -482,9 +482,8 @@ Each step is its own commit and can be stopped after.
      a lit panel 2.55 m up) as the kiosk row's first piece, Over the way like a shrine gate, every 4
      tiles, two at most: about 1.8 a wide plaza room, the kiosks and vending machines as often as
      before.
-   * Not done: the **skybridge as a feature**: `OverpassStructureRule`
-     already builds it, and moving it into a feature is a refactor with no visible change, worth it
-     once a second world wants a bridge.
+   * The **skybridge** came later, as its own change (below): the plan thought `OverpassStructureRule`
+     built one in the city, but it never ran there.
 
    **TECH's shrine, as built.**
    * The **teahouse** was already there: it is one of the grounds' halls (`TerracedGroundsStructureRule`
@@ -605,8 +604,8 @@ Each step is its own commit and can be stopped after.
    only: no structure, and so no seeded build, changes; compiled outside Unity, not seen.
 
    **BIO highland's bridges, as built.** A footbridge is an `Overpass` (a deck a level over the
-   floor either end, two over what it crosses, a flight up at each end), which the TECH city's
-   skybridge already is:
+   floor either end, two over what it crosses, a flight up at each end), as the Grand Atrium's and
+   the Promenade's footbridges are:
    * The span search moved out of `OverpassStructureRule` into `Overpass.TryAcross` (the rule builds
      identically), and `HighlandStructureRule` uses it to hand out each gully a path goes down into
      as a new `SiteSlot.Crossing` (appended): from a bank tile on the path, straight along a row or
@@ -625,11 +624,33 @@ Each step is its own commit and can be stopped after.
      1–5 deck tiles, all 2 levels over the gully. Probed first: every highland room has dips a deck
      could span (mostly a level deep), but few on a path; bridges off the paths were not built (a
      bridge from nowhere to nowhere).
-   * The **skybridge as a feature** is still not done: with `Overpass.TryAcross` shared, what is
-     left of `OverpassStructureRule` is its search of a terraced room's lanes, which only TECH's
-     raised walks have; moving it onto a site would be a refactor with no visible change.
 
-   **Left**: the skybridge as a feature, and the items marked *Not done* above.
+   **TECH city's skybridges, as built.** Section 3 called the skybridge "the existing overpass as a
+   feature", but `OverpassStructureRule` only ever ran in two indoor layouts (the Grand Atrium's
+   sunken court, the Promenade's terraced walk); measured outside Unity, no plaza had an overpass
+   (0 in 80 builds). Every plaza does have two galleries at level 6 on its long walls, so the
+   skybridge is a deck between them (the owner's call):
+   * `Skybridge` (a deck at the galleries' level from a deck tile of one to a deck tile of the
+     other facing it, no stairs of its own: the galleries' are its ways up) and
+     `RoomStructure.TryAddSkybridge`: both ends gallery decks at its level, facing, no ladder onto
+     either from that side; every tile between at least the gallery clearance (3 levels) over the
+     floor, not built on (a pillar, a tower core, a stair or a lift's shaft) and under no other
+     deck. It takes no floor; the floor under it is tagged as under a deck, so nothing more is put
+     there. Kept on the room's levels with the galleries (copied, absorbed).
+   * `SkybridgeStructureRule` (`TechCitySkybridgeStructureRule`, last in the plaza: after the tower
+     core it must not cross, and from a stream of its own): the spans between facing galleries,
+     nearest the middle first, one picked among the three nearest; by chance (0.6) one a room.
+   * Geometry: deck slabs railed along both sides by the room's world railing; the galleries'
+     railings are left open where it meets them. Sight: its deck blocks sight as a gallery's.
+     The Room Lab's plan view draws it (as an overpass's deck) and reads the clearance under it.
+   * Not done: enemy patrols don't cross it (they don't walk the galleries either; an overpass's
+     deck gets a stop, `RoomEnemyPlanner.CrossDecks`).
+   * Measured outside Unity (80 builds each): a bridge in half the plazas, everything else
+     identical, every other world too. It spans the plaza's short way: 22 tiles (66 m) at 30 × 24,
+     34 tiles (102 m) at 36 × 36, 6 m up: a long, open lane over the fight, tuning for the owner
+     (chance, or a longest span) once it is played.
+
+   **Left**: the items marked *Not done* above.
 
 ## 6. Order and verification
 

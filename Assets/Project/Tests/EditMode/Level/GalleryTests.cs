@@ -9,7 +9,7 @@ namespace CGD.Tests
     // Galleries: a balcony along a tall room's wall with standing room under it, a stair from the
     // floor onto one or both ends; the floor under the deck stays walkable with nothing put there,
     // the stair is solid, its foot kept clear; a lift or a ladder up its side takes the far end of
-    // some; and the rule lays one where the ceiling allows.
+    // some; and the rule lays one where the ceiling allows. A skybridge joins two facing galleries.
     public class GalleryTests
     {
         // A `width` by `depth` room `wallHeight` tall, entered from the east.
@@ -164,6 +164,79 @@ namespace CGD.Tests
             Assert.That(room.LedgeLadderOnto(end, Vector2Int.up), Is.SameAs(ladder), "the railing opens on that side");
             Assert.That(room.TryAddLedgeLadder(new LedgeLadder(end + Vector2Int.up, end, 3)), Is.False, "one a side");
             Assert.That(room.Copy().LedgeLadders, Has.Count.EqualTo(1));
+        }
+
+        // Galleries on the south and north walls of a 12 by 10 hall, three levels up, decks x 5–9.
+        private static RoomStructure FacingGalleries()
+        {
+            RoomStructure room = Hall(7f);
+            var north = new List<Vector2Int>();
+            for (int x = 2; x <= 9; x++) north.Add(new Vector2Int(x, 9));
+            Assert.That(room.TryAddGallery(new Gallery(3, Vector2Int.down, Row(2, 9), stairsBothEnds: false)), Is.True);
+            Assert.That(room.TryAddGallery(new Gallery(3, Vector2Int.up, north, stairsBothEnds: false)), Is.True);
+            return room;
+        }
+
+        [Test]
+        public void ASkybridgeJoinsTwoFacingGalleriesOverStandingRoom()
+        {
+            RoomStructure room = FacingGalleries();
+            var bridge = new Skybridge(3, new Vector2Int(6, 0), new Vector2Int(6, 9));
+            Assert.AreEqual(8, bridge.Deck.Count, "every tile between the galleries");
+            Assert.That(room.TryAddSkybridge(bridge), Is.True);
+
+            Assert.That(room.CanStep(new Vector2Int(5, 5), new Vector2Int(6, 5)), Is.True, "the floor under it is walked");
+            Assert.That(room.IsFree(new Vector2Int(6, 5)), Is.False, "and nothing is put there");
+            Assert.That(room.SkybridgeOnto(new Vector2Int(6, 0), Vector2Int.up), Is.SameAs(bridge), "the south gallery's railing opens toward it");
+            Assert.That(room.SkybridgeOnto(new Vector2Int(6, 9), Vector2Int.down), Is.SameAs(bridge), "and the north's");
+            Assert.IsNull(room.SkybridgeOnto(new Vector2Int(7, 0), Vector2Int.up));
+            Assert.That(room.TryAddSkybridge(new Skybridge(3, new Vector2Int(6, 0), new Vector2Int(6, 9))), Is.False, "never under another deck");
+            Assert.That(room.Copy().Skybridges, Has.Count.EqualTo(1));
+        }
+
+        [Test]
+        public void ASkybridgeNeedsAGalleryAtEachEndAndNothingTallUnderIt()
+        {
+            RoomStructure room = FacingGalleries();
+            Assert.That(room.TryAddSkybridge(new Skybridge(3, new Vector2Int(3, 0), new Vector2Int(3, 9))), Is.False, "not from a stair");
+            Assert.That(room.TryAddSkybridge(new Skybridge(4, new Vector2Int(6, 0), new Vector2Int(6, 9))), Is.False, "not at another level than the galleries'");
+            Assert.That(room.TryAddSkybridge(new Skybridge(3, new Vector2Int(6, 0), new Vector2Int(6, 5))), Is.False, "not to open floor");
+
+            Assert.That(room.TryAddPillar(new Vector2(7.5f, 4.5f), 0.8f, null), Is.True);
+            Assert.That(room.TryAddSkybridge(new Skybridge(3, new Vector2Int(7, 0), new Vector2Int(7, 9))), Is.False, "not through a pillar");
+
+            Assert.That(room.TryAddLedgeLadder(new LedgeLadder(new Vector2Int(9, 1), new Vector2Int(9, 0), 3)), Is.True);
+            Assert.That(room.TryAddSkybridge(new Skybridge(3, new Vector2Int(9, 0), new Vector2Int(9, 9))), Is.False, "not onto a ladder's top");
+        }
+
+        [Test]
+        public void TheSkybridgeRuleJoinsFacingGalleriesAndDrawsNothingWithoutThem()
+        {
+            var rule = ScriptableObject.CreateInstance<SkybridgeStructureRule>();
+            try
+            {
+                typeof(SkybridgeStructureRule).GetField("_chance", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(rule, 1f);
+                for (int seed = 1; seed <= 10; seed++)
+                {
+                    RoomStructure room = FacingGalleries();
+                    rule.Apply(room, new Seed((ulong)seed).Stream());
+                    Assert.AreEqual(1, room.Skybridges.Count, $"seed {seed}");
+                    Skybridge bridge = room.Skybridges[0];
+                    Assert.That(room.GalleryAbove(bridge.Start), Is.Not.Null, $"seed {seed}");
+                    Assert.That(room.GalleryAbove(bridge.End), Is.Not.Null, $"seed {seed}");
+                }
+
+                RoomStructure one = Hall(7f);
+                Assert.That(one.TryAddGallery(new Gallery(3, Vector2Int.down, Row(2, 9), stairsBothEnds: false)), Is.True);
+                RandomStream stream = new Seed(5).Stream(), untouched = new Seed(5).Stream();
+                rule.Apply(one, stream);
+                Assert.IsEmpty(one.Skybridges);
+                Assert.AreEqual(untouched.Range(0, int.MaxValue), stream.Range(0, int.MaxValue), "no draw without two facing galleries");
+            }
+            finally
+            {
+                Object.DestroyImmediate(rule);
+            }
         }
 
         [Test]
