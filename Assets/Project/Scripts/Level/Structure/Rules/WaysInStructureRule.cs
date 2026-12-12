@@ -26,7 +26,7 @@ namespace CGD.Level
             var ways = new List<WorldSite>();
             foreach (Vector2Int entrance in structure.Entrances)
                 if (TryWayIn(structure, entrance, out List<Vector2Int> path))
-                    ways.Add(WorldSite.Area(structure, SiteSlot.WayIn, BoundsOf(path), entrance, built, path));
+                    ways.Add(WorldSite.Along(structure, SiteSlot.WayIn, path, built));
             _features.BuildOn(ways, random.Fork("ways in"));
         }
 
@@ -64,17 +64,6 @@ namespace CGD.Level
                 }
             }
             return false;
-        }
-
-        private static RectInt BoundsOf(List<Vector2Int> path)
-        {
-            Vector2Int min = path[0], max = path[0];
-            foreach (Vector2Int tile in path)
-            {
-                min = Vector2Int.Min(min, tile);
-                max = Vector2Int.Max(max, tile);
-            }
-            return new RectInt(min, max - min + Vector2Int.one);
         }
     }
 }

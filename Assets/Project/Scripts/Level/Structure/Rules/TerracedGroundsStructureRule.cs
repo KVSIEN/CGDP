@@ -68,7 +68,7 @@ namespace CGD.Level
             var path = new HashSet<Vector2Int>();
             if (from.HasValue && (top ?? HighestFar(structure, from.Value)) is Vector2Int goal
                 && LayPath(structure, from.Value, goal, path) is List<Vector2Int> walk && _features != null && _features.Builds(SiteSlot.Lane))
-                _features.BuildOn(new[] { PathSite(structure, walk) }, random.Fork("features"));
+                _features.BuildOn(new[] { WorldSite.Along(structure, SiteSlot.Lane, walk, new List<RectInt>()) }, random.Fork("features"));
 
             int wanted = Mathf.Min(_hallCount.Evaluate(random), structure.Footprint.Count / _tilesEach);
             for (int i = 0; i < wanted && _halls.Length > 0; i++)
@@ -77,19 +77,6 @@ namespace CGD.Level
                 if (kind == null || kind.Function == null) break;
                 TryHall(structure, kind.Function, null, kind.Name, kind.MinSize, kind.MaxSize, from ?? Vector2Int.zero, host: false, halls, random, out _, path);
             }
-        }
-
-        // The gate path as a Lane: the rectangle it runs through, its tiles from the way in up.
-        private static WorldSite PathSite(RoomStructure structure, List<Vector2Int> walk)
-        {
-            Vector2Int min = walk[0], max = walk[0];
-            foreach (Vector2Int tile in walk)
-            {
-                min = Vector2Int.Min(min, tile);
-                max = Vector2Int.Max(max, tile);
-            }
-            var bounds = new RectInt(min, max - min + Vector2Int.one);
-            return WorldSite.Area(structure, SiteSlot.Lane, bounds, walk[0], new List<RectInt>(), walk);
         }
 
         // The first terrace rule that raises any floor.

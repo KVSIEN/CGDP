@@ -52,6 +52,19 @@ namespace CGD.Level
                                      IReadOnlyList<Vector2Int> path = null) =>
             new(structure, slot, bounds, new Vector2Int(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2), -1, wayIn, built, path);
 
+        // A way as a site: the rectangle `path` runs through, entered at its first tile (a shrine's
+        // gate path from the way in, a doorway's walk to the centre, a highland path's stretch).
+        public static WorldSite Along(RoomStructure structure, SiteSlot slot, IReadOnlyList<Vector2Int> path, List<RectInt> built)
+        {
+            Vector2Int min = path[0], max = path[0];
+            foreach (Vector2Int tile in path)
+            {
+                min = Vector2Int.Min(min, tile);
+                max = Vector2Int.Max(max, tile);
+            }
+            return Area(structure, slot, new RectInt(min, max - min + Vector2Int.one), path[0], built, path);
+        }
+
         // A part of this site: the rectangle `bounds` (inside it), its centre at `centre` (a corner
         // of a castle, its front), sharing what is built, so parts of one feature (CompoundFeature)
         // see each other and the rest of the room.
