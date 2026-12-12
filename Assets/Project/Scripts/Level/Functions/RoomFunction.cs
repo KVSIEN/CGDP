@@ -51,6 +51,8 @@ namespace CGD.Level
         [SerializeField] private RoomLayout[] _layouts = Array.Empty<RoomLayout>();
         [Tooltip("What searchable furniture here leans toward, by weight (a locker in a medical bay toward healing): one is rolled per piece, an entry without a filter leaving it as it is. Pieces with subtypes of their own keep theirs. Empty = no lean")]
         [SerializeField] private WeightedLootFilter[] _searchLean = Array.Empty<WeightedLootFilter>();
+        [Tooltip("Optional — what grows over its floor where it stands indoors (a park's lawn): a ground cover kept off its paths and furniture. Outdoors, its world's cover grows instead. Empty = bare floor")]
+        [SerializeField] private GroundCoverProfile _groundCover;
 
         public string DisplayName => _displayName;
         public RoomCategory Category => _category;
@@ -59,6 +61,7 @@ namespace CGD.Level
         public Vector2Int Cells   => new(Mathf.Clamp(_cells.x, 1, 2), Mathf.Clamp(_cells.y, 1, 2));
         public LandmarkRoomDefinition Landmark => _landmark;
         public WeightedLootFilter[] SearchLean => _searchLean;
+        public GroundCoverProfile GroundCover => _groundCover;
         public bool   IsUnique    => _unique || _landmark != null;
         public bool   OpenCeiling => _openCeiling;
         // Corner chamfer in tiles, or `fallback` when this function doesn't set one.

@@ -393,11 +393,11 @@ namespace CGD.Tests
         }
 
         [Test]
-        public void OutdoorFloorCoverGrowsOnFlatFloorAndWallReachKeepsItByTheWalls()
+        public void OpenFloorCoverGrowsOnFlatFloorAndWallReachKeepsItByTheWalls()
         {
             RoomStructure room = Land();
             GroundCoverProfile cover = Grass();
-            SetField(cover, "_ground", GroundCoverGround.OutdoorFloor);
+            SetField(cover, "_ground", GroundCoverGround.OpenFloor);
             List<GroundCoverPlanner.Tuft> anywhere = GroundCoverPlanner.Plan(room, 3f, point => 0f, cover, Stream(4));
             Assert.Greater(anywhere.Count, room.Footprint.Count, "it grows over flat floor");
 

@@ -6,7 +6,7 @@ using UnityEngine;
 namespace CGD.Level
 {
     // Where a room's ground cover grows (GroundCoverProfile): over its rolling ground (or, for a
-    // profile of Outdoor Floor, any of its floor: the caller hands it only outdoor rooms), thick
+    // profile of Open Floor, any of its floor: the caller chooses which rooms), thick
     // in some patches and thin in others (a noise), thinned beside the paths and kept off them,
     // off steep ground, out of buildings and off anything standing; with a Wall Reach, only near
     // the room's walls and what is built in it, thinning away from them. Plain C#: the heights come from the

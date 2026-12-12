@@ -16,7 +16,7 @@ namespace CGD.Level
         [SerializeField] private Material _material;
         [Tooltip("What grows, each as often as its weight. Which one a cluster is doesn't change where clusters grow")]
         [SerializeField] private List<ScatterMix> _elements = new();
-        [Tooltip("Rolling Ground: only over rolling ground (BIO's highlands). Outdoor Floor: over any open floor of the world's outdoor rooms")]
+        [Tooltip("Rolling Ground: only over rolling ground (BIO's highlands). Open Floor: over any open floor (a world's outdoor rooms; a place's own rooms)")]
         [SerializeField] private GroundCoverGround _ground = GroundCoverGround.RollingGround;
         [Tooltip("Tiles from the room's walls and anything built in it that it grows within, thinner the further out (tufts along a wall's foot). 0 = anywhere")]
         [SerializeField, Min(0)] private int _wallReach;

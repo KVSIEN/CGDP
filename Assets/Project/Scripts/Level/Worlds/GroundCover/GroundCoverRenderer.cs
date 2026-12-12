@@ -51,24 +51,33 @@ namespace CGD.Level
             {
                 if (room.Structure == null) continue;
                 // The room's own world's cover, then each pocket's (a hidden valley in a cave), each
-                // over the ground of its own world.
+                // over the ground of its own world; indoors, its place's own (a park's lawn).
                 Seed roomSeed = seed.Derive(room.Node.Id);
-                Plant(layout, level, room, room.Form, roomSeed);
+                PlantWorld(layout, level, room, room.Form, roomSeed);
                 foreach (StructurePocket pocket in room.Structure.Pockets)
-                    Plant(layout, level, room, pocket.Form, roomSeed.Derive("pocket").Derive(pocket.Area.x).Derive(pocket.Area.y));
+                    PlantWorld(layout, level, room, pocket.Form, roomSeed.Derive("pocket").Derive(pocket.Area.x).Derive(pocket.Area.y));
+                if (!room.Outdoors && room.Function != null)
+                    Plant(layout, level, room, room.Function.GroundCover, roomSeed.Derive("place"), tile => room.FormAt(tile) == room.Form);
             }
             enabled = _batches.Count > 0;
         }
 
-        private void Plant(LevelLayout layout, Transform level, LevelRoom room, WorldForm form, Seed seed)
+        // A world's open-floor cover grows only in its outdoor rooms.
+        private void PlantWorld(LevelLayout layout, Transform level, LevelRoom room, WorldForm form, Seed seed)
         {
             GroundCoverProfile profile = form != null ? form.GroundCover : null;
+            if (profile == null || (profile.Ground == GroundCoverGround.OpenFloor && !room.Outdoors)) return;
+            Plant(layout, level, room, profile, seed, tile => room.FormAt(tile) == form);
+        }
+
+        private void Plant(LevelLayout layout, Transform level, LevelRoom room, GroundCoverProfile profile, Seed seed,
+                           System.Func<Vector2Int, bool> grows)
+        {
             if (profile == null || profile.Material == null || ScatterMix.Pick(profile.Elements, 0f) == null) return;
-            if (profile.Ground == GroundCoverGround.OutdoorFloor && !room.Outdoors) return;
 
             int deck = room.Deck;
             List<GroundCoverPlanner.Tuft> tufts = GroundCoverPlanner.Plan(room.Structure, layout.TileSize,
-                point => layout.GroundHeight(deck, point), profile, new RandomStream(seed), tile => room.FormAt(tile) == form);
+                point => layout.GroundHeight(deck, point), profile, new RandomStream(seed), grows);
             if (tufts.Count == 0) return;
 
             TuftCount += tufts.Count;
