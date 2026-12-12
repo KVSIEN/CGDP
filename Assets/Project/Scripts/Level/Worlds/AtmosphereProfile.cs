@@ -8,7 +8,7 @@ namespace CGD.Level
     // AtmosphereDirector blends to it as the player walks into a room of the form, and back to the
     // scene's own on leaving for a room without one. Strengths are shares of the scene's own, so
     // a profile reads the same whatever the scene is lit with. Its Vista is what the sky domes over
-    // its open-air rooms show beyond them (VistaProfile).
+    // its open-air rooms show beyond them (VistaProfile); its Wind sways the grass in it.
     [CreateAssetMenu(fileName = "AtmosphereProfile", menuName = "CGD/Level/Atmosphere Profile")]
     public class AtmosphereProfile : ScriptableObject
     {
@@ -45,6 +45,10 @@ namespace CGD.Level
         [Tooltip("Optional — what the sky domes show beyond the room, in front of the sky: a sea and far coasts or hills (Level Build Settings › Sky Vista Material draws it). Empty = sky alone")]
         [SerializeField] private VistaProfile _vista;
 
+        [Header("Wind")]
+        [Tooltip("Optional — the wind that sways its grass and leaves (anything drawn with the CGD/Level/Scatter shader). Empty = still air")]
+        [SerializeField] private WindProfile _wind;
+
         public bool  Fog       => _fog;
         public Color FogColor  => _fogColor;
         public float FogStart  => _fogStart;
@@ -60,5 +64,6 @@ namespace CGD.Level
         public Color HullColor  => _hullColor;
         public Color SeamColor  => _seamColor;
         public VistaProfile Vista => _vista;
+        public WindProfile Wind   => _wind;
     }
 }

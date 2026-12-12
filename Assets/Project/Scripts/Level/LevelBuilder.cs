@@ -258,11 +258,12 @@ namespace CGD.Level
             else                  announcer.Begin(playerRoom);
         }
 
-        // The fog, sun and ambient light of the world the player is in (World Form › Atmosphere).
+        // The fog, sun, ambient light and wind of the world the player is in (World Form › Atmosphere).
         private void AddAtmosphere(PlayerRoomTracker playerRoom)
         {
             if (playerRoom == null) return;
-            gameObject.AddComponent<AtmosphereDirector>().Begin(playerRoom, _sun, Settings.AtmosphereBlendSeconds);
+            var wind = gameObject.AddComponent<WindDriver>();
+            gameObject.AddComponent<AtmosphereDirector>().Begin(playerRoom, _sun, wind, Settings.AtmosphereBlendSeconds);
         }
 
         // Hundreds of props and every room's shell a level; the GPU's occlusion culling skips hidden
