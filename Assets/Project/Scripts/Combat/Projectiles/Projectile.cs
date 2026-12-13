@@ -10,7 +10,7 @@ namespace CGD.Combat
     //
     // Its ProjectileProfile (the prefab's, or one the launch passes) decides how it flies and
     // turns (ProjectileMotion works that out), what it does on meeting scenery, and what sets
-    // it off; ProjectileDetonation does the going off. Fire one with Projectile.Spawn.
+    // it off; its profile's Payload does the going off. Fire one with Projectile.Spawn.
     public class Projectile : MonoBehaviour
     {
         private const float SearchInterval    = 0.2f;  // seconds between looks for a new homing target
@@ -52,8 +52,6 @@ namespace CGD.Combat
         // itself (a burst where it lands). Raised for each target it passes through, each bounce,
         // and the hit that ends its flight.
         public event System.Action<Vector3, Vector3> Impacted;
-        // It went off here, with this blast radius (0 = no blast) — for a burst sized to the blast.
-        public event System.Action<Vector3, float> Detonated;
 
         private void Awake()
         {
@@ -284,8 +282,22 @@ namespace CGD.Combat
 
         private void GoOff(Vector3 point, Vector3 normal, IDamageable direct)
         {
-            ProjectileDetonation.GoOff(_launch, _active, point, normal, _motion.Velocity, direct, _owner);
-            Detonated?.Invoke(point, _active.Blast.RadiusOr(_launch.BlastRadius));
+            _active.Payload.GoOff(new PayloadHit
+            {
+                Point          = point,
+                Normal         = normal,
+                Heading        = _motion.Velocity,
+                Damage         = _launch.Damage,
+                HitMask        = _launch.HitMask,
+                Owner          = _owner,
+                Spared         = direct,
+                FallbackRadius = _launch.BlastRadius,
+                Gravity        = _launch.Gravity,
+                HitRadius      = _launch.HitRadius,
+                Generation     = _launch.Generation,
+            });
+            // The launcher's own patch of ground (an enemy's poison spit), besides any the payload leaves.
+            PayloadZone.Leave(_launch.ZonePrefab, _launch.Zone, point, _launch.HitMask, _launch.Damage);
             Despawn();
         }
 

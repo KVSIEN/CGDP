@@ -472,7 +472,7 @@
 - **Contact**: on scenery a round stops, bounces (losing speed each time, until its bounces run out or it is too slow to rebound) or sticks — riding along with a moving target it lodged in. A character it hits always takes the hit and ends the flight there, unless the shot pierces
 - **What sets it off**: on impact; on a timer, wherever it is (an airburst, or a sticky bomb that waits); when a character it can hurt comes close (a mine, armed after a moment so it spares the shooter); or when its lifetime or range runs out. A round that comes to rest without going off waits for its timer or a target, and a stuck round stays in the wall until its lifetime ends
 - **Going off**: a blast that hurts everyone around it (less at the rim if set, sparing anyone wholly behind cover and the target already struck directly), pushes loose objects, can be heard by enemies and shakes the camera; a lingering patch on the ground if the shot carries one; and a cluster of smaller rounds scattered away from the surface (or along its flight in the air), which can have profiles of their own and cluster again, a few generations deep
-- Shots with flight effects can flash where they go off, sized to the blast
+- A profile's blast can flash where it goes off, sized to the blast
 - Dev console: `/projectile <projectile> [profile] [count]` fires a catalog projectile where you look, with a profile or its own; several fan out ahead, or for an orbiting profile, spread evenly round you. `/list projectiles` and `/list profiles` show what can be fired
 
 ## Enemy AI
@@ -799,6 +799,11 @@ Making and tuning enemies without code — every tool is under **CGD › AI**:
 - **New pieces for any enemy**: *Aimed Shot* (a telegraphed single shot), *Advance Facing* (close in without ever turning its front away, optionally holding there), *Self Destruct*, *Support Ally*, *Call For Help* nodes; a **Frontal Shield** component (stops 80% of damage from within 60° in front; lightning goes through; optionally breakable — see *Bulwark*) and an **Aim Laser** component (the marksman's warning line)
 - **Summon** abilities (`Create › CGD › Abilities › Summon`): call up a number of an enemy prefab round the caster, sent after its hostiles, gone after a while or when the caster falls, never more than a set number about at once. *Raise the Dead* (three Void minions, every 18 s) is the first
 - The enemy checks follow behaviors: a ranged enemy whose only shooting behavior is switched off is flagged as never shooting
+## Payloads (what goes off)
+- One shared payload describes what happens where something goes off: a blast (radius, less damage at the rim if set, a push on loose objects, sound, noise enemies can hear, camera shake, a flash sized to it), a lingering patch of harmful ground carrying the hit's status effects, and a cluster of smaller rounds. Whatever sets it off decides how hard it hits and on whose behalf
+- Projectile profiles go off with a payload. Grenades, traps and kamikaze enemies use the same explosion, so every blast in the game reaches, spares and hurts by the same rules: anyone wholly behind cover is spared, a target struck directly isn't hit again by the blast, and the one that set it off is never caught in it
+- Explosive objects: anything with health (a barrel, a gas tank, an enemy) can go off with a payload when it dies. By default the blast is teamless and hurts everyone it reaches, its own side included, and whoever landed the killing hit is credited with what it kills; it can be set to spare its own side instead (an enemy's death burst that only hurts the player)
+
 ## Object Pooling
 - Frequently spawned objects — projectiles, grenades, zones, pickups, particle effects and enemies — are reused instead of created and destroyed, avoiding hitches and garbage collection
 - Pools grow on demand; they can also be pre-filled when a scene starts so the first burst of gunfire or the first enemy wave doesn't stutter

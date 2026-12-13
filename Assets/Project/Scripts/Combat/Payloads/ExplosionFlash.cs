@@ -1,7 +1,7 @@
 using UnityEngine;
 using CGD.Core;
 
-namespace CGD.Weapons
+namespace CGD.Combat
 {
     // A quick fireball: a sphere that swells to the blast radius while fading out, then returns
     // to the pool. Needs a transparent material; the colour fades through its tint.

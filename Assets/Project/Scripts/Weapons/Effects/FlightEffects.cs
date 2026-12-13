@@ -45,8 +45,6 @@ namespace CGD.Weapons
         [SerializeField] private GameObject _impactFlash;
         [SerializeField] private Color _impactColor = new(1f, 0.85f, 0.3f, 0.8f);
         [SerializeField, Min(0f)] private float _impactRadius = 0.5f;
-        [Tooltip("Also flash, sized to the blast, where the shot goes off with a blast (a rocket, a cluster bomb)")]
-        [SerializeField] private bool _flashBlast;
 
         // Lays a capsule's long Y axis along the forward Z that LookRotation aims.
         private static readonly Quaternion LongAxisForward = Quaternion.Euler(90f, 0f, 0f);
@@ -65,16 +63,12 @@ namespace CGD.Weapons
 
         private void OnEnable()
         {
-            if (_projectile == null) return;
-            _projectile.Impacted  += OnImpacted;
-            _projectile.Detonated += OnDetonated;
+            if (_projectile != null) _projectile.Impacted += OnImpacted;
         }
 
         private void OnDisable()
         {
-            if (_projectile == null) return;
-            _projectile.Impacted  -= OnImpacted;
-            _projectile.Detonated -= OnDetonated;
+            if (_projectile != null) _projectile.Impacted -= OnImpacted;
         }
 
         // A reused object would otherwise streak or spark from wherever its last flight ended.
@@ -112,12 +106,6 @@ namespace CGD.Weapons
         {
             if (_impactRadius <= 0f) return;
             ExplosionFlash.Spawn(_impactFlash, point + normal * 0.05f, _impactRadius, _impactColor);
-        }
-
-        private void OnDetonated(Vector3 point, float blastRadius)
-        {
-            if (!_flashBlast || blastRadius <= 0f) return;
-            ExplosionFlash.Spawn(_impactFlash, point, blastRadius, _impactColor);
         }
 
         // A child of its own: an object can carry only one renderer, and the shot has its mesh.
