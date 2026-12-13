@@ -67,6 +67,16 @@ Phases 0–7 are in (see Verify in the editor). Still to do, in order:
 - Slopes and corners are thin tilted slabs (BoxMeshBuilder makes boxes only): give the ground a wedge mesh so a mound's side is closed underneath and its corners round off.
 - `RoomStructure` is past 650 lines with levels added: now phase 2 has settled what geometry reads, move the level arrays, stairs and their walking rules into a class of their own that RoomStructure holds (reachability calls into it on every claim, so keep it array-based).
 
+### Combat and feel systems (proposed: data-driven cores in the style of the scatter blade and projectile profiles; suggested order below, none started)
+Clear the projectile-profile check in Verify in the editor first: 1–3 build on it.
+1. **Payload**: one asset for what any attack does where it lands — blast (edge falloff, push, sound, noise, shake), lingering zone or totem, cluster, status effects, shield dome — applied by grenades, projectile detonation, abilities, traps, melee finishers, dying enemies and explosive props alike. Absorbs `ProjectileDetonation`, `Grenade`'s blast and zone code and the ability/trap copies (see Shared-system candidates › Blasts and fuses). Keep existing serialized fields working or migrate them; check every grenade and ability in Unity afterwards.
+2. **Element reactions and gameplay tags**: a small tag set on characters, props and surfaces (*Flammable*, *Metal*, *Wet*, *Organic*, …) and one reaction table — status or payload A meeting tag or status B gives a result (shock on wet chains further, fire on poison explodes, frozen then blunt shatters, fire spreads across flammable props). Builds on `StatusEffectController` and the eight status effects; enemy affixes and perks can add tags or reactions. Design calls for the owner: which reactions, and how strong.
+3. **Projectile Lab** (later Payload Lab): editor window that draws a profile's flight in the scene view — drop, drag, thrust, bounces, orbit, end point, cluster spread — with live sliders, like the Firearm Lab and Room Lab. Doubles as the quickest check of projectile profiles.
+4. **Procedural animation layer**: springs on `Algorithms/Motion/SpringDamper` for weapon sway and recoil, head and aim look-at, and foot placement on stairs, slopes and deck edges; procedural legs for creature enemies later. Needs Unity to tune.
+5. **Fracture and debris**: `Destructible` props pre-cut into Voronoi chunks (`Algorithms/Noise` Worley), seeded, with pooled debris pushed by the payload's blast; cover that breaks up instead of vanishing.
+6. **Hit-stop and time feel**: hit-pause, time dips and short slow-motion as `FeedbackPreset` options scaled by damage and crits (none exists yet); small, high payoff for melee and heavy weapons. Tuning is the owner's.
+7. **Generated enemy bodies** (later): enemies assembled from parts by seed layers, as weapon generation does (torso, limbs, armour plates by faction and affix), so affixes show on the body. Large; wait until 1–6 settle.
+
 ### Verify in the editor
 Work that is written (and mostly compiled) but has not been opened or played in Unity yet. Each entry lists what to import, which tests to run and what to check; newest first. Once checked, move what it says into FEATURES.md and delete the entry.
 
