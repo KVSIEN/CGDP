@@ -1,6 +1,5 @@
 using UnityEngine;
 using CGD.Combat;
-using CGD.Core;
 
 namespace CGD.Abilities
 {
@@ -24,6 +23,8 @@ namespace CGD.Abilities
         [Tooltip("Targets it passes through, hurting and affecting each, before the next one stops it (0 = the first stops it). Walls always stop it")]
         [Min(0)] public int Pierce = 0;
         public StatusEffectApplication[] OnHitEffects;
+        [Tooltip("How it behaves in flight and when it goes off: drag, spin, orbit, homing, bounces, fuse, blast, cluster (empty = the prefab's own profile)")]
+        public ProjectileProfile Profile;
 
         // Distance in front of the camera to spawn — prevents clipping through geometry directly ahead
         public float SpawnOffset = 1.5f;
@@ -34,13 +35,12 @@ namespace CGD.Abilities
         public override void Execute(AbilityContext ctx)
         {
             Vector3 spawnPos = ctx.AimTransform.position + ctx.AimTransform.forward * SpawnOffset;
-            var go = PrefabPool.Spawn(ProjectilePrefab, spawnPos, ctx.AimTransform.rotation);
 
             // The projectile ignores its source's colliders, so it can't hit the caster.
             // Abilities carry no range stats, so the shot neither falls off nor expires by
             // distance — Lifetime alone bounds it.
             var hit = new DamageInfo(Scaled(Damage, ctx), source: ctx.Source, onHitEffects: WithBonusEffects(OnHitEffects, ctx));
-            go.GetComponent<Projectile>().Launch(new ProjectileLaunch
+            Projectile.Spawn(ProjectilePrefab, spawnPos, new ProjectileLaunch
             {
                 Damage      = hit,
                 Velocity    = ctx.AimTransform.forward * Speed,
@@ -52,6 +52,7 @@ namespace CGD.Abilities
                 HitRadius   = HitRadius,
                 BlastRadius = BlastRadius,
                 Pierce      = Pierce,
+                Profile     = Profile,
             });
         }
     }

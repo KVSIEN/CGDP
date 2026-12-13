@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 using CGD.Combat;
-using CGD.Core;
 using CGD.Impacts;
 
 namespace CGD.Weapons
@@ -153,10 +152,8 @@ namespace CGD.Weapons
 
             // Nothing that close, so hand the rest of the flight to a projectile starting where
             // the raycast stopped — the two stages neither overlap nor leave a gap.
-            Vector3    origin = ctx.Origin + direction * instantRange;
-            GameObject go     = PrefabPool.Spawn(shot.Prefab.gameObject, origin, Quaternion.LookRotation(direction));
-
-            go.GetComponent<Projectile>().Launch(new ProjectileLaunch
+            Vector3 origin = ctx.Origin + direction * instantRange;
+            Projectile.Spawn(shot.Prefab.gameObject, origin, new ProjectileLaunch
             {
                 Damage            = BuildDamageInfo(ctx),
                 Velocity          = direction * shot.Speed,

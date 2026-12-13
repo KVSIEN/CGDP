@@ -26,5 +26,9 @@ namespace CGD.Combat
         // round hits and applying the round's own status effects. Null prefab or zero radius = none.
         public GameObject    ZonePrefab;
         public ZoneSettings  Zone;
+        // How it behaves in flight and when it goes off, in place of the prefab's own profile (null = the prefab's).
+        public ProjectileProfile Profile;
+        // How many clusters deep this round is (0 = fired by a launcher); caps a profile that clusters into itself.
+        public int           Generation;
     }
 }

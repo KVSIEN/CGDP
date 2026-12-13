@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using CGD.Combat;
 using CGD.Items;
 using CGD.Player;
 using CGD.Stats;
@@ -10,7 +11,7 @@ using CGD.Weapons;
 namespace CGD.DevTools
 {
     // What the dev console can hand out by name: items, weapon categories, enemy prefabs,
-    // buffs and dodge types. Items and weapon categories come from the ItemCatalog, so every
+    // buffs, dodge types, and projectiles with the profiles to fire them with. Items and weapon categories come from the ItemCatalog, so every
     // item in the project can be handed out without listing it here. Names match the asset name or display name, ignoring case and spaces;
     // a unique partial match works too ("scrap" → Scrap Metal).
     [CreateAssetMenu(fileName = "DevCatalog", menuName = "CGD/Dev Tools/Dev Catalog")]
@@ -20,6 +21,10 @@ namespace CGD.DevTools
         [SerializeField] private GameObject[]         _enemies    = Array.Empty<GameObject>();
         [SerializeField] private StatModifierPreset[] _buffs      = Array.Empty<StatModifierPreset>();
         [SerializeField] private DodgeDefinition[]    _dodges     = Array.Empty<DodgeDefinition>();
+        [Tooltip("Prefabs with a Projectile component that /projectile can fire")]
+        [SerializeField] private GameObject[]         _projectiles = Array.Empty<GameObject>();
+        [Tooltip("Projectile profiles /projectile can fire them with")]
+        [SerializeField] private ProjectileProfile[]  _projectileProfiles = Array.Empty<ProjectileProfile>();
 
         // Everything but weapon categories, which /weapon rolls instead (see Weapons).
         public IReadOnlyList<ItemDefinition>     Items   => FromItemCatalog<ItemDefinition>(d => d is not WeaponCategory);
@@ -27,6 +32,8 @@ namespace CGD.DevTools
         public IReadOnlyList<GameObject>         Enemies => _enemies;
         public IReadOnlyList<StatModifierPreset> Buffs   => _buffs;
         public IReadOnlyList<DodgeDefinition>    Dodges  => _dodges;
+        public IReadOnlyList<GameObject>         Projectiles        => _projectiles;
+        public IReadOnlyList<ProjectileProfile>  ProjectileProfiles => _projectileProfiles;
 
         // Built on each call rather than cached: it's only read while typing in the console, and
         // the catalog can change under a cache in the editor.

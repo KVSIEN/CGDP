@@ -381,8 +381,7 @@ namespace CGD.Enemies
         private void LaunchProjectile(EnemyData data, RangedStep step, Vector3 eyePos, Vector3 dir, DamageInfo info)
         {
             float speed = ShotSpeed(step);
-            var go = PrefabPool.Spawn(step.Projectile, eyePos + dir * MuzzleOffset, Quaternion.LookRotation(dir));
-            go.GetComponent<Projectile>().Launch(new ProjectileLaunch
+            Projectile.Spawn(step.Projectile, eyePos + dir * MuzzleOffset, new ProjectileLaunch
             {
                 Damage      = info,
                 Velocity    = dir * speed,

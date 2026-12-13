@@ -1,6 +1,5 @@
 using System;
 using UnityEngine;
-using CGD.Core;
 
 namespace CGD.Combat
 {
@@ -19,6 +18,8 @@ namespace CGD.Combat
         [SerializeField] private float _lifetime = 5f;
         [SerializeField] private float _maxDistance = Mathf.Infinity;
         [SerializeField] private StatusEffectApplication[] _onHitEffects;
+        [Tooltip("How it behaves in flight and when it goes off (empty = the prefab's own profile)")]
+        [SerializeField] private ProjectileProfile _profile;
 
         public int StartFrame => _startFrame;
         public int EndFrame => -1;
@@ -28,13 +29,8 @@ namespace CGD.Combat
             if (_prefab == null) return;
 
             Vector3 spawnPos = ctx.Origin + ctx.Forward * _spawnOffset;
-            Quaternion rot = Quaternion.LookRotation(ctx.Forward, ctx.Up);
-            var go = PrefabPool.Spawn(_prefab, spawnPos, rot);
-
-            if (!go.TryGetComponent(out Projectile projectile)) return;
-
             var info = ctx.Prepare(new DamageInfo(_damage, source: ctx.Source, onHitEffects: _onHitEffects));
-            projectile.Launch(new ProjectileLaunch
+            Projectile.Spawn(_prefab, spawnPos, new ProjectileLaunch
             {
                 Damage    = info,
                 Velocity  = ctx.Forward * _speed,
@@ -43,6 +39,7 @@ namespace CGD.Combat
                 MaxDistance = _maxDistance,
                 HitMask   = ctx.HitMask,
                 Falloff   = DamageFalloff.None,
+                Profile   = _profile,
             });
         }
 
