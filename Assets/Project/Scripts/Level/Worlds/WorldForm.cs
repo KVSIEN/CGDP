@@ -64,6 +64,10 @@ namespace CGD.Level
         [Tooltip("A part of some of its outdoor rooms built as the reality's other world: a cave mouth in the highlands, a town street in the city (WorldPocketBuilder)")]
         [SerializeField] private WorldPocket _pocket = new();
 
+        [Header("The ship beneath")]
+        [Tooltip("The one place in each of its outdoor rooms where the ship shows through, against the room's outer wall: a hull plate in a cave wall, a viewport, a sealed bulkhead (GDD › The Ship Beneath)")]
+        [SerializeField] private ShipMoment _shipMoment = new();
+
         public string DisplayName => string.IsNullOrEmpty(_displayName) ? name : _displayName;
         public AtmosphereProfile Atmosphere => _atmosphere;
         public bool Roofed => _roofed;
@@ -83,6 +87,8 @@ namespace CGD.Level
         public FactionLeanings Leanings => _ownLeanings ? _leanings : null;
         // The other world nested in its outdoor rooms, or null when it has none.
         public WorldPocket Pocket => _pocket != null && _pocket.IsUsed ? _pocket : null;
+        // Where its outdoor rooms show the ship, or null when they don't.
+        public ShipMoment ShipMoment => _shipMoment != null && _shipMoment.IsUsed ? _shipMoment : null;
 
         // Whether a room of `place` may be built out in this world's outside, rather than only as
         // one of its interiors (null = no place: streets alone). Never a landmark, which brings its

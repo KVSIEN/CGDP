@@ -2854,3 +2854,35 @@ side, open thresholds between them.
 - **Seeded output.** Unchanged with forms off. With them on, rooms built as a world draw their
   entrance barriers, loops, dead ends and floor lean by the world's levels.
 
+
+### The ship beneath (`ShipMoment`)
+
+GDD › The Ship Beneath: whatever world a reality builds, it is still inside the ship. Only the
+highlands showed it (the sky's broken rim, `AtmosphereProfile` › *Rim Fracture*). Now every
+outdoor room of every world has **one clear ship moment**: a single hero piece against the room's
+own outer wall, where the world ends and the hull shows through, with one or two small traces
+beside it. Each reality says it its own way: BIO's ship is grown over and buried, TECH's still runs
+and is kept, VOID's is where it shouldn't be.
+
+| World | Moment (feature) | Hero piece | Traces |
+|---|---|---|---|
+| BIO Highlands | Fallen Hull (`BioFallenHullFeature`) | `HullBreach`: hull plating and a rib where the hillside slid away (4.4 m, high cover) | `Rubble`, `RockSmall` |
+| BIO Depths | Hull in the Rock (`BioHullInTheRockFeature`) | `HullBreach` in the cave or dungeon wall | `PipeRun`, `GlowCaps` |
+| TECH City | Viewport (`TechViewportFeature`) | `Viewport`: a window onto the stars over a sill (0.9 m, low cover) | `Console` |
+| TECH Shrine Grounds | Reliquary Pod (`TechReliquaryPodFeature`) | `StasisPod`: a colonist's cryo pod upright on a plinth (2.6 m, high cover) | two `ShrineLantern`s |
+| VOID City | Sealed Bulkhead (`VoidSealedBulkheadFeature`) | `Bulkhead`: a blast door with a hazard stripe (4.2 m) | `BreakerPanel`, `Pipes` |
+| VOID Town | Cruise Billboard (`VoidCruiseBillboardFeature`) | `CruiseBillboard`: the cruise line's faded advert on two posts (seen under) | `StreetLamp` |
+
+| Piece | Role |
+|---|---|
+| `SiteSlot.Hull` | A stretch of floor along the room's own outer wall (appended: earlier values keep their numbers) |
+| `HullSites` | The room's outline cut into straight stretches of at most *Stretch* tiles, on free floor off the doorways' fronts, the centre and any pocket of the sibling world |
+| `ShipMoment` (`WorldForm` › *Ship Moment*) | A feature by weight, tried on each stretch, those at least as far from the way in as the middle one first (each half in shuffled order), then the next feature; one per room |
+| `RoomStructurePlanner` | Places it in an outdoor room of a world right after the world's outside is built, before the leanings and budgets, from its own stream (`"ship moment"`) |
+| `ClusterFeature` › Walls with a *Centre* | The centre piece stands against the wall nearest the site's centre, the room's own wall before an inner one; the pieces against the walls round it as before. No shipped Walls cluster had a centre, so the ossuary and vending fronts build as before |
+
+- **Interiors** are the ship's place restyled and read as the ship already, so they get none.
+- **Seeded output.** Unchanged with forms off. With them on, an outdoor world room gains its moment;
+  everything after it in the room plans round the tiles it took.
+- Measured outside Unity (stand-ins, `ShipMomentTests`): every world, 8 seeds each, stands its hero
+  against the outer wall on the far half of the room.

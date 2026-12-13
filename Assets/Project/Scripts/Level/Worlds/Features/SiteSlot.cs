@@ -13,5 +13,6 @@ namespace CGD.Level
         WayIn,    // a doorway's walkway to the room's centre, the way the room is crossed: a cave's passage in
         Frontage, // the strip of way along a building's front, its wall beside it: where a bar's sign or a porch light goes
         Crossing, // a way's dip through a gully, from a tile before one bank to a tile past the other: where a footbridge goes
+        Hull,     // a stretch of floor along the room's own outer wall, where the world ends and the ship shows through (ShipMoment)
     }
 }

@@ -62,3 +62,8 @@ MonoBehaviour:
     _maxSize: {x: 11, y: 11}
     _wallHeight: 0
     _doorHeight: 2.6
+  _shipMoment:
+    _features:
+    - Feature: {fileID: 11400000, guid: e0de22fa0741ec41fb7bce07de287471, type: 2}
+      Weight: 1
+    _stretch: 4

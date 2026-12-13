@@ -8,7 +8,8 @@ namespace CGD.Level
 {
     // A set piece of props round a site's centre: a camp (a fire, tents round it facing it), a
     // fountain court, a stone circle round an altar, a graveyard's rows of headstones, stones in
-    // raked gravel. The centre piece stands first, if there is one, and the cluster stands only
+    // raked gravel, a hull plate with pipes beside it. The centre piece stands first, if there is
+    // one (laid out against the walls, against the wall nearest the site's centre), and the cluster stands only
     // if it does; the pieces then take spots in a ring, in rows or against its walls (Layout), only within the site
     // (a narrow crypt vault's rows never reach through its wall into the next room). Each is a prop
     // stood at its tile (WorldSite.TryStandProp), of its height: seen over, or cover, as that says;
@@ -39,13 +40,24 @@ namespace CGD.Level
         public override bool TryBuild(WorldSite site, HostedPlace? place, RandomStream random)
         {
             bool centred = _centre != null;
-            if (centred && !site.TryStandProp(site.Centre, Vector2Int.up, _centre, _centreHeight)) return false;
+            if (centred && !StandCentre(site)) return false;
 
             int stood = _layout == ClusterLayout.Walls ? StandAgainstWalls(site, random) : StandRound(site, centred, random);
 
             if (!centred && stood == 0) return false;
             site.AddBuilt(site.Middle(Vector2Int.one * (_reach * 2 + 1)));
             return true;
+        }
+
+        // The centre piece on the site's centre; laid out against the walls, against the wall nearest
+        // it instead, the room's own wall first (a hull plate on the room's wall, its traces beside it).
+        private bool StandCentre(WorldSite site)
+        {
+            if (_layout != ClusterLayout.Walls) return site.TryStandProp(site.Centre, Vector2Int.up, _centre, _centreHeight);
+
+            foreach ((Vector2Int tile, Vector2Int wall) in WallSpots(site, nearestCentreFirst: true))
+                if (site.TryStandPropAgainstWall(tile, wall, _centre, _centreHeight)) return true;
+            return false;
         }
 
         // Pieces on the ring's or rows' spots, as many as the count rolls. How many stood.
@@ -73,10 +85,7 @@ namespace CGD.Level
         private int StandAgainstWalls(WorldSite site, RandomStream random)
         {
             int wanted = RollCount(random);
-            var spots = new List<(Vector2Int tile, Vector2Int wall)>();
-            foreach (Vector2Int tile in site.Bounds.allPositionsWithin)
-                foreach (Vector2Int side in GridNeighbours.Four)
-                    if (site.HasTallWall(tile, side)) spots.Add((tile, side));
+            List<(Vector2Int tile, Vector2Int wall)> spots = WallSpots(site, nearestCentreFirst: false);
             random.Shuffle(spots);
 
             int stood = 0;
@@ -88,6 +97,25 @@ namespace CGD.Level
             }
             return stood;
         }
+
+        // Every tile of the site with a wall to stand against, and that wall's side.
+        private static List<(Vector2Int tile, Vector2Int wall)> WallSpots(WorldSite site, bool nearestCentreFirst)
+        {
+            var spots = new List<(Vector2Int tile, Vector2Int wall)>();
+            foreach (Vector2Int tile in site.Bounds.allPositionsWithin)
+                foreach (Vector2Int side in GridNeighbours.Four)
+                    if (site.HasTallWall(tile, side)) spots.Add((tile, side));
+            if (nearestCentreFirst)
+                spots.Sort((a, b) =>
+                {
+                    // The room's own wall before an inner one, so a piece meant for the room's edge stays on it.
+                    int own = IsRoomWall(site, b).CompareTo(IsRoomWall(site, a));
+                    return own != 0 ? own : (a.tile - site.Centre).sqrMagnitude.CompareTo((b.tile - site.Centre).sqrMagnitude);
+                });
+            return spots;
+        }
+
+        private static bool IsRoomWall(WorldSite site, (Vector2Int tile, Vector2Int wall) spot) => !site.Structure.Contains(spot.tile + spot.wall);
 
         private int RollCount(RandomStream random) => HasPieces() ? _count.Evaluate(random) : 0;
 

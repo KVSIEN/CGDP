@@ -1394,6 +1394,8 @@ The realities are not coexisting. They are competing, each trying to claim the w
 
 Whatever wins a zone, the original ship still shows through. Layouts, signage and room purposes remain: a lobby is still recognizably a lobby, whichever reality holds it. After so long, with time aboard warped and chaotic, the original is faint, but never gone.
 
+In a reality's own world (see Three Worlds Aboard), where the ship's layout is gone, every outdoor space keeps **one clear ship moment**: a single piece where the world meets the hull, set against its outer edge and usually facing the way in, said in the reality's own voice. BIO buries and overgrows it (hull plating where a hillside slid away, a hull plate breaking out of a cave wall), TECH keeps it running and revered (a viewport onto the stars at the edge of the city, a colonist's stasis pod kept as a shrine relic), VOID puts it where it should not be (a sealed blast door where a street should go on, the cruise line's faded billboard at the edge of town).
+
 ## The CSS Paradise
 
 A colonial starship built for long term habitation, mostly luxury, with class showing across its decks. Penthouses and suites on the upper decks, dormitories and crew quarters below. Casinos, spas, gardens and temples, built for a voyage that never ended.
@@ -2025,7 +2027,7 @@ This reshapes room generation for all three realities:
 
 ### In the Prototype
 
-**Designed, in code, not yet played.** The build plan ([faction_room_rework.md](Plans/faction_room_rework.md)) is written through all of its steps: each reality's two worlds with their atmosphere; VOID's streets, TECH's city plaza and shrine grounds, BIO's caves, dungeons and castle halls and its highlands (rolling ground shaped to its sites, crags, grass, and a sky whose rim breaks to show the hull); pockets of one form inside the other; every place in every world, with a coverage report; areas; and each world's own leanings. It is off by default (Build World Forms, Areas) until each part has been checked in play.
+**Designed, in code, not yet played.** The build plan ([faction_room_rework.md](Plans/faction_room_rework.md)) is written through all of its steps: each reality's two worlds with their atmosphere; VOID's streets, TECH's city plaza and shrine grounds, BIO's caves, dungeons and castle halls and its highlands (rolling ground shaped to its sites, crags, grass, and a sky whose rim breaks to show the hull); pockets of one form inside the other; every place in every world, with a coverage report; areas; each world's own leanings; and one ship moment in each outdoor room (see The Ship Beneath). It is off by default (Build World Forms, Areas) until each part has been checked in play.
 
 ---
 
