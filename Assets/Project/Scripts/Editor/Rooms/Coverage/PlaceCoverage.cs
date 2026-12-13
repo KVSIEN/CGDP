@@ -104,7 +104,7 @@ namespace CGD.Editor
             RoomSample sample;
             try
             {
-                sample = RoomSampleBuilder.Build(RoomFor(job), _recipe.BuildSettings, _recipe.Content, job.Seed);
+                sample = RoomSampleBuilder.Build(RoomFor(job), _recipe.Settings, _recipe.Content, job.Seed);
             }
             catch (System.Exception)
             {

@@ -53,24 +53,28 @@ namespace CGD.Editor
         }
 
         // The Room Lab on the room generator scene's room: its choices, built from `seed`.
-        public static void OpenChoice(RoomChoice choice, string seed, LevelBuildSettings settings, MapContentSettings content)
+        // `buildWorlds`: whether the scene builds the worlds (LevelBuilder › Build Worlds), so the Lab does too.
+        public static void OpenChoice(RoomChoice choice, string seed, LevelBuildSettings settings, MapContentSettings content, bool buildWorlds)
         {
             RoomLabWindow window = GetWindow<RoomLabWindow>();
             window._recipe.Source = RoomLabRecipe.SourceKind.Recipe;
             window._recipe.Room   = choice.Clone();
             window._recipe.Seed   = seed;
+            window._recipe.BuildWorlds = buildWorlds;
             if (settings != null) window._recipe.BuildSettings = settings;
             if (content != null)  window._recipe.Content       = content;
             window.MarkDirty();
         }
 
         // The Room Lab on the room a map graph node becomes.
-        public static void OpenMapRoom(MapGraphAsset graph, int nodeId, LevelBuildSettings settings)
+        // `buildWorlds`: whether the map is previewed with its worlds (the Map Graph window's Worlds).
+        public static void OpenMapRoom(MapGraphAsset graph, int nodeId, LevelBuildSettings settings, bool buildWorlds)
         {
             RoomLabWindow window = GetWindow<RoomLabWindow>();
             window._recipe.Source = RoomLabRecipe.SourceKind.MapRoom;
             window._recipe.Graph  = graph;
             window._recipe.NodeId = nodeId;
+            window._recipe.BuildWorlds = buildWorlds;
             if (settings != null) window._recipe.BuildSettings = settings;
             window.MarkDirty();
         }

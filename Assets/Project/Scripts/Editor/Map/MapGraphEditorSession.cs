@@ -34,6 +34,7 @@ namespace CGD.Editor
         [SerializeField] private bool             _showObjectives = true;
         [SerializeField] private bool             _showDetails = true;
         [SerializeField] private LevelBuildSettings _buildSettings;
+        [SerializeField] private bool             _buildWorlds = true;
 
         [NonSerialized] private bool                _searchedBuildSettings;
         [NonSerialized] private MapGraphAnalysis    _analysis;
@@ -110,8 +111,9 @@ namespace CGD.Editor
             }
         }
 
-        // The level build settings every preview uses — room places and enemies on the cards,
-        // objectives, the blueprint. The project's first until another is picked.
+        // The level build settings asset every preview uses — room places and enemies on the cards,
+        // objectives, the blueprint — as picked (PreviewSettings is what they build with). The
+        // project's first until another is picked.
         public LevelBuildSettings BuildSettings
         {
             get
@@ -130,6 +132,23 @@ namespace CGD.Editor
                 Invalidate();
             }
         }
+
+        // Whether the previews build faction rooms as their worlds, as the MapGenerator scene that
+        // plays the graph does (LevelBuilder › Build Worlds), whatever the build settings say.
+        public bool BuildWorlds
+        {
+            get => _buildWorlds;
+            set
+            {
+                if (_buildWorlds == value) return;
+                _buildWorlds = value;
+                Invalidate();
+            }
+        }
+
+        // What the previews lay the graph out with: the build settings, building the worlds when
+        // BuildWorlds is on (PreviewBuildSettings).
+        public LevelBuildSettings PreviewSettings => PreviewBuildSettings.For(BuildSettings, _buildWorlds);
 
         public bool ShowObjectives
         {

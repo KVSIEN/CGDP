@@ -20,7 +20,7 @@ namespace CGD.Editor
             if (!session.Rooms.TryGetRoom(session, node.Id, out LevelRoom room) || room.Function == null)
                 return node.Place != null ? $"{PlaceName(node.Place.DisplayName, node)} · {category}" : category;
 
-            Vector2Int cells = CellsOf(room, session.BuildSettings);
+            Vector2Int cells = CellsOf(room, session.PreviewSettings);
             string size = cells.x * cells.y > 1 ? $" {cells.x}×{cells.y}" : "";
             string place = PlaceName(room.Function.DisplayName, node);
             return node.Category != RoomCategory.None ? $"{place}{size} · {category}" : $"{place}{size}";
@@ -44,7 +44,7 @@ namespace CGD.Editor
         public static string StatsLine(MapNode node, MapGraphEditorSession session)
         {
             var text = new StringBuilder();
-            int foes = EnemyCount(node, session.BuildSettings);
+            int foes = EnemyCount(node, session.PreviewSettings);
             if (foes > 0) text.Append(foes).Append(" foes · ");
             text.Append(LinksText(node, session)).Append(" links");
             if (node.HasSection) text.Append(" · ").Append(SectionName(session, node.Section));
@@ -58,7 +58,7 @@ namespace CGD.Editor
             lines.Clear();
             MapGraphAnalysis   analysis = session.Analysis;
             MapGraph           graph    = session.Graph;
-            LevelBuildSettings build    = session.BuildSettings;
+            LevelBuildSettings build    = session.PreviewSettings;
 
             string flags = (session.IsEdited(node) ? " · edited" : "") + (session.Asset.IsLocked(node.Id) ? " · locked" : "");
             lines.Add($"{node.Type} #{node.Id}{flags}");

@@ -53,7 +53,7 @@ namespace CGD.Editor
                 EditorGUILayout.LabelField($"Node #{node.Id}", EditorStyles.boldLabel);
                 if (GUILayout.Button(new GUIContent("Room Lab", "Open the room this node becomes in the Room Lab: its plan, furniture, sightlines and checks"),
                                      EditorStyles.miniButton, GUILayout.Width(70f)))
-                    RoomLabWindow.OpenMapRoom(session.Asset, node.Id, session.BuildSettings);
+                    RoomLabWindow.OpenMapRoom(session.Asset, node.Id, session.BuildSettings, session.BuildWorlds);
                 using (new EditorGUI.DisabledScope(!MapGraphPlayLauncher.CanPlay(session.Asset)))
                 {
                     if (GUILayout.Button(new GUIContent("Play from here", "Play this graph in the MapGenerator scene, starting in this room"),
@@ -158,7 +158,7 @@ namespace CGD.Editor
         private static void DrawForm(MapNode node, MapGraphEditorSession session)
         {
             MapContentSettings content = session.Asset.Content;
-            LevelBuildSettings settings = session.BuildSettings;
+            LevelBuildSettings settings = session.PreviewSettings;
             if (!node.HasFaction || content == null || settings == null || node.Faction >= content.Factions.Count) return;
             FactionDesign design = settings.DesignFor(content.Factions[node.Faction]);
             if (design == null || design.Forms.Count == 0) return;
@@ -375,6 +375,7 @@ namespace CGD.Editor
             session.BuildSettings = (LevelBuildSettings)EditorGUILayout.ObjectField(
                 new GUIContent("Preview with", "The level build settings every preview uses: room places and enemies on the cards, objectives and the blueprint"),
                 session.BuildSettings, typeof(LevelBuildSettings), false);
+            session.BuildWorlds = EditorGUILayout.Toggle(PreviewBuildSettings.Label, session.BuildWorlds);
             EditorGUILayout.LabelField("Seed", session.Asset.SeedText);
             EditorGUILayout.LabelField("Layout", layout != null
                 ? $"{layout.name}  ({layout.MinRoomCount}–{layout.MaxRoomCount} rooms)"

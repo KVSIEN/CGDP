@@ -84,7 +84,8 @@ namespace CGD.Level
         public LevelBuildSettings Settings => _built != null ? _built : _settings;
         // The asset itself, for editor tools that keep a reference to it (the Room Lab).
         public LevelBuildSettings SettingsAsset => _settings;
-        public bool BuildsWorldForms => _buildWorlds || (_settings != null && _settings.BuildWorldForms);
+        // Build Worlds: the worlds and areas built whatever the asset says.
+        public bool BuildWorlds => _buildWorlds;
         private LevelBuildSettings _built;
         public Seed        Seed   { get; private set; }
         public MapGraph    Graph  { get; private set; }

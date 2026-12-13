@@ -53,7 +53,7 @@ namespace CGD.Editor
         public IReadOnlyList<PlannedObjective> PlanFor(MapGraphEditorSession session)
         {
             if (!session.HasGraph || Settings == null) return Empty;
-            LevelBuildSettings build = session.BuildSettings;
+            LevelBuildSettings build = session.PreviewSettings;
             if (_plan != null && _planVersion == session.Version && _planSeed == session.Asset.Seed && _planBuild == build) return _plan;
 
             RandomStream random = session.Asset.Seed.Derive("objectives").Stream();

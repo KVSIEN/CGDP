@@ -109,7 +109,7 @@ namespace CGD.Editor
 
         private void RefreshTextKey(MapGraphEditorSession session)
         {
-            var key = (session.Version, session.ViewMode, session.ShowDetails, (UnityEngine.Object)session.BuildSettings);
+            var key = (session.Version, session.ViewMode, session.ShowDetails, (UnityEngine.Object)session.PreviewSettings);
             if (key == _textKey) return;
             _textKey = key;
             _text.Clear();
