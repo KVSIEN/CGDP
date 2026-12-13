@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e3d17014e0244277b66ba8061eb0bb26, type: 3}
+  m_Name: HardyTag
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Combat.GameplayTag
+  Description: 'Big and steady: harder to stun, slow or grab, and shakes it off sooner.'
+  Affinities:
+  - Element: 9
+    Immune: 0
+    Chance: 0.5
+    Potency: 1
+    Duration: 0.5

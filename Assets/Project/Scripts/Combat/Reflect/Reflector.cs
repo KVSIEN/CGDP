@@ -154,7 +154,7 @@ namespace CGD.Combat
 
             foreach (StatusEffectApplication application in profile.AttackerEffects)
             {
-                if (application.Effect != null && Random.value < application.Chance)
+                if (application.Effect != null && Random.value < application.Chance * effects.ChanceScaleOf(application.Effect))
                     effects.Apply(application.Effect, reflected, application.Dose);
             }
         }

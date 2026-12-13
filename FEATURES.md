@@ -101,6 +101,8 @@
 - Every faction agent and the player can be hit by all of them, and the player sees them on the status HUD
 - Each effect chooses how repeat hits stack: refresh the timer, add stacks on one timer, or give every stack its own timer
 - Characters can be made immune to specific effects
+- **Kinds of status**: every effect is one kind — Fire, Frost (Ice, Cryo, Frostbite), Shock (Shock, Lightning), Toxic (Poison, Infest), Bleed, Drain, Curse, Jam, or Control (Stun, Daze, Slow, Held, Latched)
+- **Gameplay tags**: what a character is — a Machine, Flammable, Insulated, Hardy… — changes how it takes each kind of status: immune to it, likelier or less likely to catch it, a stronger or weaker dose, a longer or shorter one. Tags stack: several tags multiply, and any one making it immune wins. Enemy types get their tags from their data. Starting tags: **Machine** (no bleeding or poison, shocks hit 1.5× harder), **Flammable** (catches fire half as easily again, burns 1.25× harder and 1.5× longer), **Insulated** (immune to shock and lightning), **Hardy** (half as likely to be stunned, slowed or grabbed, and for half as long). No enemy carries a tag yet. Statuses don't react with each other yet
 - Status HUD — a row of tiles above the ability bar shows the player's active effects with their stack count and remaining time
 - All active effects are removed when a character dies
 

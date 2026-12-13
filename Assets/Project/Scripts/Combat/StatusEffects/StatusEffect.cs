@@ -9,6 +9,8 @@ namespace CGD.Combat
         [Tooltip("Optional HUD icon; the HUD shows a colored tile with the name when empty")]
         public Sprite Icon;
         public Color  Color = Color.white;
+        [Tooltip("What kind of status this is (Ice, Cryo and Void Frost are all Frost): gameplay tags respond to the kind")]
+        public StatusElement Element = StatusElement.None;
 
         [Header("Duration & Stacking")]
         [Tooltip("Seconds the effect (or, for Independent, each stack) lasts, unless the source sets its own")]
