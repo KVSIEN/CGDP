@@ -34,6 +34,8 @@ namespace CGD.Level
             public readonly Dictionary<Vector2Int, LevelRoom> Rooms = new();
             // The open thresholds inside areas (AreaThresholds).
             public readonly Dictionary<Vector2Int, LevelThreshold> Thresholds = new();
+            // The tiles cut out of an outdoor room for a keep standing on them (LevelKeep).
+            public readonly Dictionary<Vector2Int, LevelKeep> Keeps = new();
         }
 
         // Shared with every view of the layout.
@@ -77,6 +79,7 @@ namespace CGD.Level
             view._corridors.AddRange(_corridors.FindAll(corridor => corridor.Deck == deck));
             view.Stairwells.AddRange(Stairwells.FindAll(stairwell => stairwell.Joins(deck)));
             view.Ladders.AddRange(Ladders.FindAll(ladder => ladder.Joins(deck)));
+            view.Keeps.AddRange(Keeps.FindAll(keep => keep.Lower.Deck == deck));
             return view;
         }
 
@@ -100,6 +103,8 @@ namespace CGD.Level
         public List<LevelStairwell>        Stairwells { get; } = new();
         // Hatch ladders between rooms stacked one over the other (LadderPlanner).
         public List<LevelLadder>           Ladders   { get; } = new();
+        // Rooms standing on solid stone over an outdoor room of the deck below (CastleKeeps).
+        public List<LevelKeep>             Keeps     { get; } = new();
         public List<string>                Warnings  { get; } = new();
         // The map director's plan for the map (MapDirector), set before any room is placed.
         public MapDirection Direction { get; private set; } = MapDirection.None;
@@ -231,6 +236,11 @@ namespace CGD.Level
         public LevelRoom RoomAt(int deck, Vector2Int tile) =>
             Tiles(deck) is { } tiles && tiles.Rooms.TryGetValue(tile, out LevelRoom room) ? room : null;
 
+        // The keep standing on a tile of the plan deck (or of `deck`), or null.
+        public LevelKeep KeepAt(Vector2Int tile) => KeepAt(PlanDeck, tile);
+        public LevelKeep KeepAt(int deck, Vector2Int tile) =>
+            Tiles(deck) is { } tiles && tiles.Keeps.TryGetValue(tile, out LevelKeep keep) ? keep : null;
+
         // The room at a point in the level's own space (metres from its origin), on the deck whose
         // floor it stands on (DeckAtLocal); null in a corridor.
         public LevelRoom RoomAtLocal(Vector3 local) => RoomAt(DeckAtLocal(local), TileAtLocal(local));
@@ -258,6 +268,17 @@ namespace CGD.Level
                 onDeck.Walkable.Remove(tile);
             }
             room.Cut(tiles);
+        }
+
+        // Cuts `tiles` out of the keep's lower room (CutFromRoom) and stands the keep on them; the
+        // first tiles given add the keep to the level.
+        internal void AddToKeep(LevelKeep keep, IReadOnlyList<Vector2Int> tiles)
+        {
+            CutFromRoom(keep.Lower, tiles);
+            DeckTiles onDeck = TilesOrNew(keep.Lower.Deck);
+            foreach (Vector2Int tile in tiles) onDeck.Keeps[tile] = keep;
+            keep.Add(tiles);
+            if (!Keeps.Contains(keep)) Keeps.Add(keep);
         }
 
         // Shifts rooms that are already placed, together, before any corridor is built. All are

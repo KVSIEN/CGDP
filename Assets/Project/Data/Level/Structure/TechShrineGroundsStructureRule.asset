@@ -35,9 +35,9 @@ MonoBehaviour:
     MaxSize: {x: 3, y: 4}
     Weight: 1
   _hallCount:
-    Min: 1
-    Max: 2
+    Min: 4
+    Max: 8
     Bias: 0
-  _tilesEach: 120
+  _tilesEach: 80
   _margin: 1
   _features: {fileID: 11400000, guid: f5bd02ecdbfd44f2a7b36f58bb8ec542, type: 2}

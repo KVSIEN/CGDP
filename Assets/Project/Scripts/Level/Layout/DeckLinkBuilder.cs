@@ -8,6 +8,8 @@ namespace CGD.Level
 {
     // Lays one connection between neighbouring decks (LevelLayoutBuilder hands each over), the
     // first way that fits:
+    //   0. up the wall of the keep the upper room stands on in the lower one (CastleKeeps), on an
+    //      outside stair;
     //   1. up through its lower room, a tall hall, where the link was chosen to (ThroughHalls);
     //   2. a stair core inside its two rooms, where they stand one over the other (StairCorePlaces);
     //   3. a stairwell beside the rooms: a shaft of its own (StairwellSites), or one already built
@@ -56,6 +58,7 @@ namespace CGD.Level
                 Layout.Warnings.Add($"{Describe(a)} and {Describe(b)} are more than a deck apart: no stairwell joins them.");
                 return;
             }
+            if (TryClimbKeep(connection, lower, upper)) return;
             if (_halls.Has(connection) && TryBuildThroughHall(connection, lower, upper)) return;
             if (WantsStairCore(connection) && TryBuildStairCore(connection, lower, upper)) return;
             BuildStairwell(connection, lower, upper);
@@ -411,6 +414,66 @@ namespace CGD.Level
                 return true;
             }
             return false;
+        }
+
+        // --- Up a keep's wall --------------------------------------------------------------------
+
+        // Where the upper room stands on a keep in the lower one (CastleKeeps), an outside stair up the
+        // keep's wall: a tile of the upper room's edge over the keep becomes a porch (a corridor tile
+        // of the upper deck, the keep still under it) with the room's doorway behind it, and the lower
+        // room's doorway onto the porch stands a deck up the keep's face (LevelDoorway.OpenOnDeckAbove),
+        // on a gallery along that face (ThroughRoomEntrance) that the lower room's structure lays first.
+        // Of the upper room's doorways, those nearest the lower room's middle are tried first. Not
+        // from a curved room, whose outline would round the porch's corners off; a chamfered one
+        // cuts no corner beside a doorway. A link pinned to a way of its own (StairwellPlacement) keeps it.
+        private bool TryClimbKeep(MapConnection connection, LevelRoom lower, LevelRoom upper)
+        {
+            LevelKeep keep = Layout.Keeps.Find(k => k.Lower == lower && k.Upper == upper);
+            if (keep == null || upper.Footprint.CurvedWalls || connection.Stairwell != StairwellPlacement.Any) return false;
+
+            int levels = ThroughHalls.Levels(Layout);
+            var doorways = new HashSet<Vector2Int>();
+            foreach (LevelDoorway doorway in Layout.Doorways)
+                if (doorway.Room == lower || doorway.Room == upper) doorways.Add(doorway.RoomTile);
+            HashSet<Vector2Int> blockedUp = _plan.BlockedOn(upper.Deck), reservedUp = _plan.ReservedOn(upper.Deck);
+            HashSet<Vector2Int> cut = CastleKeeps.OutlineCuts(lower, _settings.CurveSmoothing);
+            foreach (CorridorDoor door in _plan.EveryDoor(upper, lower.Center, CorridorPlan.MaxDoorsAround))
+            {
+                if (!door.Straight) continue;
+                // The porch: the edge tile the doorway would open from; the room's doorway moves a tile in.
+                Vector2Int porch = door.Inside, outward = door.Outside - door.Inside, inside = porch - outward, foot = door.Outside;
+                if (Layout.KeepAt(lower.Deck, porch) != keep || !lower.Footprint.Contains(foot) || !upper.Footprint.Contains(inside)
+                    || doorways.Contains(porch) || doorways.Contains(inside) || reservedUp.Contains(porch)
+                    || !upper.Footprint.StaysWholeWithout(new[] { porch })) continue;
+                Gallery entrance = ThroughRoomEntrance.GalleryFor(lower.Footprint, foot, -outward, levels, lower.Center);
+                if (entrance == null || !ThroughHalls.KeepsOff(entrance, doorways) || !ThroughHalls.KeepsOff(entrance, cut)
+                    || !OpenAbove(entrance, upper.Deck, reservedUp)) continue;
+
+                Layout.CutFromRoom(upper, new[] { porch });
+                // Nothing of the deck above is laid over the stair.
+                foreach (Vector2Int tile in ThroughRoomEntrance.TilesOf(entrance)) blockedUp.Add(tile);
+                foreach (Vector2Int tile in ThroughRoomEntrance.TilesOf(entrance))
+                    foreach (Vector2Int step in GridNeighbours.Four)
+                        if (!lower.Footprint.Contains(tile + step)) _plan.UseDoor(lower, tile + step);
+                _plan.UseDoor(upper, porch);
+                var tiles = new[] { porch };
+                _plan.Reserve(tiles, upper.Deck);
+                Layout.AddCorridor(connection, upper.Deck, tiles);
+                _plan.AddDoorways(connection, lower, foot, porch, upper, inside, porch);
+                LevelDoorway high = Layout.Doorways.FindLast(d => d.Connection == connection && d.Room == lower);
+                high.OpenOnDeckAbove(upper.Deck, levels, entrance);
+                return true;
+            }
+            Layout.Warnings.Add($"No outside stair up the keep under {Describe(upper)}: other stairs instead.");
+            return false;
+        }
+
+        // Whether nothing of `deck` stands over a gallery: it rises in the open.
+        private bool OpenAbove(Gallery gallery, int deck, HashSet<Vector2Int> reserved)
+        {
+            foreach (Vector2Int tile in ThroughRoomEntrance.TilesOf(gallery))
+                if (Layout.IsWalkable(deck, tile) || reserved.Contains(tile)) return false;
+            return true;
         }
 
         private static string Describe(LevelRoom room) => CorridorPlan.Describe(room);

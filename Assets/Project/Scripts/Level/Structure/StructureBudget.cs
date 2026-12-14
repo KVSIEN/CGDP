@@ -47,6 +47,8 @@ namespace CGD.Level
         [SerializeField, Min(1)] private int _tilesPerPoint = 8;
         [Tooltip("The most rules added to one room")]
         [SerializeField, Range(1, 6)] private int _maxAdditions = 2;
+        [Tooltip("Pillars an addition may leave in a room for each full-height wall piece; an addition that adds pillars past it is turned down. Columns cut sight as cheaply as walls, so without it a big open room fills with a pillar grid, where walls would give it ways round and rooms within the room. 0 = no limit")]
+        [SerializeField, Min(0f)] private float _mostPillarsPerWall = 1f;
 
         [Header("Areas")]
         [Tooltip("Tiles across each area a room is judged in")]
@@ -185,12 +187,22 @@ namespace CGD.Level
                     if (!trial.StaysConnected(Array.Empty<Vector2Int>())) continue;
 
                     float gain = before - Shortfall(trial, target, out _);
-                    if (gain <= bestGain + 1e-4f || (accepts != null && !accepts(trial))) continue;
+                    if (gain <= bestGain + 1e-4f || !KeepsWallsAhead(structure, trial) || (accepts != null && !accepts(trial))) continue;
                     best = trial;
                     bestGain = gain;
                 }
             }
             return best;
+        }
+
+        // Whether `trial` keeps the room's pillars within its walls' share (MostPillarsPerWall): an
+        // addition that adds no pillars always does, whatever the room started with.
+        private bool KeepsWallsAhead(RoomStructure before, RoomStructure trial)
+        {
+            if (_mostPillarsPerWall <= 0f) return true;
+            int pillars = CountOf(trial, StructureKind.Pillar);
+            return pillars <= CountOf(before, StructureKind.Pillar)
+                || pillars <= _mostPillarsPerWall * CountOf(trial, StructureKind.Wall);
         }
 
         // How far the areas fall short, together, and the one that falls furthest: how much

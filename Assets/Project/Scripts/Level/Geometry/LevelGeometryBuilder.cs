@@ -71,6 +71,7 @@ namespace CGD.Level
             //    straight under `parent`.
             Dictionary<Vector2Int, LevelRoom> outerRing = AddFloors(layout, floorSlabs, solids);
             AddPieces(layout, wallPlan, grid, solids, parent);
+            AddKeeps(layout, solids.WallInfill);
             // 2. Merge the floor tiles into boxes, then hide the faces pressed against each other.
             floorSlabs.Build();
             HiddenFaceCuller.Cull(solids.Drawn(wallsDrawn: _settings.WallKit == null));
@@ -307,18 +308,46 @@ namespace CGD.Level
         private void AddFloorTile(TileSlabs slabs, BoxMeshBuilder floors, Vector2Int t, LevelRoom room)
         {
             using var owned = floors.OwnedBy(room);
-            RoomStructure structure = room?.Structure;
+            (float bottom, float top) = FloorSpan(room?.Structure, t);
+            slabs.Add(floors, t, bottom, top);
+        }
+
+        // From the bottom of a tile's slab to its floor, metres over its deck's.
+        private (float bottom, float top) FloorSpan(RoomStructure structure, Vector2Int t)
+        {
             float floor = _settings.FloorThickness;
             if (structure != null && structure.IsGround(t))
             {
                 float under = RoomElevation.HeightOf(LowestAround(structure, t));
-                slabs.Add(floors, t, under - floor, under);
-                return;
+                return (under - floor, under);
             }
-            (float bottom, float top) = structure != null && structure.HasElevation
+            return structure != null && structure.HasElevation
                 ? ElevationGeometryBuilder.FloorSpan(structure, t, floor)
                 : (-floor, 0f);
-            slabs.Add(floors, t, bottom, top);
+        }
+
+        // Metres a keep reaches under its deck's floor, below the rolling ground round it.
+        private const float KeepFooting = 1f;
+
+        // Each keep (LevelLayout.Keeps) as solid stone in the wall's material, part of the outdoor room
+        // it stands in: from under the ground up to the bottom of the floor on top of it, the upper
+        // room's or its porch's.
+        private void AddKeeps(LevelLayout layout, BoxMeshBuilder stone)
+        {
+            if (layout.Keeps.Count == 0) return;
+            var slabs = new TileSlabs(layout);
+            foreach (LevelKeep keep in layout.Keeps)
+            {
+                int deck = keep.Upper.Deck;
+                float under = layout.DeckBase(deck);
+                using (stone.OwnedBy(keep.Lower))
+                    foreach (Vector2Int tile in keep.Tiles)
+                    {
+                        LevelRoom above = layout.RoomAt(deck, tile);
+                        slabs.Add(stone, tile, -KeepFooting, under + FloorSpan(above?.Structure, tile).bottom);
+                    }
+            }
+            slabs.Build();
         }
 
         // The lowest level of the tile and the eight round it in the room: the surface never dips below it there.

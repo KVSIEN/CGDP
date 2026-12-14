@@ -1155,11 +1155,14 @@ namespace CGD.Level
         //   - the room stays whole with the stairs' tiles and a lift's shaft taken, so it is never the only way.
         // The stairs' tiles, a landing's and the shaft become solid, the stairs' feet Landing, and the floor under
         // the deck Overpass: walked under (the lift is boarded there), but nothing is put there.
-        // `entrance`: the gallery a tall hall's doorway onto the deck above opens onto (LevelDoorway.EntranceGallery),
-        // laid before any rule: it may stand near the floor's doorways and the centre, never on a doorway's tile.
+        // `entrance`: the gallery a doorway onto the deck above opens onto (LevelDoorway.EntranceGallery: a tall
+        // hall's, or a keep's outside stair), laid before any rule: it may stand near the floor's doorways and
+        // the centre, never on a doorway's tile. It meets the deck above's floor, so the room's own ceiling is no
+        // limit (a hall's is lifted over it; a keep's stair stands in the open, with nothing of that deck over it).
         public bool TryAddGallery(Gallery gallery, bool entrance = false)
         {
-            if (gallery == null || gallery.Deck.Count == 0 || gallery.Level < RoomElevation.GalleryClearance || !AllowsDeck(gallery.Level)) return false;
+            if (gallery == null || gallery.Deck.Count == 0 || gallery.Level < RoomElevation.GalleryClearance) return false;
+            if (!entrance && !AllowsDeck(gallery.Level)) return false;
 
             RoomTileTags notOnRun = entrance ? RoomTileTags.Overpass : RoomTileTags.NearDoor | RoomTileTags.Centre | RoomTileTags.Overpass;
             for (int i = 0; i < gallery.Run.Count; i++)

@@ -54,6 +54,7 @@ namespace CGD.Level
             ThroughHalls halls = ThroughHalls.Plan(graph, layout, _settings, seed.Derive("stairwells"));
             RoomCompactor.Compact(graph, layout, directLinks, halls);
             DeckClearance.LiftCeilings(layout, _settings);
+            CastleKeeps.Plan(layout, directLinks, _settings.CurveSmoothing);
             BuildCorridors(graph, layout, directLinks, seed.Derive("stairwells"), halls);
             PlanOutlines(layout);
             var climbs = new CorridorClimbs(layout);

@@ -42,6 +42,8 @@ namespace CGD.Level
                             blockedAbove?.Add(tile + new Vector2Int(dx, dy));
                         }
             }
+            // A keep is solid stone on its deck: nothing is routed through it.
+            foreach (LevelKeep keep in layout.Keeps) _blocked.On(keep.Lower.Deck).UnionWith(keep.Tiles);
             Router = new CorridorRouter(Expand(Bounds(layout), settings.GapTiles));
         }
 

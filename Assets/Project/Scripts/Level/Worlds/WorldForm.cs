@@ -53,6 +53,8 @@ namespace CGD.Level
 
         [Tooltip("Open enough that neighbouring rooms out in it run together as one area (Level Build Settings › Areas): the highlands, a city's plazas and streets. Enclosed worlds (caves, shrine halls) keep a room to each map node")]
         [SerializeField] private bool _makesAreas;
+        [Tooltip("A room of the deck above standing over one of its outdoor rooms stands on a solid stone keep cut out of that room, rather than in the air, and a link between the two climbs the keep's wall on an outside stair (BIO's highland castles). Off: the room hangs over the outdoor room as it falls")]
+        [SerializeField] private bool _keepsUnderRooms;
 
         [Header("Leanings")]
         [Tooltip("Lean as this world rather than as its faction: a cave is full of pockets to wait in, the highlands of crags to circle (rework step 11). Off = the faction design's Leanings")]
@@ -83,6 +85,7 @@ namespace CGD.Level
         public bool OutsideOpenToSky => _outsideOpenToSky;
         public IReadOnlyList<RoomFunction> KeptIndoors => _keptIndoors;
         public bool MakesAreas => _makesAreas && HasOutdoors;
+        public bool KeepsUnderRooms => _keepsUnderRooms && HasOutdoors;
         // Its own leanings, or null to lean as its faction (FactionStyle.Leanings).
         public FactionLeanings Leanings => _ownLeanings ? _leanings : null;
         // The other world nested in its outdoor rooms, or null when it has none.

@@ -421,6 +421,7 @@ MonoBehaviour:
     _minTiles: 50
     _tilesPerPoint: 6
     _maxAdditions: 6
+    _mostPillarsPerWall: 1
     _areaTiles: 8
     _areaShare: 0.5
     _choices: 3

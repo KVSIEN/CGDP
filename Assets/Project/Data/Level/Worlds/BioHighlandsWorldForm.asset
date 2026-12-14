@@ -47,6 +47,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 38a455ff9de245009585a0f14a19d9dc, type: 2}
   - {fileID: 11400000, guid: bb86c788c26f4e36a091c866d4e4aa23, type: 2}
   _makesAreas: 1
+  _keepsUnderRooms: 1
   _ownLeanings: 1
   _leanings:
     _highGround: 0

@@ -26,6 +26,7 @@ namespace CGD.Level
     //     wall, standing on its own floor, the two halves back to back on the edge between them.
     //   - A window between rooms (LevelLayout.Windows) is cut out of the two rooms' walls where
     //     it runs: LevelWallBuilder fills its slot instead.
+    //   - No wall stands against a keep (LevelLayout.Keeps): its stone is the wall.
     // Cuts are the triangles a chamfer removes (between the diagonal and the old corner); Fills
     // the triangles a diagonal wall adds to the floor, in the notches of the tile staircase.
     public class LevelWallPlan
@@ -87,7 +88,7 @@ namespace CGD.Level
             {
                 if (room.Outline == null) continue;
                 foreach ((Vector2 from, Vector2 to) in room.Outline.Segments)
-                    plan.Segments.Add(new Segment(from, to, room.WallHeight, squareEnds: false, room));
+                    if (!AgainstKeep(layout, from, to)) plan.Segments.Add(new Segment(from, to, room.WallHeight, squareEnds: false, room));
                 plan.Cuts.AddRange(room.Outline.Cuts);
             }
             plan.MarkSharedWalls(layout);
@@ -106,6 +107,14 @@ namespace CGD.Level
             foreach (var (tile, (a, b)) in bends)
                 if (!straight.Contains(tile)) plan.AddBendChamfer(tile, a, b, settings.WallHeight + layout.CorridorRise(tile));
             return plan;
+        }
+
+        // Whether the solid side of a wall line (on its right, the floor being on its left) is a keep.
+        private static bool AgainstKeep(LevelLayout layout, Vector2 from, Vector2 to)
+        {
+            Vector2 along = (to - from).normalized;
+            Vector2 behind = (from + to) * 0.5f + new Vector2(along.y, -along.x) * 0.5f;
+            return layout.KeepAt(new Vector2Int(Mathf.FloorToInt(behind.x), Mathf.FloorToInt(behind.y))) != null;
         }
 
         private static float HighestRise(LevelLayout layout, List<Vector2Int> tiles)
@@ -269,6 +278,8 @@ namespace CGD.Level
                 {
                     Vector2Int dir = GridNeighbours.Four[side];
                     if (opens(t, t + dir)) continue;
+                    // A keep is its own wall, from the ground to the floor on top of it (LevelKeep).
+                    if (layout.KeepAt(t + dir) != null) continue;
                     if (isBend && (dir == cut.Item1 || dir == cut.Item2)) continue;
 
                     bool alongY = dir.x != 0;
