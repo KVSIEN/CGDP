@@ -53,6 +53,29 @@ namespace CGD.Level
             return new HighlandSkeleton(nodes, entrances.Count, Join(nodes, loops));
         }
 
+        // This skeleton with site `site` moved to `centre` and without the sites whose centres
+        // stand within `clearance` tiles of it (either way, a square), its paths joined again with
+        // `loops` extra links: room round one site for a great plateau. `kept`: that site's index
+        // among the sites left.
+        public HighlandSkeleton ClearedRound(int site, Vector2Int centre, int clearance, int loops, out int kept)
+        {
+            var nodes = new List<Vector2Int>(Nodes.Count);
+            kept = -1;
+            for (int i = 0; i < Nodes.Count; i++)
+            {
+                bool isSite = i >= EntranceCount;
+                if (isSite && i - EntranceCount == site)
+                {
+                    kept = nodes.Count - EntranceCount;
+                    nodes.Add(centre);
+                    continue;
+                }
+                if (isSite && Mathf.Max(Mathf.Abs(Nodes[i].x - centre.x), Mathf.Abs(Nodes[i].y - centre.y)) <= clearance) continue;
+                nodes.Add(Nodes[i]);
+            }
+            return new HighlandSkeleton(nodes, EntranceCount, Join(nodes, loops));
+        }
+
         // The spanning tree's links, then the `loops` shortest links it left out.
         private static List<(int a, int b)> Join(List<Vector2Int> nodes, int loops)
         {

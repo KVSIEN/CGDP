@@ -1,5 +1,4 @@
 using UnityEngine;
-using CGD.Core;
 using CGD.Feedback;
 using CGD.Stats;
 
@@ -104,10 +103,7 @@ namespace CGD.Combat
 
             Vector3 direction = Direction(profile.ProjectileAim, attacker);
             Vector3 position  = _aim.position + direction * ProjectileSpawnOffset;
-            GameObject go = PrefabPool.Spawn(profile.ProjectilePrefab, position, Quaternion.LookRotation(direction));
-            if (!go.TryGetComponent(out Projectile projectile)) return;
-
-            projectile.Launch(new ProjectileLaunch
+            Projectile.Spawn(profile.ProjectilePrefab, position, new ProjectileLaunch
             {
                 Damage      = reflected.WithDamageScale(profile.ProjectileShare),
                 Velocity    = direction * profile.ProjectileSpeed,
@@ -158,7 +154,7 @@ namespace CGD.Combat
 
             foreach (StatusEffectApplication application in profile.AttackerEffects)
             {
-                if (application.Effect != null && Random.value < application.Chance)
+                if (application.Effect != null && Random.value < application.Chance * effects.ChanceScaleOf(application.Effect))
                     effects.Apply(application.Effect, reflected, application.Dose);
             }
         }

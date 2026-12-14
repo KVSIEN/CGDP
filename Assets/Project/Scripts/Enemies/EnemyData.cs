@@ -98,6 +98,8 @@ namespace CGD.Enemies
         [Min(0f)] public float RangedAttackDamage = 0f;
         [Tooltip("Status effects it shrugs off (a TECH machine doesn't bleed)")]
         public StatusEffect[] StatusImmunities;
+        [Tooltip("What it is to other systems (a Machine, Flammable...): each tag changes how it takes a kind of status. Needs a GameplayTags on the prefab (both enemy bases have one)")]
+        public GameplayTag[] Tags;
         [Tooltip("Status effects every melee hit applies (an Infector's infestation, a venomous bite). Empty = none")]
         public StatusEffectApplication[] MeleeEffects;
         [Tooltip("Seconds between starting an attack and the hit landing (melee only). Ignored when a Melee Combo is set")]

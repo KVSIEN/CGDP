@@ -28,6 +28,7 @@ namespace CGD.Combat
 
         private StatusEffect[] _extraImmunities;
         private HealthManager _health;
+        private GameplayTags _tags;
         private readonly Dictionary<StatusEffect, ActiveEffect> _active = new();
         private readonly List<StatusEffect> _expiredBuffer = new();
 
@@ -44,6 +45,7 @@ namespace CGD.Combat
             Damageable = GetComponent<IDamageable>();
             Stunnable  = GetComponent<Stunnable>();
             _health    = Damageable as HealthManager;
+            TryGetComponent(out _tags);
             if (_health != null) _health.OnDeath += Clear;
         }
 
@@ -120,7 +122,15 @@ namespace CGD.Combat
 
         public bool IsImmuneTo(StatusEffect effect) =>
             (_immunities != null && System.Array.IndexOf(_immunities, effect) >= 0) ||
-            (_extraImmunities != null && System.Array.IndexOf(_extraImmunities, effect) >= 0);
+            (_extraImmunities != null && System.Array.IndexOf(_extraImmunities, effect) >= 0) ||
+            ResponseTo(effect).Immune;
+
+        // How this character's gameplay tags make it take `effect`'s kind (as dealt without tags).
+        public StatusResponse ResponseTo(StatusEffect effect) =>
+            _tags != null ? _tags.ResponseTo(effect.Element) : StatusResponse.Neutral;
+
+        // Multiplier its tags put on the chance a hit applies `effect`, for whoever rolls that chance.
+        public float ChanceScaleOf(StatusEffect effect) => ResponseTo(effect).Chance;
 
         // Immunities its character's data gives it (a TECH machine doesn't bleed), on top of the
         // ones set on this component.
@@ -130,9 +140,11 @@ namespace CGD.Combat
         // strong and long the source makes it (the asset as tuned when left out).
         public void Apply(StatusEffect effect, in DamageInfo hit) => Apply(effect, hit, StatusDose.Full);
 
+        // Its tags make the dose stronger or weaker, longer or shorter, before the effect sees it.
         public void Apply(StatusEffect effect, in DamageInfo hit, StatusDose dose)
         {
-            if (!IsImmuneTo(effect)) effect.Apply(this, hit, dose);
+            if (IsImmuneTo(effect)) return;
+            effect.Apply(this, hit, ResponseTo(effect).Scale(dose, effect));
         }
 
         // Adds (or refreshes) a stack according to the effect's Stacking mode and updates

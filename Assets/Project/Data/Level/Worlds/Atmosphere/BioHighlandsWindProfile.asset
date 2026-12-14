@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cd4bb1f0dfdf47569918f6b7a26651a3, type: 3}
+  m_Name: BioHighlandsWindProfile
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Level.WindProfile
+  _direction: 60
+  _intensity: 0.25
+  _weatherSwing: 0.25
+  _weatherMinutes: 4
+  _gustSize: 9
+  _breeze:
+    Lean: 0.04
+    Gust: 0.12
+    GustSpeed: 2
+    Flutter: 0.2
+  _storm:
+    Lean: 0.35
+    Gust: 0.45
+    GustSpeed: 9
+    Flutter: 1

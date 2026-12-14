@@ -15,6 +15,7 @@ MonoBehaviour:
   DisplayName: Ice
   Icon: {fileID: 0}
   Color: {r: 0.45, g: 0.8, b: 1, a: 1}
+  Element: 2
   Duration: 2
   TickInterval: 0.25
   Stacking: 1

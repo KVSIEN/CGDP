@@ -15,6 +15,7 @@ MonoBehaviour:
   DisplayName: Bleed
   Icon: {fileID: 0}
   Color: {r: 0.8, g: 0.1, b: 0.15, a: 1}
+  Element: 5
   Duration: 5
   TickInterval: 1
   Stacking: 0

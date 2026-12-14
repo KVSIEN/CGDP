@@ -114,6 +114,8 @@ namespace CGD.Level
         [SerializeField, Min(1f)] private float _skyDomeHeight = 30f;
         [SerializeField] private Color _skyHorizon = new(0.78f, 0.89f, 1f);
         [SerializeField] private Color _skyZenith  = new(0.27f, 0.52f, 0.92f);
+        [Tooltip("A material with the CGD/Level/Sky Vista shader, for the domes of worlds with a vista (Atmosphere Profile › Vista): a sea and far layers beyond the room. Empty = those domes show only their sky")]
+        [SerializeField] private Material _skyVistaMaterial;
 
         [Header("Buildings")]
         [Tooltip("A light in each roofed building of a town, since its roof shuts out the sky. Rooms with ceilings need their own lights anyway")]
@@ -124,6 +126,12 @@ namespace CGD.Level
         [Header("Faction light")]
         [Tooltip("Light the rooms a faction holds as its design's Lighting says, over the share of the floor its Light leaning gives. Off = only the scene's own light")]
         [SerializeField] private bool _lightFactionRooms = true;
+
+        [Header("Faction air")]
+        [Tooltip("Fill the air of the rooms a faction holds as its design's Ambient Effects say: steam, pollen, spores, icy mist, dust, snow. Off = clear air everywhere")]
+        [SerializeField] private bool _ambientEffects = true;
+        [Tooltip("A material with the CGD/Level/Ambient Mote shader, drawn by every ambient particle. Empty = no ambient effects")]
+        [SerializeField] private Material _ambientEffectMaterial;
 
         [Header("Doors")]
         [Tooltip("Origin at the doorway's centre on the floor, +Z pointing out of the room. Optional for normal connections; a faction design's door takes its place in that faction's rooms")]
@@ -243,7 +251,23 @@ namespace CGD.Level
         public ShipSideDesign DesignFor(ShipSide side) =>
             side == ShipSide.None ? null : _sideDesigns.Find(d => d != null && d.Side == side);
 
+        // A copy of these settings that builds the worlds (Build World Forms and Areas on), for a
+        // scene that shows them (LevelBuilder › Build Worlds) while the asset keeps them off: other
+        // scenes, the editor tools and the tests build as the asset says. These settings themselves
+        // when both are already on; a copy is the caller's to destroy.
+        public LevelBuildSettings WithWorlds()
+        {
+            if (BuildsWorlds) return this;
+            LevelBuildSettings copy = Instantiate(this);
+            copy.name = name;
+            copy.hideFlags = HideFlags.DontSave;
+            copy._buildWorldForms = true;
+            copy._areas = _areas.On();
+            return copy;
+        }
+
         public bool  BuildWorldForms => _buildWorldForms;
+        public bool  BuildsWorlds   => _buildWorldForms && _areas.Enabled;
         public AreaSettings Areas => _areas;
         public IReadOnlyList<FactionDesign> FactionDesigns => _factionDesigns;
         public float AtmosphereBlendSeconds => _atmosphereBlendSeconds;
@@ -254,8 +278,11 @@ namespace CGD.Level
         public Color BuildingLightColor => _buildingLightColor;
         public float BuildingLightIntensity => _buildingLightIntensity;
         public bool  LightFactionRooms => _lightFactionRooms;
+        public bool  AmbientEffects => _ambientEffects && _ambientEffectMaterial != null;
+        public Material AmbientEffectMaterial => _ambientEffectMaterial;
         public bool  BuildSkyDomes  => _buildSkyDomes;
         public Material SkyDomeMaterial => _skyDomeMaterial;
+        public Material SkyVistaMaterial => _skyVistaMaterial;
         public float SkyDomeHeight  => _skyDomeHeight;
         public Color SkyHorizon     => _skyHorizon;
         public Color SkyZenith      => _skyZenith;

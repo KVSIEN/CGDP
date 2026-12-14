@@ -81,20 +81,40 @@ namespace CGD.Level
                 }
 
             // Floor kept level with a doorway inside a raised or sunken lane: where the route from
-            // the doorway steps off it into the lane, a flight carries it on.
+            // the doorway steps off it into the lane, a flight carries it on. The flight stands on
+            // the lane's first tile, never on the landing (the floor in front of a doorway takes
+            // no stairs): down into a sunken lane from it, or, in a raised lane, that tile kept on
+            // level 0 too, the flight climbing from it onto the next.
             for (int r = 0; r < _runs.Count; r++)
             {
                 if (tilesOf[r] == null) continue;
+                var steps = new List<(Vector2Int tile, Vector2Int side)>();
                 foreach (Vector2Int tile in tilesOf[r])
                     foreach (Vector2Int side in GridNeighbours.Four)
                     {
                         Vector2Int landing = tile + side;
                         if (!_structure.Contains(landing) || LevelAfter(landing) != 0 || LaneRun(landing) != r) continue;
                         if (!_structure.Has(tile, RoomTileTags.Walkway) || !_structure.Has(landing, RoomTileTags.Walkway)) continue;
-
-                        StairFlight stairs = _runs[r].level < 0 ? new StairFlight(tile, side) : new StairFlight(landing, -side);
-                        if (CanStand(stairs) && !Uses(stairsOf, stairs)) stairsOf[r].Add(stairs);
+                        steps.Add((tile, side));
                     }
+                foreach ((Vector2Int tile, Vector2Int side) in steps)
+                {
+                    if (_runs[r].level < 0)
+                    {
+                        var down = new StairFlight(tile, side);
+                        if (CanStand(down) && !Uses(stairsOf, down)) stairsOf[r].Add(down);
+                        continue;
+                    }
+                    // Raised: the tile joins the landing as the flight's foot level, climbing away from it.
+                    var up = new StairFlight(tile, -side);
+                    _levelAfter[tile] = 0;
+                    if (LevelAfter(up.Head) == _runs[r].level && CanStand(up) && !Uses(stairsOf, up))
+                    {
+                        stairsOf[r].Add(up);
+                        tilesOf[r].Remove(tile);
+                    }
+                    else _levelAfter[tile] = _runs[r].level;
+                }
             }
 
             LedgeGuards guards = LedgeGuards.All(railed ? LedgeGuard.Railing : LedgeGuard.None);

@@ -107,6 +107,24 @@ namespace CGD.Tests
         }
 
         [Test]
+        public void ConcealmentTheStructureLaysCountsToo()
+        {
+            var grass = new GameObject("Grass", typeof(BoxCollider), typeof(ConcealmentZone));
+            try
+            {
+                RoomStructure room = Room(10, 10, new Vector2Int(9, 5));
+                room.AddFixture(new StructureFixture(new Vector2(2.5f, 2.5f), Vector2Int.up, grass));
+                room.AddFixture(new StructureFixture(new Vector2(3.5f, 2.5f), Vector2Int.up, grass));
+
+                Assert.AreEqual(0.02f, RoomTraitMeasure.Measure(room, System.Array.Empty<PlannedProp>()).ConcealedShare, 0.001f, "a tile each");
+            }
+            finally
+            {
+                Object.DestroyImmediate(grass);
+            }
+        }
+
+        [Test]
         public void PropsWithoutConcealmentDontHideAnyone()
         {
             var crate = new GameObject("Crate");

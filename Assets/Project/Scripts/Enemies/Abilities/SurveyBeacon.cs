@@ -5,7 +5,6 @@ using CGD.Core;
 using CGD.Interaction;
 using CGD.Stealth;
 using CGD.Targeting;
-using CGD.Weapons;
 
 namespace CGD.Enemies
 {

@@ -40,6 +40,4 @@ MonoBehaviour:
     Bias: 0
   _tilesEach: 120
   _margin: 1
-  _gate: {fileID: 2702764419844438765, guid: 163fa9691afd41398b72ba1b584fac59, type: 3}
-  _gateSpacing: 3
-  _maxGates: 5
+  _features: {fileID: 11400000, guid: f5bd02ecdbfd44f2a7b36f58bb8ec542, type: 2}

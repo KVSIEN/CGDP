@@ -16,6 +16,8 @@ namespace CGD.Editor
 
         public SourceKind Source = SourceKind.Recipe;
         public LevelBuildSettings BuildSettings;
+        [Tooltip("Build faction rooms as their worlds, and an open world's neighbouring rooms as areas, as the MapGenerator and RoomGenerator scenes do (LevelBuilder › Build Worlds). Off = as the build settings say")]
+        public bool BuildWorlds = true;
         // The seed the made-up room is built from; the choice's own seed field is the scene's.
         public string Seed = "1";
 
@@ -30,6 +32,10 @@ namespace CGD.Editor
         public MapGraphAsset Graph;
         public int NodeId;
 
+        // What rooms are built with: the build settings, building the worlds when BuildWorlds is on
+        // (PreviewBuildSettings).
+        public LevelBuildSettings Settings => PreviewBuildSettings.For(BuildSettings, BuildWorlds);
+
         public RoomLabRecipe Clone()
         {
             var copy = (RoomLabRecipe)MemberwiseClone();
@@ -39,12 +45,12 @@ namespace CGD.Editor
 
         // What the made-up room comes out as from `seedText`, every Any rolled as the room
         // generator scene rolls it.
-        public RoomRecipe Resolve(string seedText) => Room.ToRecipe(CGD.Core.Seed.Parse(seedText), BuildSettings, Content);
+        public RoomRecipe Resolve(string seedText) => Room.ToRecipe(CGD.Core.Seed.Parse(seedText), Settings, Content);
 
         // A recipe for the room a map graph node becomes, so it can be tried on its own with
         // other doorways, places or seeds. Doorways keep the sides the node's neighbours lie on,
         // each joined as the map joins it (a direct door, a corridor, or stairs a deck up or down).
-        public static RoomLabRecipe FromMapNode(MapGraphAsset graph, MapNode node, LevelBuildSettings settings)
+        public static RoomLabRecipe FromMapNode(MapGraphAsset graph, MapNode node, LevelBuildSettings settings, bool buildWorlds)
         {
             var room = new RoomChoice
             {
@@ -73,6 +79,7 @@ namespace CGD.Editor
             {
                 Source        = SourceKind.Recipe,
                 BuildSettings = settings,
+                BuildWorlds   = buildWorlds,
                 Seed          = graph.SeedText,
                 Content       = graph.Content,
                 Room          = room,

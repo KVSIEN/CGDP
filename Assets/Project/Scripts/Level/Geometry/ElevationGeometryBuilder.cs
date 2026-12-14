@@ -9,10 +9,12 @@ namespace CGD.Level
     // a sunken one its sides; a ramp of stairs on each flight; a ramp of ground the full width of
     // the tile on each slope, so slopes side by side read as one bank, and a diagonal one on each
     // corner of a mound or crater; a long flight a step a tile, railed where it stands over the
-    // floor beside it; a gap in a ledge's guard where a ladder climbs it; a sheer half-tile of ground on a platform's cut corner, its
+    // floor beside it; a gap in a ledge's guard where a ladder climbs it; each skybridge's deck
+    // between two galleries, railed along both sides; a sheer half-tile of ground on a platform's cut corner, its
     // guard across the diagonal; a railing along each railed ledge; and each overpass's deck,
     // with a flight onto each end and a railing along both sides. Stairs and railings are the
-    // settings' prefabs when it has them, plain boxes otherwise; ground and decks are always boxes.
+    // settings' prefabs when it has them, plain boxes otherwise (railings the world's own where it
+    // has one: WorldForm › Railing); ground and decks are always boxes.
     public sealed class ElevationGeometryBuilder
     {
         // A flight's ramp, without a prefab: this share of the tile wide, this many metres thick.
@@ -60,12 +62,16 @@ namespace CGD.Level
             RoomStructure structure = room.Structure;
             if (structure == null) return;
 
-            foreach (Overpass overpass in structure.Overpasses) AddOverpass(structure, overpass, stairs, decks, railings, parent);
-            foreach (Gallery gallery in structure.Galleries) AddGallery(structure, gallery, stairs, decks, railings, parent);
+            GameObject roomRailing = RailingOf(room.Form);
+            foreach (Overpass overpass in structure.Overpasses) AddOverpass(structure, overpass, stairs, decks, railings, roomRailing, parent);
+            foreach (Gallery gallery in structure.Galleries) AddGallery(structure, gallery, stairs, decks, railings, roomRailing, parent);
+            foreach (Skybridge bridge in structure.Skybridges) AddSkybridge(structure, bridge, decks, railings, roomRailing, parent);
             if (!structure.HasElevation) return;
 
             foreach (ElevatedArea area in structure.Elevations)
             {
+                // A pocket of another world (a shrine terrace in the city) is railed as that world.
+                GameObject railing = area.Tiles.Count > 0 ? RailingOf(room.FormAt(area.Tiles[0])) : roomRailing;
                 foreach (StairFlight flight in area.Stairs)
                     for (int step = 0; step < flight.Rise; step++)
                     {
@@ -76,18 +82,21 @@ namespace CGD.Level
                     }
                 foreach (GroundCorner corner in area.Corners)
                 {
-                    if (corner.Sheer) AddCutCorner(structure, area, corner, ground, railings, halfWalls, parent);
+                    if (corner.Sheer) AddCutCorner(structure, area, corner, ground, railings, halfWalls, railing, parent);
                     else AddRamp(structure, corner.Tile, corner.Up, CornerWidthShare, ground);
                 }
-                if (area.Guards.Any) AddGuards(structure, area, railings, halfWalls, parent);
+                if (area.Guards.Any) AddGuards(structure, area, railings, halfWalls, railing, parent);
             }
         }
+
+        // The railing prefab a world's railings are (WorldForm › Railing), else the settings'; null = plain bars.
+        private GameObject RailingOf(WorldForm form) => form != null && form.Railing != null ? form.Railing : _settings.RailingPrefab;
 
         // A deck slab over each of its tiles, its top at the deck's level; a flight up onto each
         // end, with a sloped rail along both its sides (it climbs a metre above the floor round
         // it); a railing along both sides of the deck, so nobody falls off it.
         private void AddOverpass(RoomStructure structure, Overpass overpass, BoxMeshBuilder stairs, BoxMeshBuilder decks,
-                                 BoxMeshBuilder railings, Transform parent)
+                                 BoxMeshBuilder railings, GameObject railing, Transform parent)
         {
             float tile = _layout.TileSize, top = RoomElevation.HeightOf(overpass.Level);
             Vector3 along = new(overpass.Along.x, 0f, overpass.Along.y);
@@ -100,13 +109,33 @@ namespace CGD.Level
                 {
                     Vector3 inward = -across * side;
                     Vector3 foot = middle - inward * (tile * 0.5f - RailInset) + Vector3.up * top;
-                    AddDeckRailing(structure, deck, foot, inward, railings, parent);
+                    AddDeckRailing(structure, deck, foot, inward, railings, railing, parent);
                 }
             }
             foreach (StairFlight flight in overpass.Stairs)
             {
                 AddStairs(structure, flight, stairs, parent);
                 AddFlightRails(structure, flight, railings);
+            }
+        }
+
+        // A deck slab over each tile between the galleries it joins, its top at their level,
+        // railed along both sides; its ends are the galleries' own decks, left open toward it.
+        private void AddSkybridge(RoomStructure structure, Skybridge bridge, BoxMeshBuilder decks, BoxMeshBuilder railings,
+                                  GameObject railing, Transform parent)
+        {
+            float tile = _layout.TileSize, top = RoomElevation.HeightOf(bridge.Level);
+            Vector3 along = new(bridge.Along.x, 0f, bridge.Along.y);
+            Vector3 across = new(-along.z, 0f, along.x);
+            foreach (Vector2Int deck in bridge.Deck)
+            {
+                Vector3 middle = _layout.TileToLocal(deck);
+                decks.AddBox(middle + Vector3.up * (top - RoomElevation.DeckThickness * 0.5f), new Vector3(tile, RoomElevation.DeckThickness, tile));
+                foreach (float side in new[] { 1f, -1f })
+                {
+                    Vector3 inward = -across * side;
+                    AddDeckRailing(structure, deck, middle - inward * (tile * 0.5f - RailInset) + Vector3.up * top, inward, railings, railing, parent);
+                }
             }
         }
 
@@ -148,7 +177,8 @@ namespace CGD.Level
         // the flight on it (FlightGeometry, as a corridor's), with a sloped rail along its open side
         // (on the upper flight of a turning gallery, the side over the lower one); and a turning
         // gallery's landing, solid up to its level, railed where it isn't met by a flight or the wall.
-        private void AddGallery(RoomStructure structure, Gallery gallery, BoxMeshBuilder stairs, BoxMeshBuilder decks, BoxMeshBuilder railings, Transform parent)
+        private void AddGallery(RoomStructure structure, Gallery gallery, BoxMeshBuilder stairs, BoxMeshBuilder decks, BoxMeshBuilder railings,
+                                GameObject railing, Transform parent)
         {
             float tile = _layout.TileSize, top = RoomElevation.HeightOf(gallery.Level), rise = RoomElevation.StepHeight;
             var wall = new Vector3(gallery.Wall.x, 0f, gallery.Wall.y);
@@ -157,13 +187,13 @@ namespace CGD.Level
             {
                 Vector3 middle = _layout.TileToLocal(deck);
                 decks.AddBox(middle + Vector3.up * (top - RoomElevation.DeckThickness * 0.5f), new Vector3(tile, RoomElevation.DeckThickness, tile));
-                AddDeckRailing(structure, deck, middle - wall * (tile * 0.5f - RailInset) + Vector3.up * top, wall, railings, parent);
+                AddDeckRailing(structure, deck, middle - wall * (tile * 0.5f - RailInset) + Vector3.up * top, wall, railings, railing, parent);
             }
             // A lift's end is shut by its gate instead (LiftGeometryBuilder).
             if (gallery.Deck.Count > 0 && !gallery.StairsBothEnds && !gallery.HasLift)
             {
                 Vector3 end = _layout.TileToLocal(gallery.Deck[gallery.Deck.Count - 1]);
-                AddRailing(end + along * (tile * 0.5f - RailInset) + Vector3.up * top, Quaternion.LookRotation(-along), railings, parent);
+                AddRailing(end + along * (tile * 0.5f - RailInset) + Vector3.up * top, Quaternion.LookRotation(-along), railings, railing, parent);
             }
 
             foreach (GalleryFlight flight in gallery.Stairs)
@@ -178,12 +208,12 @@ namespace CGD.Level
                 Vector3 rail = middle - wall * (tile * 0.5f - RailInset) + Vector3.up * (foot + rise * 0.5f + RailHeight * 0.5f);
                 railings.AddBox(rail, new Vector3(RailThickness, RailHeight, Mathf.Sqrt(tile * tile + rise * rise)), slope);
             }
-            AddLanding(gallery, stairs, railings, parent);
+            AddLanding(gallery, stairs, railings, railing, parent);
         }
 
         // A turning gallery's landing: both tiles solid up to its level, railed across the end past
         // them and along the side of the one off the wall; the flights meet it on the other sides.
-        private void AddLanding(Gallery gallery, BoxMeshBuilder stairs, BoxMeshBuilder railings, Transform parent)
+        private void AddLanding(Gallery gallery, BoxMeshBuilder stairs, BoxMeshBuilder railings, GameObject railing, Transform parent)
         {
             if (!gallery.Turns) return;
             float tile = _layout.TileSize, top = RoomElevation.HeightOf(gallery.LandingLevel);
@@ -193,10 +223,10 @@ namespace CGD.Level
             {
                 Vector3 middle = _layout.TileToLocal(landing);
                 stairs.AddBox(middle + Vector3.up * (top * 0.5f), new Vector3(tile, top, tile));
-                AddRailing(middle - along * (tile * 0.5f - RailInset) + Vector3.up * top, Quaternion.LookRotation(along), railings, parent);
+                AddRailing(middle - along * (tile * 0.5f - RailInset) + Vector3.up * top, Quaternion.LookRotation(along), railings, railing, parent);
             }
             Vector3 open = _layout.TileToLocal(gallery.Landings[1]) - wall * (tile * 0.5f - RailInset) + Vector3.up * top;
-            AddRailing(open, Quaternion.LookRotation(wall), railings, parent);
+            AddRailing(open, Quaternion.LookRotation(wall), railings, railing, parent);
         }
 
         // A slab climbing one level across a tile from its own floor toward `up` (a side, or a
@@ -233,7 +263,7 @@ namespace CGD.Level
         // its face along the diagonal, which carries the guard of the ledges either side (the
         // stronger, where they differ).
         private void AddCutCorner(RoomStructure structure, ElevatedArea area, GroundCorner corner, BoxMeshBuilder ground,
-                                  BoxMeshBuilder railings, BoxMeshBuilder halfWalls, Transform parent)
+                                  BoxMeshBuilder railings, BoxMeshBuilder halfWalls, GameObject railing, Transform parent)
         {
             float tile = _layout.TileSize;
             float low = RoomElevation.HeightOf(structure.LevelOf(corner.Tile));
@@ -248,14 +278,15 @@ namespace CGD.Level
             Vector3 foot = new Vector3(middle.x, 0f, middle.y) * tile + towardHigh * RailInset + Vector3.up * high;
             Quaternion facing = Quaternion.LookRotation(towardHigh);
             float length = tile * Mathf.Sqrt(2f);
-            if (guard == LedgeGuard.Railing) AddRailing(foot, facing, railings, parent, length);
+            if (guard == LedgeGuard.Railing) AddRailing(foot, facing, railings, railing, parent, length);
             else AddHalfWall(foot - towardHigh * (RailInset - HalfWallThickness * 0.5f), facing, halfWalls, length);
         }
 
         // A railing or a half wall on the higher side of every ledge round the area its guards
         // cover, stairs left open, and cut corners (their guard runs across the diagonal). A
         // ledge two guarded areas share is built once, by the higher.
-        private void AddGuards(RoomStructure structure, ElevatedArea area, BoxMeshBuilder railings, BoxMeshBuilder halfWalls, Transform parent)
+        private void AddGuards(RoomStructure structure, ElevatedArea area, BoxMeshBuilder railings, BoxMeshBuilder halfWalls, GameObject railing,
+                               Transform parent)
         {
             var cut = new HashSet<Vector2Int>();
             foreach (GroundCorner corner in area.Corners)
@@ -268,7 +299,7 @@ namespace CGD.Level
                     if (cut.Contains(outside)) continue;
                     LedgeGuard guard = structure.GuardOn(inside, outside);
                     if (guard == LedgeGuard.None || area.GuardOn(inside, outside) != guard || structure.IsPartitioned(inside, outside)) continue;
-                    if (LeadsOntoADeck(structure, inside, outside)) continue;
+                    if (LeadsOntoADeck(structure, inside, outside) || IsLiftDoor(structure, inside, outside)) continue;
                     ElevatedArea other = structure.AreaOf(outside);
                     if (other != null && other.GuardOn(outside, inside) == guard && structure.LevelOf(outside) > structure.LevelOf(inside)) continue;
 
@@ -282,7 +313,7 @@ namespace CGD.Level
                     if (guard == LedgeGuard.HalfWall) foot -= towardHigh * (RailInset - HalfWallThickness * 0.5f);
                     if (structure.LedgeLadderOnto(high, low - high) == null)
                     {
-                        AddGuard(guard, foot, facing, railings, halfWalls, parent, 0f);
+                        AddGuard(guard, foot, facing, railings, halfWalls, railing, parent, 0f);
                         continue;
                     }
 
@@ -290,15 +321,23 @@ namespace CGD.Level
                     float piece = (_layout.TileSize - LadderGap) * 0.5f;
                     var along = new Vector3(-towardHigh.z, 0f, towardHigh.x);
                     foreach (float sign in new[] { -1f, 1f })
-                        AddGuard(guard, foot + along * (sign * (LadderGap + piece) * 0.5f), facing, railings, halfWalls, parent, piece);
+                        AddGuard(guard, foot + along * (sign * (LadderGap + piece) * 0.5f), facing, railings, halfWalls, railing, parent, piece);
                 }
+        }
+
+        // Whether a lift is boarded across this edge at its top stop (its gate shuts it instead: LiftGeometryBuilder).
+        private static bool IsLiftDoor(RoomStructure structure, Vector2Int a, Vector2Int b)
+        {
+            foreach (LiftShaft lift in structure.Lifts)
+                if ((lift.Tile == a && lift.TopFloor == b) || (lift.Tile == b && lift.TopFloor == a)) return true;
+            return false;
         }
 
         // A ledge's railing or half wall standing at `foot`, `length` metres long (a tile's when 0).
         private void AddGuard(LedgeGuard guard, Vector3 foot, Quaternion facing, BoxMeshBuilder railings, BoxMeshBuilder halfWalls,
-                              Transform parent, float length)
+                              GameObject railing, Transform parent, float length)
         {
-            if (guard == LedgeGuard.Railing) AddRailing(foot, facing, railings, parent, length);
+            if (guard == LedgeGuard.Railing) AddRailing(foot, facing, railings, railing, parent, length);
             else AddHalfWall(foot, facing, halfWalls, length);
         }
 
@@ -307,31 +346,35 @@ namespace CGD.Level
             boxes.AddBox(middle + Vector3.up * (RoomElevation.GuardHeight * 0.5f),
                          new Vector3(length > 0f ? length : _layout.TileSize, RoomElevation.GuardHeight, HalfWallThickness), facing);
 
-        // A railing `length` metres long (a tile's when 0) standing at `foot`, facing `facing` (its length runs across that).
         // A deck tile's railing along one side (`inward`: from that side into the deck), with a gap
-        // in its middle where a ladder climbs onto the deck from that side (LedgeLadder).
-        private void AddDeckRailing(RoomStructure structure, Vector2Int deck, Vector3 foot, Vector3 inward, BoxMeshBuilder railings, Transform parent)
+        // in its middle where a ladder climbs onto the deck from that side (LedgeLadder), and none
+        // where a skybridge meets a gallery's deck from that side.
+        private void AddDeckRailing(RoomStructure structure, Vector2Int deck, Vector3 foot, Vector3 inward, BoxMeshBuilder railings,
+                                    GameObject railing, Transform parent)
         {
             Quaternion facing = Quaternion.LookRotation(inward);
             var from = new Vector2Int(-Mathf.RoundToInt(inward.x), -Mathf.RoundToInt(inward.z));
+            if (structure.SkybridgeOnto(deck, from) != null) return;
             if (structure.LedgeLadderOnto(deck, from) == null)
             {
-                AddRailing(foot, facing, railings, parent);
+                AddRailing(foot, facing, railings, railing, parent);
                 return;
             }
 
             float piece = (_layout.TileSize - LadderGap) * 0.5f;
             var along = new Vector3(-inward.z, 0f, inward.x);
             foreach (float side in new[] { -1f, 1f })
-                AddRailing(foot + along * (side * (LadderGap + piece) * 0.5f), facing, railings, parent, piece);
+                AddRailing(foot + along * (side * (LadderGap + piece) * 0.5f), facing, railings, railing, parent, piece);
         }
 
-        private void AddRailing(Vector3 foot, Quaternion facing, BoxMeshBuilder boxes, Transform parent, float length = 0f)
+        // A railing `length` metres long (a tile's when 0) standing at `foot`, facing `facing` (its length
+        // runs across that): `railing` (a prefab) scaled to the run, or a plain bar when it is null.
+        private void AddRailing(Vector3 foot, Quaternion facing, BoxMeshBuilder boxes, GameObject railing, Transform parent, float length = 0f)
         {
             float run = length > 0f ? length : _layout.TileSize;
-            if (_settings.RailingPrefab != null)
+            if (railing != null)
             {
-                GameObject placed = Object.Instantiate(_settings.RailingPrefab, parent.TransformPoint(foot), parent.rotation * facing, parent);
+                GameObject placed = Object.Instantiate(railing, parent.TransformPoint(foot), parent.rotation * facing, parent);
                 placed.transform.localScale = Vector3.Scale(placed.transform.localScale, new Vector3(run / KitTileMetres, 1f, 1f));
                 return;
             }

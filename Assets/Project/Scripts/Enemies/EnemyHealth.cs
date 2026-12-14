@@ -21,6 +21,7 @@ namespace CGD.Enemies
 
         private bool  _hasStats;
         private StatusEffectController _status;
+        private GameplayTags _tags;
         private float _recentDamage;
         private float _recentDamageAt;
 
@@ -62,12 +63,15 @@ namespace CGD.Enemies
             OnChanged += RefreshHealthBar;
             _hasStats = TryGetComponent<CharacterStats>(out _);
             TryGetComponent(out _status);
-            ApplyImmunities();
+            TryGetComponent(out _tags);
+            ApplyStatusTraits();
         }
 
-        private void ApplyImmunities()
+        // The immunities and gameplay tags its data gives it.
+        private void ApplyStatusTraits()
         {
             if (_status != null) _status.SetExtraImmunities(_data.StatusImmunities);
+            if (_tags != null)   _tags.SetFromData(_data.Tags);
         }
 
         // Lifesteal (from buffs on this enemy, e.g. Bio's Surge): a share of the damage it deals
@@ -151,7 +155,7 @@ namespace CGD.Enemies
         public void UseData(EnemyData data)
         {
             _data = data;
-            ApplyImmunities();
+            ApplyStatusTraits();
             RefillToMax();
         }
 

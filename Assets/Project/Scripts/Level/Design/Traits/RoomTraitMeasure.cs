@@ -146,7 +146,8 @@ namespace CGD.Level
             return false;
         }
 
-        // Walkable tiles some concealment prop lies on (patches are decorations: they take no floor).
+        // Walkable tiles some concealment prop lies on (patches are decorations: they take no floor),
+        // a furnished one or one the structure laid (a world feature's long grass).
         internal static HashSet<Vector2Int> ConcealedFloor(RoomStructure structure, IReadOnlyList<PlannedProp> props) =>
             FloorUnder(structure, props, Conceals);
 
@@ -163,6 +164,12 @@ namespace CGD.Level
 
                 foreach (Vector2Int tile in prop.Tiles.allPositionsWithin)
                     if (structure.Contains(tile) && !structure.Has(tile, Solid)) tiles.Add(tile);
+            }
+            foreach (StructureFixture fixture in structure.Fixtures)
+            {
+                if (fixture.Prefab == null || !counts(fixture.Prefab)) continue;
+                Vector2Int tile = Vector2Int.FloorToInt(fixture.Position);
+                if (structure.Contains(tile) && !structure.Has(tile, Solid)) tiles.Add(tile);
             }
             return tiles;
         }

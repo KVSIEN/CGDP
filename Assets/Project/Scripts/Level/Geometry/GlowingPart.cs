@@ -20,8 +20,9 @@ namespace CGD.Level
 
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
-            foreach (Mesh mesh in builder.ToMeshes(name))
+            foreach (ChunkMesh chunkMesh in builder.ToMeshes(name))
             {
+                Mesh mesh = chunkMesh.Mesh;
                 var chunk = new GameObject(mesh.name, typeof(MeshFilter), typeof(MeshRenderer));
                 chunk.transform.SetParent(go.transform, false);
                 chunk.GetComponent<MeshFilter>().sharedMesh = assets.Track(mesh);

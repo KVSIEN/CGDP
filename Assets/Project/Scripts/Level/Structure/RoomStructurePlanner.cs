@@ -14,7 +14,8 @@ namespace CGD.Level
     // walls make. A Breach room left in one piece gets the breach faction's divider. A room built
     // outdoors in its world (LevelRoom.Outdoors) runs its world's streets instead, which give its
     // place a building of its own (IPlaceHost), round a pocket of the sibling world when it has one
-    // (LevelRoom.Pocket, WorldPocketBuilder).
+    // (LevelRoom.Pocket, WorldPocketBuilder), and then the one spot where the ship shows through
+    // (WorldForm › Ship Moment).
     // Then the room's flow from the doorway a player arrives by (RoomFlowPlanner), and last the
     // windows and crawlspaces cut through its full-height inner walls (WallGapPlanner).
     // A landmark room brings its own interior: its furniture tiles are marked instead.
@@ -91,6 +92,9 @@ namespace CGD.Level
                 if (room.Outdoors && room.Pocket != null)
                     structure = WorldPocketBuilder.Build(structure, room.Pocket, random, (outside, draws) => Apply(rules, outside, draws, host: host));
                 else Apply(rules, structure, random, host: host);
+                // Its world's ship moment against its outer wall, before anything else takes that wall,
+                // from a stream of its own so the rest of the room draws as it would without it.
+                if (room.Outdoors) room.Form?.ShipMoment?.TryPlace(structure, random.Fork("ship moment"));
                 Apply(factionAdditions, structure, random, additionChance);
                 FortifyEntrances(structure, random, style);
                 CarveDeadEnds(structure, random, style);
@@ -163,7 +167,7 @@ namespace CGD.Level
             return elevation.Apply(structure, random, trial => RoomAnchorFit.Of(trial, room.Anchor, anchors) >= fit, lean);
         }
 
-        // `host`: a place to build as a site of the first rule that can host it (IPlaceHost).
+        // `host`: a place to build as a site of the first rule that can host it (IPlaceHost.CanHost).
         private static void Apply(IReadOnlyList<RoomStructureRule> rules, RoomStructure structure, RandomStream random, float chance = 1f,
                                   HostedPlace? host = null)
         {
@@ -171,7 +175,7 @@ namespace CGD.Level
             foreach (RoomStructureRule rule in rules)
             {
                 if (rule == null || (chance < 1f && !random.Chance(chance))) continue;
-                if (host.HasValue && rule is IPlaceHost hosting)
+                if (host.HasValue && rule is IPlaceHost { CanHost: true } hosting)
                 {
                     hosting.Apply(structure, random, host.Value);
                     host = null;

@@ -13,6 +13,11 @@ MonoBehaviour:
   m_Name: TechCityPlazaStructureRule
   m_EditorClassIdentifier: CGD.Runtime::CGD.Level.LayeredStructureRule
   _layers:
-  - {fileID: 11400000, guid: e94ac61a540b45bd9dfa15d563c97a58, type: 2}
+  - {fileID: 11400000, guid: bc4ff05b1f744a63b9f893777dbf539a, type: 2}
   - {fileID: 11400000, guid: eb30b03211654c45ac8e6f9e1ddce4c7, type: 2}
   - {fileID: 11400000, guid: 5da2ca8e7d344a249ae0bf518ad36950, type: 2}
+  - {fileID: 11400000, guid: 2f5d1f43fa0740cd93be4ada1c883aff, type: 2}
+  - {fileID: 11400000, guid: 6be2c74aa47a416691622b827b40ed3b, type: 2}
+  - {fileID: 11400000, guid: cd0be544bb934db6ad2fac988517d570, type: 2}
+  - {fileID: 11400000, guid: 9f7e63684b0e498f8d2454c328aa14d8, type: 2}
+  - {fileID: 11400000, guid: 148b093bbd04459dadda86f621df2f6d, type: 2}

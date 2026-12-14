@@ -1,7 +1,6 @@
 using UnityEngine;
 using CGD.Combat;
 using CGD.Core;
-using CGD.Weapons;
 
 namespace CGD.Enemies
 {

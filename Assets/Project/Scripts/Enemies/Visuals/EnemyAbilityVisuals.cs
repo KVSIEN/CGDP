@@ -1,9 +1,9 @@
 using UnityEngine;
 using CGD.Core;
 using CGD.Abilities;
+using CGD.Combat;
 using CGD.Stealth;
 using CGD.Targeting;
-using CGD.Weapons;
 
 namespace CGD.Enemies
 {

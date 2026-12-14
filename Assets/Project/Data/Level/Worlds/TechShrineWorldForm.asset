@@ -16,14 +16,15 @@ MonoBehaviour:
   _atmosphere: {fileID: 11400000, guid: f5f6f2627fee49239a427a083698c4ee, type: 2}
   _roofed: 0
   _dressing: {fileID: 11400000, guid: aa211a6cb960413aa5cc989db32325ce, type: 2}
-  _outside: {fileID: 11400000, guid: bde9a6b471e84e04ae3bd53adc6db07c, type: 2}
+  _outside: {fileID: 11400000, guid: af605e578d2d42cbbc281c309fe67305, type: 2}
   _outdoorShare: 0.5
   _outdoorCells: {x: 2, y: 2}
   _outdoorWallHeight: 8
   _outsideOpenToSky: 1
   _outsideName: Shrine grounds
   _outdoorGround: {fileID: 11400000, guid: 1e1da89febee44f7ab6b240bafa1df41, type: 2}
-  _groundCover: {fileID: 0}
+  _groundCover: {fileID: 11400000, guid: 03499a766c904e72a0e943a775512c1c, type: 2}
+  _railing: {fileID: 7476724220623531270, guid: 8815a3f7bf3340c69b38ceb34932281b, type: 3}
   _keptIndoors:
   - {fileID: 11400000, guid: d64da13ed0b6470fa3547ffbf57e0496, type: 2}
   - {fileID: 11400000, guid: 78e94437fb0b468ba1e4ee209af9794e, type: 2}
@@ -60,3 +61,8 @@ MonoBehaviour:
     _maxSize: {x: 12, y: 12}
     _wallHeight: 4
     _doorHeight: 2.6
+  _shipMoment:
+    _features:
+    - Feature: {fileID: 11400000, guid: 801d7f80c91a1405404183c45222f5c5, type: 2}
+      Weight: 1
+    _stretch: 4

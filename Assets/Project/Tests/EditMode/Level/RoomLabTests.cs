@@ -28,7 +28,8 @@ namespace CGD.Tests
                 LinkNorth = RoomDoorwayLink.Direct, LinkEast = RoomDoorwayLink.Direct,
                 LinkSouth = RoomDoorwayLink.Direct, LinkWest = RoomDoorwayLink.Direct,
             };
-            return new RoomLabRecipe { BuildSettings = settings, Room = room };
+            // As the settings say (worlds off), so these read the rooms they always have.
+            return new RoomLabRecipe { BuildSettings = settings, BuildWorlds = false, Room = room };
         }
 
         // One seed of every place for every faction: everything builds, and the report covers it.
@@ -81,11 +82,13 @@ namespace CGD.Tests
         }
 
         // The Lab's made-up room and the room generator scene's are one room: the same choice and
-        // seed lay out the same room, neighbours included, through either.
+        // seed lay out the same room, neighbours included, through either, with the worlds built
+        // (as the scene's LevelBuilder › Build Worlds does) or not.
         [Test]
-        public void ARoomBuildsAsTheRoomGeneratorSceneBuildsIt()
+        public void ARoomBuildsAsTheRoomGeneratorSceneBuildsIt([Values(false, true)] bool buildWorlds)
         {
             RoomLabRecipe recipe = Recipe();
+            recipe.BuildWorlds = buildWorlds;
             recipe.Room = new RoomChoice { DoorWest = true };   // everything Any, links included
             recipe.Content = AssetDatabase.LoadAssetAtPath<MapContentSettings>("Assets/Project/Data/Map/Content/StandardMapContentSettings.asset");
 
@@ -95,11 +98,14 @@ namespace CGD.Tests
                 RoomSample lab = RoomSampleBuilder.Build(recipe, text);
                 Assert.IsTrue(lab.IsValid, lab.Message);
 
-                // What the scene does in Play (RoomGenerator.BuildGraph and LayoutBuilder, then LevelBuilder's layout).
+                // What the scene does in Play (RoomGenerator.BuildGraph and LayoutBuilder, then LevelBuilder's
+                // layout), from the settings LevelBuilder builds with.
+                LevelBuildSettings settings = buildWorlds ? recipe.BuildSettings.WithWorlds() : recipe.BuildSettings;
                 Seed parsed = Seed.Parse(text);
-                RoomRecipe room = recipe.Room.ToRecipe(parsed, recipe.BuildSettings, recipe.Content);
+                RoomRecipe room = recipe.Room.ToRecipe(parsed, settings, recipe.Content);
                 MapGraph graph = RoomRecipeGraph.Build(room, parsed);
-                LevelLayout scene = room.LayoutBuilder(recipe.BuildSettings).Build(graph, Vector2.one, parsed, recipe.Content);
+                LevelLayout scene = room.LayoutBuilder(settings).Build(graph, Vector2.one, parsed, recipe.Content);
+                if (settings != recipe.BuildSettings) Object.DestroyImmediate(settings);
 
                 Assert.AreEqual(graph.Nodes.Count, lab.Layout.Rooms.Count, $"seed {seed}: neighbours");
                 foreach (MapNode node in graph.Nodes)
@@ -108,6 +114,8 @@ namespace CGD.Tests
                     Assert.AreEqual(theirs.Node.Type, ours.Node.Type, $"seed {seed}: room {node.Id}'s type");
                     Assert.AreEqual(theirs.Function, ours.Function, $"seed {seed}: room {node.Id}'s place");
                     Assert.AreEqual(theirs.Footprint.Bounds, ours.Footprint.Bounds, $"seed {seed}: room {node.Id}'s floor");
+                    Assert.AreEqual(theirs.Form, ours.Form, $"seed {seed}: room {node.Id}'s world");
+                    Assert.AreEqual(theirs.Outdoors, ours.Outdoors, $"seed {seed}: room {node.Id} outdoors");
                 }
             }
         }

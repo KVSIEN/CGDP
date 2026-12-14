@@ -13,6 +13,7 @@ namespace CGD.Level
     //     what it adds to every room it holds (a ruin's wall stubs, a fold of corridors)
     //   - ground: what grows over the floor of the rooms it holds (overgrowth: moss, frost)
     //   - light: how its rooms are lit from above (RoomLightingProfile), as much as its Light leaning says
+    //   - air: what hangs and drifts in its rooms (AmbientEffectsProfile: steam, pollen, icy mist)
     //   - dressing: its own props, its own version of the room types' cover and clutter, its
     //     hazards (fight rooms only), and how crowded it keeps a room
     //   - priorities: what its fight rooms should offer (concealment, cover, hazards);
@@ -61,6 +62,10 @@ namespace CGD.Level
         [Tooltip("How its rooms are lit from above: downlights in an even grid, dappled patches or a few hard pools. How much of the floor they light is its Light leaning. Empty = no lights of its own")]
         [SerializeField] private RoomLightingProfile _lighting;
 
+        [Header("Air")]
+        [Tooltip("What hangs in the air of its rooms, thinner toward its frontier: TECH's steam and sparks, BIO's pollen and spores, VOID's icy mist and dust. Purely a look. Empty = clear air")]
+        [SerializeField] private AmbientEffectsProfile _ambientEffects;
+
         [Header("Dressing")]
         [Tooltip("The faction's own props, placed after the room type's dressing and the function's furniture")]
         [SerializeField] private RoomDressing _dressing;
@@ -103,6 +108,7 @@ namespace CGD.Level
         public FactionLeanings Leanings => _leanings;
         public OvergrowthProfile Overgrowth => _overgrowth;
         public RoomLightingProfile Lighting => _lighting;
+        public AmbientEffectsProfile AmbientEffects => _ambientEffects;
         public RoomDressing Dressing => _dressing;
         public RoomDressing Hazards => _hazards;
         public float FillShare => _fillShare;

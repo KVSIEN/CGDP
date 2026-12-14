@@ -8,13 +8,15 @@ namespace CGD.Editor
     // Runs MapStyleReport for a map style and shows the result, for tuning layout and
     // content settings against many seeds at once. Given build settings, it can also build the
     // levels themselves (MapDirectorSweep) and read them by the map director's beats and checks:
-    // slower, so it runs on its own count of seeds.
+    // slower, so it runs on its own count of seeds. Worlds on builds them as the MapGenerator scene
+    // does (PreviewBuildSettings).
     public class MapStyleReportWindow : EditorWindow
     {
         [SerializeField] private MapGenerationSettings _settings;
         [SerializeField] private int _seeds = 100;
         [SerializeField] private string _firstSeed = "1";
         [SerializeField] private LevelBuildSettings _build;
+        [SerializeField] private bool _buildWorlds = true;
         [SerializeField] private int _levels = 20;
         [SerializeField] private bool _furnish;
 
@@ -52,6 +54,7 @@ namespace CGD.Editor
             {
                 _build = (LevelBuildSettings)EditorGUILayout.ObjectField(new GUIContent("", "Build settings to build the levels with, for the map director's beats and checks"),
                                                                          _build, typeof(LevelBuildSettings), false, GUILayout.Width(220f));
+                _buildWorlds = GUILayout.Toggle(_buildWorlds, PreviewBuildSettings.Label, EditorStyles.toolbarButton, GUILayout.Width(52f));
                 EditorGUIUtility.labelWidth = 44f;
                 _levels  = Mathf.Clamp(EditorGUILayout.IntField(new GUIContent("Levels", "Seeds to build levels for, from the same first seed (about a second each)"),
                                                                  _levels, EditorStyles.toolbarTextField, GUILayout.Width(100f)), 1, 500);
@@ -81,7 +84,7 @@ namespace CGD.Editor
             if (_settings == null || !_settings.CanGenerate || _build == null) return;
             try
             {
-                MapDirectorSweep sweep = MapDirectorSweep.Run(_settings, _build, _levels, _firstSeed, _furnish,
+                MapDirectorSweep sweep = MapDirectorSweep.Run(_settings, PreviewBuildSettings.For(_build, _buildWorlds), _levels, _firstSeed, _furnish,
                     (done, total) => EditorUtility.DisplayCancelableProgressBar("Building levels", $"Level {done + 1} of {total}", (float)done / total));
                 _levelReport = sweep.ToText();
             }

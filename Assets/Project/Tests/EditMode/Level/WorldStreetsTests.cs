@@ -166,7 +166,7 @@ namespace CGD.Tests
             RoomStructure town = Room(30, 30, new Vector2Int(0, 15));
             Streets(house).Apply(town, Stream(4));
             foreach (StructureSpace space in town.Spaces)
-                Assert.That(space.Function == house || !space.Roofed, "every building is one of the town's own");
+                Assert.That(space.Function == house || space.Function == null || !space.Roofed, "every building is one of the town's own (halls aside)");
         }
 
         [Test]

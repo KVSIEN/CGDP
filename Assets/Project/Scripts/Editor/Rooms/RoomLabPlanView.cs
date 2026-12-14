@@ -123,9 +123,12 @@ namespace CGD.Editor
 
         // Each flight as an arrow climbing toward its head, and each ledge as a line along its edge:
         // white where someone can drop off it, grey where a railing stops them. An overpass is a
-        // violet band along its deck, over the floor it crosses, with an arrow up each flight.
+        // violet band along its deck, over the floor it crosses, with an arrow up each flight; a
+        // skybridge one too, between the galleries it joins.
         private void DrawLevels(Rect image, RoomStructure structure)
         {
+            foreach (Skybridge bridge in structure.Skybridges)
+                foreach (Vector2Int deck in bridge.Deck) EditorGUI.DrawRect(Shrink(TileRect(image, deck), 0.25f), DeckTile);
             foreach (Overpass overpass in structure.Overpasses)
             {
                 foreach (Vector2Int deck in overpass.Deck) EditorGUI.DrawRect(Shrink(TileRect(image, deck), 0.25f), DeckTile);
@@ -317,6 +320,9 @@ namespace CGD.Editor
             Overpass above = structure.OverpassAbove(tile);
             if (above != null)
                 _readout.Append($" · under an overpass ({RoomElevation.HeightOf(above.Level) - RoomElevation.DeckThickness - RoomElevation.HeightOf(structure.LevelOf(tile)):0.0} m clear)");
+            foreach (Skybridge bridge in structure.Skybridges)
+                if (bridge.Spans(tile))
+                    _readout.Append($" · under a skybridge ({RoomElevation.HeightOf(bridge.Level) - RoomElevation.DeckThickness - RoomElevation.HeightOf(structure.LevelOf(tile)):0.0} m clear)");
             foreach (Overpass overpass in structure.Overpasses)
                 foreach (StairFlight onto in overpass.Stairs)
                     if (onto.Tile == tile) _readout.Append($" · stairs up onto an overpass, climbing {SideName(onto.Up)}");
@@ -393,8 +399,8 @@ namespace CGD.Editor
                     : $"green short sightlines → red {RoomSampleChecks.ExposedLaneTiles * sample.Settings.TileSize:0} m+ lines of sight, in any direction",
                 RoomLabLayer.Posts      => "green concealed · red overwatch · amber high ground · violet dead end · orange choke · blue route · ring guard, dot patrol (pink: breach side)",
                 RoomLabLayer.Flow       => FlowLegend(sample.Room.Structure),
-                RoomLabLayer.Elevation  => sample.Room.Structure.HasElevation || sample.Room.Structure.Overpasses.Count > 0
-                    ? "orange raised · blue sunken · yellow stairs, green slopes (arrow climbing; small square: a corner) · violet overpass deck · white ledge you can drop off · grey railed · dark thick half wall"
+                RoomLabLayer.Elevation  => sample.Room.Structure.HasElevation || sample.Room.Structure.Overpasses.Count > 0 || sample.Room.Structure.Skybridges.Count > 0
+                    ? "orange raised · blue sunken · yellow stairs, green slopes (arrow climbing; small square: a corner) · violet overpass or skybridge deck · white ledge you can drop off · grey railed · dark thick half wall"
                     : "Flat: every tile on the doorways' level (Elevation rules need Level Build Settings › Lowest/Highest Level)",
                 _                       => "sand furniture · dark pillars · cyan outline doorway",
             };

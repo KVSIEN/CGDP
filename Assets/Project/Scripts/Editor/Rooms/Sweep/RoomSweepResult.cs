@@ -1,15 +1,18 @@
+using System;
+using System.Collections.Generic;
 using CGD.Level;
 
 namespace CGD.Editor
 {
     // One room a sweep built: which place, held by which faction, from which seed, what it
     // measured (its traits, how it plays from the way in and how far it can be seen across),
-    // and how far that is from what the faction wants.
+    // how far that is from what the faction wants, and which world features stood in it.
     public sealed class RoomSweepResult
     {
         public RoomSweepResult(string place, string faction, string seed, RoomTraitReading traits, FactionDesign design,
                                int attempt, int tries, RoomFlowReading flow, bool? showcaseSeen, RoomSightReading sight = default,
-                               RoomTraitReading rows = default, RoomTraitReading everyDirection = default)
+                               RoomTraitReading rows = default, RoomTraitReading everyDirection = default,
+                               IReadOnlyList<string> features = null)
         {
             Place    = place;
             Faction  = faction;
@@ -23,6 +26,7 @@ namespace CGD.Editor
             Sight    = sight;
             Rows     = rows;
             EveryDirection = everyDirection;
+            Features = features ?? Array.Empty<string>();
             Miss     = design != null ? RoomTraitFit.Miss(traits, design.Priorities) : -1;
             RowsMiss = design != null ? RoomTraitFit.Miss(rows, design.Priorities) : -1;
             EveryDirectionMiss = design != null ? RoomTraitFit.Miss(everyDirection, design.Priorities) : -1;
@@ -52,6 +56,8 @@ namespace CGD.Editor
         public RoomTraitReading EveryDirection { get; }
         public int              RowsMiss { get; }
         public int              EveryDirectionMiss { get; }
+        // Each world feature that stood in the room (FeatureTally.Label), once for each time it stood.
+        public IReadOnlyList<string> Features { get; }
         // Levels off the design's priorities, summed over the traits; -1 without a design.
         public int              Miss    { get; }
     }

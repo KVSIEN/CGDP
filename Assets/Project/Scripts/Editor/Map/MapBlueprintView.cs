@@ -43,7 +43,7 @@ namespace CGD.Editor
 
         public void Draw(Rect rect, MapGraphEditorSession session)
         {
-            LevelBuildSettings settings = session.BuildSettings;
+            LevelBuildSettings settings = session.PreviewSettings;
             EditorGUI.DrawRect(rect, LevelBlueprint.Background);
             if (settings == null)
             {
@@ -218,7 +218,7 @@ namespace CGD.Editor
                 case EventType.MouseDown when e.button == 0 && e.clickCount == 2:
                     LevelRoom opened = LevelBlueprint.RoomAtPixel(_plan, _tileOrigin, ToPixel(image, e.mousePosition));
                     if (opened == null) break;
-                    RoomLabWindow.OpenMapRoom(session.Asset, opened.Node.Id, session.BuildSettings);
+                    RoomLabWindow.OpenMapRoom(session.Asset, opened.Node.Id, session.BuildSettings, session.BuildWorlds);
                     e.Use();
                     break;
 

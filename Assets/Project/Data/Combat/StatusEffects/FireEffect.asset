@@ -15,6 +15,7 @@ MonoBehaviour:
   DisplayName: Fire
   Icon: {fileID: 0}
   Color: {r: 1, g: 0.45, b: 0.1, a: 1}
+  Element: 1
   Duration: 4
   TickInterval: 1
   Stacking: 0

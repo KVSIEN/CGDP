@@ -1,6 +1,5 @@
 using UnityEngine;
 using CGD.Combat;
-using CGD.Core;
 using CGD.Weapons;
 
 namespace CGD.Abilities
@@ -48,8 +47,7 @@ namespace CGD.Abilities
             for (int i = 0; i < PelletCount; i++)
             {
                 Vector3 direction = WeaponFireBehavior.ComputeSpreadDirection(aim.forward, SpreadAngle);
-                var pellet = PrefabPool.Spawn(PelletPrefab, spawnPos, Quaternion.LookRotation(direction));
-                pellet.GetComponent<Projectile>().Launch(new ProjectileLaunch
+                Projectile.Spawn(PelletPrefab, spawnPos, new ProjectileLaunch
                 {
                     Damage      = hit,
                     Velocity    = direction * Speed,

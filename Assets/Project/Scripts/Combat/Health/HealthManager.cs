@@ -361,7 +361,8 @@ namespace CGD.Combat
             foreach (StatusEffectApplication application in info.OnHitEffects)
             {
                 if (application.Effect == null || (application.Effect.NeedsHealthHit && !reachedHealth)) continue;
-                if (UnityEngine.Random.value < application.Chance * chanceScale)
+                float chance = application.Chance * chanceScale * _statusEffects.ChanceScaleOf(application.Effect);
+                if (UnityEngine.Random.value < chance)
                     _statusEffects.Apply(application.Effect, carried, application.Dose);
             }
         }

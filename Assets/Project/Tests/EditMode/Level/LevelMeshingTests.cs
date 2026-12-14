@@ -6,7 +6,8 @@ using CGD.Level;
 namespace CGD.Tests
 {
     // The level's box meshes: floor tiles merged into as few boxes as fit (TileSlabs), the faces
-    // pressed between two solids hidden (HiddenFaceCuller), and pieces split into chunks.
+    // pressed between two solids hidden (HiddenFaceCuller), and pieces split into chunks (and,
+    // on a grid built by room, apart per room: ChunkGrid).
     public class LevelMeshingTests
     {
         private const float Tile = 3f;
@@ -115,6 +116,68 @@ namespace CGD.Tests
             slabs.Build();
 
             Assert.AreEqual(12, floors.Faces.Count, "a box on each side of the chunk edge");
+        }
+
+        [Test]
+        public void PiecesOfTwoRoomsNeverShareAMesh()
+        {
+            var builder = new BoxMeshBuilder(new ChunkGrid(chunkSize: 0f, byRoom: true));
+            using (builder.OwnedBy(1)) builder.AddBox(Vector3.zero, Vector3.one);
+            using (builder.OwnedBy(2)) builder.AddBox(new Vector3(3f, 0f, 0f), Vector3.one);
+            builder.AddBox(new Vector3(6f, 0f, 0f), Vector3.one);
+
+            List<ChunkMesh> meshes = builder.ToMeshes("Part");
+            try
+            {
+                Assert.That(meshes.ConvertAll(m => m.Room), Is.EqualTo(new[] { 1, 2, ChunkKey.NoRoom }), "one mesh per room, and a shared one, though one chunk");
+            }
+            finally
+            {
+                foreach (ChunkMesh mesh in meshes) Object.DestroyImmediate(mesh.Mesh);
+            }
+        }
+
+        [Test]
+        public void AGridNotBuiltByRoomKeepsEveryPieceShared()
+        {
+            var grid = new ChunkGrid(chunkSize: 0f);
+            using (grid.OwnedBy(1))
+                Assert.AreEqual(ChunkKey.NoRoom, grid.KeyOf(Vector3.zero).Room);
+        }
+
+        [Test]
+        public void OwnersNestAndPutTheOuterOneBack()
+        {
+            var grid = new ChunkGrid(chunkSize: 0f, byRoom: true);
+            using (grid.OwnedBy(1))
+            {
+                using (grid.OwnedBy(2)) Assert.AreEqual(2, grid.Room);
+                Assert.AreEqual(1, grid.Room);
+            }
+            Assert.AreEqual(ChunkKey.NoRoom, grid.Room);
+        }
+
+        [Test]
+        public void SlabsNeverJoinTwoRooms()
+        {
+            var floors = new BoxMeshBuilder(new ChunkGrid(chunkSize: 0f, byRoom: true));
+            var slabs = new TileSlabs(new LevelLayout(Tile));
+            foreach (Vector2Int tile in new RectInt(0, 0, 8, 1).allPositionsWithin)
+                using (floors.OwnedBy(tile.x < 4 ? 1 : 2))
+                    slabs.Add(floors, tile, -0.2f, 0f);
+            slabs.Build();
+
+            Assert.AreEqual(12, floors.Faces.Count, "a box for each room's half of the row");
+            Assert.AreEqual(2, HiddenFaceCuller.Cull(new[] { floors }), "the faces between the rooms are still hidden");
+            List<ChunkMesh> meshes = floors.ToMeshes("Floors");
+            try
+            {
+                Assert.That(meshes.ConvertAll(m => m.Room), Is.EqualTo(new[] { 1, 2 }), "each box laid in its own room's mesh");
+            }
+            finally
+            {
+                foreach (ChunkMesh mesh in meshes) Object.DestroyImmediate(mesh.Mesh);
+            }
         }
 
         private static BoxFace TopFace(BoxMeshBuilder builder)

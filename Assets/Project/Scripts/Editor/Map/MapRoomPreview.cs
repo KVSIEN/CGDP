@@ -24,7 +24,7 @@ namespace CGD.Editor
 
         private void Refresh(MapGraphEditorSession session)
         {
-            LevelBuildSettings settings = session.BuildSettings;
+            LevelBuildSettings settings = session.PreviewSettings;
             if (settings == null)
             {
                 _layout = null;

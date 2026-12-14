@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: babed73897f44e4cbefb57aa13560425, type: 3}
+  m_Name: BioPassageTorchesFeature
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Level.RouteFeature
+  _displayName: Torch-lit Passage
+  _pieces:
+  - Prefab: {fileID: 6191788440903328390, guid: 05272b553ac24f8b9dee3d8eab09e8ea, type: 3}
+    Stance: 2
+    Spacing: 5
+    Most: 2
+    BothSides: 0
+    Height: 0.5

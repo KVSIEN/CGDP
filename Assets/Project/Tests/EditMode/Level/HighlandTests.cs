@@ -46,8 +46,9 @@ namespace CGD.Tests
             return room;
         }
 
-        // Every step of the land a slope walked both ways, or a cliff (more than a level: a ledge),
-        // and every tile reachable, so each cliff has a way round. Returns how many cliff edges.
+        // Every step of the land (its rolling ground; a tower's raised floor and stairs are built
+        // floor, with their own rules) a slope walked both ways, or a cliff (more than a level: a
+        // ledge), and every tile reachable, so each cliff has a way round. Returns how many cliff edges.
         private static int AssertWalkable(RoomStructure room, string context)
         {
             int cliffs = 0;
@@ -55,6 +56,7 @@ namespace CGD.Tests
                 foreach (Vector2Int side in GridNeighbours.Four)
                 {
                     if (!room.Contains(tile + side) || room.IsPartitioned(tile, tile + side)) continue;
+                    if (room.HasGround && (!room.IsGround(tile) || !room.IsGround(tile + side))) continue;
                     if (Mathf.Abs(room.LevelOf(tile) - room.LevelOf(tile + side)) > 1)
                     {
                         Assert.IsTrue(room.IsLedge(tile, tile + side), $"{context}: the cliff from {tile} to {tile + side} is a ledge");
@@ -122,6 +124,133 @@ namespace CGD.Tests
                 }
             }
             Assert.GreaterOrEqual(hosted, 8, "nearly every highland finds its place a plateau");
+        }
+
+        // A feature that notes the sites it is offered and builds nothing.
+        private sealed class Offered : WorldFeature
+        {
+            public readonly List<WorldSite> Sites = new();
+
+            public override bool TryBuild(WorldSite site, HostedPlace? place, RandomStream random)
+            {
+                Sites.Add(site);
+                return false;
+            }
+        }
+
+        [Test]
+        public void AGreatPlateauIsASquareOfFlatGroundHandedOutAsGrounds()
+        {
+            var grounds = Make<Offered>();
+            var set = Make<FeatureSet>();
+            typeof(FeatureSet).GetField("_slots", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                .SetValue(set, new[] { new SlotFeatures { Slot = SiteSlot.Grounds, Features = new[] { new FeatureChoice { Feature = grounds, Weight = 1f } } } });
+            var rule = Make<HighlandStructureRule>();
+            foreach ((string field, object value) in new (string, object)[] { ("_features", set), ("_greatPlateauChance", 1f) })
+                typeof(HighlandStructureRule).GetField(field, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(rule, value);
+
+            Vector2Int[] doors = { new(0, 18), new(47, 12) };
+            for (int seed = 1; seed <= 10; seed++)
+            {
+                RoomStructure room = new RoomStructurePlanner().Prepare(RoomFootprint.Rectangle(new RectInt(0, 0, 48, 36)), 14f, doors);
+                room.AllowLevels(0, 10);
+                room.SetArrival(doors[0]);
+                room.AssignZones();
+                int before = grounds.Sites.Count;
+                rule.Apply(room, Stream(seed));
+                AssertWalkable(room, $"seed {seed}");
+                Assert.LessOrEqual(grounds.Sites.Count - before, 1, $"seed {seed}: one great plateau at most");
+                for (int i = before; i < grounds.Sites.Count; i++)
+                {
+                    WorldSite site = grounds.Sites[i];
+                    Assert.AreEqual(SiteSlot.Grounds, site.Slot);
+                    Assert.AreEqual(new Vector2Int(11, 11), site.Bounds.size, $"seed {seed}: eleven tiles square");
+                    Assert.IsTrue(site.IsFlatAndClear(site.Bounds), $"seed {seed}: all of it flat, free and off the doorways and the centre");
+                }
+            }
+            Assert.GreaterOrEqual(grounds.Sites.Count, 5, "most large highlands have room for one");
+        }
+
+        [Test]
+        public void ThePathsAreHandedOutAsLanesAndTheLandIsAsWithoutThem()
+        {
+            var lanes = Make<Offered>();
+            var withLanes = Make<FeatureSet>();
+            typeof(FeatureSet).GetField("_slots", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                .SetValue(withLanes, new[] { new SlotFeatures { Slot = SiteSlot.Lane, Features = new[] { new FeatureChoice { Feature = lanes, Weight = 1f } } } });
+            var with = Make<HighlandStructureRule>();
+            var without = Make<HighlandStructureRule>();
+            typeof(HighlandStructureRule).GetField("_features", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(with, withLanes);
+
+            for (int seed = 1; seed <= 10; seed++)
+            {
+                RoomStructure lined = Land(), bare = Land();
+                int before = lanes.Sites.Count;
+                with.Apply(lined, Stream(seed));
+                without.Apply(bare, Stream(seed));
+                Assert.Greater(lanes.Sites.Count, before, $"seed {seed}: the paths are handed out");
+                for (int i = before; i < lanes.Sites.Count; i++)
+                {
+                    WorldSite site = lanes.Sites[i];
+                    Assert.AreEqual(SiteSlot.Lane, site.Slot);
+                    Assert.GreaterOrEqual(site.Path.Count, 3, $"seed {seed}: long enough to line");
+                    for (int t = 0; t < site.Path.Count; t++)
+                    {
+                        Vector2Int tile = site.Path[t];
+                        Assert.IsTrue(lined.Has(tile, RoomTileTags.Walkway) && lined.IsFree(tile), $"seed {seed}: {tile} is open path, not in a building");
+                        if (t > 0) Assert.LessOrEqual(Mathf.Max(Mathf.Abs(tile.x - site.Path[t - 1].x), Mathf.Abs(tile.y - site.Path[t - 1].y)), 1, $"seed {seed}: tile by tile");
+                    }
+                }
+                foreach (Vector2Int tile in lined.Footprint.Tiles)
+                    Assert.AreEqual(bare.LevelOf(tile), lined.LevelOf(tile), $"seed {seed}: the land at {tile} as without them");
+                Assert.AreEqual(bare.Partitions.Count, lined.Partitions.Count, $"seed {seed}: the buildings as without them");
+            }
+        }
+
+        [Test]
+        public void TheGulliesAPathDipsThroughAreHandedOutAsCrossingsABridgeSpans()
+        {
+            var offered = Make<Offered>();
+            var crossings = Make<FeatureSet>();
+            typeof(FeatureSet).GetField("_slots", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                .SetValue(crossings, new[] { new SlotFeatures { Slot = SiteSlot.Crossing, Features = new[] { new FeatureChoice { Feature = offered, Weight = 1f } } } });
+            var rule = Make<HighlandStructureRule>();
+            typeof(HighlandStructureRule).GetField("_features", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(rule, crossings);
+            var bridge = Make<BridgeFeature>();
+
+            int bridged = 0;
+            for (int seed = 1; seed <= 40; seed++)
+            {
+                var footprint = RoomFootprint.Rectangle(new RectInt(0, 0, 48, 36));
+                RoomStructure room = new RoomStructurePlanner().Prepare(footprint, 14f, new[] { new Vector2Int(0, 18), new Vector2Int(47, 12) });
+                room.AllowLevels(0, 10);
+                room.SetArrival(new Vector2Int(0, 18));
+                room.AssignZones();
+                int before = offered.Sites.Count;
+                rule.Apply(room, Stream(seed));
+                for (int i = before; i < offered.Sites.Count; i++)
+                {
+                    WorldSite site = offered.Sites[i];
+                    IReadOnlyList<Vector2Int> run = site.Path;
+                    Assert.AreEqual(SiteSlot.Crossing, site.Slot);
+                    Assert.GreaterOrEqual(run.Count, 5, $"seed {seed}: a tile behind each bank, the banks and the gully");
+                    Vector2Int along = run[1] - run[0];
+                    int bank = room.LevelOf(run[1]);
+                    bool onPath = false;
+                    for (int t = 0; t < run.Count; t++)
+                    {
+                        if (t > 0) Assert.AreEqual(along, run[t] - run[t - 1], $"seed {seed}: straight");
+                        bool isBank = t <= 1 || t >= run.Count - 2;
+                        if (isBank) Assert.AreEqual(bank, room.LevelOf(run[t]), $"seed {seed}: {run[t]} on the banks' level");
+                        else Assert.LessOrEqual(room.LevelOf(run[t]), bank - 1, $"seed {seed}: {run[t]} down in the gully");
+                        if (!isBank && room.Has(run[t], RoomTileTags.Walkway)) onPath = true;
+                    }
+                    Assert.IsTrue(onPath, $"seed {seed}: the path goes down into the gully");
+                    if (bridge.TryBuild(site, null, Stream(seed))) bridged++;
+                }
+            }
+            Assert.Greater(offered.Sites.Count, 0, "wide highlands have paths through gullies");
+            Assert.Greater(bridged, 0, "a bridge spans some of them");
         }
 
         [Test]
@@ -262,6 +391,40 @@ namespace CGD.Tests
                 }
             }
         }
+
+        [Test]
+        public void OpenFloorCoverGrowsOnFlatFloorAndWallReachKeepsItByTheWalls()
+        {
+            RoomStructure room = Land();
+            GroundCoverProfile cover = Grass();
+            SetField(cover, "_ground", GroundCoverGround.OpenFloor);
+            List<GroundCoverPlanner.Tuft> anywhere = GroundCoverPlanner.Plan(room, 3f, point => 0f, cover, Stream(4));
+            Assert.Greater(anywhere.Count, room.Footprint.Count, "it grows over flat floor");
+
+            SetField(cover, "_wallReach", 2);
+            List<GroundCoverPlanner.Tuft> byWalls = GroundCoverPlanner.Plan(room, 3f, point => 0f, cover, Stream(4));
+            Assert.Greater(byWalls.Count, 0);
+            Assert.Less(byWalls.Count, anywhere.Count, "fewer, only near the walls");
+            foreach (GroundCoverPlanner.Tuft tuft in byWalls)
+            {
+                var tile = new Vector2Int(Mathf.FloorToInt(tuft.Position.x / 3f), Mathf.FloorToInt(tuft.Position.z / 3f));
+                Assert.IsTrue(NearWallOrStructure(room, tile, 2), $"{tile} is within two tiles of a wall");
+            }
+        }
+
+        private static bool NearWallOrStructure(RoomStructure room, Vector2Int tile, int reach)
+        {
+            for (int x = -reach; x <= reach; x++)
+                for (int y = -reach; y <= reach; y++)
+                {
+                    Vector2Int near = tile + new Vector2Int(x, y);
+                    if (!room.Contains(near) || room.Has(near, RoomTileTags.Structure)) return true;
+                }
+            return false;
+        }
+
+        private static void SetField(object target, string field, object value) =>
+            target.GetType().GetField(field, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(target, value);
 
         [Test]
         public void GrassIsTheSameForTheSameSeedAndNoneOnFlatFloor()

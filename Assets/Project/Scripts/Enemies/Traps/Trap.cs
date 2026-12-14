@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using UnityEngine;
 using CGD.Combat;
 using CGD.Core;
-using CGD.Weapons;
 
 namespace CGD.Enemies
 {
@@ -143,14 +142,18 @@ namespace CGD.Enemies
 
         private void GoOff()
         {
-            Vector3 center = transform.position;
-            _area.Gather(center, _settings.BlastRadius, _hitMask);
-            var hit = new DamageInfo(_settings.Damage, _settings.ArmorPenetration, _settings.DamageType,
-                                     source: _source, onHitEffects: _effects);
-            foreach (AreaHit target in _area.Hits) target.Target.TakeDamage(hit);
-
-            Noise.Emit(center, _settings.NoiseRadius, _source);
-            ExplosionFlash.Spawn(_settings.Flash, center + Vector3.up * 0.3f, _settings.BlastRadius, _settings.Color);
+            Explosion.Detonate(new ExplosionRequest
+            {
+                Centre      = transform.position,
+                Radius      = _settings.BlastRadius,
+                Damage      = new DamageInfo(_settings.Damage, _settings.ArmorPenetration, _settings.DamageType,
+                                             source: _source, onHitEffects: _effects),
+                HitMask     = _hitMask,
+                NoiseRadius = _settings.NoiseRadius,
+                Flash       = _settings.Flash,
+                FlashColor  = _settings.Color,
+                FlashOffset = Vector3.up * 0.3f,
+            });
             Finish();
         }
 

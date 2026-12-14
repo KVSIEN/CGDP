@@ -68,7 +68,7 @@ namespace CGD.Level
         private static bool TryPlace(RoomStructure structure, WorldPocket pocket, RandomStream random,
                                      out RectInt area, out Vector2Int door, out Vector2Int mouth)
         {
-            var size = new Vector2Int(random.Range(pocket.MinSize.x, pocket.MaxSize.x + 1), random.Range(pocket.MinSize.y, pocket.MaxSize.y + 1));
+            Vector2Int size = SiteSize.Roll(pocket.MinSize, pocket.MaxSize, random);
             var fits = new List<(RectInt area, Vector2Int door, Vector2Int mouth)>();
             Collect(structure, size, fits);
             if (fits.Count == 0 && size != pocket.MinSize) Collect(structure, pocket.MinSize, fits);

@@ -15,18 +15,22 @@ namespace CGD.Level
     //   2. faces pressed against another solid's are hidden (HiddenFaceCuller);
     //   3. ToMeshes turns the faces left into meshes.
     //
-    // Given a chunk size, each piece goes to the square chunk of that size its middle stands in,
-    // one mesh per chunk: a single mesh spanning the level is always in view, so it is never
-    // frustum- or occlusion-culled, while chunks behind the camera or behind a wall are skipped.
+    // Each piece goes to the chunk its middle stands in (ChunkGrid), one mesh per chunk: a single
+    // mesh spanning the level is always in view, so it is never frustum- or occlusion-culled, while
+    // chunks behind the camera or behind a wall are skipped. On a grid built by room, the pieces
+    // added while it is owned by a room go to that room's own meshes.
     public class BoxMeshBuilder
     {
-        private readonly float _chunkSize;
+        private readonly ChunkGrid _grid;
         private readonly List<BoxFace> _faces = new();
-        private readonly List<Vector2Int> _cells = new();
+        private readonly List<ChunkKey> _chunks = new();
         private readonly HashSet<int> _hidden = new();
 
         // `chunkSize` in metres; 0 keeps everything in one mesh.
-        public BoxMeshBuilder(float chunkSize = 0f) => _chunkSize = Mathf.Max(0f, chunkSize);
+        public BoxMeshBuilder(float chunkSize = 0f) : this(new ChunkGrid(chunkSize)) { }
+
+        // Split as `grid` says, sharing its owner with the other builders on it.
+        public BoxMeshBuilder(ChunkGrid grid) => _grid = grid;
 
         public bool IsEmpty => _faces.Count == _hidden.Count;
 
@@ -35,17 +39,19 @@ namespace CGD.Level
         // Leaves face `index` (of Faces) out of the meshes.
         public void Hide(int index) => _hidden.Add(index);
 
-        // The chunk a point (in the builder's space, metres) falls in.
-        public Vector2Int ChunkOf(Vector3 point) => _chunkSize > 0f
-            ? new Vector2Int(Mathf.FloorToInt(point.x / _chunkSize), Mathf.FloorToInt(point.z / _chunkSize))
-            : Vector2Int.zero;
+        // The mesh a piece standing at `point` (in the builder's space, metres) goes into, for its current owner.
+        public ChunkKey KeyOf(Vector3 point) => _grid.KeyOf(point);
+
+        // Until disposed, pieces added (here and on every builder sharing the grid) belong to `room`.
+        public ChunkGrid.Scope OwnedBy(LevelRoom room) => _grid.OwnedBy(room);
+        public ChunkGrid.Scope OwnedBy(int room)       => _grid.OwnedBy(room);
 
         public void AddBox(Vector3 center, Vector3 size) => AddBox(center, size, Quaternion.identity);
 
         // A box turned about its centre (diagonal walls).
         public void AddBox(Vector3 center, Vector3 size, Quaternion rotation)
         {
-            Vector2Int cell = ChunkOf(center);
+            ChunkKey cell = KeyOf(center);
             Vector3 h = size * 0.5f;
             Vector3 up = rotation * Vector3.up, right = rotation * Vector3.right, forward = rotation * Vector3.forward;
             AddBoxFace(cell, center,  up,      right,    forward, h.y, h.x, h.z);
@@ -61,7 +67,7 @@ namespace CGD.Level
         public void AddPrism(Vector2 a, Vector2 b, Vector2 c, float bottom, float top)
         {
             Vector2 middle = (a + b + c) / 3f;
-            Vector2Int cell = ChunkOf(new Vector3(middle.x, 0f, middle.y));
+            ChunkKey cell = KeyOf(new Vector3(middle.x, 0f, middle.y));
             // Turned anticlockwise seen from above, so every face below winds the same way.
             if ((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) < 0f) (b, c) = (c, b);
             Vector3 Low(Vector2 p) => new(p.x, bottom, p.y);
@@ -74,37 +80,37 @@ namespace CGD.Level
             AddPrismSide(cell, Low(c), High(c), High(a), Low(a));
         }
 
-        // One mesh per chunk, named after `name` and the chunk's cell; the hidden faces left out.
-        public List<Mesh> ToMeshes(string name)
+        // One mesh per chunk (and room), named after `name` and its ChunkKey; the hidden faces left out.
+        public List<ChunkMesh> ToMeshes(string name)
         {
-            var chunks = new Dictionary<Vector2Int, MeshBuffers>();
-            var order = new List<Vector2Int>();
+            var chunks = new Dictionary<ChunkKey, MeshBuffers>();
+            var order = new List<ChunkKey>();
             for (int i = 0; i < _faces.Count; i++)
             {
                 if (_hidden.Contains(i)) continue;
-                if (!chunks.TryGetValue(_cells[i], out MeshBuffers buffers))
+                if (!chunks.TryGetValue(_chunks[i], out MeshBuffers buffers))
                 {
-                    chunks[_cells[i]] = buffers = new MeshBuffers();
-                    order.Add(_cells[i]);
+                    chunks[_chunks[i]] = buffers = new MeshBuffers();
+                    order.Add(_chunks[i]);
                 }
                 buffers.Add(_faces[i]);
             }
 
-            var meshes = new List<Mesh>(order.Count);
-            foreach (Vector2Int cell in order)
-                meshes.Add(chunks[cell].ToMesh(order.Count == 1 ? name : $"{name} {cell.x},{cell.y}"));
+            var meshes = new List<ChunkMesh>(order.Count);
+            foreach (ChunkKey key in order)
+                meshes.Add(new ChunkMesh(chunks[key].ToMesh(order.Count == 1 ? name : $"{name} {key}"), key.Room));
             return meshes;
         }
 
-        private void Add(Vector2Int cell, BoxFace face)
+        private void Add(ChunkKey chunk, BoxFace face)
         {
             _faces.Add(face);
-            _cells.Add(cell);
+            _chunks.Add(chunk);
         }
 
         // One side of a box: `normal` faces out, `u`/`v` span it; the half-extents are measured
         // along the normal, u and v respectively.
-        private void AddBoxFace(Vector2Int cell, Vector3 center, Vector3 normal, Vector3 u, Vector3 v, float depth, float halfU, float halfV)
+        private void AddBoxFace(ChunkKey cell, Vector3 center, Vector3 normal, Vector3 u, Vector3 v, float depth, float halfU, float halfV)
         {
             Vector3 middle = center + normal * depth;
             Vector3 alongU = u * halfU, alongV = v * halfV;
@@ -115,7 +121,7 @@ namespace CGD.Level
 
         // One upright side of a prism, its corners clockwise seen from outside (the bottom and top of
         // one edge, then of the next). Its UVs run along the side and up.
-        private void AddPrismSide(Vector2Int cell, Vector3 lowFrom, Vector3 highFrom, Vector3 highTo, Vector3 lowTo)
+        private void AddPrismSide(ChunkKey cell, Vector3 lowFrom, Vector3 highFrom, Vector3 highTo, Vector3 lowTo)
         {
             Vector3 along = (lowTo - lowFrom).normalized;
             var normal = new Vector3(along.z, 0f, -along.x);

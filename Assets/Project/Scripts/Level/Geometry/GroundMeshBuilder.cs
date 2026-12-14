@@ -15,7 +15,7 @@ namespace CGD.Level
     // heights, seen from either side: the cliff's face. Elsewhere they agree and nothing is added.
     //
     // Like the floors and walls, the ground goes into square chunks of the level (MeshChunks), a
-    // mesh each, so the camera culls what it can't see. Walked on, collided with and in the
+    // mesh each (and apart per room on a grid built by room), so the camera culls what it can't see. Walked on, collided with and in the
     // NavMesh like the floor. UVs are in metres, as BoxMeshBuilder's are.
     public sealed class GroundMeshBuilder : IChunkedMesh
     {
@@ -29,8 +29,8 @@ namespace CGD.Level
         private readonly MeshChunks _chunks;
         private readonly float[] _near = new float[Samples + 1], _far = new float[Samples + 1];
 
-        // `chunkSize`: metres across each chunk (LevelBuildSettings › Geometry Chunk Size).
-        public GroundMeshBuilder(float chunkSize) => _chunks = new MeshChunks(chunkSize);
+        // `grid`: how the ground is split into meshes, shared with the rest of its deck.
+        public GroundMeshBuilder(ChunkGrid grid) => _chunks = new MeshChunks(grid);
 
         public bool IsEmpty => _chunks.IsEmpty;
 
@@ -54,7 +54,7 @@ namespace CGD.Level
         }
 
         // A mesh per chunk, named after `name` and the chunk.
-        public IEnumerable<Mesh> ToMeshes(string name) => _chunks.ToMeshes(name);
+        public IEnumerable<ChunkMesh> ToMeshes(string name) => _chunks.ToMeshes(name);
 
         private static void AddSurface(Chunk chunk, LevelLayout layout, LevelRoom room, Vector2Int tile, int highest)
         {

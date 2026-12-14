@@ -16,10 +16,22 @@ namespace CGD.Level
 
         public override void Apply(RoomStructure structure, RandomStream random) => Pick(random)?.Apply(structure, random);
 
+        // Whether any rule it may pick can host. One of terrace profiles alone can't, so a layered
+        // world (TECH's city plaza) passes the place on to the layer after it.
+        public bool CanHost
+        {
+            get
+            {
+                foreach (StructureRuleChoice choice in _choices)
+                    if (choice.Weight > 0f && choice.Rule is IPlaceHost { CanHost: true }) return true;
+                return false;
+            }
+        }
+
         public void Apply(RoomStructure structure, RandomStream random, HostedPlace place)
         {
             RoomStructureRule rule = Pick(random);
-            if (rule is IPlaceHost host) host.Apply(structure, random, place);
+            if (rule is IPlaceHost { CanHost: true } host) host.Apply(structure, random, place);
             else if (rule != null) rule.Apply(structure, random);
         }
 

@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 56c9ce679aa14cdbad411e959d725254, type: 3}
+  m_Name: TechRoofGardenFeature
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Level.ClusterFeature
+  _displayName: Roof Garden
+  _centre: {fileID: 1456974823095562581, guid: c9d497d9376f4c4f8b17b20aa0d03c5e, type: 3}
+  _centreHeight: 1.2
+  _pieces:
+  - Prefab: {fileID: 8100000000000006001, guid: 97ae7a84afd448a680fd5f5622baca66, type: 3}
+    Height: 1.1
+    Weight: 2
+  - Prefab: {fileID: 3079110002289479841, guid: 68720eb1370095ce78ce13e2d6b34f09, type: 3}
+    Height: 0.65
+    Weight: 1
+  _count:
+    Min: 3
+    Max: 5
+    Bias: 0
+  _layout: 1
+  _reach: 2
+  _spacing: 2

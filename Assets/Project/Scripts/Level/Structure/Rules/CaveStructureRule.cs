@@ -50,6 +50,8 @@ namespace CGD.Level
 
         public override void Apply(RoomStructure structure, RandomStream random) => Carve(structure, random);
 
+        public bool CanHost => true;
+
         public void Apply(RoomStructure structure, RandomStream random, HostedPlace place)
         {
             Carve(structure, random);

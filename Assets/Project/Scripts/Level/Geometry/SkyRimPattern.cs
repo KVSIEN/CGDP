@@ -20,6 +20,9 @@ namespace CGD.Level
         // Plating panels once round the dome, and up the band.
         private const int PanelsAcross = 96, PanelsUp = 6;
 
+        // What shows at a point of the band.
+        private enum Piece { Sky, Shard, Seam, Plating }
+
         private readonly float _band;
         private readonly uint _seed;
 
@@ -35,17 +38,36 @@ namespace CGD.Level
         // What shows at a point: `sky` (the sky's own colour there), the `hull` behind it, or a `seam`.
         public Color ColourAt(float around, float elevation, Color sky, Color hull, Color seam)
         {
-            if (_band <= 0f || elevation >= _band) return sky;
+            switch (PieceAt(around, elevation, out Vector2Int cell))
+            {
+                case Piece.Seam:    return seam;
+                case Piece.Plating: return Plating(around, elevation / _band, hull);
+                case Piece.Shard:   return Color.Lerp(sky, hull, 0.06f + 0.08f * CoordinateHash.Value01(cell.x, cell.y, _seed + 1));
+                default:            return sky;
+            }
+        }
+
+        // Whether the ship itself shows at a point (a seam, or plating where a shard has fallen)
+        // rather than the projected sky: what is projected with the sky, a vista, isn't drawn there.
+        public bool ShowsShip(float around, float elevation)
+        {
+            Piece piece = PieceAt(around, elevation, out _);
+            return piece == Piece.Seam || piece == Piece.Plating;
+        }
+
+        private Piece PieceAt(float around, float elevation, out Vector2Int cell)
+        {
+            cell = default;
+            if (_band <= 0f || elevation >= _band) return Piece.Sky;
 
             float up = elevation / _band;
             float x = Mathf.Repeat(around, 1f) * Across, y = up * Up;
-            Nearest(x, y, out Vector2Int cell, out float edge);
+            Nearest(x, y, out cell, out float edge);
 
-            if (edge < SeamWidth * (1f - up)) return seam;
+            if (edge < SeamWidth * (1f - up)) return Piece.Seam;
             // Shards fall more often the nearer the rim they hang.
             float fallen = Mathf.Pow(1f - (cell.y + 0.5f) / Up, 1.5f) * 0.75f;
-            if (CoordinateHash.Value01(cell.x, cell.y, _seed) < fallen) return Plating(around, up, hull);
-            return Color.Lerp(sky, hull, 0.06f + 0.08f * CoordinateHash.Value01(cell.x, cell.y, _seed + 1));
+            return CoordinateHash.Value01(cell.x, cell.y, _seed) < fallen ? Piece.Plating : Piece.Shard;
         }
 
         // The hull's plates: its colour, a little darker along the joins between panels.

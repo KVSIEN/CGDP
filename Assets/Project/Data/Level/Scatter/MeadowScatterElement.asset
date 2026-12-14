@@ -1,0 +1,61 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbfd00fe1ff64d5692685f3d4bfcb882, type: 3}
+  m_Name: MeadowScatterElement
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Level.ScatterElement
+  _shape: 0
+  _model: {fileID: 0}
+  _segments: 4
+  _length:
+    Min: 0.3
+    Max: 0.55
+    Bias: 0
+  _width:
+    Min: 0.05
+    Max: 0.08
+    Bias: 0
+  _widest: 0
+  _footWidth: 1
+  _tipWidth: 0
+  _thickness: 0.3
+  _bend:
+    Min: 15
+    Max: 45
+    Bias: 0
+  _curvature: 1.5
+  _curl:
+    Min: -30
+    Max: 30
+    Bias: 0
+  _tilt:
+    Min: 5
+    Max: 25
+    Bias: 0
+  _count:
+    Min: 5
+    Max: 9
+    Bias: 0
+  _spread: 0.08
+  _clump: 0.15
+  _facing: 0.3
+  _variants: 3
+  _footColor: {r: 0.16, g: 0.27, b: 0.09, a: 1}
+  _tipColor: {r: 0.45, g: 0.6, b: 0.24, a: 1}
+  _gradient: 1
+  _variantColor: {r: 0.62, g: 0.56, b: 0.3, a: 1}
+  _variantShare: 0.12
+  _colorJitter: 0.08
+  _footShade: 0.4
+  _emission: {r: 0, g: 0, b: 0, a: 1}
+  _groundLighting: 0.5
+  _stiffness: 0.15
+  _flutter: 0.1

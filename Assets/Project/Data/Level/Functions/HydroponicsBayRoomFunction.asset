@@ -75,3 +75,5 @@ MonoBehaviour:
   _sets:
   - {fileID: 11400000, guid: 263d025daa3b4c3b82dd937aa504d9cd, type: 2}
   - {fileID: 11400000, guid: 44a2929ae9794e7184761b8fb929ccfd, type: 2}
+  _groundCover: {fileID: 11400000, guid: e976871dfedd4255b2ad7992fb00f76d, type: 2}
+  _groundCoverChance: 0.35

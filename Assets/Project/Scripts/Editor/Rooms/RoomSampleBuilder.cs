@@ -13,7 +13,8 @@ namespace CGD.Editor
     //     out by the recipe's LevelLayoutBuilder — from the same seed. Only the room is furnished.
     //   - MapRoom: the whole saved graph laid out with its own seed, as LevelBuilder does when
     //     its seed is left empty, then the chosen node's room.
-    // Furnishing uses LevelBuilder's seed layers (LevelSeeds.Contents → RoomFurnisher).
+    // Furnishing uses LevelBuilder's seed layers (LevelSeeds.Contents → RoomFurnisher). Both build
+    // the worlds when the recipe's Build Worlds is on, as the two scenes do (RoomLabRecipe.Settings).
     public static class RoomSampleBuilder
     {
         private const int RoomId = RoomRecipeGraph.RoomId;
@@ -25,7 +26,7 @@ namespace CGD.Editor
         {
             if (recipe.BuildSettings == null) return new RoomSample(MissingSettings);
             if (recipe.Source == RoomLabRecipe.SourceKind.MapRoom) return BuildMapRoom(recipe);
-            return Build(recipe.Resolve(seedText), recipe.BuildSettings, recipe.Content, seedText);
+            return Build(recipe.Resolve(seedText), recipe.Settings, recipe.Content, seedText);
         }
 
         // A room already resolved (the sweep and the layout check pin its place on top of the
@@ -49,8 +50,9 @@ namespace CGD.Editor
             if (!asset.Graph.TryGetNode(recipe.NodeId, out _))
                 return new RoomSample($"The graph has no room #{recipe.NodeId}.");
 
-            LevelLayout layout = new LevelLayoutBuilder(recipe.BuildSettings).Build(asset.Graph, asset.NodeSpacing, asset.Seed, asset.Content);
-            return Finish(layout, recipe.NodeId, recipe.BuildSettings, asset.Seed, asset.SeedText, doorsWanted: -1);
+            LevelBuildSettings settings = recipe.Settings;
+            LevelLayout layout = new LevelLayoutBuilder(settings).Build(asset.Graph, asset.NodeSpacing, asset.Seed, asset.Content);
+            return Finish(layout, recipe.NodeId, settings, asset.Seed, asset.SeedText, doorsWanted: -1);
         }
 
         private static RoomSample Finish(LevelLayout layout, int roomId, LevelBuildSettings settings, Seed seed, string seedText, int doorsWanted)

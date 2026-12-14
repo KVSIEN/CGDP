@@ -87,14 +87,15 @@ namespace CGD.DevTools
             Console.Register("save",      "[info|write|wipe]",        "Show the ship save, write it now, or wipe it for a fresh start", Save,
                 example: "/save wipe",
                 complete: (_, i) => i == 0 ? SaveVerbs : null);
-            Console.Register("list",      "items|weapons|enemies|buffs|dodges", "Show what the catalog can hand out — the names printed are what you type", ListCatalog,
+            Console.Register("list",      "items|weapons|enemies|buffs|dodges|projectiles|profiles", "Show what the catalog can hand out — the names printed are what you type", ListCatalog,
                 example: "/list weapons",
                 complete: (_, i) => i == 0 ? ListKinds : null);
+            new DevProjectileCommand(_catalog, _aim != null ? _aim : transform, gameObject).Register(Console);
         }
 
         private static readonly string[] OnOff      = { "on", "off" };
         private static readonly string[] TimeScales = { "0.25", "0.5", "1", "2", "5" };
-        private static readonly string[] ListKinds  = { "items", "weapons", "enemies", "buffs", "dodges" };
+        private static readonly string[] ListKinds  = { "items", "weapons", "enemies", "buffs", "dodges", "projectiles", "profiles" };
         private static readonly string[] QuestVerbs = { "list", "start", "step", "complete" };
         private static readonly string[] SaveVerbs  = { "info", "write", "wipe" };
 
@@ -396,6 +397,8 @@ namespace CGD.DevTools
                 : Is(args[0], "enemies") ? ListNames(_catalog.Enemies, null)
                 : Is(args[0], "buffs")   ? ListNames(_catalog.Buffs, null)
                 : Is(args[0], "dodges")  ? ListNames(_catalog.Dodges, d => d.DisplayName)
+                : Is(args[0], "projectiles") ? ListNames(_catalog.Projectiles, null)
+                : Is(args[0], "profiles")    ? ListNames(_catalog.ProjectileProfiles, null)
                 : throw new UsageException();
 
             return names.Count > 0 ? string.Join("\n", names) : "(empty)";

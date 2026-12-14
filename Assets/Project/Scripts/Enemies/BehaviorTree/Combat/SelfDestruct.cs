@@ -15,8 +15,6 @@ namespace CGD.Enemies
     [BtNodeInfo("Enemy/Combat/Self Destruct", "Within reach of the target: arms for a moment, then explodes, hurting everyone around and destroying itself.")]
     public sealed class SelfDestruct : EnemyAction
     {
-        private const int MaxHits = 16;
-
         [Tooltip("Metres from the target within which it arms")]
         [SerializeField, Min(0.5f)] private float _triggerRange = 2.5f;
         [Tooltip("Seconds between arming and the blast — the target's chance to get clear")]
@@ -31,15 +29,8 @@ namespace CGD.Enemies
 
         [NonSerialized] private bool  _armed;
         [NonSerialized] private float _blowsAt;
-        [NonSerialized] private AreaHits _hits;
 
         public override string Summary => $"{_radius:0.#} m, {_damage:0} dmg";
-
-        protected override void OnInitialize(BtContext context)
-        {
-            base.OnInitialize(context);
-            _hits = new AreaHits(MaxHits);
-        }
 
         protected override void OnEnter(BtContext context) => _armed = false;
 
@@ -72,13 +63,18 @@ namespace CGD.Enemies
         private void Explode()
         {
             Vector3 center = Ai.transform.position + Vector3.up;
-            var source = DamageSource.Of(Ai.gameObject);
             if (_blast != null) PrefabPool.Spawn(_blast, center, Quaternion.identity);
-            Noise.Emit(center, _noiseRadius, source);
 
-            _hits.Gather(center, _radius, Ai.TargetMask, coverMask: Ai.ObstacleMask, ignore: Ai.transform);
-            var hit = new DamageInfo(_damage, source: source);
-            foreach (AreaHit target in _hits.Hits) target.Target.TakeDamage(hit);
+            Explosion.Detonate(new ExplosionRequest
+            {
+                Centre      = center,
+                Radius      = _radius,
+                Damage      = new DamageInfo(_damage, source: DamageSource.Of(Ai.gameObject)),
+                HitMask     = Ai.TargetMask,
+                CoverMask   = Ai.ObstacleMask,
+                Ignore      = Ai.transform,
+                NoiseRadius = _noiseRadius,
+            });
 
             // Gone with the blast: a hit nothing can mitigate, from nobody.
             EnemyHealth self = Ai.Health;

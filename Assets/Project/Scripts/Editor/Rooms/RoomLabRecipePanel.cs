@@ -30,6 +30,7 @@ namespace CGD.Editor
             recipe.BuildSettings = (LevelBuildSettings)EditorGUILayout.ObjectField(
                 new GUIContent("Build with", "The Level Build Settings a level would use: room size, shapes, functions, faction designs"),
                 recipe.BuildSettings, typeof(LevelBuildSettings), false);
+            recipe.BuildWorlds = EditorGUILayout.Toggle(PreviewBuildSettings.Label, recipe.BuildWorlds);
             EditorGUILayout.Space(4f);
 
             if (recipe.Source == RoomLabRecipe.SourceKind.MapRoom) DrawMapRoom(ref recipe);
@@ -57,12 +58,12 @@ namespace CGD.Editor
                 };
                 _fieldsOf = window;
             }
-            _fields.Draw(recipe.BuildSettings, recipe.Content);
+            _fields.Draw(recipe.Settings, recipe.Content);
             window.ApplyModifiedProperties();
             RoomChoiceFields.WarnIfPlaceMissing(recipe.Room, recipe.BuildSettings);
 
             EditorGUILayout.Space(6f);
-            if (recipe.BuildSettings != null)
+            if (recipe.Settings != null)
                 EditorGUILayout.HelpBox($"Seed {recipe.Seed} rolls: {RoomChoiceFields.Describe(recipe.Resolve(recipe.Seed), recipe.Content)}", MessageType.None);
             RoomChoiceFields.DrawRandomizeAll(window.targetObject, recipe.Room);
         }
@@ -94,7 +95,7 @@ namespace CGD.Editor
             {
                 if (graph.TryGetNode(recipe.NodeId, out MapNode node))
                 {
-                    RoomLabRecipe copy = RoomLabRecipe.FromMapNode(recipe.Graph, node, recipe.BuildSettings);
+                    RoomLabRecipe copy = RoomLabRecipe.FromMapNode(recipe.Graph, node, recipe.BuildSettings, recipe.BuildWorlds);
                     copy.Graph  = recipe.Graph;
                     copy.NodeId = recipe.NodeId;
                     recipe = copy;

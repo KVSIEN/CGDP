@@ -98,7 +98,7 @@ namespace CGD.Editor
             RoomSample sample;
             try
             {
-                sample = RoomSampleBuilder.Build(RoomFor(job), _recipe.BuildSettings, _recipe.Content, job.Seed);
+                sample = RoomSampleBuilder.Build(RoomFor(job), _recipe.Settings, _recipe.Content, job.Seed);
             }
             catch (System.Exception)
             {
@@ -123,7 +123,16 @@ namespace CGD.Editor
                                              RoomFlowReading.Of(structure), ShowcaseSeen(structure, sample.Furnishing),
                                              RoomSightReading.Of(structure, visibility),
                                              RoomTraitMeasure.Measure(structure, props, sample.Sight),
-                                             RoomTraitMeasure.Measure(structure, props, sample.Sight, visibility)));
+                                             RoomTraitMeasure.Measure(structure, props, sample.Sight, visibility),
+                                             FeaturesStood(structure)));
+        }
+
+        private static List<string> FeaturesStood(RoomStructure structure)
+        {
+            var stood = new List<string>();
+            foreach (FeatureTry tried in structure.Features)
+                if (tried.Stood && tried.Feature != null) stood.Add(FeatureTally.Label(tried.Feature));
+            return stood;
         }
 
         // The recipe's room as its seed rolls it, in the job's place and faction.

@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 56c9ce679aa14cdbad411e959d725254, type: 3}
+  m_Name: BioDenFeature
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Level.ClusterFeature
+  _displayName: Den
+  _centre: {fileID: 7196420111267686387, guid: ef4101ca622b459cb698e83bb4cc219a, type: 3}
+  _centreHeight: 0.3
+  _pieces:
+  - Prefab: {fileID: 7882622321784919848, guid: 16e9b3fe96a24cf7b83b024150229b96, type: 3}
+    Height: 0.6
+    Weight: 1
+  _count:
+    Min: 2
+    Max: 3
+    Bias: 0
+  _layout: 0
+  _reach: 2
+  _spacing: 2

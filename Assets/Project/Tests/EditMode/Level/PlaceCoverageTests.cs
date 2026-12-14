@@ -39,6 +39,12 @@ namespace CGD.Tests
             string gaps = string.Join("\n", coverage.Cells.Where(cell => cell.IsGap)
                                                          .Select(cell => $"{cell.Form.name}: {cell.Place.DisplayName} ({cell.Sited}/{cell.Built} sited, {cell.Anchored} anchored, {cell.Failed} failed)"));
             Assert.IsEmpty(gaps, "places neither hosted nor kept indoors:\n" + gaps + "\n\n" + PlaceCoverageReport.Write(coverage, 2));
+
+            // The same run tallies each world's features (FeatureTally), for the report's table.
+            foreach (WorldForm form in coverage.Forms)
+                if (form.Outside != null) Assert.Greater(coverage.FeaturesIn(form)?.Rooms ?? 0, 0, $"{form.name}: its rooms' features tallied");
+            Assert.IsTrue(coverage.Forms.Any(form => coverage.FeaturesIn(form)?.Rows().Any(row => row.stood > 0) == true), "features stood in some world");
+            StringAssert.Contains("World features over its", PlaceCoverageReport.Write(coverage, 2));
         }
 
         [Test]

@@ -98,6 +98,9 @@ namespace CGD.Level
         public Vector2Int                   LiftTile { get; }
         // The floor tile the cab is boarded from at the bottom: under the deck's last tile.
         public Vector2Int                   LiftFoot => LiftTile - Along;
+        // Its lift as a shaft (HasLift only, else null): boarded under and on the deck's last tile,
+        // its panels on the room's wall.
+        public LiftShaft                    Lift => HasLift ? new LiftShaft(LiftTile, 0, Level, -Along, -Along, Wall) : null;
 
         // The floor tile in front of each stair's first step, in line with the run: where the climb starts.
         public IEnumerable<Vector2Int> Feet

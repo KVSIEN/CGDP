@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a89d252a6f3b4f21b2b715963a0fb2d2, type: 3}
+  m_Name: BioCollapsedPassageFeature
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Level.CollapseFeature
+  _displayName: Collapsed Passage
+  _piece: {fileID: 7274136658208584078, guid: 7800c36d731b46c3835da1a1cd08d236, type: 3}
+  _height: 1.1
+  _across:
+    Min: 3
+    Max: 5
+    Bias: 0
+  _endsClear: 3

@@ -78,8 +78,18 @@ namespace CGD.Tests
             Set(rule, "_halls", new[] { new PavilionKind { Function = hall, Name = "Hall", MinSize = new Vector2Int(3, 3), MaxSize = new Vector2Int(3, 4) } });
             Set(rule, "_hallCount", new IntRange(1, 2));
             Set(rule, "_tilesEach", 100);
-            Set(rule, "_gate", gate);
+            if (gate != null) Set(rule, "_features", GatePath(gate));
             return rule;
+        }
+
+        // A feature set whose gate path has a gate every three tiles, five at most, posts on open floor.
+        private FeatureSet GatePath(GameObject gate)
+        {
+            var route = Make<RouteFeature>();
+            Set(route, "_pieces", new[] { new RoutePiece { Prefab = gate, Stance = RouteStance.Over, Spacing = 3, Most = 5, BothSides = true } });
+            var set = Make<FeatureSet>();
+            Set(set, "_slots", new[] { new SlotFeatures { Slot = SiteSlot.Lane, Features = new[] { new FeatureChoice { Feature = route, Weight = 1f } } } });
+            return set;
         }
 
         private GameObject Gate()
@@ -211,7 +221,10 @@ namespace CGD.Tests
             var form = AssetDatabase.LoadAssetAtPath<WorldForm>("Assets/Project/Data/Level/Worlds/TechShrineWorldForm.asset");
             Assert.IsNotNull(form);
             Assert.IsTrue(form.HasOutdoors);
-            Assert.IsInstanceOf<TerracedGroundsStructureRule>(form.Outside);
+            Assert.IsInstanceOf<LayeredStructureRule>(form.Outside, "the grounds, then their open ground");
+            var layers = (RoomStructureRule[])typeof(LayeredStructureRule).GetField("_layers", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(form.Outside);
+            Assert.IsInstanceOf<TerracedGroundsStructureRule>(layers[0], "the grounds host the place");
+            Assert.IsInstanceOf<OpenGroundStructureRule>(layers[layers.Length - 1], "courtyards on what is left");
             Assert.IsNotNull(form.OutdoorGround, "raked gravel outside the halls");
         }
     }

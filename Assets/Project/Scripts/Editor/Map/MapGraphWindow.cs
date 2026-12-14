@@ -122,6 +122,7 @@ namespace CGD.Editor
         {
             _session.BuildSettings = (LevelBuildSettings)EditorGUILayout.ObjectField(
                 _session.BuildSettings, typeof(LevelBuildSettings), false, GUILayout.Width(180f));
+            _session.BuildWorlds = GUILayout.Toggle(_session.BuildWorlds, PreviewBuildSettings.Label, EditorStyles.toolbarButton);
             _blueprintView.Fill = (LevelBlueprint.Fill)EditorGUILayout.EnumPopup(
                 _blueprintView.Fill, EditorStyles.toolbarPopup, GUILayout.Width(90f));
             _blueprintView.ShowProps = GUILayout.Toggle(_blueprintView.ShowProps,

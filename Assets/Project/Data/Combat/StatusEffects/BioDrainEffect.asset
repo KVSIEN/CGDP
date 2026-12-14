@@ -15,6 +15,7 @@ MonoBehaviour:
   DisplayName: Drained
   Icon: {fileID: 0}
   Color: {r: 0.7, g: 0.15, b: 0.2, a: 1}
+  Element: 6
   Duration: 3
   TickInterval: 0.5
   Stacking: 0

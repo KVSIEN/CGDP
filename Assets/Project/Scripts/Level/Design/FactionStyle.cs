@@ -72,6 +72,9 @@ namespace CGD.Level
         public RoomLightingProfile Lighting => Design != null ? Design.Lighting : null;
         public float LitShare => Design == null || Design.Lighting == null ? 0f : Toward(0f, ConceptShare.Of(Leanings.Light));
 
+        // What hangs in its rooms' air; how much of it is the strength's share (AmbientEffectsProfile.CountFor).
+        public AmbientEffectsProfile AmbientEffects => Design != null ? Design.AmbientEffects : null;
+
         // The design's post preference, moved toward plain floor.
         public PostPreference Posts => Design == null ? null : IsFull ? Design.Posts : Design.Posts.Toward(Strength);
 

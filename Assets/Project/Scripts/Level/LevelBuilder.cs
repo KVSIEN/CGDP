@@ -50,6 +50,8 @@ namespace CGD.Level
         [Tooltip("For testing one room: start (and respawn) in the room of this node id instead of the Start room. -1 = the Start room")]
         [SerializeField] private int _startRoom = -1;
         [SerializeField] private LevelBuildSettings _settings;
+        [Tooltip("Build faction rooms as their worlds (highlands, depths, city plazas, shrine grounds, streets), some with a pocket of the reality's other world, and run neighbouring rooms of an open world together as areas, whatever the settings' Build World Forms and Areas say. Off = as the settings say")]
+        [SerializeField] private bool _buildWorlds;
         [Tooltip("Optional — how Lockdown, Holdout, Ambush, Stealth, Rift, Puzzle and Hazard rooms play. Empty = they play as plain rooms")]
         [SerializeField] private EncounterSettings _encounters;
         [Tooltip("Optional — main objectives that open the Boss room and side objectives for rewards. Needs a QuestTracker on the player. Empty = no objectives")]
@@ -70,10 +72,10 @@ namespace CGD.Level
         [SerializeField] private CoverMap _coverMap;
         [Tooltip("Once the NavMesh is built, let enemies hop the low cover (low inner walls, barriers, counters) where it saves them a walk round")]
         [SerializeField] private bool _vaultLowCover = true;
-        [Tooltip("Optional — the camera the player sees through. With it, the furniture of rooms it can't see into through a doorway stops being drawn (RoomCuller), while Cull Hidden Rooms is on; /cull in the dev console switches it, to compare while profiling")]
+        [Tooltip("Optional — the camera the player sees through. With it, rooms it can't see into through a doorway stop being drawn (RoomCuller), while Cull Hidden Rooms is on: their furniture always, their floors, walls and ceilings too where nothing shows over the walls (under ceilings or sky domes). /cull in the dev console switches it, to compare while profiling")]
         [SerializeField] private Camera _cullingCamera;
         [Tooltip("Stop drawing the furniture of rooms the culling camera can't see into. Can be switched during play, here or with /cull")]
-        [SerializeField] private bool _cullHiddenRooms = true;
+        [SerializeField] private bool _cullHiddenRooms;
         [Tooltip("Optional — the director's reinforcements, given the level's route so groups arrive in rooms ahead of the player in the build-up and behind them at the peak")]
         [SerializeField] private ReinforcementSpawner _reinforcements;
         [Tooltip("Name each room in the HUD feed (place, faction, tier) the first time the player walks in; in a gallery, every time, with its side, depth and fight type too. Needs a FeedbackPlayer in the scene")]
@@ -83,7 +85,14 @@ namespace CGD.Level
         [Tooltip("Outline every room along its wall tops in its room type's colour and label it from above (id, place, room type, layout, faction, tier), for reading a generated map in the Scene view. /overview in the dev console hides or shows it")]
         [SerializeField] private bool _roomOverview = true;
 
-        public LevelBuildSettings Settings => _settings;
+        // The settings the level is built with: the asset, or once built with Build Worlds on, a
+        // copy of it that builds the worlds (destroyed with the level).
+        public LevelBuildSettings Settings => _built != null ? _built : _settings;
+        // The asset itself, for editor tools that keep a reference to it (the Room Lab).
+        public LevelBuildSettings SettingsAsset => _settings;
+        // Build Worlds: the worlds and areas built whatever the asset says.
+        public bool BuildWorlds => _buildWorlds;
+        private LevelBuildSettings _built;
         public Seed        Seed   { get; private set; }
         public MapGraph    Graph  { get; private set; }
         public LevelLayout Layout { get; private set; }
@@ -120,9 +129,10 @@ namespace CGD.Level
                 return;
             }
 
+            if (_buildWorlds && !_settings.BuildsWorlds) _built = _assets.Track(_settings.WithWorlds());
             _source = PickSource();
             Seed  = _source.ResolveSeed(_seed);
-            Graph = _source.BuildGraph(_settings, Seed);
+            Graph = _source.BuildGraph(Settings, Seed);
             Modifiers = _source.Modifiers;
             if (Graph == null)
             {
@@ -130,40 +140,44 @@ namespace CGD.Level
                 return;
             }
 
-            Layout = _source.LayoutBuilder(_settings).Build(Graph, _source.NodeSpacing, Seed, _source.Content);
+            Layout = _source.LayoutBuilder(Settings).Build(Graph, _source.NodeSpacing, Seed, _source.Content);
             var hierarchy = new LevelHierarchy(transform, Layout);
-            var populator = new RoomPopulator(_settings, Layout, hierarchy, LevelSeeds.Contents(Seed));
+            var populator = new RoomPopulator(Settings, Layout, hierarchy, LevelSeeds.Contents(Seed));
             List<PlannedObjective> objectives = PlanObjectives(populator);
 
             // Furnished first, so the overgrowth leaves the furniture's floor bare; both before the
             // geometry, which builds the overgrowth with the floor.
             populator.FurnishRooms();
-            BeatReview.ReviewSupplies(Layout, _settings, populator.PropsOf);
-            new OvergrowthPlanner(Layout.TileSize).PlanLevel(Layout, _source.Overgrowth(_settings), LevelSeeds.Overgrowth(Seed));
+            BeatReview.ReviewSupplies(Layout, Settings, populator.PropsOf);
+            new OvergrowthPlanner(Layout.TileSize).PlanLevel(Layout, _source.Overgrowth(Settings), LevelSeeds.Overgrowth(Seed));
 
-            var geometry = new LevelGeometryBuilder(_settings, _assets);
-            var lights = new RoomLightBuilder(_settings, LevelSeeds.Lighting(Seed));
+            // Rooms are built apart only when something will hide them.
+            RoomShells shells = _cullingCamera != null ? new RoomShells() : null;
+            var geometry = new LevelGeometryBuilder(Settings, _assets, shells);
+            var lights = new RoomLightBuilder(Settings, LevelSeeds.Lighting(Seed));
+            var air = new AmbientEffectsBuilder(Settings, _assets, LevelSeeds.AmbientEffects(Seed));
             LockBossRoom(geometry, objectives);
             foreach (int deck in Layout.Decks)
             {
                 LevelLayout view = Layout.ViewOf(deck);
                 geometry.Build(view, hierarchy.Geometry(deck));
                 geometry.PlaceDoors(view, hierarchy.Connections(deck));
-                new DoorwaySignBuilder(_settings, _assets).Build(view, hierarchy.Connections(deck));
-                new StairwellSignsBuilder(_settings, _assets).Build(view, hierarchy.Connections(deck));
-                if (_settings.LightFactionRooms) lights.Build(view, hierarchy.Geometry(deck));
+                new DoorwaySignBuilder(Settings, _assets).Build(view, hierarchy.Connections(deck));
+                new StairwellSignsBuilder(Settings, _assets).Build(view, hierarchy.Connections(deck));
+                if (Settings.LightFactionRooms) lights.Build(view, hierarchy.Geometry(deck));
+                if (Settings.AmbientEffects) air.Build(view, hierarchy.Geometry(deck));
             }
 
             populator.PlaceProps();
             _roomObjects = populator.RoomObjects;
-            var hallwayObjects = HallwayPopulator.Place(_settings.Hallways, Layout, _settings, hierarchy, LevelSeeds.Hallways(Seed));
+            var hallwayObjects = HallwayPopulator.Place(Settings.Hallways, Layout, Settings, hierarchy, LevelSeeds.Hallways(Seed));
             populator.PlaceKeys(Graph, geometry.Gates);
             PlaceExit(populator);
             foreach (string warning in Layout.Warnings)
                 Debug.LogWarning($"{name}: {warning}", this);
             ApplyLootLuck();
             // After the luck, which is part of what each piece adds to the level's finds.
-            SearchLootDistributor.Distribute(Layout, Graph, populator.RoomObjects, hallwayObjects, _settings.SearchLoot, LevelSeeds.SearchFinds(Seed), transform);
+            SearchLootDistributor.Distribute(Layout, Graph, populator.RoomObjects, hallwayObjects, Settings.SearchLoot, LevelSeeds.SearchFinds(Seed), transform);
 
             if (_navMesh != null) _navMesh.BuildNavMesh();
             if (_navMesh != null && _vaultLowCover) new VaultLinkBuilder().Build(Layout, transform, populator.Furniture, _navMesh.agentTypeID);
@@ -171,7 +185,7 @@ namespace CGD.Level
             // enemy first wants cover.
             if (_coverMap != null) _coverMap.Rebuild();
             if (_reinforcements != null)
-                _reinforcements.FollowRoute(new LevelRoute(Layout, Graph, transform, room => _settings.TuningFor(room).NoReinforcements));
+                _reinforcements.FollowRoute(new LevelRoute(Layout, Graph, transform, room => Settings.TuningFor(room).NoReinforcements));
             populator.SpawnEnemies();
             populator.SpawnFauna();
             new RoomEncounterBuilder(_encounters, Layout, Graph, transform, populator, _player, _worldMap,
@@ -185,7 +199,7 @@ namespace CGD.Level
             AnnounceRooms(playerRoom);
             AddAtmosphere(playerRoom);
             AddRoomTravel(populator);
-            RoomCuller culler = AddRoomCulling(populator, playerRoom);
+            RoomCuller culler = AddRoomCulling(populator, playerRoom, shells, air.Rooms);
             AddGroundCover(culler);
             // Last, so neither the NavMesh nor the cover map ever sees it.
             if (_roomOverview) AddOverviewCommand(BuildOverview());
@@ -194,7 +208,7 @@ namespace CGD.Level
         // Every deck's room outlines and labels, under one object the dev console can hide.
         private GameObject BuildOverview()
         {
-            var builder = new RoomOverviewBuilder(_settings, _assets);
+            var builder = new RoomOverviewBuilder(Settings, _assets);
             if (!Layout.HasSeveralDecks) return builder.Build(Layout, transform);
 
             var overview = new GameObject("RoomOverview");
@@ -235,25 +249,29 @@ namespace CGD.Level
             if (!_announceRooms || playerRoom == null) return;
 
             var announcer = gameObject.AddComponent<RoomArrivalAnnouncer>();
-            if (_source.IsGallery) announcer.BeginGallery(playerRoom, _settings.TerritoryDepth);
+            if (_source.IsGallery) announcer.BeginGallery(playerRoom, Settings.TerritoryDepth);
             else                  announcer.Begin(playerRoom);
         }
 
-        // The fog, sun and ambient light of the world the player is in (World Form › Atmosphere).
+        // The fog, sun, ambient light and wind of the world the player is in (World Form › Atmosphere).
         private void AddAtmosphere(PlayerRoomTracker playerRoom)
         {
             if (playerRoom == null) return;
-            gameObject.AddComponent<AtmosphereDirector>().Begin(playerRoom, _sun, _settings.AtmosphereBlendSeconds);
+            var wind = gameObject.AddComponent<WindDriver>();
+            gameObject.AddComponent<AtmosphereDirector>().Begin(playerRoom, _sun, wind, Settings.AtmosphereBlendSeconds);
         }
 
-        // Hundreds of props a level; the GPU's occlusion culling skips hidden ones too, but this
-        // spares even sending them (RoomCuller).
-        private RoomCuller AddRoomCulling(RoomPopulator populator, PlayerRoomTracker playerRoom)
+        // Hundreds of props and every room's shell a level; the GPU's occlusion culling skips hidden
+        // ones too, but this spares even sending them (RoomCuller).
+        // `air`: each room's ambient effects, hidden (and paused) with its furniture.
+        private RoomCuller AddRoomCulling(RoomPopulator populator, PlayerRoomTracker playerRoom, RoomShells shells,
+                                          IReadOnlyDictionary<int, GameObject> air)
         {
             if (_cullingCamera == null) return null;
 
             _culler = gameObject.AddComponent<RoomCuller>();
-            _culler.Begin(Layout, transform, _cullingCamera, playerRoom, populator.RoomObjects);
+            _culler.Begin(Layout, transform, _cullingCamera, playerRoom, populator.RoomObjects, shells);
+            foreach (KeyValuePair<int, GameObject> room in air) _culler.AddFurniture(room.Key, room.Value);
             _culler.enabled = _cullHiddenRooms;
             if (!TryGetConsole(out DevCommands commands)) return _culler;
             commands.Console.Register("cull", "", "Switch drawing only the rooms the camera can see into on or off",
@@ -261,7 +279,7 @@ namespace CGD.Level
                 {
                     _cullHiddenRooms = !_cullHiddenRooms;
                     _culler.enabled = _cullHiddenRooms;
-                    return _cullHiddenRooms ? "Hidden rooms' furniture is no longer drawn." : "Every room is drawn.";
+                    return _cullHiddenRooms ? "Rooms out of sight are no longer drawn." : "Every room is drawn.";
                 });
             return _culler;
         }
@@ -313,7 +331,7 @@ namespace CGD.Level
             MapNode boss = Graph.FindFirst(MapNodeType.Boss);
             if (boss == null || !objectives.Exists(o => o.IsMain)) return;
 
-            geometry.ObjectiveDoorPrefab = _objectives.BossDoorPrefab != null ? _objectives.BossDoorPrefab : _settings.TerminalDoorPrefab;
+            geometry.ObjectiveDoorPrefab = _objectives.BossDoorPrefab != null ? _objectives.BossDoorPrefab : Settings.TerminalDoorPrefab;
             foreach (MapConnection connection in Graph.Connections)
                 if (connection.Connects(boss.Id)) geometry.ObjectiveGated.Add(connection);
         }
@@ -457,7 +475,7 @@ namespace CGD.Level
         // it covers, in the level's space.
         private Texture2D RenderPlan(LevelLayout layout, RectInt frame, out Vector2 size, out Vector2 centre)
         {
-            Color32[] pixels = LevelBlueprint.Render(layout, _settings, LevelBlueprint.Fill.RoomType,
+            Color32[] pixels = LevelBlueprint.Render(layout, Settings, LevelBlueprint.Fill.RoomType,
                                                      out int width, out int height, out Vector2Int tileOrigin, fitTo: frame);
             var texture = _assets.Track(new Texture2D(width, height, TextureFormat.RGBA32, false)
             {

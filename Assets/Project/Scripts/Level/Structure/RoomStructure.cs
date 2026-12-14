@@ -26,6 +26,7 @@ namespace CGD.Level
         private const RoomTileTags Taken = Solid | RoomTileTags.Access | RoomTileTags.Stairs | RoomTileTags.Landing | RoomTileTags.Overpass;
 
         private readonly List<StructurePillar> _pillars = new();
+        private readonly List<FeatureTry> _features = new();
         private readonly List<StructureFixture> _fixtures = new();
         private readonly List<PartitionEdge> _partitions = new();
         private readonly List<DiagonalWall> _diagonals = new();
@@ -151,6 +152,7 @@ namespace CGD.Level
         {
             var copy = new RoomStructure(Footprint, WallHeight, _grid);
             copy._pillars.AddRange(_pillars);
+            copy._features.AddRange(_features);
             copy._fixtures.AddRange(_fixtures);
             copy._partitions.AddRange(_partitions);
             copy._diagonals.AddRange(_diagonals);
@@ -269,6 +271,7 @@ namespace CGD.Level
             Relief ??= part.Relief;
 
             _pillars.AddRange(part._pillars);
+            _features.AddRange(part._features);
             _fixtures.AddRange(part._fixtures);
             _partitions.AddRange(part._partitions);
             _diagonals.AddRange(part._diagonals);
@@ -527,16 +530,60 @@ namespace CGD.Level
 
         // A block of solid filling `tile` (StructurePillar.Block: a cave's rock), on open floor and
         // only where the room stays whole. Unlike a column it stays put when walls go up beside it.
-        public bool TryAddBlock(Vector2Int tile, float width, GameObject prefab)
+        public bool TryAddBlock(Vector2Int tile, float width, GameObject prefab) => TryAddBlocks(new[] { tile }, width, prefab);
+
+        // Blocks filling every one of `tiles` (TryAddBlock), all together or none: a tower's core.
+        public bool TryAddBlocks(IReadOnlyList<Vector2Int> tiles, float width, GameObject prefab)
         {
-            if (!IsOpen(tile) || !TryClaim(new[] { tile }, RoomTileTags.Structure)) return false;
-            _pillars.Add(new StructurePillar(tile + Vector2.one * 0.5f, width, prefab, block: true));
-            _blocks[IndexOf(tile)] = true;
+            foreach (Vector2Int tile in tiles)
+                if (!IsOpen(tile)) return false;
+            if (!TryClaim(tiles, RoomTileTags.Structure)) return false;
+            foreach (Vector2Int tile in tiles)
+            {
+                _pillars.Add(new StructurePillar(tile + Vector2.one * 0.5f, width, prefab, block: true));
+                _blocks[IndexOf(tile)] = true;
+            }
             return true;
         }
 
+        // Takes blocks put up by TryAddBlocks down again, freeing their floor: for a piece that
+        // turned out not to fit after its blocks stood.
+        public void RemoveBlocks(IReadOnlyList<Vector2Int> tiles)
+        {
+            Release(tiles, RoomTileTags.Structure);
+            foreach (Vector2Int tile in tiles)
+            {
+                _blocks[IndexOf(tile)] = false;
+                _pillars.RemoveAll(pillar => pillar.Block && pillar.Position == tile + Vector2.one * 0.5f);
+            }
+        }
+
+        // The world features its sites tried to build, in order (WorldSite.TryBuild).
+        public IReadOnlyList<FeatureTry> Features => _features;
+
+        // Notes a feature a site tried, and whether it stood.
+        public void NoteFeature(WorldFeature feature, SiteSlot slot, bool stood) => _features.Add(new FeatureTry(feature, slot, stood));
+
         // A prop stood at a set spot (StructureFixture). It takes no floor: the caller keeps what it needs clear.
         public void AddFixture(StructureFixture fixture) => _fixtures.Add(fixture);
+
+        // Whether a fixture already stands in `tile`: on its floor, over it or on one of its
+        // walls. Fixtures that take no floor (a gate over a path, pipes on an alley's wall) are
+        // only found this way, so two features laying along the same tiles don't stand one in the other.
+        public bool HasFixtureIn(Vector2Int tile)
+        {
+            foreach (StructureFixture fixture in _fixtures)
+                if (Vector2Int.FloorToInt(fixture.Position) == tile) return true;
+            return false;
+        }
+
+        // A prop of `height` metres stood on the middle of `tile`, a tile it has claimed (TryClaim
+        // with Prop), its +Z toward `facing`: seen over or cover, as its height says.
+        public void StandFixture(Vector2Int tile, Vector2Int facing, GameObject prefab, float height)
+        {
+            SetPropHeight(tile, height);
+            AddFixture(new StructureFixture(tile + Vector2.one * 0.5f, facing, prefab));
+        }
 
         // Moves the free-standing columns a full-height inner or 45° wall passes closer to than a
         // tile from their middle: a column squeezed against a wall reads as a mistake, never as
@@ -976,7 +1023,7 @@ namespace CGD.Level
 
         // As TryAddElevations, for areas built to lift a raisable entrance (a landing at a doorway
         // whose corridor climbs): they may take the floor in front of it, as far as its corridor climbs.
-        public bool TryRaiseEntrance(IReadOnlyList<ElevatedArea> areas) => TryAddElevations(areas, liftsEntrance: true);
+        public bool TryRaiseEntrance(IReadOnlyList<ElevatedArea> areas) => TryAddElevations(areas, liftsEntrance: true, anyFloor: false);
 
         // Raises or sinks every area together, or none of them, if the room stays sound:
         //   - each level is one the room allows (AllowsFloor), and the tiles are flat, free floor
@@ -995,19 +1042,26 @@ namespace CGD.Level
         // Routes and the centre spot may be raised or sunk: the stairs carry a route on, and
         // the rules choose whether to (a sunken court round the centrepiece, a lane the route
         // runs along). Adding them together lets terraces lean on each other's stairs.
-        public bool TryAddElevations(IReadOnlyList<ElevatedArea> areas) => TryAddElevations(areas, liftsEntrance: false);
+        public bool TryAddElevations(IReadOnlyList<ElevatedArea> areas) => TryAddElevations(areas, liftsEntrance: false, anyFloor: false);
 
-        private bool TryAddElevations(IReadOnlyList<ElevatedArea> areas, bool liftsEntrance)
+        // As TryAddElevation, for an area laid on flat floor of any one level rather than only
+        // level 0: a tower on a hill's plateau or a terrace (RaisedFeature). Its Level is where its
+        // top ends up; its tiles all stand on one level, a different one. On rolling ground its
+        // tiles and its flights' become built floor (no longer ground).
+        public bool TryAddElevationOn(ElevatedArea area) => area != null && TryAddElevations(new[] { area }, liftsEntrance: false, anyFloor: true);
+
+        private bool TryAddElevations(IReadOnlyList<ElevatedArea> areas, bool liftsEntrance, bool anyFloor = false)
         {
             if (areas == null || areas.Count == 0) return false;
 
             var claimed = new HashSet<Vector2Int>();
             foreach (ElevatedArea area in areas)
             {
-                if (area == null || area.Tiles.Count == 0 || area.Level == 0) return false;
-                if (!AllowsFloor(area.Level)) return false;
+                if (area == null || area.Tiles.Count == 0) return false;
+                int floor = anyFloor ? LevelOf(area.Tiles[0]) : 0;
+                if (area.Level == floor || !AllowsFloor(area.Level)) return false;
                 foreach (Vector2Int tile in area.Tiles)
-                    if (!CanChangeLevel(area.Kind, tile) || LevelOf(tile) != 0 || !claimed.Add(tile)) return false;
+                    if (!CanChangeLevel(area.Kind, tile) || LevelOf(tile) != floor || !claimed.Add(tile)) return false;
             }
             if (!EntrancesStaySound(areas, claimed, liftsEntrance)) return false;
 
@@ -1033,7 +1087,11 @@ namespace CGD.Level
 
             _levels.Add(areas);
             foreach (ElevatedArea area in areas) TagStairs(area, true);
-            if (StepsAreSound(areas) && StaysConnected(System.Array.Empty<Vector2Int>())) return true;
+            if (StepsAreSound(areas) && StaysConnected(System.Array.Empty<Vector2Int>()))
+            {
+                _levels.Keep();
+                return true;
+            }
 
             for (int i = areas.Count - 1; i >= 0; i--) TagStairs(areas[i], false);
             _levels.Remove(areas);
@@ -1142,6 +1200,50 @@ namespace CGD.Level
         // Balconies along the room's walls (TryAddGallery).
         public IReadOnlyList<Gallery> Galleries => _levels.Galleries;
 
+        // Lays a deck from one gallery to another facing it (Skybridge), if it fits:
+        //   - both ends are deck tiles of galleries at its level, the first's open side toward the
+        //     second and the second's back toward the first, no ladder onto either end from that side;
+        //   - every tile between is floor at least GalleryClearance under it, not built on (a
+        //     pillar, a tower core, a stair's or lift's shaft) and under no other deck; nothing on the
+        //     floor is taken, so the room stays as whole as it was;
+        //   - it leaves headroom over it (AllowsDeck).
+        // The floor under it becomes Overpass: walked under, but nothing more is put there.
+        public bool TryAddSkybridge(Skybridge bridge)
+        {
+            if (bridge == null || bridge.Deck.Count == 0 || !AllowsDeck(bridge.Level)) return false;
+            if (!GalleryEnd(bridge.Start, bridge.Along, bridge.Level) || !GalleryEnd(bridge.End, -bridge.Along, bridge.Level)) return false;
+
+            foreach (Vector2Int tile in bridge.Deck)
+            {
+                if (!Contains(tile) || Has(tile, RoomTileTags.Structure | RoomTileTags.Overpass) || _levels.HasStairs(tile)) return false;
+                if (bridge.Level - LevelOf(tile) < RoomElevation.GalleryClearance) return false;
+                foreach (LiftShaft lift in _levels.Lifts)
+                    if (lift.Tile == tile) return false;
+            }
+
+            foreach (Vector2Int tile in bridge.Deck) Tag(tile, RoomTileTags.Overpass);
+            _levels.AddSkybridge(bridge);
+            return true;
+        }
+
+        // A gallery's deck tile at `level` whose open side is toward `open`, no ladder onto it from there.
+        private bool GalleryEnd(Vector2Int tile, Vector2Int open, int level)
+        {
+            Gallery gallery = GalleryAbove(tile);
+            return gallery != null && gallery.Level == level && gallery.Wall == -open && LedgeLadderOnto(tile, open) == null;
+        }
+
+        // Decks from one gallery to another (TryAddSkybridge).
+        public IReadOnlyList<Skybridge> Skybridges => _levels.Skybridges;
+
+        // The skybridge meeting the gallery deck tile `tile` from side `side`, if one does.
+        public Skybridge SkybridgeOnto(Vector2Int tile, Vector2Int side)
+        {
+            foreach (Skybridge bridge in _levels.Skybridges)
+                if (bridge.Meets(tile, side)) return bridge;
+            return null;
+        }
+
         // The gallery whose deck stands above a tile, if one does.
         public Gallery GalleryAbove(Vector2Int tile) => Has(tile, RoomTileTags.Overpass) ? _levels.GalleryAbove(tile) : null;
 
@@ -1171,6 +1273,30 @@ namespace CGD.Level
 
         // Ladders up the sides of decks (TryAddLedgeLadder).
         public IReadOnlyList<LedgeLadder> LedgeLadders => _levels.LedgeLadders;
+
+        // Stands a lift on its own (LiftShaft: a tower core's; a gallery's comes with it,
+        // TryAddGallery), if it fits: its shaft free floor at its bottom level, against something
+        // solid (the room's wall, a wall or a block) on its panels' side; the floor it is boarded
+        // from at the bottom free, at that level and open to it; the floor at the top free raised
+        // floor at its top level, at least LeastRise over the bottom; and the room whole with the
+        // shaft taken. The shaft becomes solid and both boarding tiles Landing, kept clear.
+        public bool TryAddLift(LiftShaft lift)
+        {
+            if (lift == null || lift.Top - lift.Bottom < LedgeLadder.LeastRise) return false;
+            bool backed = IsWall(lift.Tile, lift.Wall) || Has(lift.Tile + lift.Wall, RoomTileTags.Structure);
+            if (!backed || !IsFree(lift.Tile) || LevelOf(lift.Tile) != lift.Bottom) return false;
+            if (!IsFree(lift.BottomFloor) || LevelOf(lift.BottomFloor) != lift.Bottom || IsPartitioned(lift.Tile, lift.BottomFloor)) return false;
+            if (!IsFree(lift.TopFloor) || LevelOf(lift.TopFloor) != lift.Top || _levels.HasStairs(lift.TopFloor) || IsPartitioned(lift.Tile, lift.TopFloor)) return false;
+            if (!TryClaim(new[] { lift.Tile }, RoomTileTags.Structure)) return false;
+
+            Tag(lift.BottomFloor, RoomTileTags.Landing);
+            Tag(lift.TopFloor, RoomTileTags.Landing);
+            _levels.AddLift(lift);
+            return true;
+        }
+
+        // Lifts standing on their own (TryAddLift); a gallery's is its own (Gallery.Lift).
+        public IReadOnlyList<LiftShaft> Lifts => _levels.Lifts;
 
         // The ladder climbing onto this deck tile from the side toward `from`, if one does.
         public LedgeLadder LedgeLadderOnto(Vector2Int top, Vector2Int from)

@@ -32,3 +32,4 @@ MonoBehaviour:
   _margin: 2
   _emptyLotChance: 0.35
   _streetFunction: {fileID: 11400000, guid: 24e76ed6dbe744a9a18b11b80a4dcded, type: 2}
+  _features: {fileID: 11400000, guid: 0a9ba20222474fd7ae88894c76de4cb0, type: 2}

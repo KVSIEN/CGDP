@@ -106,7 +106,11 @@ namespace CGD.Level
 
             Vector3 position = (a + b) * 0.5f + dir * ((after - before) * 0.5f) + outward * offset
                              + Vector3.up * ((segment.Height - footing) * 0.5f);
-            _walls.AddBox(position, new Vector3(depth, segment.Height + footing, length + before + after), Quaternion.LookRotation(dir));
+            // Only its own room sees a room's wall (a corridor's side is the corridor's wall, and a
+            // shared wall's halves are each room's own), so it is part of that room's shell;
+            // corridor walls and the infill (lintels, sills, windows) are shared.
+            using (_walls.OwnedBy(segment.Room))
+                _walls.AddBox(position, new Vector3(depth, segment.Height + footing, length + before + after), Quaternion.LookRotation(dir));
         }
 
         // Whether a room's wall, reaching `reach` on past its end `end` the way `away` points, would

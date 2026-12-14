@@ -1,7 +1,5 @@
 using System.Collections.Generic;
 using UnityEngine;
-using CGD.Audio;
-using CGD.CameraEffects;
 using CGD.Combat;
 using CGD.Core;
 
@@ -25,8 +23,6 @@ namespace CGD.Weapons
         internal const float GroundNormalY = 0.6f;  // contacts flatter than ~53° count as ground
         internal const float StopSpeed     = 0.3f;  // below this on the ground it comes to rest
 
-        private static readonly AreaHits Blast = new();
-        private static readonly HashSet<Rigidbody> Pushed = new();
         private static readonly List<Grenade> LiveGrenades = new();
 
         [Tooltip("Parts that take the body colour and blink as the fuse burns down")]
@@ -194,15 +190,25 @@ namespace CGD.Weapons
 
         private void GoOff(float damage, StatusEffectApplication[] effects)
         {
-            Vector3 center = transform.position;
-            Blast.Gather(center, _data.ExplosionRadius, _data.HitMask, _data.NeedsLineOfSight ? _data.BlockerMask : default);
-            DamageTargets(damage, effects);
-            PushBodies(center);
-
-            _data.ExplosionSound.TryPlay(center);
-            Noise.Emit(center, _data.NoiseRadius, _source);
-            CameraImpulses.Emit(center, _data.ShakeRadius, _data.CameraTrauma);
-            ExplosionFlash.Spawn(_data.ExplosionEffect, center, _data.ExplosionRadius, _data.FlashColor);
+            Explosion.Detonate(new ExplosionRequest
+            {
+                Centre       = transform.position,
+                Radius       = _data.ExplosionRadius,
+                Damage       = new DamageInfo(damage, _data.ArmorPenetration, _data.DamageType, source: _source, onHitEffects: effects),
+                EdgeFalloff  = 1f - _data.EdgeDamage,
+                HitMask      = _data.HitMask,
+                CoverMask    = _data.NeedsLineOfSight ? _data.BlockerMask : default,
+                // A blast that deals no damage still counts when it applies a status (a stun grenade).
+                SkipHarmless = true,
+                PushForce    = _data.PushForce,
+                PushExempt   = _rb,
+                Sound        = _data.ExplosionSound,
+                NoiseRadius  = _data.NoiseRadius,
+                CameraTrauma = _data.CameraTrauma,
+                ShakeRadius  = _data.ShakeRadius,
+                Flash        = _data.ExplosionEffect,
+                FlashColor   = _data.FlashColor,
+            });
         }
 
         // Stays exactly where the first blast went off, its fuse burning again for the second.
@@ -215,35 +221,6 @@ namespace CGD.Weapons
             _rb.isKinematic = true;
             _age  = 0f;
             _fuse = _data.SecondBlast.Delay;
-        }
-
-        // A target is hit once, through its hitbox nearest the blast: full damage at the centre,
-        // EdgeDamage of it at the rim. A blast that deals no damage still counts when it applies
-        // a status (a stun grenade).
-        private void DamageTargets(float centerDamage, StatusEffectApplication[] effects)
-        {
-            bool hasEffects = effects != null && effects.Length > 0;
-            foreach (AreaHit hit in Blast.Hits)
-            {
-                float damage = centerDamage * Mathf.Lerp(1f, _data.EdgeDamage, hit.Distance / _data.ExplosionRadius);
-                if (damage <= 0f && !hasEffects) continue;
-
-                hit.Target.TakeDamage(new DamageInfo(damage, _data.ArmorPenetration, _data.DamageType,
-                    source: _source, onHitEffects: effects));
-            }
-        }
-
-        private void PushBodies(Vector3 center)
-        {
-            if (_data.PushForce <= 0f) return;
-
-            Pushed.Clear();
-            for (int i = 0; i < Blast.ColliderCount; i++)
-            {
-                Rigidbody body = Blast.ColliderAt(i).attachedRigidbody;
-                if (body == null || body == _rb || body.isKinematic || !Pushed.Add(body)) continue;
-                body.AddExplosionForce(_data.PushForce, center, _data.ExplosionRadius, 0.3f, ForceMode.Impulse);
-            }
         }
 
         private void SpawnZone(Vector3 center)

@@ -271,6 +271,7 @@ namespace CGD.Editor
                 }
             if (_forms.Count == 0) return;
 
+            // Drawn with the settings rooms are built with (PreviewBuildSettings), so Build Worlds counts.
             var labels = new List<string> { settings.BuildWorldForms ? AnyLabel : $"{AnyLabel} (forms off: the ship's place)" };
             foreach (WorldForm form in _forms) labels.Add(form.DisplayName);
 
