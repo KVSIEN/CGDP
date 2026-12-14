@@ -28,6 +28,9 @@ namespace CGD.Enemies
         public enum AiState { Patrol, Investigate, Hunt, Return, Chase, Retreat, RaiseAlarm, Stunned, Dead }
 
         private const float CorneredDistance = 3f;
+        // How far an enemy off the NavMesh looks for floor to step onto, metres, and how often.
+        private const float RejoinSearch   = 4f;
+        private const float RejoinInterval = 1f;
 
         [SerializeField] private EnemyData   _data;
         [SerializeField] private Transform[] _waypoints;
@@ -39,6 +42,7 @@ namespace CGD.Enemies
         private static readonly ProfilerMarker SensesMarker = new("EnemyAI.Senses");
 
         private EnemyHealth  _health;
+        private float        _nextRejoin;
         private Stunnable    _stunnable;
         private DamageSource _damageSource;
         private CharacterStats _stats;
@@ -256,6 +260,7 @@ namespace CGD.Enemies
             EnemyCoordination.Tick(Time.time);
             Minions.Tick(Time.time);
             Concealment.Tick(Time.time);
+            if (!StandsOnNavMesh()) return;
 
             // A stun freezes attacks and senses as well as movement.
             if (!_stunnable.IsStunned)
@@ -281,6 +286,19 @@ namespace CGD.Enemies
             Motion.Tick(dt);
             Intangibility.Tick(dt);
             Dash.Tick(dt);
+        }
+
+        // An enemy put down out of the NavMesh's reach (a spot the bake left out) can't be told to
+        // walk or stop: the agent refuses every order. Until it finds floor near it, now and then,
+        // it waits where it is, its senses, fighting and tree included.
+        private bool StandsOnNavMesh()
+        {
+            if (Agent.isOnNavMesh) return true;
+            if (!Agent.isActiveAndEnabled || Time.time < _nextRejoin) return false;
+
+            _nextRejoin = Time.time + RejoinInterval;
+            return NavMesh.SamplePosition(transform.position, out NavMeshHit floor, RejoinSearch, Agent.areaMask)
+                   && Agent.Warp(floor.position);
         }
 
         // A stun pauses the tree where it is, so the enemy resumes what it was doing.

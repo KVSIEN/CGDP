@@ -97,6 +97,7 @@ MonoBehaviour:
     NearRoute: 0
     OffRoute: 0
     MarksRoute: 1
+    OnHull: 1
     Band: 0
     Members: []
     Key: Dock

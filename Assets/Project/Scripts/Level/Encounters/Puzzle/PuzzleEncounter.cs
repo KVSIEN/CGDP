@@ -22,7 +22,7 @@ namespace CGD.Level
             if (settings.PuzzleDoorPrefab != null)
                 foreach (DoorwaySpot doorway in Context.ForwardDoorways)
                 {
-                    GameObject door = doorway.Place(settings.PuzzleDoorPrefab, Context.Level);
+                    GameObject door = doorway.Place(settings.PuzzleDoorPrefab, transform);
                     ConditionLock conditionLock = door.GetComponentInChildren<ConditionLock>();
                     if (conditionLock != null) _doors.Add(conditionLock);
                 }
@@ -32,7 +32,7 @@ namespace CGD.Level
 
             for (int i = 0; i < _puzzle.Count; i++)
             {
-                GameObject node = Instantiate(settings.PuzzleSwitchPrefab, Context.TakeSpot(), Quaternion.Euler(0f, Context.Random.Range(0, 360), 0f), Context.Level);
+                GameObject node = Instantiate(settings.PuzzleSwitchPrefab, Context.TakeSpot(), Quaternion.Euler(0f, Context.Random.Range(0, 360), 0f), transform);
                 if (!node.TryGetComponent(out PuzzleSwitch puzzleSwitch)) continue;
 
                 var (left, right) = _puzzle.Neighbours(i);

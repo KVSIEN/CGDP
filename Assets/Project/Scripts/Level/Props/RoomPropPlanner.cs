@@ -23,9 +23,9 @@ namespace CGD.Level
     // RoomPlanRefiner): the loose cover and clutter that a room's traits depend on.
     public class RoomPropPlanner : IRefinablePlan
     {
-        // How far an AgainstWall prop one tile deep moves from its tile's middle toward the wall, in tiles, at most:
-        // a deep prop (a bed) is set back less, so its back stops short of the wall.
-        private const float WallOffset = 0.25f;
+        // How far an AgainstWall prop one tile deep with nothing solid to measure (a decoration)
+        // moves from its tile's middle toward the wall, in tiles; a solid one goes flush (SetBack).
+        private const float UnmeasuredWallOffset = 0.25f;
         // Props in a pile stand this far from the tile's middle along each axis, in tiles.
         private const float PileOffset = 0.22f;
         // How far a fully jittered prop wanders from its spot, in tiles.
@@ -584,27 +584,44 @@ namespace CGD.Level
         // for a wall prop one tile deep, and jittered where the placement asks. `prefab`: what
         // stands there, when already chosen. Another size of a prop isn't jittered, as the reach
         // is written for the listed one and a bigger one would poke into its neighbours.
-        private static Vector2 PositionOf(PropCandidate candidate, RoomPropPlacement placement, Vector2Int size, int pile, GameObject prefab,
-                                          RandomStream random)
+        private Vector2 PositionOf(PropCandidate candidate, RoomPropPlacement placement, Vector2Int size, int pile, GameObject prefab,
+                                   RandomStream random)
         {
             Vector2 forward = candidate.Forward;
             Vector2 position = candidate.Rect.center;
-            if (placement.Facing == PropFacing.AgainstWall && size.y == 1 && pile == 1) position -= forward * SetBack(placement, prefab);
+            if (placement.Facing == PropFacing.AgainstWall && size.y == 1 && pile == 1) position -= forward * SetBack(candidate, placement, prefab);
             if (placement.Jitter > 0f && size == Vector2Int.one && !placement.Symmetric && !PropSizing.IsVariant(placement, prefab))
                 position += Jitter(placement, forward, random);
             return position;
         }
 
-        // How far a wall prop sits from its tile's middle toward the wall: the usual set-back, less
-        // for a deep prop so its back (the deepest of its prefabs, or of the one standing there)
-        // stays inside the tile.
-        private static float SetBack(RoomPropPlacement placement, GameObject standing)
+        // How far a wall prop sits from its tile's middle toward the wall: flush, its back on the
+        // face of the wall it stands against. Its back is the one standing there's, or before one
+        // is chosen the deepest of its prefabs, so none pokes into the wall. With nothing solid to
+        // measure (a decoration) it moves the usual way.
+        private float SetBack(PropCandidate candidate, RoomPropPlacement placement, GameObject standing)
         {
-            float behind = PropReach.BehindOrigin(standing);
-            if (placement.Prefabs != null)
-                foreach (GameObject prefab in placement.Prefabs)
-                    behind = Mathf.Max(behind, PropReach.BehindOrigin(prefab));
-            return PropWallClearance.SetBack(behind, WallOffset);
+            if (!PropReach.TryGetBehindOrigin(standing, out float behind) && !TryGetDeepest(placement.Prefabs, out behind))
+                return UnmeasuredWallOffset;
+
+            float wallInset = 0f;
+            foreach (Vector2Int tile in candidate.Rect.allPositionsWithin)
+                wallInset = Mathf.Max(wallInset, PropWallClearance.WallInset(_structure, tile, -candidate.Forward));
+            return PropWallClearance.SetBack(behind, wallInset);
+        }
+
+        private static bool TryGetDeepest(GameObject[] prefabs, out float behind)
+        {
+            behind = 0f;
+            bool solid = false;
+            if (prefabs == null) return false;
+            foreach (GameObject prefab in prefabs)
+            {
+                if (!PropReach.TryGetBehindOrigin(prefab, out float depth)) continue;
+                behind = Mathf.Max(behind, depth);
+                solid = true;
+            }
+            return solid;
         }
 
         // Along the wall for wall props, any way for the rest.

@@ -25,6 +25,7 @@ MonoBehaviour:
   _structure:
   - {fileID: 11400000, guid: e94ac61a540b45bd9dfa15d563c97a58, type: 2}
   - {fileID: 11400000, guid: 0779a8c9bfd943528d256e313c2460f9, type: 2}
+  _openFloor: 1
   _props:
   - Prefabs:
     - {fileID: 2458544940598705500, guid: 91f39b336d124516a1069c0068ebba87, type: 3}

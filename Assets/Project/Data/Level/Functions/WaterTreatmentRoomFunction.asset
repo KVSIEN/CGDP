@@ -36,7 +36,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 654c446c93be40b7ad323d2625abfbcf, type: 2}
   _props:
   - Prefabs:
-    - {fileID: 2715582239689006198, guid: 6b4188015b22e5e5d840b13873bbccf3, type: 3}
+    - {fileID: 81000000000000801, guid: 79f2061baa89a645dc26a41b2177abcb, type: 3}
     Count:
       Min: 1
       Max: 1

@@ -8,10 +8,12 @@ namespace CGD.Level
     // (as many whole pieces as fit, stretched to close the gap), walls off the grid
     // (bevels, curves) one angled piece each, a post wherever walls meet at a real corner
     // or a wall ends (a doorway's jambs), and a frame on every doorway. Each wall uses its
-    // room's kit (`kitFor`; corridors pass null); walls whose kit is null get nothing.
+    // room's kit (`kitFor`; corridors pass null); walls whose kit is null get nothing. A room's half
+    // of a wall shared with the room behind it (Segment.Shared) is its piece at half depth, moved
+    // onto the room's own floor, back to back with the other room's half.
     public static class WallKitPlanner
     {
-        public static List<WallKitPlacement> Plan(LevelLayout layout, LevelWallPlan walls, Func<LevelRoom, WallKit> kitFor)
+        public static List<WallKitPlacement> Plan(LevelLayout layout, LevelWallPlan walls, Func<LevelRoom, WallKit> kitFor, float wallThickness)
         {
             var placements = new List<WallKitPlacement>();
             float tile = layout.TileSize;
@@ -19,7 +21,7 @@ namespace CGD.Level
             foreach (LevelWallPlan.Segment segment in walls.Segments)
             {
                 WallKit kit = kitFor(segment.Room);
-                if (kit != null) AddWall(placements, kit, segment, tile);
+                if (kit != null) AddWall(placements, kit, segment, tile, wallThickness);
             }
 
             AddPosts(placements, walls, kitFor, tile);
@@ -36,7 +38,7 @@ namespace CGD.Level
             return placements;
         }
 
-        private static void AddWall(List<WallKitPlacement> placements, WallKit kit, LevelWallPlan.Segment segment, float tile)
+        private static void AddWall(List<WallKitPlacement> placements, WallKit kit, LevelWallPlan.Segment segment, float tile, float wallThickness)
         {
             Vector3 from = ToLocal(segment.From, tile), to = ToLocal(segment.To, tile);
             Vector3 along = to - from;
@@ -50,9 +52,10 @@ namespace CGD.Level
             int count = onGrid ? Mathf.Max(1, Mathf.RoundToInt(length / kit.PieceLength)) : 1;
             Vector3 dir = along / length;
             Quaternion rotation = Facing(dir);
-            var scale = new Vector3(length / count / kit.PieceLength, segment.Height / kit.PieceHeight, 1f);
+            var scale = new Vector3(length / count / kit.PieceLength, segment.Height / kit.PieceHeight, segment.Shared ? 0.5f : 1f);
+            Vector3 inward = segment.Shared ? rotation * Vector3.forward * (wallThickness * 0.5f) : Vector3.zero;
             for (int i = 0; i < count; i++)
-                placements.Add(new WallKitPlacement(prefab, from + along * ((float)i / count), rotation, scale));
+                placements.Add(new WallKitPlacement(prefab, from + inward + along * ((float)i / count), rotation, scale));
         }
 
         // A post where a wall ends (nothing continues from it) or turns by at least the

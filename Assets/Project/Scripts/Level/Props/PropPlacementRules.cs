@@ -177,7 +177,7 @@ namespace CGD.Level
                     Vector2Int back = -candidate.Forward;
                     SideSpan(rect, back, out Vector2Int first, out Vector2Int along, out int length);
                     for (int i = 0; i < length; i++)
-                        if (!_structure.IsWall(first + along * i, back)) return false;
+                        if (!_structure.IsWall(first + along * i, back) || (placement.OnHull && !_structure.IsHull(first + along * i, back))) return false;
                     return true;
                 // Seats told to face what they stand near, with nothing named, face into the room rather than any way at all.
                 case PropFacing.TowardCentre when !HasFreeYaw(placement, size):

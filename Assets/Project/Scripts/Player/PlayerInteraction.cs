@@ -14,7 +14,8 @@ namespace CGD.Player
     [RequireComponent(typeof(PlayerInputHandler))]
     public class PlayerInteraction : MonoBehaviour
     {
-        [SerializeField] private float     _range           = 2.5f;
+        [Tooltip("Arm's reach and a lean: metres from the eye to the nearest part of the thing")]
+        [SerializeField] private float     _range           = 2f;
         [SerializeField] private LayerMask _interactMask    = ~0;
         [SerializeField] private Transform _forwardReference;   // assign camera transform
 
@@ -130,11 +131,13 @@ namespace CGD.Player
 
         private void FindBest()
         {
-            int count = Physics.OverlapSphereNonAlloc(
-                transform.position, _range, _buffer, _interactMask, QueryTriggerInteraction.Collide);
-
             Vector3 forward   = _forwardReference != null ? _forwardReference.forward : transform.forward;
             Vector3 eyeOrigin = _forwardReference != null ? _forwardReference.position : transform.position;
+
+            // Reach is measured from the eye: from the body's middle, a crate's foot was in reach
+            // while its face was a pace further off.
+            int count = Physics.OverlapSphereNonAlloc(
+                eyeOrigin, _range, _buffer, _interactMask, QueryTriggerInteraction.Collide);
 
             bool checkView = _requireOnScreen && _camera != null;
             if (checkView) GeometryUtility.CalculateFrustumPlanes(_camera, _frustum);

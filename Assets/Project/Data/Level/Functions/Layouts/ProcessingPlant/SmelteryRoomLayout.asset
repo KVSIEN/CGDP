@@ -25,58 +25,73 @@ MonoBehaviour:
   _structure:
   - {fileID: 11400000, guid: 6c99a485ddf44f11809d1c26d6d910dc, type: 2}
   - {fileID: 11400000, guid: 654c446c93be40b7ad323d2625abfbcf, type: 2}
+  _openFloor: 1
   _props:
   - Prefabs:
-    - {fileID: 3696935098255646125, guid: 6ef5f23a34b44945a100b9cfe0f7e1c0, type: 3}
-    Activity: {fileID: 11400000, guid: 343e0ce247b4467c9bdfa08a72236ac6, type: 2}
+    - {fileID: 81000000000000701, guid: 4e5219ef976df052f1f83a5425beea84, type: 3}
     Count:
       Min: 2
-      Max: 4
+      Max: 3
       Bias: 0
-    ScaleByRoomSize: 1
-    Footprint: {x: 1, y: 1}
-    On: 0
+    ScaleByRoomSize: 0
+    Footprint: {x: 2, y: 1}
+    On: 1
     Avoid: 124
     Zone: 0
-    Facing: 1
-    Clearance: 1
-    Spacing: 1
-    Selection: 6
+    EachZone: 0
+    Facing: 2
+    Clearance: 0
+    Spacing: 0
+    Selection: 4
+    Flanks: 0
+    FlankGap: 0
+    Rhythm: {x: 4, y: 3}
     Pile:
       Min: 1
       Max: 1
       Bias: 0
     Jitter: 0
-    Required: 0
-    Lattice: {x: 3, y: 2}
+    Required: 1
+    Lattice: {x: 0, y: 0}
     Symmetric: 0
     Decor: 0
     NearRoute: 0
     OffRoute: 0
     MarksRoute: 0
+    OnHull: 0
+    Band: 0
+    Floor: 0
+    MinEmpty: 0
+    HalfTile: 0
+    Area: 0
+    Within: 
     Members: []
-    Key: 
+    Key: Furnace
     Near: 
     NearDistance: 2
     Grow: {x: 0, y: 0}
     Stretch: 0
     MinRoomTiles: 0
   - Prefabs:
-    - {fileID: 938496126903206658, guid: 1a2ba1f28b034ea5a2c0436f6a57863c, type: 3}
-    Activity: {fileID: 11400000, guid: 5d0a818be1ad45ea8d811c13941dc61e, type: 2}
+    - {fileID: 81000000000000801, guid: 79f2061baa89a645dc26a41b2177abcb, type: 3}
+    Activity: {fileID: 11400000, guid: 343e0ce247b4467c9bdfa08a72236ac6, type: 2}
     Count:
-      Min: 1
-      Max: 2
+      Min: 2
+      Max: 4
       Bias: 0
     ScaleByRoomSize: 0
     Footprint: {x: 1, y: 1}
-    On: 1
+    On: 0
     Avoid: 124
     Zone: 0
-    Facing: 2
+    EachZone: 0
+    Facing: 1
     Clearance: 0
     Spacing: 1
-    Selection: 1
+    Selection: 6
+    Flanks: 0
+    FlankGap: 0
+    Rhythm: {x: 4, y: 3}
     Pile:
       Min: 1
       Max: 1
@@ -89,9 +104,292 @@ MonoBehaviour:
     NearRoute: 0
     OffRoute: 0
     MarksRoute: 0
+    OnHull: 0
+    Band: 0
+    Floor: 0
+    MinEmpty: 0
+    HalfTile: 0
+    Area: 0
+    Within: 
+    Members: []
+    Key: Crucibles
+    Near: Furnace
+    NearDistance: 2
+    Grow: {x: 0, y: 0}
+    Stretch: 0
+    MinRoomTiles: 0
+  - Prefabs:
+    - {fileID: 2789657991163672792, guid: 31571b824cc043b79589fc72e0e5cc08, type: 3}
+    Count:
+      Min: 2
+      Max: 4
+      Bias: 0
+    ScaleByRoomSize: 0
+    Footprint: {x: 1, y: 1}
+    On: 0
+    Avoid: 124
+    Zone: 0
+    EachZone: 0
+    Facing: 6
+    Clearance: 0
+    Spacing: 1
+    Selection: 6
+    Flanks: 0
+    FlankGap: 0
+    Rhythm: {x: 4, y: 3}
+    Pile:
+      Min: 1
+      Max: 1
+      Bias: 0
+    Jitter: 0
+    Required: 0
+    Lattice: {x: 0, y: 0}
+    Symmetric: 0
+    Decor: 0
+    NearRoute: 0
+    OffRoute: 0
+    MarksRoute: 0
+    OnHull: 0
+    Band: 0
+    Floor: 0
+    MinEmpty: 0
+    HalfTile: 0
+    Area: 0
+    Within: 
+    Members: []
+    Key: 
+    Near: Crucibles
+    NearDistance: 1
+    Grow: {x: 0, y: 0}
+    Stretch: 0
+    MinRoomTiles: 72
+  - Prefabs:
+    - {fileID: 81000000000000601, guid: d4f6b82c3e5a40a9b1d3f5b7c9e1a063, type: 3}
+    Count:
+      Min: 3
+      Max: 5
+      Bias: 0
+    ScaleByRoomSize: 1
+    Footprint: {x: 1, y: 1}
+    On: 0
+    Avoid: 124
+    Zone: 1
+    EachZone: 0
+    Facing: 1
+    Clearance: 0
+    Spacing: 1
+    Selection: 6
+    Flanks: 0
+    FlankGap: 0
+    Rhythm: {x: 4, y: 3}
+    Pile:
+      Min: 1
+      Max: 1
+      Bias: 0
+    Jitter: 0
+    Required: 0
+    Lattice: {x: 2, y: 2}
+    Symmetric: 1
+    Decor: 0
+    NearRoute: 0
+    OffRoute: 0
+    MarksRoute: 0
+    OnHull: 0
+    Band: 0
+    Floor: 0
+    MinEmpty: 0
+    HalfTile: 0
+    Area: 0
+    Within: 
+    Members: []
+    Key: Ingots
+    Near: 
+    NearDistance: 2
+    Grow: {x: 0, y: 0}
+    Stretch: 0
+    MinRoomTiles: 0
+  - Prefabs:
+    - {fileID: 7203249530213599909, guid: 76bb207969324add97e26c470bf5ae2e, type: 3}
+    Count:
+      Min: 2
+      Max: 3
+      Bias: 0
+    ScaleByRoomSize: 0
+    Footprint: {x: 2, y: 1}
+    On: 1
+    Avoid: 124
+    Zone: 0
+    EachZone: 0
+    Facing: 2
+    Clearance: 0
+    Spacing: 1
+    Selection: 1
+    Flanks: 0
+    FlankGap: 0
+    Rhythm: {x: 4, y: 3}
+    Pile:
+      Min: 1
+      Max: 1
+      Bias: 0
+    Jitter: 0
+    Required: 0
+    Lattice: {x: 0, y: 0}
+    Symmetric: 0
+    Decor: 0
+    NearRoute: 0
+    OffRoute: 0
+    MarksRoute: 0
+    OnHull: 0
+    Band: 0
+    Floor: 0
+    MinEmpty: 0
+    HalfTile: 0
+    Area: 0
+    Within: 
     Members: []
     Key: 
     Near: 
+    NearDistance: 2
+    Grow: {x: 0, y: 0}
+    Stretch: 0
+    MinRoomTiles: 0
+  - Prefabs:
+    - {fileID: 803997818113133412, guid: ca62d5ff84244c14ae59c188f55123e0, type: 3}
+    Count:
+      Min: 1
+      Max: 1
+      Bias: 0
+    ScaleByRoomSize: 0
+    Footprint: {x: 1, y: 1}
+    On: 0
+    Avoid: 124
+    Zone: 0
+    EachZone: 0
+    Facing: 1
+    Clearance: 0
+    Spacing: 1
+    Selection: 6
+    Flanks: 0
+    FlankGap: 0
+    Rhythm: {x: 4, y: 3}
+    Pile:
+      Min: 1
+      Max: 1
+      Bias: 0
+    Jitter: 0
+    Required: 0
+    Lattice: {x: 0, y: 0}
+    Symmetric: 0
+    Decor: 0
+    NearRoute: 0
+    OffRoute: 0
+    MarksRoute: 0
+    OnHull: 0
+    Band: 0
+    Floor: 0
+    MinEmpty: 0
+    HalfTile: 0
+    Area: 0
+    Within: 
+    Members: []
+    Key: 
+    Near: Ingots
+    NearDistance: 2
+    Grow: {x: 0, y: 0}
+    Stretch: 0
+    MinRoomTiles: 0
+  - Prefabs:
+    - {fileID: 6213749714869875365, guid: a2fa8ac58a7044dcaaee50c21f5a8fdf, type: 3}
+    Count:
+      Min: 1
+      Max: 2
+      Bias: 0
+    ScaleByRoomSize: 0
+    Footprint: {x: 1, y: 1}
+    On: 1
+    Avoid: 124
+    Zone: 0
+    EachZone: 0
+    Facing: 2
+    Clearance: 0
+    Spacing: 1
+    Selection: 4
+    Flanks: 0
+    FlankGap: 0
+    Rhythm: {x: 4, y: 3}
+    Pile:
+      Min: 1
+      Max: 1
+      Bias: 0
+    Jitter: 0
+    Required: 0
+    Lattice: {x: 0, y: 0}
+    Symmetric: 0
+    Decor: 0
+    NearRoute: 0
+    OffRoute: 0
+    MarksRoute: 0
+    OnHull: 0
+    Band: 0
+    Floor: 0
+    MinEmpty: 0
+    HalfTile: 0
+    Area: 0
+    Within: 
+    Members: []
+    Key: 
+    Near: 
+    NearDistance: 2
+    Grow: {x: 0, y: 0}
+    Stretch: 0
+    MinRoomTiles: 0
+  - Prefabs:
+    - {fileID: 3592533658758260548, guid: aafafa6e6fc74289abd3c1cbf7a260c2, type: 3}
+    Activity: {fileID: 11400000, guid: 4cb702c7376d4ba59f1662a9cbdc867b, type: 2}
+    Count:
+      Min: 1
+      Max: 1
+      Bias: 0
+    ScaleByRoomSize: 0
+    Footprint: {x: 1, y: 1}
+    On: 0
+    Avoid: 124
+    Zone: 0
+    EachZone: 0
+    Facing: 6
+    Clearance: 0
+    Spacing: 1
+    Selection: 6
+    Flanks: 0
+    FlankGap: 0
+    Rhythm: {x: 4, y: 3}
+    Pile:
+      Min: 1
+      Max: 1
+      Bias: 0
+    Jitter: 0
+    Required: 0
+    Lattice: {x: 0, y: 0}
+    Symmetric: 0
+    Decor: 0
+    NearRoute: 0
+    OffRoute: 0
+    MarksRoute: 0
+    OnHull: 0
+    Band: 0
+    Floor: 0
+    MinEmpty: 0
+    HalfTile: 0
+    Area: 0
+    Within: 
+    Members:
+    - Prefabs:
+      - {fileID: 8100000000000015001, guid: 6d1ebac8c8344e2b9dbd7903edf182f0, type: 3}
+      Offset: {x: 0, y: -0.32}
+      Yaw: 0
+      Chance: 0.85
+    Key: 
+    Near: Furnace
     NearDistance: 2
     Grow: {x: 0, y: 0}
     Stretch: 0

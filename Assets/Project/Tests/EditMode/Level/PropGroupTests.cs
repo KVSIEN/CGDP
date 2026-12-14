@@ -208,8 +208,9 @@ namespace CGD.Tests
             var desk  = AssetDatabase.LoadAssetAtPath<GameObject>(PlaceholderPropBuilder.PathFor("OfficeDesk"));
             var chair = AssetDatabase.LoadAssetAtPath<GameObject>(PlaceholderPropBuilder.PathFor("Chair"));
             Assert.IsTrue(desk.TryGetComponent(out PropSizeVariants sizes));
-            // How far the chair reaches from its middle, in tiles, and a wall's half thickness.
-            const float ChairReach = 0.25f / PlaceholderPropBuilder.TileMetres, Wall = 0.04f;
+            // How far the chair reaches from its middle, in tiles. The room's own walls stand
+            // outside its floor, so their face is on its edge.
+            const float ChairReach = 0.25f / PlaceholderPropBuilder.TileMetres;
 
             for (int seed = 0; seed < Seeds; seed++)
             {
@@ -224,7 +225,7 @@ namespace CGD.Tests
                     PlannedProp seat = planner.Planned[i];
                     Vector2 at = seat.Position;
                     float clear = Mathf.Min(Mathf.Min(at.x, 10f - at.x), Mathf.Min(at.y, 10f - at.y));
-                    Assert.GreaterOrEqual(clear, ChairReach + Wall - 0.002f, $"seed {seed}: a chair reaches into the wall at {at}");
+                    Assert.GreaterOrEqual(clear, ChairReach - 0.002f,$"seed {seed}: a chair reaches into the wall at {at}");
                     Vector2 behind = seat.Position - planner.Planned[i - 1].Position;
                     // A bigger or smaller desk moves the chair by what it grew.
                     float grown = sizes.Variants.FirstOrDefault(v => v.Prefab == planner.Planned[i - 1].Prefab).MemberShift.y;

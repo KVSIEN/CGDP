@@ -25,7 +25,9 @@ namespace CGD.Level
     {
         private readonly LevelBuildSettings _settings;
         private readonly LevelLayout _layout;
-        private readonly Transform _parent;
+        // The level object, the frame the layout is placed in, and the containers what is placed goes in.
+        private readonly Transform _level;
+        private readonly LevelHierarchy _hierarchy;
         private readonly Seed _seed;
         private readonly RandomStream _random;
         private readonly RoomFurnisher _furnisher;
@@ -49,12 +51,15 @@ namespace CGD.Level
         private readonly Dictionary<int, Transform[]> _routes = new();
         // Things placed in each room so far, numbering their seeds.
         private readonly Dictionary<int, int> _placedCount = new();
+        // The centrepiece standing on each room's centre spot, by room id.
+        private readonly Dictionary<int, GameObject> _centerpieces = new();
 
-        public RoomPopulator(LevelBuildSettings settings, LevelLayout layout, Transform parent, Seed seed)
+        public RoomPopulator(LevelBuildSettings settings, LevelLayout layout, LevelHierarchy hierarchy, Seed seed)
         {
             _settings = settings;
             _layout   = layout;
-            _parent   = parent;
+            _level    = hierarchy.Level;
+            _hierarchy = hierarchy;
             _seed     = seed;
             _random   = seed.Stream();
             _furnisher = new RoomFurnisher(settings, seed);
@@ -96,7 +101,7 @@ namespace CGD.Level
                     // a solid one on floor overgrowth leaves bare (OvergrowthGround), so it keeps its
                     // height; a decoration sits on whatever has grown there.
                     Vector3 local = new Vector3(prop.Position.x * _layout.TileSize, _layout.GroundHeight(room.Deck, prop.Position), prop.Position.y * _layout.TileSize);
-                    GameObject placed = Place(room, prop.Prefab, _parent.TransformPoint(local), _parent.rotation * Quaternion.Euler(0f, prop.Yaw, 0f));
+                    GameObject placed = Place(room, prop.Prefab, _level.TransformPoint(local), _level.rotation * Quaternion.Euler(0f, prop.Yaw, 0f));
                     if (prop.Stretch != Vector2.one) placed.transform.localScale = Vector3.Scale(placed.transform.localScale, new Vector3(prop.Stretch.x, 1f, prop.Stretch.y));
                     // After any stretch, so its places to stand stay where they were put.
                     PropActivity.Attach(placed, prop, _layout.TileSize);
@@ -104,7 +109,7 @@ namespace CGD.Level
                 }
 
                 if (rule != null && rule.Centerpiece != null)
-                    Place(room, rule.Centerpiece, RoomCenter(room), RandomYaw());
+                    _centerpieces[room.Node.Id] = Place(room, rule.Centerpiece, RoomCenter(room), RandomYaw());
             }
         }
 
@@ -112,7 +117,7 @@ namespace CGD.Level
         // nodes yield by it.
         private GameObject Place(LevelRoom room, GameObject prefab, Vector3 position, Quaternion rotation)
         {
-            GameObject placed = Object.Instantiate(prefab, position, rotation, _parent);
+            GameObject placed = Object.Instantiate(prefab, position, rotation, ParentFor(room));
             int tier = room.Node.EffectiveTier;
             if (!_roomObjects.TryGetValue(room.Node.Id, out List<GameObject> objects)) _roomObjects[room.Node.Id] = objects = new List<GameObject>();
             objects.Add(placed);
@@ -153,7 +158,7 @@ namespace CGD.Level
             if (!_layout.Rooms.TryGetValue(connection.KeyNodeIds[0], out LevelRoom room)) return;
 
             if (TryTakeTile(room, KeepPropsOff, out Vector3 position))
-                Object.Instantiate(_settings.KeyPrefab, position, RandomYaw(), _parent);
+                Object.Instantiate(_settings.KeyPrefab, position, RandomYaw(), ParentFor(room));
         }
 
         private void PlaceTerminals(MapConnection connection, IReadOnlyDictionary<MapConnection, GameObject> gates)
@@ -180,7 +185,7 @@ namespace CGD.Level
                 if (!_layout.Rooms.TryGetValue(keyRoom, out LevelRoom room)) continue;
                 if (!TryTakeTile(room, KeepPropsOff, out Vector3 position)) continue;
 
-                GameObject terminal = Object.Instantiate(_settings.TerminalPrefab, position, RandomYaw(), _parent);
+                GameObject terminal = Object.Instantiate(_settings.TerminalPrefab, position, RandomYaw(), ParentFor(room));
                 if (terminal.TryGetComponent(out LockTerminal lockTerminal))
                 {
                     lockTerminal.Bind(conditionLock);
@@ -226,7 +231,7 @@ namespace CGD.Level
                     GameObject prefab = from.Pick(_random);
                     if (prefab == null) continue;
 
-                    Vector3 position = OnNavMesh(_parent.TransformPoint(_layout.SpotToFloor(room.Deck, spawn.Spot)));
+                    Vector3 position = OnNavMesh(_level.TransformPoint(_layout.SpotToFloor(room.Deck, spawn.Spot)));
                     GameObject enemy = PrefabPool.Spawn(prefab, position, RandomYaw());
                     ISeedable.SeedAll(enemy, _seed.Derive("enemies").Derive(room.Node.Id).Derive(i));
                     PlacedObjects.LeanResources(enemy, from.Faction?.ResourceLean);
@@ -263,7 +268,7 @@ namespace CGD.Level
                 {
                     if (!TryTakeSpawnSpot(room, out Vector3 position)) break;
 
-                    GameObject animal = PrefabPool.Spawn(prefab, position, _parent.rotation * Quaternion.Euler(0f, random.Range(0f, 360f), 0f));
+                    GameObject animal = PrefabPool.Spawn(prefab, position, _level.rotation * Quaternion.Euler(0f, random.Range(0f, 360f), 0f));
                     ISeedable.SeedAll(animal, _seed.Derive("fauna").Derive(room.Node.Id).Derive(i));
                     PlacedObjects.LeanResources(animal, faction.ResourceLean);
                     if (!animal.TryGetComponent(out EnemyAI ai)) continue;
@@ -289,7 +294,7 @@ namespace CGD.Level
         }
 
         // The territory a room's enemies (build-time and encounter ones alike) stay within.
-        public HomeZone HomeOf(LevelRoom room) => (_territories ??= new TerritoryZones(_layout, _parent)).ZoneOf(room);
+        public HomeZone HomeOf(LevelRoom room) => (_territories ??= new TerritoryZones(_layout, _level)).ZoneOf(room);
 
         // The room alone, for enemies an encounter brings in: they fight where the encounter is
         // (its shutters seal the doorways) instead of spilling into the rest of the territory.
@@ -297,7 +302,7 @@ namespace CGD.Level
         {
             if (_roomZones.TryGetValue(room.Node.Id, out HomeZone zone)) return zone;
             Vector2[] storey = _layout.HasSeveralDecks ? new[] { _layout.StoreyOf(room) } : null;
-            return _roomZones[room.Node.Id] = new HomeZone(new[] { _layout.RoomLocalRect(room) }, _parent, storey);
+            return _roomZones[room.Node.Id] = new HomeZone(new[] { _layout.RoomLocalRect(room) }, _level, storey);
         }
 
         public IReadOnlyList<HealthManager> EnemiesIn(LevelRoom room) =>
@@ -322,19 +327,26 @@ namespace CGD.Level
             return true;
         }
 
-        public Vector3 RoomCenter(LevelRoom room) => _parent.TransformPoint(_layout.RoomCenterLocal(room));
+        // Where what is put in a room goes in the scene: the room's own container (LevelHierarchy).
+        public Transform ParentFor(LevelRoom room) => _hierarchy.Room(room);
+
+        public Vector3 RoomCenter(LevelRoom room) => _level.TransformPoint(_layout.RoomCenterLocal(room));
+
+        // What stands on the room's centre spot (its rule's Centerpiece), or null; placed by PlaceProps.
+        public GameObject CenterpieceOf(LevelRoom room) =>
+            _centerpieces.TryGetValue(room.Node.Id, out GameObject centerpiece) ? centerpiece : null;
 
         private Transform[] CreatePatrolRoute(LevelRoom room, IReadOnlyList<StandSpot> loop)
         {
             var holder = new GameObject($"PatrolRoute_{room.Node.Id}").transform;
-            holder.SetParent(_parent, false);
+            holder.SetParent(ParentFor(room), false);
 
             var route = new Transform[loop.Count];
             for (int i = 0; i < loop.Count; i++)
             {
                 route[i] = new GameObject($"Waypoint{i}").transform;
                 route[i].SetParent(holder, false);
-                route[i].localPosition = _layout.SpotToFloor(room.Deck, loop[i]);
+                route[i].position = _level.TransformPoint(_layout.SpotToFloor(room.Deck, loop[i]));
             }
             return route;
         }
@@ -350,7 +362,7 @@ namespace CGD.Level
 
                 free.RemoveAt(i);
                 TakenTiles(room).Add(tile);
-                position = _parent.TransformPoint(_layout.TileToFloor(room.Deck, tile));
+                position = _level.TransformPoint(_layout.TileToFloor(room.Deck, tile));
                 return true;
             }
 
@@ -381,7 +393,7 @@ namespace CGD.Level
             TakenTiles(room).Add(tile);
         }
 
-        private Quaternion RandomYaw() => _parent.rotation * Quaternion.Euler(0f, _random.Range(0f, 360f), 0f);
+        private Quaternion RandomYaw() => _level.rotation * Quaternion.Euler(0f, _random.Range(0f, 360f), 0f);
 
         private static Vector3 OnNavMesh(Vector3 point) =>
             NavMesh.SamplePosition(point, out NavMeshHit hit, 2f, NavMesh.AllAreas) ? hit.position : point;

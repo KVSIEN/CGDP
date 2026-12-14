@@ -74,6 +74,8 @@ namespace CGD.Level
         [Min(0)] public int OffRoute;
         [Tooltip("People come and go through it (a service door): the floor in front of it counts as a route for the placements after it")]
         public bool MarksRoute;
+        [Tooltip("Against Wall only: just a wall with nothing behind it (no room, corridor or stairwell), so what implies a way beyond, like a service door, never backs onto the next room. Kept when a Required placement is loosened; a room with no such wall goes without")]
+        public bool OnHull;
         [Tooltip("Only in this part of the room's flow, every tile of it: Threshold (just inside the doorway a player arrives by), Past Threshold, or Goal (the far end). A room no doorway leads back into takes every tile")]
         public RoomFlowBand Band;
         [Tooltip("Only on floor at this level, every tile of it: Ground (the doorways' level), Raised (a platform, stage, mezzanine or upper terrace) or Sunken (a pit, crater or lower terrace). In a room that got no such floor (no platform or pit was built), anywhere, so the room keeps its furniture")]
@@ -141,8 +143,8 @@ namespace CGD.Level
         }
 
         // The same placement with its picky rules dropped, to find any spot at all. Level 1 gives
-        // up where (tags, zone, routes, flow band, floor level, what it stands near), which way and growing
-        // with the room; level 2 also the floor in front.
+        // up where (tags, zone, routes, flow band, floor level, what it stands near), which way (not an
+        // OnHull piece: off its wall it is meaningless) and growing with the room; level 2 also the floor in front.
         public RoomPropPlacement Relaxed(int level)
         {
             var copy = (RoomPropPlacement)MemberwiseClone();
@@ -160,7 +162,7 @@ namespace CGD.Level
             copy.Near      = null;
             copy.Within    = null;
             copy.Grow      = Vector2.zero;
-            if (copy.Facing is PropFacing.AgainstWall or PropFacing.AcrossSightline or PropFacing.AlongRoom or PropFacing.TowardNear
+            if (!OnHull && copy.Facing is PropFacing.AgainstWall or PropFacing.AcrossSightline or PropFacing.AlongRoom or PropFacing.TowardNear
                 or PropFacing.AgainstDiagonal)
                 copy.Facing = PropFacing.Square;
             if (level >= 2) copy.Clearance = 0;

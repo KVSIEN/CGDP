@@ -32,6 +32,11 @@ namespace CGD.Level
     [DefaultExecutionOrder(-500)]
     public class LevelBuilder : MonoBehaviour
     {
+        // From the start room's centrepiece to where the player starts, at its front, metres: half
+        // the hub workbench's metre of depth and the player's half-metre radius, with room to spare.
+        // Still inside the centre tile, which nothing else is put on.
+        private const float InFrontOfCenterpiece = 1.25f;
+
         [Header("Map")]
         [Tooltip("Build this graph. Leave empty to generate one from the settings below")]
         [SerializeField] private MapGraphAsset _graphAsset;
@@ -67,6 +72,7 @@ namespace CGD.Level
         [SerializeField] private bool _vaultLowCover = true;
         [Tooltip("Optional — the camera the player sees through. With it, the furniture of rooms it can't see into through a doorway stops being drawn (RoomCuller), while Cull Hidden Rooms is on; /cull in the dev console switches it, to compare while profiling")]
         [SerializeField] private Camera _cullingCamera;
+        [Tooltip("Stop drawing the furniture of rooms the culling camera can't see into. Can be switched during play, here or with /cull")]
         [SerializeField] private bool _cullHiddenRooms = true;
         [Tooltip("Optional — the director's reinforcements, given the level's route so groups arrive in rooms ahead of the player in the build-up and behind them at the peak")]
         [SerializeField] private ReinforcementSpawner _reinforcements;
@@ -84,6 +90,8 @@ namespace CGD.Level
 
         // What was placed in each room, by node id (RoomPopulator.RoomObjects).
         private IReadOnlyDictionary<int, List<GameObject>> _roomObjects = new Dictionary<int, List<GameObject>>();
+        // Added when the level is built with a culling camera; follows Cull Hidden Rooms.
+        private RoomCuller _culler;
 
         // What was placed in the first room of this type (furniture, fixtures, its centrepiece);
         // empty when the level has none.
@@ -123,7 +131,8 @@ namespace CGD.Level
             }
 
             Layout = _source.LayoutBuilder(_settings).Build(Graph, _source.NodeSpacing, Seed, _source.Content);
-            var populator = new RoomPopulator(_settings, Layout, transform, LevelSeeds.Contents(Seed));
+            var hierarchy = new LevelHierarchy(transform, Layout);
+            var populator = new RoomPopulator(_settings, Layout, hierarchy, LevelSeeds.Contents(Seed));
             List<PlannedObjective> objectives = PlanObjectives(populator);
 
             // Furnished first, so the overgrowth leaves the furniture's floor bare; both before the
@@ -135,17 +144,19 @@ namespace CGD.Level
             var geometry = new LevelGeometryBuilder(_settings, _assets);
             var lights = new RoomLightBuilder(_settings, LevelSeeds.Lighting(Seed));
             LockBossRoom(geometry, objectives);
-            ForEachDeck(transform, (deck, parent) =>
+            foreach (int deck in Layout.Decks)
             {
-                geometry.Build(deck, parent);
-                new DoorwaySignBuilder(_settings, _assets).Build(deck, parent);
-                new StairwellSignsBuilder(_settings, _assets).Build(deck, parent);
-                if (_settings.LightFactionRooms) lights.Build(deck, parent);
-            });
+                LevelLayout view = Layout.ViewOf(deck);
+                geometry.Build(view, hierarchy.Geometry(deck));
+                geometry.PlaceDoors(view, hierarchy.Connections(deck));
+                new DoorwaySignBuilder(_settings, _assets).Build(view, hierarchy.Connections(deck));
+                new StairwellSignsBuilder(_settings, _assets).Build(view, hierarchy.Connections(deck));
+                if (_settings.LightFactionRooms) lights.Build(view, hierarchy.Geometry(deck));
+            }
 
             populator.PlaceProps();
             _roomObjects = populator.RoomObjects;
-            var hallwayObjects = HallwayPopulator.Place(_settings.Hallways, Layout, _settings, transform, LevelSeeds.Hallways(Seed));
+            var hallwayObjects = HallwayPopulator.Place(_settings.Hallways, Layout, _settings, hierarchy, LevelSeeds.Hallways(Seed));
             populator.PlaceKeys(Graph, geometry.Gates);
             PlaceExit(populator);
             foreach (string warning in Layout.Warnings)
@@ -188,31 +199,14 @@ namespace CGD.Level
 
             var overview = new GameObject("RoomOverview");
             overview.transform.SetParent(transform, false);
-            ForEachDeck(overview.transform, (deck, parent) => builder.Build(deck, parent));
-            return overview;
-        }
-
-        // Builds what each deck stands on with its own view of the layout (LevelLayout.ViewOf),
-        // under a parent at that deck's height (`parent` itself for the Start deck, so a level of
-        // one deck builds its whole layout under `parent`).
-        private void ForEachDeck(Transform parent, Action<LevelLayout, Transform> build)
-        {
             foreach (int deck in Layout.Decks)
-                build(Layout.ViewOf(deck), DeckParent(parent, deck));
-        }
-
-        private readonly Dictionary<(Transform, int), Transform> _deckParents = new();
-
-        private Transform DeckParent(Transform parent, int deck)
-        {
-            if (deck == LevelLayout.StartDeck) return parent;
-            if (_deckParents.TryGetValue((parent, deck), out Transform existing)) return existing;
-
-            var child = new GameObject($"Deck {deck}").transform;
-            child.SetParent(parent, false);
-            child.localPosition = Vector3.up * Layout.DeckBase(deck);
-            _deckParents[(parent, deck)] = child;
-            return child;
+            {
+                var deckOverview = new GameObject($"Deck {deck}").transform;
+                deckOverview.SetParent(overview.transform, false);
+                deckOverview.localPosition = Vector3.up * Layout.DeckBase(deck);
+                builder.Build(Layout.ViewOf(deck), deckOverview);
+            }
+            return overview;
         }
 
         // The dev console's /overview, wherever the player carries one: hides or shows the room labels and outlines.
@@ -258,17 +252,18 @@ namespace CGD.Level
         {
             if (_cullingCamera == null) return null;
 
-            var culler = gameObject.AddComponent<RoomCuller>();
-            culler.Begin(Layout, transform, _cullingCamera, playerRoom, populator.RoomObjects);
-            culler.enabled = _cullHiddenRooms;
-            if (!TryGetConsole(out DevCommands commands)) return culler;
+            _culler = gameObject.AddComponent<RoomCuller>();
+            _culler.Begin(Layout, transform, _cullingCamera, playerRoom, populator.RoomObjects);
+            _culler.enabled = _cullHiddenRooms;
+            if (!TryGetConsole(out DevCommands commands)) return _culler;
             commands.Console.Register("cull", "", "Switch drawing only the rooms the camera can see into on or off",
                 _ =>
                 {
-                    culler.enabled = !culler.enabled;
-                    return culler.enabled ? "Hidden rooms' furniture is no longer drawn." : "Every room is drawn.";
+                    _cullHiddenRooms = !_cullHiddenRooms;
+                    _culler.enabled = _cullHiddenRooms;
+                    return _cullHiddenRooms ? "Hidden rooms' furniture is no longer drawn." : "Every room is drawn.";
                 });
-            return culler;
+            return _culler;
         }
 
         // The grass over rolling ground (World Form › Ground Cover), drawn instanced and hidden with
@@ -278,6 +273,12 @@ namespace CGD.Level
             var cover = gameObject.AddComponent<GroundCoverRenderer>();
             cover.Begin(Layout, transform, _cullingCamera, culler, LevelSeeds.GroundCover(Seed));
             if (!cover.enabled) Destroy(cover);
+        }
+
+        // Ticking Cull Hidden Rooms in the Inspector during play switches the culling straight away.
+        private void OnValidate()
+        {
+            if (_culler != null) _culler.enabled = _cullHiddenRooms;
         }
 
         // The dev console the level's commands go on: the player's, when it carries one.
@@ -381,8 +382,11 @@ namespace CGD.Level
             LevelRoom start = startRoom >= 0 && Layout.Rooms.TryGetValue(startRoom, out LevelRoom chosen) ? chosen : FindRoom(MapNodeType.Start);
             if (start == null) return;
 
-            // Slightly above the floor so the player's capsule doesn't start inside it.
+            // Slightly above the floor so the player's capsule doesn't start inside it, and in front
+            // of whatever stands on the centre spot (the hub's workbench) rather than inside that.
             Vector3 position = populator.RoomCenter(start) + Vector3.up;
+            GameObject centerpiece = populator.CenterpieceOf(start);
+            if (centerpiece != null) position += centerpiece.transform.forward * InFrontOfCenterpiece;
             if (_spawnPoint != null) _spawnPoint.position = position;
             _source.Started(populator.RoomCenter(start));
             if (_player == null) return;
@@ -401,7 +405,7 @@ namespace CGD.Level
 
             var pad = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             pad.name = "LevelExit";
-            pad.transform.SetParent(transform, true);
+            pad.transform.SetParent(populator.ParentFor(exit), true);
             pad.transform.SetPositionAndRotation(populator.RoomCenter(exit) + Vector3.up * 0.1f, transform.rotation);
             pad.transform.localScale = new Vector3(2f, 0.1f, 2f);
             pad.AddComponent<LevelExit>();

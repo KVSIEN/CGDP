@@ -24,7 +24,7 @@ namespace CGD.Level
             _uplink = Context.Center;
             if (Context.Settings.TerminalPrefab == null) return;
 
-            GameObject terminal = Instantiate(Context.Settings.TerminalPrefab, Context.TakeSpot(), Quaternion.identity, Context.Level);
+            GameObject terminal = Instantiate(Context.Settings.TerminalPrefab, Context.TakeSpot(), Quaternion.identity, transform);
             if (!terminal.TryGetComponent(out LockTerminal console)) return;
             _uplink = terminal.transform.position;
             console.SetLabel("Start uplink");

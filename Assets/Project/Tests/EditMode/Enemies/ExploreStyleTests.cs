@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using CGD.Enemies;
+using UnityEngine;
 
 namespace CGD.Tests
 {

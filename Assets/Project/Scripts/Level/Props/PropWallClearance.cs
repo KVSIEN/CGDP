@@ -11,21 +11,34 @@ namespace CGD.Level
     // which cut across its edge tiles: RoomStructure.SlantedWalls) push it straight off them too.
     internal static class PropWallClearance
     {
-        // A tile is 3 m in the placeholder kit; a wall's half thickness, in tiles.
+        // A tile is 3 m in the placeholder kit; a slanted or diagonal wall's half thickness, in tiles.
         internal const float TileMetres = 3f;
         public const float WallHalfThickness = 0.04f;
+        // An inner wall stands centred on the edge between its tiles, half of its 0.3 m
+        // (LevelBuildSettings.WallThickness) in each, in tiles; so does the wall between two rooms
+        // standing wall to wall (RoomStructure.IsSharedWall). A room's or corridor's own wall
+        // stands wholly outside the floor (LevelWallBuilder), its face on the floor's edge.
+        public const float PartitionHalfThickness = 0.15f / TileMetres;
         // A ledge's half wall or railing stands this far into the higher tile, in tiles (0.2 m).
         public const float GuardDepth = 0.2f / TileMetres;
         // Off the edge of a floor on another level or a flight of stairs, in tiles.
         private const float LedgeGap = 0.01f;
         // Less than this into a wall, in tiles, is rounding.
         private const float Tolerance = 0.001f;
+        // Furthest a wall prop moves from its tile's middle toward the wall, in tiles: just short of the edge.
+        private const float MostSetBack = 0.49f;
 
         // How far a wall prop one tile deep sits from its tile's middle toward the wall, in tiles:
-        // up to `most`, less for a deep prop (`behindMetres` behind its origin) so its back stays
-        // inside the tile. Shared by rooms (RoomPropPlanner) and hallways (HallwayPopulator).
-        public static float SetBack(float behindMetres, float most) =>
-            Mathf.Clamp(0.5f - behindMetres / TileMetres - WallHalfThickness, 0f, most);
+        // flush, its back (`behindMetres` behind its origin) on the face of the wall, `wallInset`
+        // tiles in from the tile's edge. A piece deeper than half a tile stays on the middle, and the
+        // origin stays on its own tile (what reads the floor under a prop goes by its origin).
+        // Shared by rooms (RoomPropPlanner) and hallways (HallwayPopulator).
+        public static float SetBack(float behindMetres, float wallInset) =>
+            Mathf.Clamp(0.5f - behindMetres / TileMetres - wallInset, 0f, MostSetBack);
+
+        // How far in from the tile's edge the face of the wall on its `side` stands, in tiles.
+        public static float WallInset(RoomStructure structure, Vector2Int tile, Vector2Int side) =>
+            structure.Contains(tile + side) || structure.IsSharedWall(tile, side) ? PartitionHalfThickness : 0f;
 
         // Moves the `count` props from `first` on, which stand on `tiles`.
         public static void KeepOut(RoomStructure structure, RectInt tiles, List<PlannedProp> planned, int first, int count)
@@ -114,7 +127,7 @@ namespace CGD.Level
             {
                 Vector2Int next = tile + side;
                 if (tiles.Contains(next)) continue;
-                if (structure.IsWall(tile, side)) inset = Mathf.Max(inset, WallHalfThickness);
+                if (structure.IsWall(tile, side)) inset = Mathf.Max(inset, WallInset(structure, tile, side));
                 else if (structure.LevelOf(next) != structure.LevelOf(tile) || structure.TryGetStairs(next, out _))
                     inset = Mathf.Max(inset, structure.LevelOf(tile) > structure.LevelOf(next) && structure.GuardOn(tile, next) != LedgeGuard.None
                                                  ? GuardDepth : LedgeGap);

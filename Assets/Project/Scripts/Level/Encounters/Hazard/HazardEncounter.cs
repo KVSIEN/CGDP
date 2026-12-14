@@ -35,7 +35,7 @@ namespace CGD.Level
             Context.Room.AddTag($"Hazard · {_effect.DisplayName} leak");
 
             if (Context.Settings.TerminalPrefab == null) return;
-            GameObject terminal = Instantiate(Context.Settings.TerminalPrefab, Context.TakeSpot(), Quaternion.identity, Context.Level);
+            GameObject terminal = Instantiate(Context.Settings.TerminalPrefab, Context.TakeSpot(), Quaternion.identity, transform);
             if (!terminal.TryGetComponent(out LockTerminal console)) return;
             console.SetLabel("Shut the vents");
             console.SwitchedOn += _ => Stop();

@@ -47,6 +47,10 @@ namespace CGD.Level
         // Doorways that still divide zones: the gap in a building's wall opens onto the next
         // room, but the two stay separate places.
         private readonly HashSet<(Vector2Int, Vector2Int)> _sealedOpenings = new();
+        // The room's own walls with nothing behind them, by tile and side (MarkHull).
+        private readonly HashSet<(Vector2Int, Vector2Int)> _hull = new();
+        // The room's own walls shared with a room standing wall to wall with it (MarkSharedWall).
+        private readonly HashSet<(Vector2Int, Vector2Int)> _sharedWalls = new();
 
         // Everything known per tile, as flat arrays over the footprint's bounds: the prop planner,
         // the sightlines and the reachability check (run for every prop tried) read these
@@ -160,6 +164,8 @@ namespace CGD.Level
             copy._pockets.AddRange(_pockets);
             _levels.CopyTo(copy._levels);
             copy._sealedOpenings.UnionWith(_sealedOpenings);
+            copy._hull.UnionWith(_hull);
+            copy._sharedWalls.UnionWith(_sharedWalls);
             System.Array.Copy(_zones, copy._zones, _zones.Length);
             System.Array.Copy(_blocks, copy._blocks, _blocks.Length);
             System.Array.Copy(_wallEast, copy._wallEast, _wallEast.Length);
@@ -353,6 +359,26 @@ namespace CGD.Level
         // Whether a wall (the room's or an inner one) stands on this side of the tile.
         public bool IsWall(Vector2Int tile, Vector2Int side) =>
             !Contains(tile + side) || IsPartitioned(tile, tile + side);
+
+        // Whether the room's own wall on this side of the tile has nothing behind it: no room,
+        // corridor or stairwell, so a door there could lead somewhere out of sight. Known once the
+        // level is laid out (LevelLayoutBuilder); a room on its own has none.
+        public bool IsHull(Vector2Int tile, Vector2Int side) => _hull.Contains((tile, side));
+
+        public void MarkHull(Vector2Int tile, Vector2Int side)
+        {
+            if (Contains(tile) && !Contains(tile + side)) _hull.Add((tile, side));
+        }
+
+        // Whether the room's own wall on this side of the tile is shared with another room's floor
+        // behind it (rooms wall to wall): like an inner wall, it stands half on this room's floor,
+        // its face in from the tile's edge. Known once the level is laid out (LevelLayoutBuilder).
+        public bool IsSharedWall(Vector2Int tile, Vector2Int side) => _sharedWalls.Contains((tile, side));
+
+        public void MarkSharedWall(Vector2Int tile, Vector2Int side)
+        {
+            if (Contains(tile) && !Contains(tile + side)) _sharedWalls.Add((tile, side));
+        }
 
         // Takes the tiles for `tag` (Structure or Prop) if they are all free and the room stays
         // whole: every other free tile still reachable from every doorway, no doorway blocked.

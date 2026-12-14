@@ -47,6 +47,7 @@ namespace CGD.Level
         // Enemies the level placed in the room when it was built.
         public IReadOnlyList<HealthManager> RoomEnemies { get; }
         public Transform    Player   { get; }
+        // The level object: the frame the layout's positions are in (what the encounter places goes under its own object).
         public Transform    Level    { get; }
         public float        TileSize { get; }
         public Vector3      Center   { get; }

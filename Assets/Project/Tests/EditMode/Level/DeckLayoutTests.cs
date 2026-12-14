@@ -321,6 +321,8 @@ namespace CGD.Tests
                         var geometry = new LevelGeometryBuilder(settings, assets);
                         geometry.Build(layout.ViewOf(hall.Deck), lower.transform);
                         geometry.Build(layout.ViewOf(hall.Deck + 1), upper.transform);
+                        geometry.PlaceDoors(layout.ViewOf(hall.Deck), lower.transform);
+                        geometry.PlaceDoors(layout.ViewOf(hall.Deck + 1), upper.transform);
                     }
                     finally
                     {

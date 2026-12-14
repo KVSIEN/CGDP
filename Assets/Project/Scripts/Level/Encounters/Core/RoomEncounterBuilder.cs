@@ -10,7 +10,7 @@ namespace CGD.Level
     // Turns the level's encounter rooms (Lockdown, Holdout, Ambush, Stealth, Rift, Puzzle,
     // Hazard, Spawner, Shrine, Siege, Gauntlet, Haunt, Boss) into encounters once the level is built, its NavMesh baked and its enemies
     // placed: a shutter in each of the room's doorways, spots set aside for enemies and
-    // consoles, and the room type's RoomEncounter on its own object under the level.
+    // consoles, and the room type's RoomEncounter on its own object under the room (LevelHierarchy).
     public class RoomEncounterBuilder
     {
         // How far into the room a shutter stands from the doorway's edge, clear of the gate door.
@@ -73,7 +73,7 @@ namespace CGD.Level
                 if (encounterType == null) continue;
 
                 var holder = new GameObject($"{room.Node.Type}Encounter_{room.Node.Id}");
-                holder.transform.SetParent(_level, false);
+                holder.transform.SetParent(_populator.ParentFor(room), false);
                 var encounter = (RoomEncounter)holder.AddComponent(encounterType);
                 encounter.Begin(CreateContext(room, analysis, holder.transform));
             }

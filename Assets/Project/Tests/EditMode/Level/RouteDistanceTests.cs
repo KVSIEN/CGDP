@@ -115,6 +115,53 @@ namespace CGD.Tests
             }
         }
 
+        // A service door only backs onto a wall with nothing behind it, and stands flush in it.
+        [Test]
+        public void AHullPieceBacksOntoTheHullFlush()
+        {
+            var serviceDoor = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Project/Prefabs/Environment/Props/ServiceDoor.prefab");
+            Assert.That(serviceDoor, Is.Not.Null);
+            float behind = PropReach.BehindOrigin(serviceDoor) / PropWallClearance.TileMetres;
+
+            for (int seed = 0; seed < Seeds; seed++)
+            {
+                RoomStructure room = Room(10, 10);
+                for (int x = 0; x < 10; x++) room.MarkHull(new Vector2Int(x, 9), Vector2Int.up);
+                RoomPropPlanner planner = Planner(room, seed);
+                RoomPropPlacement door = HullDoor(serviceDoor);
+                planner.Add(door);
+
+                Assert.That(planner.Planned.Count, Is.EqualTo(1), $"seed {seed}");
+                PlannedProp placed = planner.Planned[0];
+                Assert.That(TileOf(placed).y, Is.EqualTo(9), $"seed {seed}: off the hull");
+                Assert.That(Forward(placed), Is.EqualTo(Vector2Int.down), $"seed {seed}: not backed onto the hull");
+                Assert.That(placed.Position.y + behind, Is.EqualTo(10f).Within(0.002f), $"seed {seed}: not flush with the wall");
+            }
+        }
+
+        // With no wall onto nothing (a room on its own, or one boxed in by its neighbours), even a
+        // required service door is left out rather than put somewhere it would lead nowhere.
+        [Test]
+        public void ARoomWithoutAHullGoesWithoutAHullPiece()
+        {
+            var serviceDoor = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Project/Prefabs/Environment/Props/ServiceDoor.prefab");
+            RoomPropPlanner planner = Planner(Room(10, 10), seed: 1);
+            planner.Add(HullDoor(serviceDoor));
+
+            Assert.That(planner.Planned.Count, Is.Zero);
+        }
+
+        private static RoomPropPlacement HullDoor(GameObject prefab)
+        {
+            RoomPropPlacement door = Placement(1, 1, PropFacing.AgainstWall);
+            door.Prefabs   = new[] { prefab };
+            door.On        = RoomTileTags.Edge;
+            door.Clearance = 1;
+            door.Required  = true;
+            door.OnHull    = true;
+            return door;
+        }
+
         [Test]
         public void ARoomWithoutRoutesPutsNoLimitOnRouteDistances()
         {

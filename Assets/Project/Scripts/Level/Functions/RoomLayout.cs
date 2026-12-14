@@ -29,6 +29,8 @@ namespace CGD.Level
         [SerializeField] private IntRange _size;
         [Tooltip("Structure for this layout, applied in order once doorways are known. Empty = the function's")]
         [SerializeField] private RoomStructureRule[] _structure = Array.Empty<RoomStructureRule>();
+        [Tooltip("One open floor, built by the layout's own structure alone: the build settings' structure and elevation budgets add no walls, pillars, raised or sunken floor to it (a banquet hall laid out round its dance floor). The holding faction's leanings still apply")]
+        [SerializeField] private bool _openFloor;
         [Tooltip("The layout's set pieces, placed before the function's own props: what this arrangement is built around (the pool basin, the card-table pits)")]
         [SerializeField] private List<RoomPropPlacement> _props = new();
         [Tooltip("Shared kits placed after the set pieces (a control station, a pipe run), so every layout that lists one gets it the same way")]
@@ -66,6 +68,7 @@ namespace CGD.Level
             !IsFactionOwn || (holder != null && Array.IndexOf(_factions, holder) >= 0);
         public IReadOnlyList<RoomShape>         Shapes    => _shapes;
         public IReadOnlyList<RoomStructureRule> Structure => _structure;
+        public bool OpenFloor => _openFloor;
         public IReadOnlyList<RoomPropPlacement> Props     => _props;
         public IReadOnlyList<RoomPropSet>       Sets      => _sets;
 

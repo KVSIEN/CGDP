@@ -146,7 +146,7 @@ namespace CGD.Level
         {
             if (Context.Settings.RewardPrefab == null) return null;
 
-            GameObject reward = Instantiate(Context.Settings.RewardPrefab, position, Quaternion.Euler(0f, Context.Random.Range(0, 360), 0f), Context.Level);
+            GameObject reward = Instantiate(Context.Settings.RewardPrefab, position, Quaternion.Euler(0f, Context.Random.Range(0, 360), 0f), transform);
             ISeedable.SeedAll(reward, Context.RewardSeed.Derive(_rewards++));
             float luck = Context.LootLuck + extraLuck;
             if (luck > 0f && reward.TryGetComponent(out LootDropper dropper)) dropper.AddLuck(luck);

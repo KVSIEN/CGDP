@@ -12,8 +12,15 @@ namespace CGD.Level
         private static readonly Dictionary<GameObject, Vector2[]> Cache = new();
 
         // Behind its origin (-Z, away from its front).
-        public static float BehindOrigin(GameObject prefab) =>
-            TryGetExtent(prefab, 0f, Vector2.one, out Rect extent) ? Mathf.Max(0f, -extent.yMin) : 0f;
+        public static float BehindOrigin(GameObject prefab) => TryGetBehindOrigin(prefab, out float behind) ? behind : 0f;
+
+        // False when nothing about it is solid, so there is no back to measure.
+        public static bool TryGetBehindOrigin(GameObject prefab, out float behind)
+        {
+            bool solid = TryGetExtent(prefab, 0f, Vector2.one, out Rect extent);
+            behind = solid ? Mathf.Max(0f, -extent.yMin) : 0f;
+            return solid;
+        }
 
         // The floor it covers round its origin once scaled by `stretch` (across, front to back)
         // and turned by `yaw` degrees; x is across, y front to back. False when nothing is solid.

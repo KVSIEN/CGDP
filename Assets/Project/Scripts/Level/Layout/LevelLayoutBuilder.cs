@@ -63,6 +63,7 @@ namespace CGD.Level
             TagOutlineCorners(layout);
             BeatReview.ReviewStructures(graph, layout, _settings);
             layout.Windows.AddRange(RoomWindowPlanner.Plan(layout, _settings.WallGaps.RoomWindowChance, seed.Derive("room windows").Stream()));
+            MarkHulls(layout);
             return layout;
         }
 
@@ -206,6 +207,31 @@ namespace CGD.Level
             }
         }
 
+        // Marks each room's walls that have no floor behind them on its deck (no room, corridor or
+        // stairwell, nor a window through to the next room), so what implies a way beyond (a
+        // service door) goes where nothing is seen past it; and the walls a room shares with another
+        // standing wall to wall, which stand half on its floor (RoomStructure.IsSharedWall).
+        private static void MarkHulls(LevelLayout layout)
+        {
+            var windows = new HashSet<(int deck, Vector2Int slot)>();
+            foreach (RoomWindow window in layout.Windows) windows.Add((window.A.Deck, window.Slot));
+
+            foreach (LevelRoom room in layout.Rooms.Values)
+            {
+                RoomStructure structure = room.Structure;
+                if (structure == null) continue;
+                foreach (Vector2Int tile in structure.Footprint.Tiles)
+                    foreach (Vector2Int side in GridNeighbours.Four)
+                    {
+                        Vector2Int beyond = tile + side;
+                        if (!layout.IsWalkable(room.Deck, beyond) && !windows.Contains((room.Deck, beyond)))
+                            structure.MarkHull(tile, side);
+                        else if (layout.RoomAt(room.Deck, beyond) is { } other && other != room)
+                            structure.MarkSharedWall(tile, side);
+                    }
+            }
+        }
+
         // --- Corridors -------------------------------------------------------------------
 
         // Direct doors first, then every other connection, shortest first: on one deck a routed
@@ -223,10 +249,15 @@ namespace CGD.Level
                 plan.UseDoor(a, link.OutsideA);
                 plan.UseDoor(b, link.OutsideB);
 
-                plan.Reserve(link.Tiles, a.Deck);
-                layout.AddCorridor(connection, a.Deck, link.Tiles);
+                // Rooms wall to wall have no corridor: the doorway opens straight into the other room.
+                if (!link.SharesWall)
+                {
+                    plan.Reserve(link.Tiles, a.Deck);
+                    layout.AddCorridor(connection, a.Deck, link.Tiles);
+                }
                 bool threshold = layout.AreaJoinedBy(connection) != null;
-                plan.AddDoorways(connection, a, link.InsideA, link.OutsideA, b, link.InsideB, link.OutsideB, threshold: threshold);
+                plan.AddDoorways(connection, a, link.InsideA, link.OutsideA, b, link.InsideB, link.OutsideB,
+                                 threshold: threshold, sharedWall: link.SharesWall);
                 // Inside an area the link opens along the rooms' shared wall (AreaThresholds).
                 if (threshold) AreaThresholds.Open(plan, connection, link, a, b, _settings.Areas.ThresholdTiles);
             }

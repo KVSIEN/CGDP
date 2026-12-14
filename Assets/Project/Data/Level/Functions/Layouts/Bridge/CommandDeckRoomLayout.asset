@@ -25,10 +25,10 @@ MonoBehaviour:
   _structure:
   - {fileID: 11400000, guid: 7cf71c7a718f4fb7a542a867464e3ff8, type: 2}
   - {fileID: 11400000, guid: 337faabb07d94887b32bc7627807eeaa, type: 2}
+  _openFloor: 1
   _props:
   - Prefabs:
-    - {fileID: 7442656817404282964, guid: c3f05f491b0747d8bef2abb16274dfc0, type: 3}
-    Activity: {fileID: 11400000, guid: 4cb702c7376d4ba59f1662a9cbdc867b, type: 2}
+    - {fileID: 6405265544259823159, guid: f9e6905f5ece4c9080462936957b047f, type: 3}
     Count:
       Min: 1
       Max: 1
@@ -38,10 +38,14 @@ MonoBehaviour:
     On: 1
     Avoid: 124
     Zone: 0
+    EachZone: 0
     Facing: 2
-    Clearance: 1
+    Clearance: 0
     Spacing: 1
     Selection: 5
+    Flanks: 0
+    FlankGap: 0
+    Rhythm: {x: 4, y: 3}
     Pile:
       Min: 1
       Max: 1
@@ -54,10 +58,67 @@ MonoBehaviour:
     NearRoute: 0
     OffRoute: 0
     MarksRoute: 0
+    OnHull: 0
+    Band: 0
+    Floor: 0
+    MinEmpty: 0
+    HalfTile: 0
+    Area: 0
+    Within: 
     Members: []
-    Key: Command
+    Key: Screen
     Near: 
     NearDistance: 2
+    Grow: {x: 0, y: 0}
+    Stretch: 0
+    MinRoomTiles: 0
+  - Prefabs:
+    - {fileID: 7442656817404282964, guid: c3f05f491b0747d8bef2abb16274dfc0, type: 3}
+    Count:
+      Min: 1
+      Max: 1
+      Bias: 0
+    ScaleByRoomSize: 0
+    Footprint: {x: 2, y: 1}
+    On: 0
+    Avoid: 124
+    Zone: 0
+    EachZone: 0
+    Facing: 6
+    Clearance: 0
+    Spacing: 1
+    Selection: 6
+    Flanks: 0
+    FlankGap: 0
+    Rhythm: {x: 4, y: 3}
+    Pile:
+      Min: 1
+      Max: 1
+      Bias: 0
+    Jitter: 0
+    Required: 1
+    Lattice: {x: 0, y: 0}
+    Symmetric: 0
+    Decor: 0
+    NearRoute: 0
+    OffRoute: 0
+    MarksRoute: 0
+    OnHull: 0
+    Band: 0
+    Floor: 2
+    MinEmpty: 0
+    HalfTile: 0
+    Area: 0
+    Within: 
+    Members:
+    - Prefabs:
+      - {fileID: 8100000000000015001, guid: 6d1ebac8c8344e2b9dbd7903edf182f0, type: 3}
+      Offset: {x: 0, y: -0.45}
+      Yaw: 0
+      Chance: 1
+    Key: Command
+    Near: Screen
+    NearDistance: 6
     Grow: {x: 0, y: 0}
     Stretch: 0
     MinRoomTiles: 0
@@ -65,39 +126,51 @@ MonoBehaviour:
     - {fileID: 3592533658758260548, guid: aafafa6e6fc74289abd3c1cbf7a260c2, type: 3}
     Activity: {fileID: 11400000, guid: 4cb702c7376d4ba59f1662a9cbdc867b, type: 2}
     Count:
-      Min: 4
-      Max: 6
+      Min: 6
+      Max: 10
       Bias: 0
-    ScaleByRoomSize: 0
+    ScaleByRoomSize: 1
     Footprint: {x: 1, y: 1}
     On: 0
     Avoid: 124
     Zone: 0
+    EachZone: 0
     Facing: 6
-    Clearance: 1
+    Clearance: 0
     Spacing: 1
     Selection: 6
+    Flanks: 0
+    FlankGap: 0
+    Rhythm: {x: 4, y: 3}
     Pile:
       Min: 1
       Max: 1
       Bias: 0
     Jitter: 0
     Required: 0
-    Lattice: {x: 0, y: 0}
+    Lattice: {x: 1, y: 1}
     Symmetric: 0
     Decor: 0
     NearRoute: 0
     OffRoute: 0
     MarksRoute: 0
+    OnHull: 0
+    Band: 0
+    Floor: 1
+    MinEmpty: 0
+    HalfTile: 0
+    Area: 0
+    Within: 
     Members:
     - Prefabs:
       - {fileID: 8100000000000015001, guid: 6d1ebac8c8344e2b9dbd7903edf182f0, type: 3}
-      Offset: {x: 0, y: -0.45}
+      Offset: {x: 0, y: -0.32}
       Yaw: 0
       Chance: 1
     Key: 
-    Near: Command
-    NearDistance: 4
+    Near: Screen
+    NearDistance: 3
     Grow: {x: 0, y: 0}
     Stretch: 0
     MinRoomTiles: 0
+  _sets: []

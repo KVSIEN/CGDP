@@ -26,20 +26,24 @@ MonoBehaviour:
   - {fileID: 11400000, guid: e561e277a8874e6dbcc24efe75e0d704, type: 2}
   _props:
   - Prefabs:
-    - {fileID: 2715582239689006198, guid: 6b4188015b22e5e5d840b13873bbccf3, type: 3}
+    - {fileID: 8100000000000004001, guid: 9486df849fda48a9ae33f9df2b22ddb0, type: 3}
     Count:
-      Min: 2
-      Max: 4
+      Min: 3
+      Max: 5
       Bias: 0
     ScaleByRoomSize: 0
     Footprint: {x: 1, y: 1}
-    On: 0
+    On: 1
     Avoid: 124
     Zone: 0
-    Facing: 1
+    EachZone: 0
+    Facing: 2
     Clearance: 0
-    Spacing: 1
-    Selection: 1
+    Spacing: 0
+    Selection: 4
+    Flanks: 0
+    FlankGap: 0
+    Rhythm: {x: 4, y: 3}
     Pile:
       Min: 1
       Max: 1
@@ -52,6 +56,58 @@ MonoBehaviour:
     NearRoute: 0
     OffRoute: 0
     MarksRoute: 0
+    OnHull: 0
+    Band: 0
+    Floor: 0
+    MinEmpty: 0
+    HalfTile: 0
+    Area: 0
+    Within: 
+    Members: []
+    Key: Racks
+    Near: 
+    NearDistance: 2
+    Grow: {x: 0, y: 0}
+    Stretch: 0
+    MinRoomTiles: 0
+  - Prefabs:
+    - {fileID: 81000000000000801, guid: 50c61382ad61c3f9c6b4d7e045dac5e2, type: 3}
+    Count:
+      Min: 2
+      Max: 3
+      Bias: 0
+    ScaleByRoomSize: 0
+    Footprint: {x: 1, y: 1}
+    On: 2
+    Avoid: 124
+    Zone: 0
+    EachZone: 0
+    Facing: 1
+    Clearance: 0
+    Spacing: 1
+    Selection: 0
+    Flanks: 0
+    FlankGap: 0
+    Rhythm: {x: 4, y: 3}
+    Pile:
+      Min: 1
+      Max: 2
+      Bias: 0
+    Jitter: 0.2
+    Required: 0
+    Lattice: {x: 0, y: 0}
+    Symmetric: 0
+    Decor: 0
+    NearRoute: 0
+    OffRoute: 0
+    MarksRoute: 0
+    OnHull: 0
+    Band: 0
+    Floor: 0
+    MinEmpty: 0
+    HalfTile: 0
+    Area: 0
+    Within: 
     Members: []
     Key: 
     Near: 
@@ -60,8 +116,7 @@ MonoBehaviour:
     Stretch: 0
     MinRoomTiles: 0
   - Prefabs:
-    - {fileID: 3696935098255646125, guid: 6ef5f23a34b44945a100b9cfe0f7e1c0, type: 3}
-    Activity: {fileID: 11400000, guid: 343e0ce247b4467c9bdfa08a72236ac6, type: 2}
+    - {fileID: 6213749714869875365, guid: a2fa8ac58a7044dcaaee50c21f5a8fdf, type: 3}
     Count:
       Min: 1
       Max: 2
@@ -71,10 +126,14 @@ MonoBehaviour:
     On: 1
     Avoid: 124
     Zone: 0
+    EachZone: 0
     Facing: 2
     Clearance: 0
     Spacing: 1
-    Selection: 1
+    Selection: 4
+    Flanks: 0
+    FlankGap: 0
+    Rhythm: {x: 4, y: 3}
     Pile:
       Min: 1
       Max: 1
@@ -87,6 +146,13 @@ MonoBehaviour:
     NearRoute: 0
     OffRoute: 0
     MarksRoute: 0
+    OnHull: 0
+    Band: 0
+    Floor: 0
+    MinEmpty: 0
+    HalfTile: 0
+    Area: 0
+    Within: 
     Members: []
     Key: 
     Near: 

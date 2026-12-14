@@ -27,8 +27,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 654c446c93be40b7ad323d2625abfbcf, type: 2}
   _props:
   - Prefabs:
-    - {fileID: 938496126903206658, guid: 1a2ba1f28b034ea5a2c0436f6a57863c, type: 3}
-    Activity: {fileID: 11400000, guid: 5d0a818be1ad45ea8d811c13941dc61e, type: 2}
+    - {fileID: 81000000000000701, guid: e5a7c93d4f6b41bac2e4a6c8d0f2b174, type: 3}
+    Activity: {fileID: 11400000, guid: 343e0ce247b4467c9bdfa08a72236ac6, type: 2}
     Count:
       Min: 1
       Max: 2
@@ -38,10 +38,59 @@ MonoBehaviour:
     On: 1
     Avoid: 124
     Zone: 0
+    EachZone: 0
+    Facing: 2
+    Clearance: 0
+    Spacing: 1
+    Selection: 1
+    Flanks: 0
+    FlankGap: 0
+    Rhythm: {x: 4, y: 3}
+    Pile:
+      Min: 1
+      Max: 1
+      Bias: 0
+    Jitter: 0
+    Required: 1
+    Lattice: {x: 0, y: 0}
+    Symmetric: 0
+    Decor: 0
+    NearRoute: 0
+    OffRoute: 0
+    MarksRoute: 0
+    OnHull: 0
+    Band: 0
+    Floor: 0
+    MinEmpty: 0
+    HalfTile: 0
+    Area: 0
+    Within: 
+    Members: []
+    Key: Compactor
+    Near: 
+    NearDistance: 2
+    Grow: {x: 0, y: 0}
+    Stretch: 0
+    MinRoomTiles: 0
+  - Prefabs:
+    - {fileID: 600751074130872156, guid: 2d46db3166b84d30ad7574ccf0fdafd8, type: 3}
+    Count:
+      Min: 1
+      Max: 2
+      Bias: 0
+    ScaleByRoomSize: 0
+    Footprint: {x: 2, y: 1}
+    On: 1
+    Avoid: 124
+    Zone: 0
+    EachZone: 0
     Facing: 2
     Clearance: 1
     Spacing: 1
     Selection: 1
+    Flanks: 0
+    FlankGap: 0
+    Rhythm: {x: 4, y: 3}
     Pile:
       Min: 1
       Max: 1
@@ -54,6 +103,13 @@ MonoBehaviour:
     NearRoute: 0
     OffRoute: 0
     MarksRoute: 0
+    OnHull: 0
+    Band: 0
+    Floor: 0
+    MinEmpty: 0
+    HalfTile: 0
+    Area: 0
+    Within: 
     Members: []
     Key: 
     Near: 
@@ -63,20 +119,23 @@ MonoBehaviour:
     MinRoomTiles: 0
   - Prefabs:
     - {fileID: 938496126903206658, guid: 1a2ba1f28b034ea5a2c0436f6a57863c, type: 3}
-    Activity: {fileID: 11400000, guid: 343e0ce247b4467c9bdfa08a72236ac6, type: 2}
     Count:
-      Min: 0
-      Max: 1
+      Min: 2
+      Max: 3
       Bias: 0
     ScaleByRoomSize: 0
-    Footprint: {x: 2, y: 1}
-    On: 1
+    Footprint: {x: 1, y: 1}
+    On: 0
     Avoid: 124
     Zone: 0
-    Facing: 2
-    Clearance: 1
+    EachZone: 0
+    Facing: 1
+    Clearance: 0
     Spacing: 1
-    Selection: 1
+    Selection: 6
+    Flanks: 0
+    FlankGap: 0
+    Rhythm: {x: 4, y: 3}
     Pile:
       Min: 1
       Max: 1
@@ -89,9 +148,16 @@ MonoBehaviour:
     NearRoute: 0
     OffRoute: 0
     MarksRoute: 0
+    OnHull: 0
+    Band: 0
+    Floor: 0
+    MinEmpty: 0
+    HalfTile: 0
+    Area: 0
+    Within: 
     Members: []
     Key: 
-    Near: 
+    Near: Compactor
     NearDistance: 2
     Grow: {x: 0, y: 0}
     Stretch: 0

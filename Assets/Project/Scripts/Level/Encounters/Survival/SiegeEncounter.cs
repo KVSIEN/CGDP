@@ -17,7 +17,7 @@ namespace CGD.Level
         {
             if (Context.Settings.SiegePrefab == null) return;
 
-            _objective = Instantiate(Context.Settings.SiegePrefab, Context.Center, Quaternion.identity, Context.Level);
+            _objective = Instantiate(Context.Settings.SiegePrefab, Context.Center, Quaternion.identity, transform);
             _objective.OnDeath += Fail;
         }
 

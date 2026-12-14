@@ -13,7 +13,7 @@ namespace CGD.Level
             EnemySpawner prefab = Context.Settings.SpawnerPrefab;
             if (prefab == null) return;
 
-            EnemySpawner structure = Instantiate(prefab, Context.Center, Quaternion.identity, Context.Level);
+            EnemySpawner structure = Instantiate(prefab, Context.Center, Quaternion.identity, transform);
             structure.Initialize(Context.Spawner, Context.Player, Context.Settings);
             structure.Destroyed += () =>
             {

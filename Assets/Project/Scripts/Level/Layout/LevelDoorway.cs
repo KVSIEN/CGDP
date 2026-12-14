@@ -4,20 +4,23 @@ using CGD.Map;
 
 namespace CGD.Level
 {
-    // Where a corridor meets a room: the room's edge tile and the corridor tile just outside it.
+    // Where a corridor meets a room: the room's edge tile and the corridor tile just outside it;
+    // or, for two rooms that share a wall (OpensIntoRoom), the other room's tile across the wall.
     public class LevelDoorway
     {
         public LevelDoorway(LevelRoom room, MapConnection connection, Vector2Int roomTile, Vector2Int outsideTile, bool hasGate,
-                            DoorwayDirection direction = DoorwayDirection.Level, Vector2Int slant = default, bool threshold = false)
+                            DoorwayDirection direction = DoorwayDirection.Level, Vector2Int slant = default, bool threshold = false,
+                            bool opensIntoRoom = false)
         {
-            IsThreshold = threshold;
-            Slant       = slant;
-            Room        = room;
-            Connection  = connection;
-            RoomTile    = roomTile;
-            OutsideTile = outsideTile;
-            HasGate     = hasGate;
-            Direction   = direction;
+            IsThreshold   = threshold;
+            Slant         = slant;
+            Room          = room;
+            Connection    = connection;
+            RoomTile      = roomTile;
+            OutsideTile   = outsideTile;
+            HasGate       = hasGate;
+            Direction     = direction;
+            OpensIntoRoom = opensIntoRoom;
         }
 
         public LevelRoom     Room        { get; }
@@ -34,6 +37,11 @@ namespace CGD.Level
         public DoorwayDirection Direction { get; }
 
         public Vector2Int Outward => OutsideTile - RoomTile;
+
+        // An opening in the wall two directly joined rooms share (DirectLink.SharesWall): no corridor
+        // beyond, OutsideTile is the other room's doorway tile, and the other room's doorway is the
+        // same opening seen from its side.
+        public bool OpensIntoRoom { get; }
 
         // The room's floor level it opens onto (RoomElevation): 0, the room's own floor, unless
         // the room raised the floor in front of it (a landing or gallery the way in arrives on),

@@ -46,7 +46,7 @@ namespace CGD.Tests
         }
 
         [Test]
-        public void TwoRoomsMoveTogetherAndShareOneDoorwayTile()
+        public void TwoRoomsMoveTogetherWallToWall()
         {
             int a = Add(0), b = Add(1);
             MapConnection link = Direct(a, b);
@@ -74,7 +74,7 @@ namespace CGD.Tests
         }
 
         [Test]
-        public void ADistantRoomIsPulledInToTouch()
+        public void ADistantRoomIsPulledInToStandWallToWall()
         {
             int a = Add(0), b = Add(3);
             MapConnection link = Direct(a, b);
@@ -106,6 +106,25 @@ namespace CGD.Tests
             Assert.AreEqual(1, Steps(links[link].OutsideB, links[link].InsideB));
         }
 
+        // Curved walls cut across the ring of tiles round their room, where the other room's floor
+        // would stand: such a room keeps a tile between it and the room it is joined to.
+        [Test]
+        public void ARoomWithCurvedWallsIsJoinedAcrossATileInstead()
+        {
+            int a = Add(0);
+            MapNode node = _graph.AddNode(MapNodeType.Combat, new Vector2(1, 0));
+            var tiles = new List<Vector2Int>();
+            foreach (Vector2Int tile in new RectInt(Pitch, 0, RoomSize, RoomSize).allPositionsWithin) tiles.Add(tile);
+            _layout.AddRoom(new LevelRoom(node, new RoomFootprint(tiles, curvedWalls: true), null, 4f));
+            MapConnection link = Direct(a, node.Id);
+
+            Dictionary<MapConnection, DirectLink> links = new DirectRoomAligner(MaxShift).Align(_graph, _layout);
+
+            Assert.IsTrue(links.ContainsKey(link), string.Join("\n", _layout.Warnings));
+            Assert.IsFalse(links[link].SharesWall);
+            Assert.AreEqual(1, links[link].Tiles.Count);
+        }
+
         [Test]
         public void RoomsWhoseDoorwaysCannotFaceKeepTheirHallway()
         {
@@ -119,7 +138,7 @@ namespace CGD.Tests
             Assert.AreEqual(1, _layout.Warnings.Count);
         }
 
-        // The generator scene's room and its neighbours all end up sharing a doorway.
+        // The generator scene's room and its neighbours all end up wall to wall with it.
         [Test]
         public void AMadeUpRoomsNeighboursAreAllPulledAgainstIt()
         {
@@ -137,17 +156,18 @@ namespace CGD.Tests
             foreach (MapConnection connection in _graph.Connections) AssertJoins(links[connection], connection.A, connection.B);
         }
 
-        // The doorway tile is outside both rooms and each inside tile is a floor tile beside it.
+        // The rooms share a wall: no tiles between them, each doorway on its own floor and opening
+        // straight onto the other's, and no floor of the two overlapping.
         private void AssertJoins(DirectLink link, int a, int b)
         {
             LevelRoom roomA = _layout.Rooms[a], roomB = _layout.Rooms[b];
-            Assert.AreEqual(1, link.Tiles.Count, "the rooms don't touch");
-            Vector2Int tile = link.OutsideA;
-            Assert.IsNull(_layout.RoomAt(tile), "the doorway tile is inside a room");
+            Assert.IsTrue(link.SharesWall, $"the rooms don't stand wall to wall: {link.Tiles.Count} tiles between them");
             Assert.IsTrue(roomA.Footprint.Contains(link.InsideA), "A's doorway isn't on A's floor");
             Assert.IsTrue(roomB.Footprint.Contains(link.InsideB), "B's doorway isn't on B's floor");
-            Assert.AreEqual(1, Steps(tile, link.InsideA));
-            Assert.AreEqual(1, Steps(tile, link.InsideB));
+            Assert.AreEqual(1, Steps(link.InsideA, link.InsideB), "the doorways aren't across one edge");
+            Assert.AreEqual(link.InsideB, link.OutsideA);
+            Assert.AreEqual(link.InsideA, link.OutsideB);
+            foreach (Vector2Int tile in roomA.Footprint.Tiles) Assert.IsFalse(roomB.Footprint.Contains(tile), $"the rooms overlap at {tile}");
         }
 
         private static int Steps(Vector2Int from, Vector2Int to) => Mathf.Abs(from.x - to.x) + Mathf.Abs(from.y - to.y);

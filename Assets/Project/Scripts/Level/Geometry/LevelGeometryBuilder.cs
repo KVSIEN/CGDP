@@ -9,11 +9,12 @@ using CGD.Interaction;
 namespace CGD.Level
 {
     // Builds floors, walls, room structure (pillars, inner walls), the overgrowth on overgrown
-    // rooms' floors, stairwells and doors for a LevelLayout under a parent transform: a level of
-    // several decks is built a deck at a time, from each deck's view of the layout (ViewOf) under
-    // a parent at that deck's height. Walls come from
+    // rooms' floors and stairwells for a LevelLayout under a parent transform, and its doors
+    // (PlaceDoors) under another: a level of several decks is built a deck at a time, from each
+    // deck's view of the layout (ViewOf) under parents at that deck's height (LevelHierarchy). Walls come from
     // LevelWallBuilder (dressed with the settings' wall kit when there is one: the boxes then
-    // only collide); doorways are simply where a corridor tile meets a room tile.
+    // only collide, but for the infill — lintels, sills, windows — which the kit has no pieces
+    // for); doorways are simply where a corridor tile meets a room tile.
     //
     // The solid pieces are laid as boxes (DeckSolids), floor and ceiling tiles merged into as few
     // boxes as fit (TileSlabs), the faces pressed against each other hidden (HiddenFaceCuller), and
@@ -70,7 +71,6 @@ namespace CGD.Level
             if (_settings.BuildCeilings || roofedBuildings || HasRoofedForms(layout)) BuildCeilings(layout, outerRing, wallPlan, parent);
             if (roofedBuildings && _settings.LightBuildings) new BuildingLightBuilder(_settings).Build(layout, parent);
             if (_settings.BuildSkyDomes && _settings.SkyDomeMaterial != null) new SkyDomeBuilder(_settings, _assets).Build(layout, parent);
-            PlaceDoors(layout, parent);
             // 4. Cook every part's collider at once.
             _colliders.Bake();
         }
@@ -89,7 +89,7 @@ namespace CGD.Level
                 float rise = FillRise(layout, fill);
                 AddFill(layout, solids.CorridorFloors, fill, rise - _settings.FloorThickness, rise);
             }
-            new LevelWallBuilder(_settings, layout, solids.Walls).Build(wallPlan);
+            new LevelWallBuilder(_settings, layout, solids.Walls, solids.WallInfill).Build(wallPlan);
             foreach (LevelRoom room in layout.Rooms.Values)
             {
                 if (room.Structure != null) AddStructure(layout, room, solids.Structure, solids.LowCover, parent);
@@ -124,6 +124,8 @@ namespace CGD.Level
                     foreach (MeshRenderer renderer in wallBoxes.GetComponentsInChildren<MeshRenderer>()) renderer.enabled = false;
                 PlaceWallKit(layout, wallPlan, parent);
             }
+            GameObject infill = CreatePart("WallInfill", solids.WallInfill, _settings.WallMaterial, parent);
+            if (infill != null) infill.AddComponent<BoundaryWall>();
             CreatePart("Structure", solids.Structure, _settings.WallMaterial,     parent);
             CreatePart("LowCover",  solids.LowCover,  _settings.LowCoverMaterial, parent);
             CreatePart("Stairs",    solids.Stairs,    _settings.FloorMaterial,    parent);
@@ -462,7 +464,9 @@ namespace CGD.Level
             return lowest == float.MaxValue ? 0f : lowest;
         }
 
-        private void PlaceDoors(LevelLayout layout, Transform parent)
+        // The doors, gates and objective doors in the deck's doorways, under `parent` (a deck's
+        // Connections, beside the geometry Build put down), filling Gates and ObjectiveDoors.
+        public void PlaceDoors(LevelLayout layout, Transform parent)
         {
             foreach (LevelDoorway doorway in layout.Doorways)
             {
@@ -474,6 +478,7 @@ namespace CGD.Level
 
                 DoorwaySpot spot = DoorwaySpotOf(layout, doorway, parent);
                 GameObject door = spot.Place(prefab, parent);
+                DoorButtonMount.OntoSideWall(layout, doorway, door);
                 if (objectiveGated) ObjectiveDoors.Add(door);
                 else if (doorway.Connection.IsGate) Gates[doorway.Connection] = door;
 
@@ -503,7 +508,7 @@ namespace CGD.Level
         {
             var holder = new GameObject("WallKit").transform;
             holder.SetParent(parent, false);
-            foreach (WallKitPlacement piece in WallKitPlanner.Plan(layout, wallPlan, _settings.WallKitFor))
+            foreach (WallKitPlacement piece in WallKitPlanner.Plan(layout, wallPlan, _settings.WallKitFor, _settings.WallThickness))
             {
                 GameObject instance = Object.Instantiate(piece.Prefab, holder);
                 instance.transform.SetLocalPositionAndRotation(piece.Position, piece.Rotation);

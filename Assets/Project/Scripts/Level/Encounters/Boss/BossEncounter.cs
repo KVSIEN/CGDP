@@ -68,7 +68,7 @@ namespace CGD.Level
             toPlayer.y = 0f;
             Quaternion facing = toPlayer.sqrMagnitude > 0.01f ? Quaternion.LookRotation(toPlayer) : Quaternion.identity;
 
-            GameObject body = Instantiate(prefab, spot, facing, Context.Level);
+            GameObject body = Instantiate(prefab, spot, facing, transform);
             if (!body.TryGetComponent(out EnemyHealth health) || !body.TryGetComponent(out EnemyAI ai))
             {
                 Debug.LogWarning($"{name}: boss prefab {prefab.name} needs EnemyHealth and EnemyAI.", prefab);

@@ -20,7 +20,7 @@ namespace CGD.Level
             for (int i = 0; i < offers; i++)
             {
                 int pick = Context.Random.Range(0, remaining.Count);
-                ShrineAltar altar = Instantiate(settings.ShrineAltarPrefab, Context.TakeSpot(), Quaternion.identity, Context.Level);
+                ShrineAltar altar = Instantiate(settings.ShrineAltarPrefab, Context.TakeSpot(), Quaternion.identity, transform);
                 altar.Offer(remaining[pick]);
                 altar.Claimed += CloseOthers;
                 _altars.Add(altar);

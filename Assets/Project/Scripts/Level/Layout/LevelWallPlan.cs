@@ -21,6 +21,9 @@ namespace CGD.Level
     //     corridor's two diagonals run on to the opening's two ends.
     //   - A corridor tile is open to a room's tile only through a doorway: a slanted doorway's
     //     first corridor tile also touches the room's next step, which stays walled.
+    //   - Rooms standing wall to wall (DirectLink.SharesWall) are open to each other only through
+    //     their doorway; each room's wall where the other's floor lies behind it is Shared: half the
+    //     wall, standing on its own floor, the two halves back to back on the edge between them.
     //   - A window between rooms (LevelLayout.Windows) is cut out of the two rooms' walls where
     //     it runs: LevelWallBuilder fills its slot instead.
     // Cuts are the triangles a chamfer removes (between the diagonal and the old corner); Fills
@@ -29,9 +32,9 @@ namespace CGD.Level
     {
         public readonly struct Segment
         {
-            public Segment(Vector2 from, Vector2 to, float height, bool squareEnds, LevelRoom room)
+            public Segment(Vector2 from, Vector2 to, float height, bool squareEnds, LevelRoom room, bool shared = false)
             {
-                From = from; To = to; Height = height; SquareEnds = squareEnds; Room = room;
+                From = from; To = to; Height = height; SquareEnds = squareEnds; Room = room; Shared = shared;
             }
 
             public Vector2 From       { get; }
@@ -42,6 +45,10 @@ namespace CGD.Level
             public bool    SquareEnds { get; }
             // The room the wall bounds; null for a corridor wall.
             public LevelRoom Room     { get; }
+            // Another room's floor lies behind it (rooms wall to wall): this is the room's half of the
+            // wall between them, standing on the room's own floor rather than outside it, as tall as
+            // the taller of the two rooms.
+            public bool    Shared     { get; }
         }
 
         private const float CorridorCut = 0.5f;
@@ -68,9 +75,11 @@ namespace CGD.Level
                 doorEnds.Add(from);
                 doorEnds.Add(to);
             }
+            // Two rooms' floors meet only where they stand wall to wall, open at their doorway alone.
             bool Opens(Vector2Int tile, Vector2Int next) =>
                 openings.Contains((tile, next))
-                || (layout.IsWalkable(next) && (!layout.IsCorridor(tile) || layout.RoomAt(next) == null || doorways.Contains((tile, next))));
+                || (layout.IsWalkable(next) && (!layout.IsCorridor(tile) || layout.RoomAt(next) == null || doorways.Contains((tile, next)))
+                    && (!IsOtherRoom(layout, tile, next) || doorways.Contains((tile, next))));
 
             var bends = settings.ChamferCorridorBends ? CorridorBends(layout, Opens) : new Dictionary<Vector2Int, (Vector2Int, Vector2Int)>();
             plan.AddTileEdgeRuns(layout, settings.WallHeight, bends, Opens);
@@ -81,6 +90,7 @@ namespace CGD.Level
                     plan.Segments.Add(new Segment(from, to, room.WallHeight, squareEnds: false, room));
                 plan.Cuts.AddRange(room.Outline.Cuts);
             }
+            plan.MarkSharedWalls(layout);
             foreach (RoomWindow window in layout.Windows)
             {
                 plan.CutOut(WindowEdge(window.TileA, window.Slot));
@@ -133,9 +143,77 @@ namespace CGD.Level
 
                 Vector2 dir = (segment.To - segment.From) / length;
                 Segments.RemoveAt(i);
-                if (start > Epsilon) Segments.Add(new Segment(segment.From, segment.From + dir * start, segment.Height, segment.SquareEnds, segment.Room));
-                if (end < length - Epsilon) Segments.Add(new Segment(segment.From + dir * end, segment.To, segment.Height, segment.SquareEnds, segment.Room));
+                if (start > Epsilon) Segments.Add(new Segment(segment.From, segment.From + dir * start, segment.Height, segment.SquareEnds, segment.Room, segment.Shared));
+                if (end < length - Epsilon) Segments.Add(new Segment(segment.From + dir * end, segment.To, segment.Height, segment.SquareEnds, segment.Room, segment.Shared));
             }
+        }
+
+        // Whether `tile` and `next` are floor of two different rooms.
+        private static bool IsOtherRoom(LevelLayout layout, Vector2Int tile, Vector2Int next)
+        {
+            LevelRoom room = layout.RoomAt(tile), other = layout.RoomAt(next);
+            return room != null && other != null && room != other;
+        }
+
+        // Splits each room's straight walls along the tile grid where another room's floor lies
+        // behind them, and makes those pieces Shared: the room's half of the wall between the two.
+        // A wall with no other room behind it is kept as it was.
+        private void MarkSharedWalls(LevelLayout layout)
+        {
+            var marked = new List<Segment>(Segments.Count);
+            foreach (Segment segment in Segments)
+            {
+                if (segment.Room == null || !TryGridSteps(segment, out Vector2Int start, out Vector2Int step, out int length))
+                {
+                    marked.Add(segment);
+                    continue;
+                }
+
+                // The floor is on the wall's left, so what lies behind it is on its right.
+                var behind = new Vector2Int(step.y, -step.x);
+                LevelRoom BehindEdge(int i)
+                {
+                    Vector2 middle = start + (Vector2)step * (i + 0.5f) + (Vector2)behind * 0.5f;
+                    LevelRoom room = layout.RoomAt(Vector2Int.FloorToInt(middle));
+                    return room != null && room != segment.Room ? room : null;
+                }
+
+                int runStart = 0;
+                LevelRoom runBehind = BehindEdge(0);
+                bool split = false;
+                for (int i = 1; i <= length; i++)
+                {
+                    LevelRoom next = i < length ? BehindEdge(i) : null;
+                    if (i < length && next == runBehind) continue;
+                    if (i == length && runStart == 0 && runBehind == null) break;   // nothing behind it anywhere
+
+                    Vector2 from = start + (Vector2)step * runStart, to = start + (Vector2)step * i;
+                    marked.Add(runBehind == null
+                        ? new Segment(from, to, segment.Height, segment.SquareEnds, segment.Room)
+                        : new Segment(from, to, Mathf.Max(segment.Height, runBehind.WallHeight), squareEnds: false, segment.Room, shared: true));
+                    split = true;
+                    runStart = i;
+                    runBehind = next;
+                }
+                if (!split) marked.Add(segment);
+            }
+            Segments.Clear();
+            Segments.AddRange(marked);
+        }
+
+        // A segment running along tile edges, as its first corner, its unit step and how many edges long.
+        private static bool TryGridSteps(Segment segment, out Vector2Int start, out Vector2Int step, out int length)
+        {
+            start = Vector2Int.RoundToInt(segment.From);
+            Vector2Int end = Vector2Int.RoundToInt(segment.To);
+            step = default;
+            length = 0;
+            if ((segment.From - start).sqrMagnitude > Epsilon * Epsilon || (segment.To - end).sqrMagnitude > Epsilon * Epsilon) return false;
+            Vector2Int along = end - start;
+            if ((along.x != 0) == (along.y != 0)) return false;
+            length = Mathf.Abs(along.x + along.y);
+            step = along / length;
+            return true;
         }
 
         // Whether `edge` lies on the segment's line, and where its two ends fall along it (in tiles from `from`).

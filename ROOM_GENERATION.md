@@ -788,22 +788,22 @@ as worked examples; the layout assets in `Data/Level/Functions/Layouts/<Place>/`
 | Cabin Row | **Cabin Corridor** (2×1 · OfficeMaze); **Dormitory** (10–12 tiles · LowRows); **Capsule Hotel** (9–11 tiles · LowRows); **Open Berthing** (9–11 tiles · LowRows) |
 | Commons | **Lounge** (11–12 tiles · CornerPillars); **Rec Room** (2×1 · WidePillarGrid, GuestPavilions); **Hearth** (10–12 tiles · ColumnRing); **Common Kitchen** (10–12 tiles · CornerPillars); **Media Lounge** (10–12 tiles · CornerPillars) |
 | School | **Classroom** (9–11 tiles · CornerPillars); **Lecture Hall** (2×1 · AcrossLowRows); **Study Room** (8–10 tiles · CornerPillars); **Horseshoe Classroom** (9–11 tiles · CornerPillars); **Seminar Room** (8–10 tiles · CornerPillars) |
-| Park | **Garden** (2×1 · the faction’s); **Grove** (2×1 · the faction’s); **Plaza Garden** (10–12 tiles · CornerPillars, HubRing); **Sunken Garden** (2×1 · SunkenFloorElevation) |
+| Park | **Garden** (2×1 · the faction’s · Open Floor); **Grove** (2×1 · the faction’s · Open Floor); **Plaza Garden** (10–12 tiles · CornerPillars, HubRing); **Sunken Garden** (2×1 · SunkenFloorElevation · Open Floor); **Rolling Lawn** (2×1 · MoundElevation · Open Floor) |
 | Gym | **Weight Room** (10–12 tiles · LowRows); **Fitness Hall** (2×1 · WidePillarGrid, GuestPavilions); **Studio** (9–11 tiles · CornerPillars) |
 | Observation Deck | **Window Gallery** (2×1 · CornerPillars); **Star Lounge** (10–12 tiles · ColumnRing); **Stargazing Dome** (10–12 tiles · ColumnRing); **Conversation Pit** (2×1 · CornerPillars, SunkenFloorElevation) |
 | Wellness Center | **Treatment Suites** (9–11 tiles · OfficeMaze); **Spa Lounge** (9–11 tiles · CornerPillars); **Thermal Suite** (9–11 tiles · OfficeMaze) |
-| Pool | **Lap Pool** (2×1 · CornerPillars, GuestPerimeterPavilions); **Lagoon** (2×2 · CornerPillars, GuestPerimeterPavilions); **Spa Terrace** (8–11 tiles · CornerPillars) |
+| Pool | **Lap Pool** (2×1 · CornerPillars, GuestPerimeterPavilions · Open Floor); **Lagoon** (2×2 · CornerPillars, GuestPerimeterPavilions · Open Floor); **Spa Terrace** (8–11 tiles · CornerPillars) |
 | Theatre | **Auditorium** (2×1 · AcrossLowRows); **Cabaret** (10–12 tiles · CornerPillars); **Amphitheatre** (2×1 · AcrossLowRows); **Theatre in the Round** (10–12 tiles · ColumnRing); **Black Box** (8–10 tiles · CornerPillars) |
 | Bar & Lounge | **Lounge Bar** (8–10 tiles · ServiceCounter); **Pub** (9–11 tiles · CornerPillars); **Cocktail Club** (9–11 tiles · ColumnRing); **Island Bar** (10–12 tiles · CornerPillars); **Sunken Lounge** (9–11 tiles · SunkenFloorElevation, CornerPillars) |
 | Casino | **Slot Hall** (2×1 · LowRows); **Table Pits** (10–12 tiles · ColumnRing, CornerPillars); **High-Roller Salon** (7–9 tiles · CornerPillars); **Playground Floor** (2×1 · CornerPillars, SunkenFloorElevation) |
 | Exhibit Hall | **Gallery** (10–12 tiles · ThreeLanes); **Sculpture Court** (10–12 tiles · HubRing); **Enfilade** (10–12 tiles · OfficeMaze); **Loop Gallery** (10–12 tiles, Ring · CornerPillars); **Exhibit Maze** (10–12 tiles · FoldWalls) |
-| Grand Atrium | **Fountain Court** (2×2 · CornerPillars, HubRing); **Galleria** (2×2 · LowThreeLanes); **Sunken Court** (2×2 · SunkenCourtTerraces, Overpass); **Centrum** (2×2 · CornerPillars, MezzanineElevation) |
-| Restaurant | **Dining Room** (10–12 tiles · DividerWall); **Bistro** (8–10 tiles · DividerWall); **Banquet Hall** (2×1 · DividerWall); **Diner** (9–11 tiles · DividerWall); **Open Kitchen** (10–12 tiles · ServiceCounter); **Buffet Hall** (10–12 tiles · DividerWall); **Terrace Dining** (10–12 tiles · DividerWall, MezzanineElevation) |
-| Food Court | **Food Hall** (2×1 · WidePillarGrid, GuestPavilions); **Kiosk Ring** (2×1 · ColumnRing); **Night Market** (2×1 · LowThreeLanes); **Cafeteria** (2×1 · WidePillarGrid); **Scatter Servery** (2×1 · WidePillarGrid); **Seating Deck** (2×1 · RaisedMiddleTerraces, CornerPillars) |
+| Grand Atrium | **Fountain Court** (2×2 · CornerPillars, HubRing · Open Floor); **Galleria** (2×2 · LowThreeLanes · Open Floor); **Sunken Court** (2×2 · SunkenCourtTerraces, Overpass · Open Floor); **Centrum** (2×2 · CornerPillars, MezzanineElevation · Open Floor) |
+| Restaurant | **Dining Room** (10–12 tiles · DividerWall); **Bistro** (8–10 tiles · DividerWall); **Banquet Hall** (12–14 tiles · DividerWall, BanquetDaisElevation · Open Floor); **Diner** (9–11 tiles · DividerWall); **Open Kitchen** (10–12 tiles · ServiceCounter); **Buffet Hall** (10–12 tiles · DividerWall); **Terrace Dining** (10–12 tiles · DividerWall, MezzanineElevation) |
+| Food Court | **Food Hall** (2×1 · WidePillarGrid, GuestPavilions · Open Floor); **Kiosk Ring** (2×1 · ColumnRing); **Night Market** (2×1 · LowThreeLanes · Open Floor); **Cafeteria** (2×1 · WidePillarGrid); **Scatter Servery** (2×1 · WidePillarGrid · Open Floor); **Seating Deck** (2×1 · RaisedMiddleTerraces, CornerPillars · Open Floor) |
 | Kitchen | **Galley** (8–10 tiles · ServiceCounter, CornerPillars); **Line Kitchen** (9–11 tiles · LowRows); **Island Kitchen** (9–11 tiles · CornerPillars); **Zone Kitchen** (9–11 tiles · DividerWall); **Assembly Line** (8–10 tiles · CornerPillars) |
-| Promenade | **Arcade** (2×1 · CornerPillars); **Boulevard** (2×1 · LowThreeLanes) |
+| Promenade | **Arcade** (2×1 · CornerPillars · Open Floor); **Boulevard** (2×1 · LowThreeLanes · Open Floor); **Terraced Walk** (2×1 · RaisedWalksTerraces, Overpass, CornerPillars · Open Floor) |
 | Medical Bay | **Surgery** (9–11 tiles · DividerWall); **Clinic Bays** (2×1 · OfficeMaze) |
-| Ward | **Long Ward** (2×1 · LowRows); **Bay Ward** (2×1 · OfficeMaze); **Racetrack Ward** (2×1 · ColumnRing) |
+| Ward | **Long Ward** (2×1 · LowRows · Open Floor); **Bay Ward** (2×1 · OfficeMaze); **Racetrack Ward** (2×1 · ColumnRing · Open Floor) |
 | Pharmacy | **Counter Shop** (6–8 tiles · ServiceCounter, CornerPillars); **Dispensary Aisles** (8–10 tiles · ShelfRows); **Compounding Room** (8–10 tiles · DividerWall) |
 | Laundry | **Wash Hall** (2×1 · CornerPillars, PlatformElevation); **Launderette** (6–8 tiles · CornerPillars); **Pressing Room** (8–10 tiles · CornerPillars) |
 | Store | **General Store** (9–11 tiles · ShelfRows, StoreStockroom); **Boutique** (9–11 tiles · CornerPillars); **Duty-Free Hall** (10–12 tiles · CornerPillars) |
@@ -812,30 +812,30 @@ as worked examples; the layout assets in `Data/Level/Functions/Layouts/<Place>/`
 | Armory | **Rack Aisles** (8–10 tiles · ShelfRows); **Vault** (6–8 tiles · CornerPillars); **Issue Counter** (9–11 tiles · ServiceCounter) |
 | Barracks | **Bunk Rows** (10–12 tiles · LowRows); **Bunk Bays** (2×1 · OfficeMaze) |
 | Workshop | **Fab Shop** (10–12 tiles · CornerPillars); **Assembly Bay** (2×1 · ThreeLanes); **Tool Crib** (9–11 tiles · ServiceCounter) |
-| Processing Plant | **Line Hall** (2×1 · LowRows); **Sorting Floor** (2×1 · ThreeLanes); **Smeltery** (2×1 · WidePillarGrid) |
+| Processing Plant | **Line Hall** (2×1 · LowRows · Open Floor); **Sorting Floor** (2×1 · ThreeLanes · Open Floor); **Smeltery** (2×1 · WidePillarGrid · Open Floor) |
 | Life Support | **Scrubber Hall** (10–12 tiles · CornerPillars); **Plant Room** (9–11 tiles · DensePillarGrid); **Atmosphere Processor** (10–12 tiles · ColumnRing); **Air Garden** (10–12 tiles · WidePillarGrid) |
 | Engine Room | **Turbine Hall** (2×1 · CornerPillars); **Drive Gallery** (2×1 · LowRows); **Thruster Bay** (2×1 · CornerPillars); **Drive Core** (2×1 · ColumnRing); **Catwalk Hall** (2×1 · CornerPillars, MezzanineElevation) |
-| Power Distribution | **Switchgear** (9–11 tiles · CornerPillars); **Capacitor Hall** (2×1 · LowRows); **Substation** (10–12 tiles · ColumnRing) |
-| Waste Reclamation | **Sorting Line** (2×1 · LowRows); **Compactor Bay** (10–12 tiles · CornerPillars); **Incinerator Hall** (2×1 · WidePillarGrid, ServicePavilions) |
-| Fuel Depot | **Tank Row** (2×1 · CornerPillars); **Pump Room** (9–11 tiles · DensePillarGrid); **Bunkers** (2×1 · CornerPillars) |
-| Coolant Plant | **Radiator Gallery** (2×1 · ShelfRows); **Pump Hall** (2×1 · WidePillarGrid); **Cryo Loop** (10–12 tiles · ColumnRing) |
+| Power Distribution | **Switchgear** (9–11 tiles · CornerPillars); **Capacitor Hall** (2×1 · LowRows · Open Floor); **Substation** (10–12 tiles · ColumnRing) |
+| Waste Reclamation | **Sorting Line** (2×1 · LowRows · Open Floor); **Compactor Bay** (10–12 tiles · CornerPillars); **Incinerator Hall** (2×1 · WidePillarGrid, ServicePavilions · Open Floor) |
+| Fuel Depot | **Tank Row** (2×1 · CornerPillars · Open Floor); **Pump Room** (9–11 tiles · DensePillarGrid); **Bunkers** (2×1 · CornerPillars · Open Floor) |
+| Coolant Plant | **Radiator Gallery** (2×1 · ShelfRows); **Pump Hall** (2×1 · WidePillarGrid · Open Floor); **Cryo Loop** (10–12 tiles · ColumnRing) |
 | Maintenance Hub | **Crawlway** (7–9 tiles · CornerPillars); **Parts Store** (8–10 tiles · ShelfRows); **Repair Bay** (9–11 tiles · CornerPillars) |
 | Comms Array | **Signal Room** (9–11 tiles · AcrossLowRows); **Antenna Gallery** (10–12 tiles · ColumnRing); **Relay Closet** (7–9 tiles · CornerPillars) |
-| Bridge | **Command Deck** (2×1 · ColumnRing); **Flight Bridge** (2×1 · AcrossLowRows); **Horseshoe Bridge** (2×1 · CornerPillars); **Command Dais** (2×1 · CornerPillars, PlatformElevation) |
+| Bridge | **Command Deck** (2×1 · ColumnRing · Open Floor); **Flight Bridge** (2×1 · AcrossLowRows · Open Floor); **Horseshoe Bridge** (2×1 · CornerPillars · Open Floor); **Command Dais** (2×1 · CornerPillars, PlatformElevation · Open Floor) |
 | Control Room | **Operations** (9–11 tiles · AcrossLowRows); **Monitoring Ring** (10–12 tiles · ColumnRing); **Situation Room** (10–12 tiles · CornerPillars) |
 | Offices | **Cubicles** (9–11 tiles · OfficeMaze); **Open Plan** (2×1 · LowThreeLanes); **Executive Suite** (9–11 tiles · DividerWall) |
-| Hydroponics Bay | **Rack Rows** (2×1 · ShelfRows); **Grow Hall** (2×1 · LowThreeLanes); **Aquaponics Bay** (2×1 · WidePillarGrid) |
-| Farm | **Fields** (2×1 · the faction’s); **Orchard** (2×1 · the faction’s) |
-| Water Treatment | **Tank Farm** (2×1 · CornerPillars); **Filter Gallery** (2×1 · LowRows); **Settling Pools** (2×1 · CornerPillars); **Pump Station** (9–11 tiles · DensePillarGrid) |
+| Hydroponics Bay | **Rack Rows** (2×1 · ShelfRows); **Grow Hall** (2×1 · LowThreeLanes · Open Floor); **Aquaponics Bay** (2×1 · WidePillarGrid · Open Floor) |
+| Farm | **Fields** (2×1 · the faction’s · Open Floor); **Orchard** (2×1 · the faction’s · Open Floor) |
+| Water Treatment | **Tank Farm** (2×1 · CornerPillars · Open Floor); **Filter Gallery** (2×1 · LowRows · Open Floor); **Settling Pools** (2×1 · CornerPillars · Open Floor); **Pump Station** (9–11 tiles · DensePillarGrid) |
 | Laboratory | **Wet Lab** (9–11 tiles · DividerWall); **Clean Rooms** (2×1 · OfficeMaze); **Island Benches** (10–12 tiles · CornerPillars) |
 | Data Center | **Server Aisles** (8–10 tiles · ShelfRows); **Core Vault** (9–11 tiles · ColumnRing); **Rack Pods** (9–11 tiles · CornerPillars) |
 | Library | **Stacks** (10–12 tiles · ShelfRows); **Reading Hall** (2×1 · WidePillarGrid); **Rotunda** (10–12 tiles · ColumnRing); **Mezzanine Stacks** (10–12 tiles · CornerPillars, MezzanineElevation) |
 | Chapel | **Nave** (9–11 tiles · AcrossLowRows); **Round Chapel** (9–11 tiles · ColumnRing); **Meditation Room** (7–9 tiles · CornerPillars); **Raised Chancel** (9–11 tiles · PlatformElevation) |
 | Shrine | **Alcove Shrine** (6–8 tiles · ColumnRing); **Garden Shrine** (7–9 tiles · CornerPillars); **Lantern Walk** (6–8 tiles · CornerPillars) |
 | Lobby | **Reception Hall** (1×1 · CornerPillars, HubRing); **Waiting Lounge** (9–11 tiles · LowRows); **Rotunda Lobby** (10–12 tiles · ColumnRing) |
-| Cargo Bay | **Container Yard** (2×1 · DensePillarGrid, ServicePavilions); **Loading Dock** (2×1 · ThreeLanes); **Dock Neck** (2×1, Waist · WidePillarGrid); **Split Deck** (2×1 · SplitLevelTerraces); **Ro-Ro Deck** (2×1 · LowThreeLanes); **Logistics Module** (7–9 tiles · CornerPillars); **Loading Platform** (2×1 · CornerPillars, PlatformElevation) |
+| Cargo Bay | **Container Yard** (2×1 · DensePillarGrid, ServicePavilions · Open Floor); **Loading Dock** (2×1 · ThreeLanes · Open Floor); **Dock Neck** (2×1, Waist · WidePillarGrid · Open Floor); **Split Deck** (2×1 · SplitLevelTerraces · Open Floor); **Ro-Ro Deck** (2×1 · LowThreeLanes · Open Floor); **Logistics Module** (7–9 tiles · CornerPillars); **Loading Platform** (2×1 · CornerPillars, PlatformElevation · Open Floor) |
 | Docking Bay | **Airlock Hall** (1×1 · WidePillarGrid, ServicePerimeterPavilions); **Fuel Dock** (1×1 · CornerPillars); **Customs Hall** (1×1 · CheckpointBarrier) |
-| Hangar | **Flight Deck** (2×2 · CornerPillars, ServicePerimeterPavilions); **Maintenance Bay** (2×1 · CornerPillars, ServicePavilions); **Launch Bay** (2×1 · ThreeLanes); **Service Pit** (2×1 · BridgedSunkenFloorElevation, CornerPillars) |
+| Hangar | **Flight Deck** (2×2 · CornerPillars, ServicePerimeterPavilions · Open Floor); **Maintenance Bay** (2×1 · CornerPillars, ServicePavilions · Open Floor); **Launch Bay** (2×1 · ThreeLanes); **Service Pit** (2×1 · BridgedSunkenFloorElevation, CornerPillars · Open Floor) |
 | Escape Pod Bay | **Pod Gallery** (8–10 tiles · CornerPillars); **Muster Station** (9–11 tiles · LowRows); **Launch Ring** (9–11 tiles · ColumnRing) |
 | Storage | **Shelf Aisles** (8–10 tiles · ShelfRows); **Crate Stacks** (8–10 tiles · WideShelfRows); **Aisle Comb** (8–10 tiles, Comb · ShelfRows); **Cage Store** (9–11 tiles · StorageCages); **High Bay** (9–12 tiles · PalletRackRows) |
 

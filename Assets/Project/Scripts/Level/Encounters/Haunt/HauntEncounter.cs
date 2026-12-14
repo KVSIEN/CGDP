@@ -64,7 +64,7 @@ namespace CGD.Level
 
         private void PlaceAnchor(Vector3 spot)
         {
-            HealthManager anchor = Instantiate(Settings.HauntAnchorPrefab, spot, Quaternion.Euler(0f, Context.Random.Range(0, 360), 0f), Context.Level);
+            HealthManager anchor = Instantiate(Settings.HauntAnchorPrefab, spot, Quaternion.Euler(0f, Context.Random.Range(0, 360), 0f), transform);
             anchor.OnDeath += BreakAnchor;
             _anchors++;
             _anchorsLeft++;

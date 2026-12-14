@@ -39,6 +39,7 @@ namespace CGD.Level
         // way round a room that had one (RoomFlank).
         // `elevation`: floor levels added after that to a room with too little of them (ElevationBudget),
         // as long as `anchors`, the room's required pieces, still fit (RoomAnchorFit).
+        // Neither budget touches a room whose layout is one open floor (RoomLayout.OpenFloor).
         // `entranceClimb`: how many levels the floor in front of each of the room's doorways may be
         // raised by (RaisableEntrance), as far as its corridor climbs; null or 0 keeps it on level 0.
         // `style`: the holding faction's leanings at the room's strength (FactionLeanings): a barrier
@@ -98,10 +99,11 @@ namespace CGD.Level
                 // Columns crowded by a wall step away (or go) before the budget judges the room, so
                 // it makes up for any that went, and again after, for walls the budget put up.
                 structure.MovePillarsOffWalls();
-                if (budget != null && budget.Needs(structure, target))
+                bool openFloor = room.RoomLayout != null && room.RoomLayout.OpenFloor;
+                if (!openFloor && budget != null && budget.Needs(structure, target))
                     structure = budget.Apply(structure, random, target, KeepsFlank(structure, arrival));
                 structure.MovePillarsOffWalls();
-                if (elevation != null && elevation.Needs(structure))
+                if (!openFloor && elevation != null && elevation.Needs(structure))
                     structure = AddLevels(elevation, structure, room, random, anchors, style.ElevationLean);
             }
 

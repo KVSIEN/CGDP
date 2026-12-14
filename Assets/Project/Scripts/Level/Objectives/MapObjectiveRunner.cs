@@ -126,7 +126,7 @@ namespace CGD.Level
         {
             if (step.Done) return;
             Vector3 spot = _populator.TryTakeSpot(step.Room, out Vector3 free) ? free : _populator.RoomCenter(step.Room);
-            step.Marker = CreateMarker(step.Action == ObjectiveAction.Clear ? _populator.RoomCenter(step.Room) : spot);
+            step.Marker = CreateMarker(step.Room, step.Action == ObjectiveAction.Clear ? _populator.RoomCenter(step.Room) : spot);
 
             switch (step.Action)
             {
@@ -168,7 +168,7 @@ namespace CGD.Level
                 Complete(step);
                 return;
             }
-            LockTerminal console = Instantiate(_settings.ConsolePrefab, spot, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), transform);
+            LockTerminal console = Instantiate(_settings.ConsolePrefab, spot, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), _populator.ParentFor(step.Room));
             console.SetLabel("Activate  Console");
             console.SwitchedOn += _ => Complete(step);
         }
@@ -222,7 +222,7 @@ namespace CGD.Level
 
             LevelRoom room = running.Steps[running.Steps.Count - 1].Room;
             Vector3 spot = _populator.TryTakeSpot(room, out Vector3 free) ? free : _populator.RoomCenter(room);
-            GameObject cache = Instantiate(_settings.RewardCachePrefab, spot, Quaternion.identity, transform);
+            GameObject cache = Instantiate(_settings.RewardCachePrefab, spot, Quaternion.identity, _populator.ParentFor(room));
             // By the objective's place in the plan, so completing them in any order pays the same.
             ISeedable.SeedAll(cache, _rewardSeed.Derive(_running.IndexOf(running)));
 
@@ -232,10 +232,10 @@ namespace CGD.Level
             FeedbackBus.Notify("A reward cache has appeared", NotificationStyle.Reward);
         }
 
-        private GameObject CreateMarker(Vector3 position)
+        private GameObject CreateMarker(LevelRoom room, Vector3 position)
         {
             var marker = new GameObject("ObjectiveMarker");
-            marker.transform.SetParent(transform, false);
+            marker.transform.SetParent(_populator.ParentFor(room), false);
             marker.transform.position = position;
             marker.AddComponent<MapMarker>().Configure(MapMarkerShape.Diamond, _settings.MarkerColor, MarkerSize);
             return marker;

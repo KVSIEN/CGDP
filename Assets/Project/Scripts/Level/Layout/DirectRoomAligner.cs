@@ -6,17 +6,20 @@ using CGD.Map;
 namespace CGD.Level
 {
     // Moves rooms so that the two ends of a direct connection touch: one side is shifted until
-    // a doorway of each opens onto the same tile, leaving a single tile between them. Rooms
-    // already fitted together form a group that moves as one, so every earlier fit stays valid
-    // and a chain or a ring of rooms can be fitted door to door. Two rooms of the same group
-    // are only linked when their doorways already face each other. Where the shapes can't sit
-    // that close, the pair is pulled together as far as they allow and joined by a straight
-    // run of tiles: every pair that can touch is fitted first, then every pair one tile further
+    // a doorway of each meets the other's, the rooms standing wall to wall with the doorway an
+    // opening in the wall they share. Rooms already fitted together form a group that moves as
+    // one, so every earlier fit stays valid and a chain or a ring of rooms can be fitted door to
+    // door. Two rooms of the same group are only linked when their doorways already face each
+    // other. Where the shapes can't sit that close (or a room can't share a wall: CanShareWall),
+    // the pair is pulled together as far as they allow and joined by a straight run of tiles:
+    // every pair that can stand wall to wall is fitted first, then every pair a single tile
     // apart, and so on. A pair no such run can join keeps an ordinary hallway and a warning
     // says so.
     public class DirectRoomAligner
     {
-        // Empty tiles kept between the two rooms a direct door joins (the doorway tile).
+        // The `gap` of rooms standing wall to wall: one less than a single tile between them.
+        private const int WallToWall = -1;
+        // Empty tiles kept between the two rooms a direct door joins, unless they share a wall.
         private const int Clearance = 1;
         // Empty tiles kept from every other room: a hallway and the wall on each side of it.
         private const int CorridorClearance = 3;
@@ -44,7 +47,7 @@ namespace CGD.Level
                     && a.Deck == b.Deck)
                     waiting.Add(connection);
 
-            for (int gap = 0; gap <= _maxGap && waiting.Count > 0; gap++)
+            for (int gap = WallToWall; gap <= _maxGap && waiting.Count > 0; gap++)
                 for (int i = 0; i < waiting.Count; i++)
                     if (TryJoin(layout, waiting[i], gap, groups, links))
                         waiting.RemoveAt(i--);
@@ -54,11 +57,14 @@ namespace CGD.Level
             return links;
         }
 
-        // Links the connection's rooms `gap` tiles further apart than touching, moving one
-        // side's group if they aren't already in the same one.
+        // Links the connection's rooms `gap` tiles further apart than a single tile between them
+        // (WallToWall: none at all), moving one side's group if they aren't already in the same one.
+        // An area's rooms keep the tile between them: AreaThresholds opens it and the gap beside it
+        // into their threshold.
         private bool TryJoin(LevelLayout layout, MapConnection connection, int gap, Dictionary<int, HashSet<int>> groups,
                              Dictionary<MapConnection, DirectLink> links)
         {
+            if (gap == WallToWall && layout.AreaJoinedBy(connection) != null) return false;
             LevelRoom a = layout.Rooms[connection.A], b = layout.Rooms[connection.B];
             HashSet<int> groupA = GroupOf(groups, a), groupB = GroupOf(groups, b);
             if (groupA == groupB)
@@ -117,11 +123,17 @@ namespace CGD.Level
         }
 
         // The shortest shift of `moving` that puts one doorway of `mover` face to face with one
-        // of `fixedRoom`, `gap` tiles further apart than touching. Offsets are applied to
+        // of `fixedRoom`, `gap` tiles further apart than a single tile between them. Offsets are applied to
         // `mover`'s current sockets.
         private static bool TryFit(LevelLayout layout, LevelRoom fixedRoom, LevelRoom mover, HashSet<int> moving, int maxShift, int gap,
                                    Dictionary<MapConnection, DirectLink> links, out Fit best)
         {
+            if (gap == WallToWall && !(CanShareWall(fixedRoom) && CanShareWall(mover)))
+            {
+                best = default;
+                return false;
+            }
+
             var fits = new List<(int shift, float aside, int order, DoorSocket f, DoorSocket m, Vector2Int offset)>();
             foreach (DoorSocket f in fixedRoom.Footprint.Sockets)
                 foreach (DoorSocket m in mover.Footprint.Sockets)
@@ -153,10 +165,13 @@ namespace CGD.Level
             var fixedLinks  = new HashSet<Vector2Int>();
             // The rooms the mover already opens into: fitted round it, they may sit close to the room it now joins.
             var besideMover = new HashSet<int>();
+            // And the rooms the fixed room already opens into, which the mover may meet at its corners.
+            var besideFixed = new HashSet<int>();
             // Only the links on this pair's deck can come in its way (a direct door never changes deck).
             foreach (var (connection, link) in links)
             {
                 if (connection.Connects(mover.Node.Id)) besideMover.Add(connection.Other(mover.Node.Id));
+                if (connection.Connects(fixedRoom.Node.Id)) besideFixed.Add(connection.Other(fixedRoom.Node.Id));
                 if (layout.Rooms.TryGetValue(connection.A, out LevelRoom end) && end.Deck == fixedRoom.Deck)
                     (moving.Contains(connection.A) ? movingLinks : fixedLinks).UnionWith(link.Tiles);
             }
@@ -170,7 +185,7 @@ namespace CGD.Level
                 if (!IsRunClear(layout, moving, fixedRoom, mover, offset, tiles, movingLinks, fixedLinks)) continue;
 
                 if (!clearAt.TryGetValue(offset, out bool clear))
-                    clearAt[offset] = clear = IsClear(layout, moving, fixedRoom, mover, besideMover, offset, movingLinks, fixedLinks);
+                    clearAt[offset] = clear = IsClear(layout, moving, fixedRoom, mover, besideMover, besideFixed, offset, movingLinks, fixedLinks, gap == WallToWall);
                 if (!clear) continue;
 
                 best = new Fit(offset, tiles, f.Inside, m.Inside + offset);
@@ -212,7 +227,9 @@ namespace CGD.Level
         private static bool HasLink(Vector2Int tile, Vector2Int offset, HashSet<Vector2Int> movingLinks, HashSet<Vector2Int> fixedLinks) =>
             fixedLinks.Contains(tile) || movingLinks.Contains(tile - offset);
 
-        // The shifted rooms keep Clearance from the room they are joined to and a corridor's width
+        // The shifted rooms keep Clearance from the room they are joined to (`wallToWall`: the mover
+        // may stand right against it, sharing its wall, and against the rooms already fitted round it,
+        // near it, so rooms fitted wall to wall round one room meet at its corners) and a corridor's width
         // from every other room outside them, so the hallways still to be routed can pass. Of the
         // mover's group, only the mover may face the joined room from closer than a corridor's width,
         // and the rooms it already opens into only right beside it, as rooms fitted round one room
@@ -220,7 +237,8 @@ namespace CGD.Level
         // and wall the hallways off into a long way round. Neither the rooms nor the links moving
         // with them may come up against a link or room left behind.
         private static bool IsClear(LevelLayout layout, HashSet<int> moving, LevelRoom fixedRoom, LevelRoom mover, HashSet<int> besideMover,
-                                    Vector2Int offset, HashSet<Vector2Int> movingLinks, HashSet<Vector2Int> fixedLinks)
+                                    HashSet<int> besideFixed, Vector2Int offset, HashSet<Vector2Int> movingLinks,
+                                    HashSet<Vector2Int> fixedLinks, bool wallToWall)
         {
             foreach (int id in moving)
             {
@@ -237,8 +255,11 @@ namespace CGD.Level
 
                             LevelRoom other = layout.RoomAt(fixedRoom.Deck, near);
                             if (other == null || moving.Contains(other.Node.Id)) continue;
-                            if (distance <= Clearance) return false;
-                            if (other.Node.Id != fixedRoom.Node.Id) return false;
+                            bool againstWall = wallToWall && distance > 0 && id == mover.Node.Id && other == fixedRoom;
+                            bool besideJoined = wallToWall && distance > 0 && id == mover.Node.Id && besideFixed.Contains(other.Node.Id)
+                                             && IsWithin(fixedRoom.Footprint, near, CorridorClearance);
+                            if (distance <= Clearance && !againstWall && !besideJoined) return false;
+                            if (other.Node.Id != fixedRoom.Node.Id && !besideJoined) return false;
                             bool mayCome = id == mover.Node.Id || (besideMover.Contains(id) && IsWithin(mover.Footprint, tile, CorridorClearance));
                             if (!mayCome) return false;
                         }
@@ -255,6 +276,11 @@ namespace CGD.Level
                 }
             return true;
         }
+
+        // A room shares a wall with the next one unless its walls aren't on its tile edges where
+        // the other's floor would be: curved walls cut across the ring of tiles round the room, and
+        // a hand-built landmark brings its own walls.
+        private static bool CanShareWall(LevelRoom room) => !room.Footprint.CurvedWalls && room.Landmark == null;
 
         // Whether a tile of the footprint is within `reach` steps of `tile`, corners counting as one.
         private static bool IsWithin(RoomFootprint footprint, Vector2Int tile, int reach)

@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 using CGD.Core;
+using CGD.Editor;
 using CGD.Level;
 using static CGD.Tests.RoomTestKit;
 
@@ -198,6 +200,35 @@ namespace CGD.Tests
                 {
                     Vector2Int tile = TileOf(prop);
                     Assert.IsTrue(room.IsWall(tile, -Forward(prop)), $"seed {seed}: prop on {tile} faces {Forward(prop)} but has no wall behind it");
+                }
+            }
+        }
+
+        // A solid wall prop, shallow or deep, stands with its back on the face of the room's wall.
+        [Test]
+        public void SolidWallPropsStandFlushAgainstTheWall([Values("Locker", "VendingMachine", "Bunk")] string name)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PlaceholderPropBuilder.PathFor(name));
+            Assert.That(prefab, Is.Not.Null, name);
+            Assert.That(PropReach.TryGetBehindOrigin(prefab, out float behind), Is.True, $"{name} has nothing solid");
+
+            for (int seed = 0; seed < Seeds; seed++)
+            {
+                RoomStructure room = Room(10, 10, new Vector2Int(0, 4));
+                RoomPropPlanner planner = Planner(room, seed);
+                RoomPropPlacement placement = Placement(4, 4, PropFacing.AgainstWall);
+                placement.Prefabs = new[] { prefab };
+                placement.On = RoomTileTags.Edge;
+                planner.Add(placement);
+
+                Assert.That(planner.Planned.Count, Is.GreaterThan(0), $"seed {seed}");
+                foreach (PlannedProp prop in planner.Planned)
+                {
+                    Vector2 back = prop.Position - (Vector2)Forward(prop) * (behind / PropWallClearance.TileMetres);
+                    Vector2Int wall = -Forward(prop);
+                    float face = wall.x != 0 ? (wall.x > 0 ? TileOf(prop).x + 1 : TileOf(prop).x) : (wall.y > 0 ? TileOf(prop).y + 1 : TileOf(prop).y);
+                    float reach = wall.x != 0 ? back.x : back.y;
+                    Assert.That(reach, Is.EqualTo(face).Within(0.002f), $"seed {seed}: {name} at {prop.Position} isn't flush with its wall");
                 }
             }
         }

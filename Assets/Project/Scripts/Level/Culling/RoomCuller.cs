@@ -8,7 +8,8 @@ namespace CGD.Level
     // occlusion culling, but each room's props are separate renderers, hundreds in a big level,
     // and those in rooms behind walls are switched off until a doorway toward them comes into view. Only how they are drawn changes,
     // and the props' own lights (PracticalLight: a VOID street's lamps) go dark with them; colliders,
-    // room lights and enemies are untouched. Added by LevelBuilder; disabling it shows everything,
+    // room lights and enemies are untouched, and while the camera is switched off (the AI Simulator's
+    // spectator) everything is drawn. Added by LevelBuilder; disabling it shows everything,
     // so it can be compared on and off (/cull in the dev console) while profiling.
     public class RoomCuller : MonoBehaviour
     {
@@ -63,8 +64,16 @@ namespace CGD.Level
 
         private void LateUpdate()
         {
-            if (_camera == null || _portals == null || Time.unscaledTime < _nextCheck) return;
+            if (_portals == null || Time.unscaledTime < _nextCheck) return;
             _nextCheck = Time.unscaledTime + CheckEvery;
+
+            // What the camera can't see only counts while it is the one drawing: with it switched
+            // off (the AI Simulator's spectator takes over then) another camera may look anywhere.
+            if (_camera == null || !_camera.isActiveAndEnabled)
+            {
+                ShowAll();
+                return;
+            }
 
             GeometryUtility.CalculateFrustumPlanes(_camera, _planes);
             if (!_portals.TryVisible(_level.InverseTransformPoint(_camera.transform.position), _inView, MaxDepth, _visible, PlayerRoom()))
