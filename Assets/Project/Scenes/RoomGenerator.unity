@@ -1068,8 +1068,8 @@ MonoBehaviour:
   _playAs: 0
   _room:
     SeedText: 
-    AnyType: 0
-    Type: 0
+    AnyType: 1
+    Type: 1
     Category: 0
     Place: 
     Layout: 
