@@ -65,6 +65,14 @@ namespace CGD.Level
                 structure.Tag(opening.Other, RoomTileTags.Access);
             }
             foreach (string room in blueprint.Missing) structure.NoteLeftOut(room);
+            GameObject blind = blueprint.Plan != null ? blueprint.Plan.BlindDoor : null;
+            if (blind != null)
+                foreach (BuildingDoor spot in blueprint.BlindDoors)
+                    if (structure.Contains(spot.A) && structure.Contains(spot.B))
+                    {
+                        Vector2Int wall = spot.B - spot.A;
+                        structure.AddFixture(new StructureFixture(PropWallClearance.WallSpot(spot.A, wall, blind, WorldSite.WallSetBack), -wall, blind));
+                    }
             foreach (PlannedSpace space in blueprint.Spaces)
             {
                 TagWalls(structure, space.Rect);

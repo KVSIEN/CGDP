@@ -15,6 +15,8 @@ MonoBehaviour:
   _displayName: Tenement
   _hallTiles: 1
   _hallFunction: {fileID: 0}
+  _blindDoorChance: 0.5
+  _blindDoor: {fileID: 7400000000000000, guid: 18cd830551ba4db9b84339156341ea27, type: 3}
   _rearDoorChance: 0.7
   _connectingDoorChance: 0.15
   _doorHeight: 2.6

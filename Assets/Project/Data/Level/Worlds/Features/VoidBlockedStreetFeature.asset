@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fec48fa8778743c9a736a2edcc020540, type: 3}
+  m_Name: VoidBlockedStreetFeature
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Level.DeadEndFeature
+  _displayName: Blocked Street
+  _wallHeight: 1.2
+  _back: {fileID: 6906065216663407416, guid: 16ade9b7b28740f18182730c2618fda0, type: 3}
+  _backHeight: 1.2

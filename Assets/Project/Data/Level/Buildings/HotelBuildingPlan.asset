@@ -15,7 +15,10 @@ MonoBehaviour:
   _displayName: Hotel
   _hallTiles: 1
   _hallFunction: {fileID: 0}
+  _largeLot: 1
   _frontSign: {fileID: 2859692741343339187, guid: dfccf18c15f943829ba468924aed8632, type: 3}
+  _blindDoorChance: 0.6
+  _blindDoor: {fileID: 7400000000000000, guid: 18cd830551ba4db9b84339156341ea27, type: 3}
   _rearDoorChance: 0.5
   _connectingDoorChance: 0.35
   _doorHeight: 2.6

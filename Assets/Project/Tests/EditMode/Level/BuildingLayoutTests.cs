@@ -176,6 +176,39 @@ namespace CGD.Tests
         }
 
         [Test]
+        public void ABlindDoorStandsOnAHallWallWhereThereIsNoDoor()
+        {
+            BuildingPlan plan = School();
+            var door = new GameObject("Door");
+            Set(plan, "_blindDoorChance", 1f);
+            Set(plan, "_blindDoor", door);
+            try
+            {
+                for (int seed = 0; seed < Seeds; seed++)
+                {
+                    BuildingBlueprint blueprint = new BuildingLayoutPlanner(plan).Plan(new RectInt(0, 0, 16, 12), Vector2Int.up, Stream(seed));
+                    Assert.AreEqual(1, blueprint.BlindDoors.Count, $"seed {seed}: no blind door");
+
+                    var owner = new Dictionary<Vector2Int, int>();
+                    for (int i = 0; i < blueprint.Spaces.Count; i++)
+                        foreach (Vector2Int tile in blueprint.Spaces[i].Rect.allPositionsWithin) owner[tile] = i;
+
+                    BuildingDoor blind = blueprint.BlindDoors[0];
+                    Assert.IsTrue(blueprint.Spaces[owner[blind.A]].IsHall, $"seed {seed}: the blind door isn't on the hall");
+                    Assert.IsFalse(blueprint.Spaces[owner[blind.B]].IsHall, $"seed {seed}: the blind door isn't on a wall");
+                    Assert.AreEqual(1, Mathf.Abs(blind.A.x - blind.B.x) + Mathf.Abs(blind.A.y - blind.B.y));
+                    Assert.IsFalse(blueprint.Doors.Exists(d => (d.A == blind.A && d.B == blind.B) || (d.A == blind.B && d.B == blind.A)),
+                                   $"seed {seed}: the blind door stands in a real doorway");
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(door);
+                Object.DestroyImmediate(plan);
+            }
+        }
+
+        [Test]
         public void RequiredRoomsAreBuiltWhenTheyFit()
         {
             BuildingPlan plan = School();
@@ -319,6 +352,44 @@ namespace CGD.Tests
                         innerWalls++;
                     }
                 Assert.Greater(innerWalls, 0, "the buildings have no inner walls");
+            }
+            finally
+            {
+                Object.DestroyImmediate(rule);
+                Object.DestroyImmediate(plan);
+            }
+        }
+
+        [Test]
+        public void LotsOnlyMergeForPlansThatWantALargeLot()
+        {
+            BuildingPlan plan = School();
+            var lot = new TownLot();
+            Set(lot, "_plan", plan);
+            Set(lot, "_weight", 1f);
+            var rule = ScriptableObject.CreateInstance<TownStructureRule>();
+            Set(rule, "_lots", new[] { lot });
+            Set(rule, "_emptyLotChance", 0f);
+            Set(rule, "_mergedMost", 40);
+            try
+            {
+                int Roofed(float mergeChance)
+                {
+                    Set(rule, "_mergeChance", mergeChance);
+                    RoomStructure town = Room(40, 40, new Vector2Int(0, 20), new Vector2Int(39, 20));
+                    rule.Apply(town, Stream(3));
+                    town.AssignZones();
+                    int roofed = 0;
+                    foreach (Vector2Int tile in town.Footprint.Tiles)
+                        if (town.IsRoofed(tile)) roofed++;
+                    return roofed;
+                }
+
+                int plain = Roofed(0f);
+                Assert.AreEqual(plain, Roofed(1f), "a plan that wants no large lot was given a merged one");
+
+                Set(plan, "_largeLot", true);
+                Assert.Greater(Roofed(1f), 0, "merged lots got no building");
             }
             finally
             {

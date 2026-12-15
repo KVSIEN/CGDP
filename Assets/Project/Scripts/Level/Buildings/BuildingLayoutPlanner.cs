@@ -97,7 +97,25 @@ namespace CGD.Level
                     AddConnectingDoors(blueprint, frame, side, random);
             if (rearDoor && _plan.RearDoorChance > 0f && random.Chance(_plan.RearDoorChance))
                 blueprint.RearDoor = new BuildingDoor(frame.At(frame.Depth - 1, middle), frame.At(frame.Depth, middle));
+            if (_plan.BlindDoorChance > 0f && random.Chance(_plan.BlindDoorChance))
+                AddBlindDoor(blueprint, frame, sides, flank, random);
             return blueprint;
+        }
+
+        // One door too many on a hall wall: a spot along a side of the hall where its wall has no door.
+        private static void AddBlindDoor(BuildingBlueprint blueprint, LotFrame frame, Side[] sides, int flank, RandomStream random)
+        {
+            var spots = new List<BuildingDoor>();
+            foreach (Side side in sides)
+            {
+                if (!side.Exists) continue;
+                for (int u = 0; u < flank; u++)
+                {
+                    var spot = new BuildingDoor(frame.At(u, side.HallRow), frame.At(u, side.RoomRow));
+                    if (!blueprint.Doors.Exists(door => (door.A == spot.A && door.B == spot.B) || (door.A == spot.B && door.B == spot.A))) spots.Add(spot);
+                }
+            }
+            if (spots.Count > 0) blueprint.BlindDoors.Add(random.Pick(spots));
         }
 
         // A door through the wall between each pair of neighbouring rooms down one side of the hall, by chance.

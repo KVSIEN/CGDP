@@ -16,6 +16,8 @@ MonoBehaviour:
   _hallTiles: 1
   _hallFunction: {fileID: 0}
   _frontSign: {fileID: 2859692741343339187, guid: 9a9dc3ef7a294c6b9703badd5eb23d5d, type: 3}
+  _blindDoorChance: 0.2
+  _blindDoor: {fileID: 7400000000000000, guid: 18cd830551ba4db9b84339156341ea27, type: 3}
   _rearDoorChance: 0.35
   _connectingDoorChance: 0.2
   _doorHeight: 2.6

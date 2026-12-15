@@ -15,6 +15,8 @@ MonoBehaviour:
   _displayName: Church
   _hallTiles: 1
   _hallFunction: {fileID: 0}
+  _blindDoorChance: 0.2
+  _blindDoor: {fileID: 7400000000000000, guid: 18cd830551ba4db9b84339156341ea27, type: 3}
   _rearDoorChance: 0.3
   _connectingDoorChance: 0.2
   _doorHeight: 2.6

@@ -25,6 +25,8 @@ namespace CGD.Level
         public List<BuildingDoor> Doors { get; } = new();
         // Tile inside the building, then the tile outside it.
         public BuildingDoor FrontDoor { get; set; }
+        // Doors that lead nowhere: the hall's tile, then the room's tile behind the wall it stands on.
+        public List<BuildingDoor> BlindDoors { get; } = new();
         // A way out the back, onto the street or alley behind: the tile inside, then the tile outside. Null for none.
         public BuildingDoor? RearDoor { get; set; }
         // The room across the far end of the hall (BuildingSpacePlacement.Back), if the plan has one.

@@ -46,6 +46,10 @@ namespace CGD.Level
         [SerializeField, Range(0f, 1f)] private float _emptyLotChance = 0.15f;
         [Tooltip("Metres tall the inside of every building is, its roof and inner walls (their fronts still reach the room's full wall height). 0 = as tall as the room")]
         [SerializeField, Min(0f)] private float _storeyHeight;
+        [Tooltip("Chance two lots one above the other (along a column) are one big lot, the street between them built over, for the plans that want one (BuildingPlan › Large Lot). 0 = never")]
+        [SerializeField, Range(0f, 1f)] private float _mergeChance;
+        [Tooltip("Most tiles deep a merged lot is; a pair that would be deeper stays two lots")]
+        [SerializeField, Min(8)] private int _mergedMost = 16;
         [Tooltip("What hangs the signs of the buildings whose plans have one (BuildingPlan › Front Sign): a route feature whose piece takes the building's sign. Their fronts are then left out of Features. Empty = no signs of their own")]
         [SerializeField] private WorldFeature _signs;
         [Tooltip("What furnishes the streets and plazas (benches, lamp posts, parked carts). Empty = bare streets")]
@@ -77,14 +81,18 @@ namespace CGD.Level
                 built.Add(hosted.Value);
                 fronts.Add((hosted.Value, hostFront, hostPlan));
             }
-            foreach ((int x, int width) in columns)
-                foreach ((int y, int depth) in rows)
+            Dictionary<(int column, int row), RectInt> merged = MergeLots(columns, rows, hosted, random.Fork("merge"));
+            for (int c = 0; c < columns.Count; c++)
+                for (int r = 0; r < rows.Count; r++)
                 {
-                    var lot = new RectInt(x, y, width, depth);
+                    // The second half of a merged lot is part of the first's.
+                    if (merged.ContainsKey((c, r - 1))) continue;
+                    bool large = merged.TryGetValue((c, r), out RectInt lot);
+                    if (!large) lot = new RectInt(columns[c].start, rows[r].start, columns[c].size, rows[r].size);
                     if (hosted.HasValue && lot.Equals(hosted.Value)) continue;
                     bool leftOpen = random.Chance(_emptyLotChance);
                     if (!IsClear(structure, lot)) continue;
-                    if (!leftOpen && TryBuild(structure, lot, random, place?.Function, out Vector2Int front, out BuildingPlan plan))
+                    if (!leftOpen && TryBuild(structure, lot, random, place?.Function, large, out Vector2Int front, out BuildingPlan plan))
                     {
                         built.Add(lot);
                         fronts.Add((lot, front, plan));
@@ -101,7 +109,7 @@ namespace CGD.Level
             // as every lot is: without it a strip as wide as a street and a lot together runs bare
             // along the walls. It draws nothing, so the buildings stand as they did.
             AddLeftover(structure, columns, rows, columnLeft, rowLeft, empty);
-            List<WorldSite> sites = Sites(structure, columns, rows, empty, built, fronts);
+            List<WorldSite> sites = Sites(structure, columns, rows, empty, built, fronts, merged);
             HangSigns(sites, random.Fork("signs"));
             _features.BuildOn(sites, random.Fork("features"));
         }
@@ -129,7 +137,8 @@ namespace CGD.Level
         // buildings of its own to keep clear of (it runs between them), and its path runs down its
         // middle; a front's path runs along the building's front wall, a tile out from it.
         private List<WorldSite> Sites(RoomStructure structure, List<(int start, int size)> columns, List<(int start, int size)> rows,
-                                      List<RectInt> empty, List<RectInt> built, List<(RectInt lot, Vector2Int front, BuildingPlan plan)> fronts)
+                                      List<RectInt> empty, List<RectInt> built, List<(RectInt lot, Vector2Int front, BuildingPlan plan)> fronts,
+                                      Dictionary<(int column, int row), RectInt> merged)
         {
             Vector2 wayIn = WorldSite.WayInto(structure);
             var sites = new List<WorldSite>();
@@ -144,7 +153,9 @@ namespace CGD.Level
             for (int i = 0; i + 1 < rows.Count; i++)
             {
                 int y = rows[i].start + rows[i].size, across = rows[i + 1].start - y;
-                foreach ((int x, int width) in columns) ways.Add((WayKind(across), new RectInt(x, y, width, across), Vector2Int.right));
+                for (int c = 0; c < columns.Count; c++)
+                    // The street a merged lot's building stands over is no way through.
+                    if (!merged.ContainsKey((c, i))) ways.Add((WayKind(across), new RectInt(columns[c].start, y, columns[c].size, across), Vector2Int.right));
             }
             foreach (SiteSlot slot in new[] { SiteSlot.Alley, SiteSlot.Lane })
                 foreach ((SiteSlot kind, RectInt area, Vector2Int along) in ways)
@@ -189,6 +200,39 @@ namespace CGD.Level
             }
             leftover = spans.Count > 0 && to - at >= _streetTiles ? (at, to - at) : null;
             return spans;
+        }
+
+        // Pairs of lots that are one big lot, with the street between them built over: a hospital, a
+        // school or a hotel that wants more than one lot's length. Keyed by the first lot's column and
+        // row, the second being the row after; only along a column, only where the whole stays within
+        // Merged Most tiles, and only when a plan on the lot list wants a large lot. Never the room's
+        // hosted lot. Drawn from a stream of its own, so with Merge Chance 0 nothing else moves.
+        private Dictionary<(int column, int row), RectInt> MergeLots(List<(int start, int size)> columns, List<(int start, int size)> rows,
+                                                                    RectInt? hosted, RandomStream random)
+        {
+            var merged = new Dictionary<(int column, int row), RectInt>();
+            if (_mergeChance <= 0f || !HasLargePlan()) return merged;
+
+            for (int c = 0; c < columns.Count; c++)
+                for (int r = 0; r + 1 < rows.Count; r++)
+                {
+                    if (merged.ContainsKey((c, r - 1)) || !random.Chance(_mergeChance)) continue;
+
+                    int depth = rows[r + 1].start + rows[r + 1].size - rows[r].start;
+                    var big = new RectInt(columns[c].start, rows[r].start, columns[c].size, depth);
+                    var first = new RectInt(columns[c].start, rows[r].start, columns[c].size, rows[r].size);
+                    var second = new RectInt(columns[c].start, rows[r + 1].start, columns[c].size, rows[r + 1].size);
+                    if (depth > _mergedMost || (hosted.HasValue && (hosted.Value.Equals(first) || hosted.Value.Equals(second)))) continue;
+                    merged[(c, r)] = big;
+                }
+            return merged;
+        }
+
+        private bool HasLargePlan()
+        {
+            foreach (TownLot lot in _lots)
+                if (lot != null && lot.Plan != null && lot.Weight > 0f && lot.Plan.LargeLot) return true;
+            return false;
         }
 
         private static List<RectInt> Lots(List<(int start, int size)> columns, List<(int start, int size)> rows)
@@ -274,10 +318,11 @@ namespace CGD.Level
         // A building from the lot list, its front door on a side that opens onto the street
         // (`built`: that side). Never the building of the room's own place (`hostedPlace`): the
         // place has one building, its own.
-        private bool TryBuild(RoomStructure structure, RectInt lot, RandomStream random, RoomFunction hostedPlace, out Vector2Int built, out BuildingPlan plan)
+        private bool TryBuild(RoomStructure structure, RectInt lot, RandomStream random, RoomFunction hostedPlace, bool largeOnly,
+                              out Vector2Int built, out BuildingPlan plan)
         {
             built = default;
-            plan = PickPlan(lot, random, except: hostedPlace);
+            plan = PickPlan(lot, random, except: hostedPlace, largeOnly: largeOnly);
             if (plan == null) return false;
 
             var planner = new BuildingLayoutPlanner(plan);
@@ -296,13 +341,14 @@ namespace CGD.Level
 
         // A plan by weight among those that fit the lot (and host `place`, when one is given; never
         // one that hosts `except`).
-        private BuildingPlan PickPlan(RectInt lot, RandomStream random, RoomFunction place = null, RoomFunction except = null)
+        private BuildingPlan PickPlan(RectInt lot, RandomStream random, RoomFunction place = null, RoomFunction except = null, bool largeOnly = false)
         {
             var fitting = new List<TownLot>();
             foreach (TownLot candidate in _lots)
                 if (candidate != null && candidate.Plan != null && candidate.Weight > 0f
                     && (place == null || candidate.Plan.Hosts(place))
                     && (except == null || !candidate.Plan.Hosts(except))
+                    && (!largeOnly || candidate.Plan.LargeLot)
                     && (candidate.Plan.Fits(lot.height, lot.width) || candidate.Plan.Fits(lot.width, lot.height)))
                     fitting.Add(candidate);
             return fitting.Count > 0 ? random.PickWeighted(fitting, l => l.Weight).Plan : null;
