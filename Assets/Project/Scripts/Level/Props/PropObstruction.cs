@@ -33,6 +33,9 @@ namespace CGD.Level
             Vector2Int home = HomeOf(structure, prop);
             if (!structure.Contains(home)) return null;
             int level = structure.LevelOf(home);
+            // Hundreds of points are sampled, each against every pillar and wall: only those near
+            // enough to reach a point are worth asking about.
+            var near = new Nearby(structure, SampledArea(prop, boxes));
 
             foreach (Vector2[] box in boxes)
             {
@@ -45,7 +48,7 @@ namespace CGD.Level
                     for (int j = 0; j <= stepsDeep; j++)
                     {
                         Vector2 point = origin + across * ((float)i / stepsAcross) + deep * ((float)j / stepsDeep);
-                        string hit = HitAt(structure, point, level);
+                        string hit = HitAt(structure, near, point, level);
                         if (hit != null) return hit;
                     }
             }
@@ -59,7 +62,26 @@ namespace CGD.Level
             return structure.Contains(under) || prop.Tiles.width == 0 ? under : prop.Tiles.min;
         }
 
-        private static string HitAt(RoomStructure structure, Vector2 point, int level)
+        // The rectangle every sample point of the prop's boxes falls in, in tiles.
+        private static Rect SampledArea(PlannedProp prop, List<Vector2[]> boxes)
+        {
+            Vector2 min = Vector2.positiveInfinity, max = Vector2.negativeInfinity;
+            foreach (Vector2[] box in boxes)
+            {
+                Vector2 origin = prop.Position + box[0] / PropWallClearance.TileMetres;
+                Vector2 across = (box[1] - box[0]) / PropWallClearance.TileMetres;
+                Vector2 deep = (box[2] - box[0]) / PropWallClearance.TileMetres;
+                foreach (Vector2 corner in new[] { origin, origin + across, origin + deep, origin + across + deep })
+                {
+                    min = Vector2.Min(min, corner);
+                    max = Vector2.Max(max, corner);
+                }
+            }
+            // A hair wider, so no point rounded past a corner is left out.
+            return Rect.MinMaxRect(min.x - 1e-3f, min.y - 1e-3f, max.x + 1e-3f, max.y + 1e-3f);
+        }
+
+        private static string HitAt(RoomStructure structure, Nearby near, Vector2 point, int level)
         {
             var tile = new Vector2Int(Mathf.FloorToInt(point.x), Mathf.FloorToInt(point.y));
             if (Depth(point, tile) > Tolerance)
@@ -80,11 +102,14 @@ namespace CGD.Level
                     return $"a ledge guard at {tile}";
             }
 
-            foreach (Vector2Int step in GridNeighbours.Eight)
-                if (TryDiagonalNear(structure, tile + step, point, out Vector2Int at)) return $"a 45° wall at {at}";
-            if (TryDiagonalNear(structure, tile, point, out Vector2Int own)) return $"a 45° wall at {own}";
+            if (near.Diagonals.Count > 0)
+            {
+                foreach (Vector2Int step in GridNeighbours.Eight)
+                    if (TryDiagonalNear(near, tile + step, point, out Vector2Int at)) return $"a 45° wall at {at}";
+                if (TryDiagonalNear(near, tile, point, out Vector2Int own)) return $"a 45° wall at {own}";
+            }
 
-            foreach (var (from, to) in structure.SlantedWalls)
+            foreach (var (from, to) in near.SlantedWalls)
             {
                 Vector2 along = to - from;
                 float length = along.magnitude;
@@ -94,19 +119,61 @@ namespace CGD.Level
                 if (position > 0f && position < length && side > -1f && side < SlantHalf - Tolerance) return $"a slanted wall near {tile}";
             }
 
-            foreach (StructurePillar pillar in structure.Pillars)
+            foreach (StructurePillar pillar in near.Pillars)
             {
-                float half = pillar.Width / PropWallClearance.TileMetres * 0.5f - Tolerance;
+                float half = HalfOf(pillar);
                 Vector2 off = point - pillar.Position;
                 if (Mathf.Abs(off.x) < half && Mathf.Abs(off.y) < half) return $"a pillar at {Vector2Int.FloorToInt(pillar.Position)}";
             }
             return null;
         }
 
-        private static bool TryDiagonalNear(RoomStructure structure, Vector2Int tile, Vector2 point, out Vector2Int at)
+        // RoomStructure.TryGetDiagonal over the walls near the prop: the first standing on `tile`.
+        private static bool TryDiagonalNear(Nearby near, Vector2Int tile, Vector2 point, out Vector2Int at)
         {
             at = tile;
-            return structure.TryGetDiagonal(tile, out DiagonalWall wall) && ToSegment(point, wall.From, wall.To) < WallHalf - Tolerance;
+            foreach (DiagonalWall wall in near.Diagonals)
+                if (wall.Tile == tile) return ToSegment(point, wall.From, wall.To) < WallHalf - Tolerance;
+            return false;
+        }
+
+        // How far from its middle a point is inside a pillar, along either axis, in tiles.
+        private static float HalfOf(StructurePillar pillar) => pillar.Width / PropWallClearance.TileMetres * 0.5f - Tolerance;
+
+        // The pillars, slanted walls and 45° walls of a room that could reach a point in `area`,
+        // in the room's own order, so the first one a point hits is the one it always hit.
+        private sealed class Nearby
+        {
+            public readonly List<StructurePillar> Pillars = new();
+            public readonly List<(Vector2 from, Vector2 to)> SlantedWalls = new();
+            public readonly List<DiagonalWall> Diagonals = new();
+
+            public Nearby(RoomStructure structure, Rect area)
+            {
+                foreach (StructurePillar pillar in structure.Pillars)
+                {
+                    float half = HalfOf(pillar);
+                    if (half > 0f && area.Overlaps(new Rect(pillar.Position - Vector2.one * half, Vector2.one * half * 2f))) Pillars.Add(pillar);
+                }
+                foreach (var (from, to) in structure.SlantedWalls)
+                    if (area.Overlaps(SlantReach(from, to))) SlantedWalls.Add((from, to));
+                // A 45° wall is checked from its own tile and the eight round it.
+                var tiles = Rect.MinMaxRect(area.xMin - 2f, area.yMin - 2f, area.xMax + 2f, area.yMax + 2f);
+                foreach (DiagonalWall wall in structure.Diagonals)
+                    if (tiles.Contains(wall.Tile)) Diagonals.Add(wall);
+            }
+
+            // Round where HitAt finds a point in a slanted wall: along its run, from a tile out on
+            // its floor side to its thickness behind it.
+            private static Rect SlantReach(Vector2 from, Vector2 to)
+            {
+                Vector2 along = to - from;
+                Vector2 dir = along.normalized, inward = new(-dir.y, dir.x);
+                Vector2 near = inward * -1f, far = inward * SlantHalf;
+                Vector2 min = Vector2.Min(Vector2.Min(from + near, from + far), Vector2.Min(to + near, to + far));
+                Vector2 max = Vector2.Max(Vector2.Max(from + near, from + far), Vector2.Max(to + near, to + far));
+                return Rect.MinMaxRect(min.x - 1e-3f, min.y - 1e-3f, max.x + 1e-3f, max.y + 1e-3f);
+            }
         }
 
         // How far inside `tile` the point lies (0 on its border).

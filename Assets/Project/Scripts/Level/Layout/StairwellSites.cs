@@ -56,8 +56,12 @@ namespace CGD.Level
             Vector2Int min = Vector2Int.Min(lower.min, upper.min) - Vector2Int.one * longest;
             Vector2Int max = Vector2Int.Max(lower.max, upper.max) + Vector2Int.one * longest;
             var centres = new RectInt(min, max - min);
+            // Tens of thousands of places, whose entries share far fewer tiles.
+            var entries = new RectInt(centres.min - Vector2Int.one * (longest + 1), centres.size + Vector2Int.one * (2 * longest + 2));
+            toLower = RememberedOver(entries, toLower);
+            toUpper = RememberedOver(entries, toUpper);
 
-            var ranked = new List<(int order, Site site)>();
+            var sites = new List<Site>();
             var places = new List<StairwellPlaces.Place>();
             for (int tier = 0; tier < shapes.Count; tier++)
             {
@@ -66,13 +70,28 @@ namespace CGD.Level
                 foreach (StairwellPlaces.Place place in places)
                 {
                     int tiles = LeastTiles(toLower, place, place.LowerEntry) + LeastTiles(toUpper, place, place.UpperEntry);
-                    ranked.Add((ranked.Count, new Site(place, tiles, tier * ShapeTiles)));
+                    sites.Add(new Site(place, tiles, tier * ShapeTiles));
                 }
             }
-            ranked.Sort((x, y) => x.site.Rank != y.site.Rank ? x.site.Rank.CompareTo(y.site.Rank) : x.order.CompareTo(y.order));
 
-            foreach (var (_, site) in ranked)
+            foreach (Site site in ByRank(sites))
                 if (StairwellPlaces.Fits(site.Place, freeLow, freeUp)) yield return site;
+        }
+
+        // `sites` by rank, those of equal rank in the order they were found. Ranks are small counts
+        // of tiles, so they are sorted by counting each rank (a comparison sort of the tens of
+        // thousands of sites cost far more).
+        private static Site[] ByRank(List<Site> sites)
+        {
+            int highest = 0;
+            foreach (Site site in sites) highest = Mathf.Max(highest, site.Rank);
+            var next = new int[highest + 2];   // the first slot of each rank, once summed
+            foreach (Site site in sites) next[site.Rank + 1]++;
+            for (int rank = 1; rank < next.Length; rank++) next[rank] += next[rank - 1];
+
+            var sorted = new Site[sites.Count];
+            foreach (Site site in sites) sorted[next[site.Rank]++] = site;
+            return sorted;
         }
 
         // The corridor from a doorway of a room in `bounds` to `entry`: from the tile outside the
@@ -97,6 +116,22 @@ namespace CGD.Level
                 foreach (Vector2Int outside in outsides)
                     nearest = Mathf.Min(nearest, Mathf.Abs(outside.x - tile.x) + Mathf.Abs(outside.y - tile.y));
                 return nearest + 1;
+            };
+        }
+
+        // `steps`, worked out once for each tile of `area` (and every time outside it).
+        private static Func<Vector2Int, int> RememberedOver(RectInt area, Func<Vector2Int, int> steps)
+        {
+            const int Unknown = int.MinValue;
+            var grid = new TileGrid(area);
+            var known = new int[grid.Count];
+            Array.Fill(known, Unknown);
+            return tile =>
+            {
+                if (!grid.Contains(tile)) return steps(tile);
+                int index = grid.IndexOf(tile);
+                if (known[index] == Unknown) known[index] = steps(tile);
+                return known[index];
             };
         }
 

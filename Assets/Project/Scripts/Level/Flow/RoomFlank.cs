@@ -33,7 +33,7 @@ namespace CGD.Level
             if (!TryFarEnd(structure, steps, arrival, out Vector2Int farEnd)) return true;
 
             HashSet<Vector2Int> lane = LaneThroughContest(structure, steps.PathTo(farEnd, structure));
-            return lane.Count == 0 || new FloorSteps(structure, arrival, Solid, lane).Reaches(farEnd);
+            return lane.Count == 0 || FloorSteps.Between(structure, arrival, farEnd, Solid, lane) != FloorSteps.Unreached;
         }
 
         // The main lane from the arrival to the far end, from the far end back (empty when the room

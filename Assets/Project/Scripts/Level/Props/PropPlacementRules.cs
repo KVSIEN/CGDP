@@ -128,13 +128,19 @@ namespace CGD.Level
         {
             var candidates = new List<PropCandidate>();
             int rotations = HasFreeYaw(placement, size) ? 1 : 4;
+            // Thousands of spots overlap on the same tiles: each tile is judged once, and a tile that
+            // fails rules out every spot from it, which all cover it.
+            var floor = new FloorFit(this, placement, zones);
             foreach (Vector2Int tile in _structure.Footprint.Tiles)
+            {
+                if (!floor.TileSuits(tile) || !OnLattice(tile, placement.Lattice)) continue;
                 for (int rotation = 0; rotation < rotations; rotation++)
                 {
                     Vector2Int extent = rotation % 2 == 0 ? size : new Vector2Int(size.y, size.x);
                     var candidate = new PropCandidate(new RectInt(tile, extent), rotation);
-                    if (Suits(candidate, placement, size, checkLattice: true, zones)) candidates.Add(candidate);
+                    if (floor.Suits(candidate.Rect) && SuitsBeyondFloor(candidate, placement, size)) candidates.Add(candidate);
                 }
+            }
             return candidates;
         }
 
@@ -144,28 +150,86 @@ namespace CGD.Level
             RectInt rect = candidate.Rect;
             if (checkLattice && !OnLattice(rect.min, placement.Lattice)) return false;
             bool matchesOn = placement.On == RoomTileTags.None;
-            // Decor is walked over, so only solid props keep off the way round (RoomFlank.Reserve).
-            RoomTileTags avoid = placement.Avoid | RoomTileTags.Stairs | (placement.Decor ? RoomTileTags.None : RoomTileTags.FlankLane);
-
+            RoomTileTags avoid = AvoidedBy(placement);
             for (int y = rect.yMin; y < rect.yMax; y++)
                 for (int x = rect.xMin; x < rect.xMax; x++)
                 {
                     var tile = new Vector2Int(x, y);
-                    if (!_structure.Contains(tile) || _structure.Has(tile, avoid)) return false;
-                    if (!placement.Decor && _wallGaps.Contains(tile)) return false;
-                    if (zones != null && !zones.Contains(_structure.ZoneOf(tile))) return false;
-                    if (placement.Zone == PropZone.Largest && _structure.ZoneOf(tile) != _mainZone) return false;
-                    if (placement.Zone == PropZone.Others  && _structure.ZoneOf(tile) == _mainZone) return false;
-                    if (placement.Zone == PropZone.Raised  && _structure.LevelOf(tile) <= 0) return false;
-                    if (!RoomFlowPlanner.InBand(_structure, tile, placement.Band)) return false;
-                    if (!OnFloor(tile, placement.Floor)) return false;
+                    if (!TileSuits(tile, placement, avoid, zones)) return false;
                     if (_structure.Has(tile, placement.On)) matchesOn = true;
-
-                    // A prop stands on one piece of floor: no wall through it, and all of it on one level.
                     if (x + 1 < rect.xMax && !_structure.CanStep(tile, tile + Vector2Int.right)) return false;
                     if (y + 1 < rect.yMax && !_structure.CanStep(tile, tile + Vector2Int.up))    return false;
                 }
-            if (!matchesOn || !SuitsRoutes(rect, placement)) return false;
+            return matchesOn && SuitsBeyondFloor(candidate, placement, size);
+        }
+
+        // Decor is walked over, so only solid props keep off the way round (RoomFlank.Reserve).
+        private static RoomTileTags AvoidedBy(RoomPropPlacement placement) =>
+            placement.Avoid | RoomTileTags.Stairs | (placement.Decor ? RoomTileTags.None : RoomTileTags.FlankLane);
+
+        // Whether one tile of a spot suits the placement on its own. A spot suits when every tile
+        // does, one has the placement's On tag (if it names one), and it stands on one piece of
+        // floor: no wall through it, and all of it on one level (CanStep between its tiles).
+        private bool TileSuits(Vector2Int tile, RoomPropPlacement placement, RoomTileTags avoid, ICollection<int> zones)
+        {
+            if (!_structure.Contains(tile) || _structure.Has(tile, avoid)) return false;
+            if (!placement.Decor && _wallGaps.Contains(tile)) return false;
+            if (zones != null && !zones.Contains(_structure.ZoneOf(tile))) return false;
+            if (placement.Zone == PropZone.Largest && _structure.ZoneOf(tile) != _mainZone) return false;
+            if (placement.Zone == PropZone.Others  && _structure.ZoneOf(tile) == _mainZone) return false;
+            if (placement.Zone == PropZone.Raised  && _structure.LevelOf(tile) <= 0) return false;
+            if (!RoomFlowPlanner.InBand(_structure, tile, placement.Band)) return false;
+            return OnFloor(tile, placement.Floor);
+        }
+
+        // Suits' floor checks for one placement, with each tile judged once (TileSuits, and whether
+        // it has the placement's On tag) for the thousands of spots asked about together.
+        private sealed class FloorFit
+        {
+            private readonly RoomStructure _structure;
+            private readonly TileGrid _grid;
+            private readonly bool[] _suits;
+            private readonly bool[] _on;
+
+            public FloorFit(PropPlacementRules rules, RoomPropPlacement placement, ICollection<int> zones)
+            {
+                _structure = rules._structure;
+                _grid = new TileGrid(rules._bounds);
+                _suits = new bool[_grid.Count];
+                RoomTileTags avoid = AvoidedBy(placement);
+                bool needsOn = placement.On != RoomTileTags.None;
+                if (needsOn) _on = new bool[_grid.Count];
+                foreach (Vector2Int tile in _structure.Footprint.Tiles)
+                {
+                    int index = _grid.IndexOf(tile);
+                    _suits[index] = rules.TileSuits(tile, placement, avoid, zones);
+                    if (needsOn) _on[index] = _structure.Has(tile, placement.On);
+                }
+            }
+
+            public bool TileSuits(Vector2Int tile) => _grid.Contains(tile) && _suits[_grid.IndexOf(tile)];
+
+            public bool Suits(RectInt rect)
+            {
+                bool matchesOn = _on == null;
+                for (int y = rect.yMin; y < rect.yMax; y++)
+                    for (int x = rect.xMin; x < rect.xMax; x++)
+                    {
+                        var tile = new Vector2Int(x, y);
+                        if (!TileSuits(tile)) return false;
+                        if (_on != null && _on[_grid.IndexOf(tile)]) matchesOn = true;
+                        if (x + 1 < rect.xMax && !_structure.CanStep(tile, tile + Vector2Int.right)) return false;
+                        if (y + 1 < rect.yMax && !_structure.CanStep(tile, tile + Vector2Int.up))    return false;
+                    }
+                return matchesOn;
+            }
+        }
+
+        // The rest of Suits, past the floor under the spot.
+        private bool SuitsBeyondFloor(PropCandidate candidate, RoomPropPlacement placement, Vector2Int size)
+        {
+            RectInt rect = candidate.Rect;
+            if (!SuitsRoutes(rect, placement)) return false;
             if (placement.StandsNear && !TryNearest(rect, placement.Near, placement.NearDistance, out _)) return false;
             if (placement.StandsWithin && !IsWithin(rect, placement.Within)) return false;
 

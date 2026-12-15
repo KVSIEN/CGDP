@@ -23,23 +23,33 @@ namespace CGD.Level
 
         // From whichever of `sources` is nearest; sources off the floor are skipped.
         public FloorSteps(RoomStructure structure, IEnumerable<Vector2Int> sources, RoomTileTags solid, ICollection<Vector2Int> blocked = null)
+            : this(structure, sources, solid, blocked, until: null) { }
+
+        // Walks out from the sources in rings, stopping once `until` (if given) is reached: its
+        // steps are known then, and the farther tiles are left Unreached.
+        private FloorSteps(RoomStructure structure, IEnumerable<Vector2Int> sources, RoomTileTags solid, ICollection<Vector2Int> blocked,
+                           Vector2Int? until)
         {
             _grid   = new TileGrid(structure.Footprint.Bounds);
             _steps  = new int[_grid.Count];
             System.Array.Fill(_steps, Unreached);
 
-            var open = new Queue<Vector2Int>();
+            // Each tile is queued once at most.
+            var open = new int[_grid.Count];
+            int head = 0, tail = 0;
             foreach (Vector2Int source in sources)
             {
                 if (!structure.Contains(source) || _steps[IndexOf(source)] == 0) continue;
                 _steps[IndexOf(source)] = 0;
-                open.Enqueue(source);
+                open[tail++] = IndexOf(source);
             }
-            HasSources = open.Count > 0;
+            HasSources = tail > 0;
+            int target = until.HasValue && _grid.Contains(until.Value) ? IndexOf(until.Value) : -1;
+            bool corners = structure.Diagonals.Count > 0;
 
-            while (open.Count > 0)
+            while (head < tail && (target < 0 || _steps[target] == Unreached))
             {
-                Vector2Int tile = open.Dequeue();
+                Vector2Int tile = _grid.TileAt(open[head++]);
                 int next = _steps[IndexOf(tile)] + 1;
                 foreach (Vector2Int side in GridNeighbours.Four)
                 {
@@ -48,10 +58,10 @@ namespace CGD.Level
                     if (structure.Has(neighbour, solid) || !structure.CanStep(tile, neighbour)) continue;
                     if (blocked != null && blocked.Contains(neighbour)) continue;
                     _steps[IndexOf(neighbour)] = next;
-                    open.Enqueue(neighbour);
+                    open[tail++] = IndexOf(neighbour);
                 }
                 // Round a corner through a diagonal wall's open half, as RoomStructure.StaysConnected walks.
-                if (structure.Diagonals.Count == 0) continue;
+                if (!corners) continue;
                 foreach (Vector2Int corner in GridNeighbours.Eight)
                 {
                     Vector2Int neighbour = tile + corner;
@@ -59,10 +69,15 @@ namespace CGD.Level
                     if (structure.Has(neighbour, solid) || !structure.CanPassHalf(tile, neighbour)) continue;
                     if (blocked != null && blocked.Contains(neighbour)) continue;
                     _steps[IndexOf(neighbour)] = next;
-                    open.Enqueue(neighbour);
+                    open[tail++] = IndexOf(neighbour);
                 }
             }
         }
+
+        // Steps from `from` to `to` alone (Unreached where no way leads), as a whole FloorSteps
+        // from `from` would read them, walking no farther than `to`.
+        public static int Between(RoomStructure structure, Vector2Int from, Vector2Int to, RoomTileTags solid, ICollection<Vector2Int> blocked = null) =>
+            new FloorSteps(structure, new[] { from }, solid, blocked, to).At(to);
 
         // Whether any source was on the floor to measure from.
         public bool HasSources { get; }

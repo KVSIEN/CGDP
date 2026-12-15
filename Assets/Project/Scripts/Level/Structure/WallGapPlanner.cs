@@ -133,7 +133,7 @@ namespace CGD.Level
         // Steps from one side of the wall to the other, round it (0 when there is no way round).
         private static int WalkRound(RoomStructure structure, PartitionEdge edge)
         {
-            int walk = new FloorSteps(structure, edge.Tile, RoomTileTags.Structure).At(edge.Other);
+            int walk = FloorSteps.Between(structure, edge.Tile, edge.Other, RoomTileTags.Structure);
             return walk == FloorSteps.Unreached ? 0 : walk;
         }
     }

@@ -20,7 +20,8 @@ namespace CGD.Level
             if (element.Shape == ScatterShape.Model && (element.Model == null || !element.Model.isReadable)) return;
 
             ModelData model = element.Shape == ScatterShape.Model ? new ModelData(element.Model) : null;
-            var spine = new Spine();
+            var curve = new ElementCurve(element);
+            var spine = new Spine(curve);
             Quaternion clusterTurn = Quaternion.Euler(0f, turn, 0f);
             int count = Mathf.Max(1, element.Count.Evaluate(random));
             for (int i = 0; i < count; i++)
@@ -30,11 +31,11 @@ namespace CGD.Level
                 Vector3 foot = new Vector3(Mathf.Sin(radians), 0f, Mathf.Cos(radians)) * (element.Spread * Mathf.Sqrt((i + 0.5f) / count));
                 float facing = around + random.Range(-180f, 180f) * element.Facing;
                 var form = new ElementForm(element, random);
-                spine.Set(form, element.Curvature);
+                spine.Set(form);
 
                 var placement = new Placement(Quaternion.Euler(0f, facing, 0f), foot, element.Clump, clusterTurn, origin, scale);
                 if (model != null) AddModel(data, element, form, spine, placement, model);
-                else               AddStrip(data, element, form, spine, placement);
+                else               AddStrip(data, element, form, spine, placement, curve);
             }
         }
 
@@ -50,19 +51,25 @@ namespace CGD.Level
         }
 
         // Three vertices a row (the two edges and the fold between them), a row per segment and
-        // one more at the tip.
-        private static void AddStrip(ScatterMeshData data, ScatterElement element, ElementForm form, Spine spine, Placement placement)
+        // one more at the tip. A row's three share everything worked out from how far along they
+        // are, so it is worked out once: a level's grass is millions of vertices.
+        private static void AddStrip(ScatterMeshData data, ScatterElement element, ElementForm form, Spine spine, Placement placement,
+                                     ElementCurve curve)
         {
             int segments = element.Segments;
             int first = data.VertexCount;
             for (int row = 0; row <= segments; row++)
             {
-                float t = row / (float)segments;
-                float half = WidthAt(element, t) * form.Width * 0.5f;
+                Along at = curve.Rows[row];
+                float t = at.T;
+                float half = at.Width * form.Width * 0.5f;
                 float fold = element.Thickness * half;
-                AddVertex(data, element, form, placement, spine.Point(t, -half, 0f), t);
-                AddVertex(data, element, form, placement, spine.Point(t, 0f, fold), t);
-                AddVertex(data, element, form, placement, spine.Point(t, half, 0f), t);
+                Spine.Row along = spine.RowAt(at);
+                VertexLook look = LookAt(element, form, placement, at, Color.white);
+                float drawnIn = placement.DrawnIn(t);
+                data.AddVertex(placement.Apply(along.Point(-half, 0f), drawnIn), look.Color, look.Shape, look.Light);
+                data.AddVertex(placement.Apply(along.Point(0f, fold), drawnIn), look.Color, look.Shape, look.Light);
+                data.AddVertex(placement.Apply(along.Point(half, 0f), drawnIn), look.Color, look.Shape, look.Light);
             }
             for (int row = 0; row < segments; row++)
             {
@@ -85,24 +92,41 @@ namespace CGD.Level
             for (int i = 0; i < model.Vertices.Length; i++)
             {
                 Vector3 vertex = model.Vertices[i];
-                float t = Mathf.Clamp01((vertex.y - model.Bottom) / model.Height);
+                var at = new Along(element, Mathf.Clamp01((vertex.y - model.Bottom) / model.Height));
+                float t = at.T;
                 Color tint = model.Colors != null ? model.Colors[i] : Color.white;
-                AddVertex(data, element, form, placement, spine.Point(t, vertex.x * scale, vertex.z * scale), t, tint);
+                VertexLook look = LookAt(element, form, placement, at, tint);
+                Vector3 onSpine = spine.RowAt(at).Point(vertex.x * scale, vertex.z * scale);
+                data.AddVertex(placement.Apply(onSpine, placement.DrawnIn(t)), look.Color, look.Shape, look.Light);
             }
             int[] triangles = model.Triangles;
             for (int i = 0; i < triangles.Length; i += 3)
                 data.AddTriangle(first + triangles[i], first + triangles[i + 1], first + triangles[i + 2]);
         }
 
-        private static void AddVertex(ScatterMeshData data, ScatterElement element, ElementForm form, Placement placement,
-                                      Vector3 onSpine, float t, Color? tint = null)
+        // What a vertex `t` along an element carries besides its position (ScatterMeshData).
+        private static VertexLook LookAt(ScatterElement element, ElementForm form, Placement placement, Along at, Color tint)
         {
-            Color color = form.ColorAt(t, element.Gradient, element.FootShade) * (tint ?? Color.white);
-            color.a = Mathf.Pow(t, 1.5f) * (1f - element.Stiffness);
-            var shape = new Vector4(t, form.Rank, element.Flutter, form.Length * placement.Scale);
+            Color color = form.ColorAt(at) * tint;
+            color.a = at.Sway * (1f - element.Stiffness);
+            var shape = new Vector4(at.T, form.Rank, element.Flutter, form.Length * placement.Scale);
             Color glow = element.Emission;
             var light = new Vector4(glow.r, glow.g, glow.b, element.GroundLighting);
-            data.AddVertex(placement.Apply(onSpine, t), color, shape, light);
+            return new VertexLook(color, shape, light);
+        }
+
+        private readonly struct VertexLook
+        {
+            public VertexLook(Color color, Vector4 shape, Vector4 light)
+            {
+                Color = color;
+                Shape = shape;
+                Light = light;
+            }
+
+            public Color   Color { get; }
+            public Vector4 Shape { get; }
+            public Vector4 Light { get; }
         }
 
         // What each element of a cluster draws for itself.
@@ -134,10 +158,10 @@ namespace CGD.Level
             public Color Tip    { get; }
 
             // Foot to tip, darker toward the foot as if shaded by the rest of the cluster.
-            public Color ColorAt(float t, float gradient, float footShade)
+            public Color ColorAt(Along at)
             {
-                Color color = Color.Lerp(Foot, Tip, Mathf.Pow(t, gradient));
-                float shade = Mathf.Lerp(1f - footShade, 1f, Mathf.SmoothStep(0f, 1f, t / 0.4f));
+                Color color = Color.Lerp(Foot, Tip, at.Blend);
+                float shade = at.Shade;
                 return new Color(color.r * shade, color.g * shade, color.b * shade, 1f);
             }
 
@@ -148,48 +172,113 @@ namespace CGD.Level
             }
         }
 
+        // What a point `t` along an element (0 foot, 1 tip) shares with that point on every
+        // element of its kind: its width as a share of the widest, its colour's blend toward the
+        // tip and shade, how freely it sways, and how far into its bend it is.
+        private readonly struct Along
+        {
+            public Along(ScatterElement element, float t)
+            {
+                T     = t;
+                Width = WidthAt(element, t);
+                Blend = Mathf.Pow(t, element.Gradient);
+                Shade = Mathf.Lerp(1f - element.FootShade, 1f, Mathf.SmoothStep(0f, 1f, t / 0.4f));
+                Sway  = Mathf.Pow(t, 1.5f);
+                Bent  = Mathf.Pow(Mathf.Clamp01(t), element.Curvature);
+            }
+
+            public float T     { get; }
+            public float Width { get; }
+            public float Blend { get; }
+            public float Shade { get; }
+            public float Sway  { get; }
+            public float Bent  { get; }
+        }
+
+        // The points every element of a kind is built at — a strip's rows, the middles of its
+        // spine's steps — worked out once for a cluster rather than for each of its elements.
+        private sealed class ElementCurve
+        {
+            public ElementCurve(ScatterElement element)
+            {
+                int segments = element.Segments;
+                Rows = new Along[segments + 1];
+                for (int row = 0; row <= segments; row++) Rows[row] = new Along(element, row / (float)segments);
+                StepBends = new float[Spine.Steps + 1];
+                for (int i = 1; i <= Spine.Steps; i++) StepBends[i] = Mathf.Pow(Mathf.Clamp01((i - 0.5f) / Spine.Steps), element.Curvature);
+            }
+
+            public Along[] Rows { get; }
+            // How far into its bend the middle of each spine step is (from the first step).
+            public float[] StepBends { get; }
+        }
+
         // The line an element grows along, from its foot up: leaning out by its tilt and bending
         // over further toward the tip, in the plane of its front (+Z). Kept as a table of points,
         // reused for every element of a cluster.
         private sealed class Spine
         {
-            private const int Steps = 16;
+            public const int Steps = 16;
 
+            private readonly ElementCurve _curve;
             private readonly Vector3[] _points = new Vector3[Steps + 1];
-            private float _tilt, _bend, _curvature, _curl;
+            private float _tilt, _bend, _curl;
 
-            public void Set(ElementForm form, float curvature)
+            public Spine(ElementCurve curve) => _curve = curve;
+
+            public void Set(ElementForm form)
             {
                 _tilt = form.Tilt;
                 _bend = form.Bend;
-                _curvature = curvature;
                 _curl = form.Curl;
                 float step = form.Length / Steps;
                 _points[0] = Vector3.zero;
                 for (int i = 1; i <= Steps; i++)
                 {
-                    float angle = AngleAt((i - 0.5f) / Steps);
+                    float angle = AngleAt(_curve.StepBends[i]);
                     _points[i] = _points[i - 1] + new Vector3(0f, Mathf.Cos(angle), Mathf.Sin(angle)) * step;
                 }
             }
 
-            // The point `across` metres to its side and `front` metres in front of the spine at
-            // `t` along it, the two turned by its twist there.
-            public Vector3 Point(float t, float across, float front)
+            // The spine at a point along it: where it runs, its twist and how far it leans there.
+            public Row RowAt(Along along)
             {
+                float t = along.T;
                 float at = Mathf.Clamp01(t) * Steps;
                 int below = Mathf.Min(Mathf.FloorToInt(at), Steps - 1);
                 Vector3 centre = Vector3.Lerp(_points[below], _points[below + 1], at - below);
 
                 float twist = _curl * t;
-                float cos = Mathf.Cos(twist), sin = Mathf.Sin(twist);
-                float x = across * cos - front * sin;
-                float z = across * sin + front * cos;
-                float angle = AngleAt(t);
-                return centre + new Vector3(x, -Mathf.Sin(angle) * z, Mathf.Cos(angle) * z);
+                float angle = AngleAt(along.Bent);
+                return new Row(centre, Mathf.Cos(twist), Mathf.Sin(twist), Mathf.Sin(angle), Mathf.Cos(angle));
             }
 
-            private float AngleAt(float t) => _tilt + _bend * Mathf.Pow(Mathf.Clamp01(t), _curvature);
+            // The lean `bent` of the way into the bend (Along.Bent).
+            private float AngleAt(float bent) => _tilt + _bend * bent;
+
+            public readonly struct Row
+            {
+                private readonly Vector3 _centre;
+                private readonly float _twistCos, _twistSin, _leanSin, _leanCos;
+
+                public Row(Vector3 centre, float twistCos, float twistSin, float leanSin, float leanCos)
+                {
+                    _centre   = centre;
+                    _twistCos = twistCos;
+                    _twistSin = twistSin;
+                    _leanSin  = leanSin;
+                    _leanCos  = leanCos;
+                }
+
+                // The point `across` metres to the spine's side and `front` metres in front of it
+                // here, the two turned by its twist.
+                public Vector3 Point(float across, float front)
+                {
+                    float x = across * _twistCos - front * _twistSin;
+                    float z = across * _twistSin + front * _twistCos;
+                    return _centre + new Vector3(x, -_leanSin * z, _leanCos * z);
+                }
+            }
         }
 
         // From an element's own space into the mesh's: faced, set on its foot, its tip drawn in
@@ -214,10 +303,12 @@ namespace CGD.Level
 
             public float Scale { get; }
 
-            public Vector3 Apply(Vector3 onSpine, float t)
+            // How far in toward the cluster's middle a point `t` along an element is drawn.
+            public float DrawnIn(float t) => 1f - _clump * t * t;
+
+            public Vector3 Apply(Vector3 onSpine, float drawnIn)
             {
                 Vector3 inCluster = _facing * onSpine + _foot;
-                float drawnIn = 1f - _clump * t * t;
                 inCluster.x *= drawnIn;
                 inCluster.z *= drawnIn;
                 return _origin + _turn * (inCluster * Scale);

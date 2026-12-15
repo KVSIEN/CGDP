@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-
 namespace CGD.Algorithms
 {
     // A min-heap (priority queue): put items in with a priority, always take out the one with the
@@ -21,30 +19,51 @@ namespace CGD.Algorithms
     // the same pushes, so seeded generation stays repeatable.
     public sealed class MinHeap<T>
     {
-        private readonly List<(T item, float priority)> _items = new();
+        // The tree in two arrays side by side, grown as needed: searches push and pop millions of
+        // items, so each comparison reads a float straight from an array.
+        private T[] _items = new T[16];
+        private float[] _priorities = new float[16];
 
-        public int Count => _items.Count;
+        public int Count { get; private set; }
 
-        public void Clear() => _items.Clear();
+        public void Clear()
+        {
+            System.Array.Clear(_items, 0, Count);
+            Count = 0;
+        }
 
         public void Push(T item, float priority)
         {
-            _items.Add((item, priority));
-            SiftUp(_items.Count - 1);
+            if (Count == _items.Length)
+            {
+                System.Array.Resize(ref _items, Count * 2);
+                System.Array.Resize(ref _priorities, Count * 2);
+            }
+            _items[Count] = item;
+            _priorities[Count] = priority;
+            Count++;
+            SiftUp(Count - 1);
         }
 
         // The item with the lowest priority, removed. The heap must not be empty.
         public T Pop()
         {
-            T top = _items[0].item;
-            int last = _items.Count - 1;
+            if (Count == 0) throw new System.InvalidOperationException("The heap is empty.");
+            T top = _items[0];
+            int last = Count - 1;
             _items[0] = _items[last];
-            _items.RemoveAt(last);
+            _priorities[0] = _priorities[last];
+            _items[last] = default;
+            Count = last;
             SiftDown(0);
             return top;
         }
 
-        public T Peek() => _items[0].item;
+        public T Peek()
+        {
+            if (Count == 0) throw new System.InvalidOperationException("The heap is empty.");
+            return _items[0];
+        }
 
         // Pop, or false when the heap is empty.
         public bool TryPop(out T item)
@@ -64,7 +83,7 @@ namespace CGD.Algorithms
             while (index > 0)
             {
                 int parent = (index - 1) / 2;
-                if (_items[parent].priority <= _items[index].priority) break;
+                if (_priorities[parent] <= _priorities[index]) break;
                 Swap(parent, index);
                 index = parent;
             }
@@ -76,14 +95,18 @@ namespace CGD.Algorithms
             while (true)
             {
                 int left = index * 2 + 1, right = left + 1, smallest = index;
-                if (left  < _items.Count && _items[left].priority  < _items[smallest].priority) smallest = left;
-                if (right < _items.Count && _items[right].priority < _items[smallest].priority) smallest = right;
+                if (left  < Count && _priorities[left]  < _priorities[smallest]) smallest = left;
+                if (right < Count && _priorities[right] < _priorities[smallest]) smallest = right;
                 if (smallest == index) return;
                 Swap(smallest, index);
                 index = smallest;
             }
         }
 
-        private void Swap(int a, int b) => (_items[a], _items[b]) = (_items[b], _items[a]);
+        private void Swap(int a, int b)
+        {
+            (_items[a], _items[b]) = (_items[b], _items[a]);
+            (_priorities[a], _priorities[b]) = (_priorities[b], _priorities[a]);
+        }
     }
 }

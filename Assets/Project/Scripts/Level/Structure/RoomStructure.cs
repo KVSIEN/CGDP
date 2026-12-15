@@ -74,9 +74,8 @@ namespace CGD.Level
         private readonly float[] _propHeight;
         private int _solidCount;
         private int _blockedCount;
-        // The reachability search's scratch space, kept between calls: it runs for every prop tried.
-        private readonly bool[] _reached;
-        private readonly Stack<Vector2Int> _open = new();
+        // Whether the floor stays one piece (StaysConnected): asked for every prop tried.
+        private readonly RoomReachability _reach;
 
         public RoomStructure(RoomFootprint footprint, float wallHeight) : this(footprint, wallHeight, new TileGrid(footprint.Bounds)) { }
 
@@ -98,8 +97,8 @@ namespace CGD.Level
             _levels    = new RoomLevels(_grid, wallHeight);
             _propHeight = new float[_floor.Length];
             System.Array.Fill(_propHeight, float.PositiveInfinity);
-            _reached   = new bool[_floor.Length];
             foreach (Vector2Int tile in footprint.Tiles) _floor[IndexOf(tile)] = true;
+            _reach     = new RoomReachability(this, _grid, _floor, _solid, _wallEast, _wallNorth);
         }
 
         public RoomFootprint Footprint  { get; private set; }
@@ -178,6 +177,7 @@ namespace CGD.Level
             copy.LargestZone   = LargestZone;
             copy.Relief        = Relief;
             copy.TakeFloorFrom(this);
+            if (_reach.KnownWhole) copy._reach.Know();
             return copy;
         }
 
@@ -191,6 +191,7 @@ namespace CGD.Level
             System.Array.Copy(other._solid, _solid, _solid.Length);
             System.Array.Copy(other._propHeight, _propHeight, _propHeight.Length);
             _solidCount = other._solidCount;
+            _reach.Forget();
         }
 
         // --- Parts built on their own (WorldPocketBuilder) ------------------------------
@@ -204,6 +205,7 @@ namespace CGD.Level
                 if (!IsFree(tile)) throw new System.ArgumentException($"{tile} is not free floor.", nameof(tiles));
 
             _wholeFootprint = Footprint;
+            _reach.Forget();
             _setAsideTags = new Dictionary<int, RoomTileTags>(tiles.Count);
             Footprint = Footprint.Without(tiles);
             foreach (Vector2Int tile in tiles)
@@ -219,6 +221,7 @@ namespace CGD.Level
         public void TakeBackSetAside()
         {
             if (_wholeFootprint == null) return;
+            _reach.Forget();
             foreach (Vector2Int tile in _wholeFootprint.Tiles) _floor[IndexOf(tile)] = true;
             foreach (var (index, tags) in _setAsideTags) _tags[index] = tags;
             Footprint = _wholeFootprint;
@@ -252,6 +255,7 @@ namespace CGD.Level
         public void Absorb(RoomStructure part)
         {
             if (!part._grid.Bounds.Equals(_grid.Bounds)) throw new System.ArgumentException("Not a part of this room.", nameof(part));
+            _reach.Forget();
 
             foreach (Vector2Int tile in part.Footprint.Tiles)
             {
@@ -318,6 +322,7 @@ namespace CGD.Level
             if (!becameSolid || !_floor[index]) return;
             _solid[index] = true;
             _solidCount++;
+            _reach.Forget();
         }
 
         public void AddEntrance(Vector2Int tile)
@@ -392,6 +397,8 @@ namespace CGD.Level
             if (!StaysConnected(tiles)) return false;
 
             foreach (Vector2Int tile in tiles) Tag(tile, tag);
+            // Just checked: the floor left is one piece.
+            _reach.Know();
             return true;
         }
 
@@ -408,6 +415,7 @@ namespace CGD.Level
                 if (!_solid[index] || (_tags[index] & Solid) != 0) continue;
                 _solid[index] = false;
                 _solidCount--;
+                _reach.Forget();
             }
         }
 
@@ -427,71 +435,25 @@ namespace CGD.Level
         // one doorway only, so the others count among the free tiles it has to reach: starting
         // from all of them at once would pass a room cut into pieces that each keep a doorway.
         // Walking goes side to side, and round a corner through a diagonal wall's open half (CanPassHalf).
-        public bool StaysConnected(IReadOnlyList<Vector2Int> claimed)
+        public bool StaysConnected(IReadOnlyList<Vector2Int> claimed) =>
+            EntrancesOpen(claimed) && _reach.StaysWhole(claimed, FirstEntrance, FreeCount);
+
+        // Whether every doorway's tile is still free of solids with `claimed` taken.
+        private bool EntrancesOpen(IReadOnlyList<Vector2Int> claimed)
         {
             foreach (Vector2Int entrance in _entrances)
                 if (Includes(claimed, entrance) || Has(entrance, Solid)) return false;
-
-            // `reached` also marks the claimed tiles, so the search never walks onto them.
-            bool[] reached = _reached;
-            System.Array.Clear(reached, 0, reached.Length);
-            int free = Footprint.Count - _solidCount;
-            foreach (Vector2Int tile in claimed)
-            {
-                if (!Contains(tile) || _solid[IndexOf(tile)] || reached[IndexOf(tile)]) continue;
-                reached[IndexOf(tile)] = true;
-                free--;
-            }
-            if (free <= 0) return true;
-
-            Stack<Vector2Int> open = _open;
-            open.Clear();
-            int visited = 0;
-            void Visit(Vector2Int tile)
-            {
-                int index = IndexOf(tile);
-                if (reached[index]) return;
-                reached[index] = true;
-                visited++;
-                open.Push(tile);
-            }
-
-            Visit(_entrances.Count > 0 ? _entrances[0] : FirstFree(reached));
-
-            bool partitioned = _blockedCount > 0;
-            bool elevated = HasElevation;
-            while (open.Count > 0)
-            {
-                Vector2Int tile = open.Pop();
-                foreach (Vector2Int side in GridNeighbours.Four)
-                {
-                    Vector2Int next = tile + side;
-                    if (!Contains(next)) continue;
-
-                    int index = IndexOf(next);
-                    if (reached[index] || _solid[index] || (partitioned && IsPartitioned(tile, next))) continue;
-                    if (elevated && !_levels.Join(tile, next)) continue;
-                    Visit(next);
-                }
-                // Round a corner through a diagonal wall's open half.
-                if (_diagonals.Count == 0) continue;
-                foreach (Vector2Int corner in GridNeighbours.Eight)
-                {
-                    Vector2Int next = tile + corner;
-                    if (!GridNeighbours.IsDiagonal(corner) || !Contains(next)) continue;
-                    int index = IndexOf(next);
-                    if (!reached[index] && !_solid[index] && CanPassHalf(tile, next)) Visit(next);
-                }
-            }
-            return visited == free;
+            return true;
         }
 
-        private Vector2Int FirstFree(bool[] taken)
-        {
-            foreach (Vector2Int tile in Footprint.Tiles)
-                if (!_solid[IndexOf(tile)] && !taken[IndexOf(tile)]) return tile;
-            return Footprint.Tiles[0];
-        }
+        // Where a walk through the room starts: its first doorway (null: any free tile).
+        private Vector2Int? FirstEntrance => _entrances.Count > 0 ? _entrances[0] : null;
+        private int FreeCount => Footprint.Count - _solidCount;
+
+        // Whether walking between two side-by-side tiles crosses between their levels (RoomReachability).
+        internal bool JoinsLevels(Vector2Int a, Vector2Int b) => _levels.Join(a, b);
+
+        internal bool HasDiagonals => _diagonals.Count > 0;
 
         private int IndexOf(Vector2Int tile) => _grid.IndexOf(tile);
 
@@ -512,6 +474,7 @@ namespace CGD.Level
             if (!TryEdge(a, b, out bool[] walls, out int index) || walls[index] == blocked) return;
             walls[index] = blocked;
             _blockedCount += blocked ? 1 : -1;
+            _reach.Forget();
         }
 
         // A free-standing pillar takes the tile it stands on, which must be open and not cut
@@ -694,8 +657,10 @@ namespace CGD.Level
             }
             // Listed first, so the room is judged whole with walking round them through their halves.
             _diagonals.AddRange(walls);
+            _reach.Forget();
             if (TryClaim(tiles, RoomTileTags.Structure)) return true;
             _diagonals.RemoveRange(_diagonals.Count - walls.Count, walls.Count);
+            _reach.Forget();
             return false;
         }
 
@@ -771,6 +736,7 @@ namespace CGD.Level
         // a full one; where a doorway stands, it is left open and the rest of the walls go up.
         public bool TryAddPartition(IReadOnlyList<PartitionEdge> edges)
         {
+            bool wasWhole = _reach.KnownWhole;
             // Only edges that weren't walled already are taken back if the room would split.
             var added = new List<PartitionEdge>(edges.Count);
             foreach (PartitionEdge edge in edges)
@@ -779,13 +745,15 @@ namespace CGD.Level
                 SetPartitioned(edge.Tile, edge.Other, true);
                 added.Add(edge);
             }
-            if (StaysConnected(System.Array.Empty<Vector2Int>()))
+            if (EntrancesOpen(System.Array.Empty<Vector2Int>()) && _reach.StaysWholeAcross(added, wasWhole, FirstEntrance, FreeCount))
             {
                 foreach (PartitionEdge edge in edges)
                     if (!HasOpening(edge.Tile, edge.Other)) KeepTallerWall(edge);
                 return true;
             }
             foreach (PartitionEdge edge in added) SetPartitioned(edge.Tile, edge.Other, false);
+            // As it was before the walls went up.
+            if (wasWhole) _reach.Know();
             return false;
         }
 
@@ -1008,9 +976,11 @@ namespace CGD.Level
                 if (levelOf(entrance) != 0) return false;
 
             foreach (Vector2Int tile in Footprint.Tiles) _levels.SetGround(tile, levelOf(tile));
+            _reach.Forget();
             if (!StaysConnected(System.Array.Empty<Vector2Int>()))
             {
                 _levels.ClearGround();
+                _reach.Forget();
                 return false;
             }
             Relief = relief;
@@ -1086,6 +1056,7 @@ namespace CGD.Level
                 if (landings.Contains(tile)) return false;
 
             _levels.Add(areas);
+            _reach.Forget();
             foreach (ElevatedArea area in areas) TagStairs(area, true);
             if (StepsAreSound(areas) && StaysConnected(System.Array.Empty<Vector2Int>()))
             {
@@ -1095,6 +1066,7 @@ namespace CGD.Level
 
             for (int i = areas.Count - 1; i >= 0; i--) TagStairs(areas[i], false);
             _levels.Remove(areas);
+            _reach.Forget();
             return false;
         }
 

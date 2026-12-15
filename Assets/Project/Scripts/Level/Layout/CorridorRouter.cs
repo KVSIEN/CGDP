@@ -20,6 +20,11 @@ namespace CGD.Level
         private readonly float[] _cost;
         private readonly int[]   _cameFrom;
         private readonly int[]   _stamp;
+        // Per tile: the search its passability was last asked in, and the answer. A tile is reached
+        // from up to four sides and expanded once per heading, so it would otherwise be asked
+        // about many times over; a search that finds no route asks about its whole region.
+        private readonly int[]   _askedIn;
+        private readonly bool[]  _passable;
         // States waiting to be explored, cheapest f-cost first.
         private readonly MinHeap<int> _open = new();
         private int _search;
@@ -31,10 +36,13 @@ namespace CGD.Level
             _cost     = new float[size];
             _cameFrom = new int[size];
             _stamp    = new int[size];
+            _askedIn  = new int[_grid.Count];
+            _passable = new bool[_grid.Count];
         }
 
         // Tiles from start to goal inclusive, or null when no route exists. isPassable is
-        // asked about every tile except start and goal themselves.
+        // asked about every tile except start and goal themselves, at most once per search, so its
+        // answers must not change while the search runs.
         public List<Vector2Int> FindPath(Vector2Int start, Vector2Int goal, Func<Vector2Int, bool> isPassable)
         {
             if (!_grid.Contains(start)) return null;
@@ -59,10 +67,11 @@ namespace CGD.Level
                 {
                     Vector2Int next = tile + GridNeighbours.Four[d];
                     if (!_grid.Contains(next)) continue;
-                    if (next != goal && !isPassable(next)) continue;
+                    int cell = _grid.IndexOf(next);
+                    if (next != goal && !Passable(cell, next, isPassable)) continue;
 
                     float step = 1f + (heading > 0 && heading != d + 1 ? TurnCost : 0f);
-                    int nextState = StateOf(next, d + 1);
+                    int nextState = cell * Headings + d + 1;
                     float nextCost = here + step;
                     if (_stamp[nextState] == _search && _cost[nextState] <= nextCost) continue;
 
@@ -71,6 +80,16 @@ namespace CGD.Level
                 }
             }
             return null;
+        }
+
+        private bool Passable(int cell, Vector2Int tile, Func<Vector2Int, bool> isPassable)
+        {
+            if (_askedIn[cell] != _search)
+            {
+                _askedIn[cell]  = _search;
+                _passable[cell] = isPassable(tile);
+            }
+            return _passable[cell];
         }
 
         private int StateOf(Vector2Int tile, int heading) =>
