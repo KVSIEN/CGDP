@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0bbd5abe887745c7b7c0015af0740ade, type: 3}
+  m_Name: VoidFencedParkFeature
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Level.CompoundFeature
+  _displayName: Fenced Park
+  _minSize: {x: 6, y: 6}
+  _maxSize: {x: 8, y: 8}
+  _parts:
+  - Feature: {fileID: 11400000, guid: 6d5020afd879471fa0c3fbb0933dd692, type: 2}
+    Anchor: 0
+    Most: 0
+  - Feature: {fileID: 11400000, guid: 45918e610179465ab7021b5ca6efd87a, type: 2}
+    Anchor: 0
+    Most: 0
