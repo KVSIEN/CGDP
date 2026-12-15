@@ -232,8 +232,9 @@ These come first because the town system already exists.
 | 3e. Pinning | *Setting* (Any, Indoors, Outdoors) on a map node, the Room Lab and the room recipe, beside the form pin | `MapNode`, `RoomChoice`, `RoomRecipe` |
 | 3f. Data | `VoidCityStreetsStructureRule` (narrow streets, alleys, few empty lots) and `VoidTownStreetsStructureRule` (wide main streets, many empty lots, houses); the two VOID forms point at them | `Data/Level/Structure/` |
 
-Building heights: a building's walls reach the room's wall height, so a city room's taller walls
-make taller buildings, their tops lost in the fog. Lit windows high up and fire escapes wait on
+Building heights: a building's front walls reach the room's wall height, so a city room's taller walls
+make taller buildings (inside, a building's roof and inner walls stop at *Storey Height*, 3.5 m in VOID, so
+its rooms keep ordinary ceilings), their tops lost in the fog. Lit windows high up and fire escapes wait on
 art and on walkable decks (step 4).
 
 ### Step 4. TECH vertical city

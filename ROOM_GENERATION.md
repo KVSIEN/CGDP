@@ -2665,6 +2665,7 @@ looked at again (plan › Review of steps 1 to 4):
 | A place with no site | When no lot or shopfront held the place, it is furnished over the open floor outside the buildings (`RoomFurnisher.HasSiteFor`), as a town square's is |
 | Lights out of sight | `RoomCuller` switches a hidden room's practical lights off with its props (`PracticalLight.SetShown`) |
 | BIO depths lit | `BioDepthsRoomDressing`: braziers (the burning barrel) and candles |
+| Storey height (VOID audit) | A building's inside is *Storey Height* tall (`TownStructureRule`, 3.5 m on both VOID rules; 0 = the room's wall height, as every other world): its roof slab and inner walls stop there while its shell walls keep the room's full height, so the street still sees a tall front over ordinary ceilings (before, a city building's rooms were 12 m high). Room downlights and the building lights hang under that roof (`RoomStructure.RoofHeight`) | `BuildingBlueprintWriter`, `StructureSpace`, `LevelGeometryBuilder`, `RoomLightBuilder`, `BuildingLightBuilder` |
 | Noir buildings | Office Block (front desk, offices, a meeting room, now and then a detective's office), Police Station (front desk, holding cells, squad room, armory, surveillance at the back), Bar (saloon across the back) and Diner (diner across the back, kitchen) on VOID's lots |
 | Map Graph pins | The room inspector pins a room's *Form* and *Setting*; locked rooms keep both through a regeneration (`MapNodePin`) |
 

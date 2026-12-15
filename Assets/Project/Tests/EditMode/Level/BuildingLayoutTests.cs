@@ -218,6 +218,50 @@ namespace CGD.Tests
         }
 
         [Test]
+        public void ABuildingsRoofStopsAtItsStoreyHeightAndTheStreetsKeepTheRoomsWalls()
+        {
+            BuildingPlan plan = School();
+            var lot = new TownLot();
+            Set(lot, "_plan", plan);
+            Set(lot, "_weight", 1f);
+            var rule = ScriptableObject.CreateInstance<TownStructureRule>();
+            Set(rule, "_lots", new[] { lot });
+            Set(rule, "_emptyLotChance", 0f);
+            Set(rule, "_storeyHeight", 2.5f);
+            try
+            {
+                RoomStructure town = Room(30, 30, new Vector2Int(0, 15), new Vector2Int(29, 15));
+                rule.Apply(town, Stream(2));
+                town.AssignZones();
+
+                int lowRoofs = 0;
+                foreach (Vector2Int tile in town.Footprint.Tiles)
+                {
+                    if (town.IsInRoofedSpace(tile))
+                    {
+                        Assert.AreEqual(2.5f, town.RoofHeight(tile), $"the roof over {tile} is the storey's");
+                        lowRoofs++;
+                    }
+                    else Assert.AreEqual(town.WallHeight, town.RoofHeight(tile), $"{tile} is not under a building");
+                }
+                Assert.Greater(lowRoofs, 0, "no building has a roof");
+                int innerWalls = 0;
+                foreach (PartitionEdge edge in town.Partitions)
+                    if (edge.Height > 0f)
+                    {
+                        Assert.AreEqual(2.5f, edge.Height, "a wall inside a building stops at its roof");
+                        innerWalls++;
+                    }
+                Assert.Greater(innerWalls, 0, "the buildings have no inner walls");
+            }
+            finally
+            {
+                Object.DestroyImmediate(rule);
+                Object.DestroyImmediate(plan);
+            }
+        }
+
+        [Test]
         public void ABuildingThatIsTheWholeRoomHasNoRoofOfItsOwn()
         {
             BuildingPlan plan = School();

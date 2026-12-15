@@ -44,6 +44,8 @@ namespace CGD.Level
         [SerializeField, Min(1)] private int _margin = 2;
         [Tooltip("Chance a lot is left as an open plaza instead of getting a building")]
         [SerializeField, Range(0f, 1f)] private float _emptyLotChance = 0.15f;
+        [Tooltip("Metres tall the inside of every building is, its roof and inner walls (their fronts still reach the room's full wall height). 0 = as tall as the room")]
+        [SerializeField, Min(0f)] private float _storeyHeight;
         [Tooltip("What furnishes the streets and plazas (benches, lamp posts, parked carts). Empty = bare streets")]
         [SerializeField] private RoomFunction _streetFunction;
         [Tooltip("What stands on the town's empty lots (Gap), alleys (Alley), streets (Lane) and along its buildings' fronts (Frontage). Empty = they are left bare")]
@@ -219,7 +221,7 @@ namespace CGD.Level
                 {
                     BuildingBlueprint blueprint = BuildingLayoutPlanner.OneRoom(lot, front, place.Function, place.Layout);
                     if (blueprint == null || !structure.Contains(blueprint.FrontDoor.B)) continue;
-                    if (!BuildingBlueprintWriter.Write(structure, blueprint, shell: true, keepRoutesOpen: false)) continue;
+                    if (!BuildingBlueprintWriter.Write(structure, blueprint, shell: true, keepRoutesOpen: false, storeyHeight: _storeyHeight)) continue;
                     built = front;
                     return lot;
                 }
@@ -238,7 +240,7 @@ namespace CGD.Level
                 BuildingBlueprint blueprint = planner.Plan(lot, front, random);
                 if (blueprint == null || !structure.Contains(blueprint.FrontDoor.B)) continue;
                 if (!BuildingHosting.TryHostInOwnBuilding(blueprint, place, plan.DisplayName)) continue;
-                if (!BuildingBlueprintWriter.Write(structure, blueprint, shell: true, keepRoutesOpen: false)) continue;
+                if (!BuildingBlueprintWriter.Write(structure, blueprint, shell: true, keepRoutesOpen: false, storeyHeight: _storeyHeight)) continue;
                 built = front;
                 return true;
             }
@@ -275,7 +277,7 @@ namespace CGD.Level
             {
                 BuildingBlueprint blueprint = planner.Plan(lot, front, random);
                 if (blueprint == null || !structure.Contains(blueprint.FrontDoor.B)) continue;
-                if (!BuildingBlueprintWriter.Write(structure, blueprint, shell: true, keepRoutesOpen: false)) continue;
+                if (!BuildingBlueprintWriter.Write(structure, blueprint, shell: true, keepRoutesOpen: false, storeyHeight: _storeyHeight)) continue;
                 built = front;
                 return true;
             }

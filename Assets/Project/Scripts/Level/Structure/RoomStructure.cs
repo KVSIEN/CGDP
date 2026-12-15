@@ -840,8 +840,8 @@ namespace CGD.Level
         // `roofed`: the space is a building standing in an open-air room, so it gets a roof.
         // `annex`: a hut or kiosk standing in a room that stays its own place round it.
         public void AddSpace(Vector2Int tile, RoomFunction function, string name, RoomLayout layout = null, bool roofed = false,
-                             bool annex = false, RectInt? area = null) =>
-            _spaces.Add(new StructureSpace(tile, function, name, layout, roofed, annex, area));
+                             bool annex = false, RectInt? area = null, float storeyHeight = 0f) =>
+            _spaces.Add(new StructureSpace(tile, function, name, layout, roofed, annex, area, storeyHeight));
 
         // The place with a known area that covers this tile (the smallest first), or null.
         public StructureSpace? SpaceAt(Vector2Int tile)
@@ -899,6 +899,19 @@ namespace CGD.Level
             foreach (StructureSpace space in _spaces)
                 if (space.Roofed && ZoneOf(space.Tile) == zone) return true;
             return false;
+        }
+
+        // Where the roof over this tile is: its building's storey height when the building has one
+        // and it is lower than the room's walls, else the room's wall height. A pocket's roof is
+        // the room's, so only a roofed space can lower it. Needs the zones assigned.
+        public float RoofHeight(Vector2Int tile)
+        {
+            if (!Contains(tile)) return WallHeight;
+
+            int zone = ZoneOf(tile);
+            foreach (StructureSpace space in _spaces)
+                if (space.Roofed && space.StoreyHeight > 0f && ZoneOf(space.Tile) == zone) return Mathf.Min(space.StoreyHeight, WallHeight);
+            return WallHeight;
         }
 
         // Whether an inner wall can't stand on the edge between two tiles: a route crosses it, or

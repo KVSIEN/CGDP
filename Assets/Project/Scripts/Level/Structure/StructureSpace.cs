@@ -11,7 +11,7 @@ namespace CGD.Level
     public readonly struct StructureSpace
     {
         public StructureSpace(Vector2Int tile, RoomFunction function, string name, RoomLayout layout = null, bool roofed = false,
-                              bool annex = false, RectInt? area = null)
+                              bool annex = false, RectInt? area = null, float storeyHeight = 0f)
         {
             Tile     = tile;
             Function = function;
@@ -19,6 +19,7 @@ namespace CGD.Level
             Layout   = layout;
             Roofed   = roofed;
             Annex    = annex;
+            StoreyHeight = storeyHeight;
             Area     = area ?? new RectInt(tile, Vector2Int.zero);
         }
 
@@ -29,6 +30,9 @@ namespace CGD.Level
         public RoomLayout   Layout   { get; }
         // Under a roof of its own, in a room that is otherwise open to the sky (a building in a town).
         public bool         Roofed   { get; }
+        // How tall a roofed space's inside is, its roof and inner walls (metres); 0 = the room's wall height.
+        // A building in a tall street canyon keeps ordinary ceilings under its own roof.
+        public float        StoreyHeight { get; }
         // A small structure standing in a room that is still its own place (a hut, a kiosk): the
         // room's function, cover and faction props furnish the floor around it, not its inside.
         public bool         Annex    { get; }

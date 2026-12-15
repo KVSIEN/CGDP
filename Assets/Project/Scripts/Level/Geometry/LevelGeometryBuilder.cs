@@ -195,6 +195,10 @@ namespace CGD.Level
         }
 
         // Buildings standing in open-air rooms, or pockets of an underground world.
+        // A building's roof is as high as its storey, which can be lower than the walls of the room round it.
+        private static float RoofHeightAt(LevelRoom room, Vector2Int tile) =>
+            room.Structure != null && room.Structure.IsInRoofedSpace(tile) ? room.Structure.RoofHeight(tile) : room.WallHeight;
+
         private static bool HasRoofs(LevelLayout layout)
         {
             foreach (LevelRoom room in layout.Rooms.Values)
@@ -241,7 +245,7 @@ namespace CGD.Level
                 bool roofed = room != null && ((room.Structure != null && room.Structure.IsRoofed(t))
                                                || (!open && room.Form != null && room.Form.Roofed));
                 if (!roofed && (!_settings.BuildCeilings || open)) return false;
-                float height = room != null ? room.WallHeight : layout.CorridorTop(t, _settings.WallHeight);
+                float height = room != null ? RoofHeightAt(room, t) : layout.CorridorTop(t, _settings.WallHeight);
                 using (grid.OwnedBy(room))
                     slabs.Add(ceilings, t, height, height + thickness);
                 return true;

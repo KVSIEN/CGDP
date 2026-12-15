@@ -18,7 +18,10 @@ namespace CGD.Level
         // standing among streets); without one, the room's own walls are the building's.
         // `keepRoutesOpen`: walls beside the room's doorways and routes become doorways instead
         // (a building that is the room whole); off for a lot, whose interior is the blueprint's alone.
-        public static bool Write(RoomStructure structure, BuildingBlueprint blueprint, bool shell, bool keepRoutesOpen)
+        // `storeyHeight`: how tall the building is inside, in metres (0 = the room's wall height). Its
+        // roof and inner walls stop there while the shell keeps the room's full height, so the street
+        // still sees a tall front over ordinary ceilings.
+        public static bool Write(RoomStructure structure, BuildingBlueprint blueprint, bool shell, bool keepRoutesOpen, float storeyHeight = 0f)
         {
             var owner = new Dictionary<Vector2Int, int>();
             for (int i = 0; i < blueprint.Spaces.Count; i++)
@@ -28,6 +31,7 @@ namespace CGD.Level
             float doorHeight = blueprint.DoorHeight;
             HashSet<(Vector2Int, Vector2Int)> doors = DoorEdges(structure, blueprint, shell, doorHeight);
 
+            float innerHeight = shell && storeyHeight > 0f && storeyHeight < structure.WallHeight ? storeyHeight : 0f;
             var walls = new List<PartitionEdge>();
             var openings = new List<PartitionEdge>();
             foreach (KeyValuePair<Vector2Int, int> entry in owner)
@@ -43,7 +47,7 @@ namespace CGD.Level
                     if (inside && (nextOwner == entry.Value || side.x < 0 || side.y < 0)) continue;
                     if (!structure.Contains(next) || (!inside && !shell)) continue;
 
-                    var wall = new PartitionEdge(tile, next, 0f, dividesZones: false);
+                    var wall = new PartitionEdge(tile, next, inside ? innerHeight : 0f, dividesZones: false);
                     bool door = doors.Contains((wall.Tile, wall.Side));
                     bool forced = inside && keepRoutesOpen && structure.EdgeMustStayOpen(tile, next);
                     if (door || forced) openings.Add(new PartitionEdge(tile, next, doorHeight, dividesZones: false));
@@ -65,7 +69,7 @@ namespace CGD.Level
             {
                 TagWalls(structure, space.Rect);
                 if (TryFirstFloor(structure, space.Rect, out Vector2Int first))
-                    structure.AddSpace(first, space.Function, space.Name, space.Layout, roofed: shell);
+                    structure.AddSpace(first, space.Function, space.Name, space.Layout, roofed: shell, storeyHeight: innerHeight);
             }
             return true;
         }

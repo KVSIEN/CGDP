@@ -39,7 +39,7 @@ namespace CGD.Level
             float tileSize = layout.TileSize;
             var go = new GameObject($"Light {space.Name}");
             go.transform.SetParent(parent, false);
-            go.transform.localPosition = new Vector3((min.x + max.x + 1) * 0.5f * tileSize, room.WallHeight - 0.4f, (min.y + max.y + 1) * 0.5f * tileSize);
+            go.transform.localPosition = new Vector3((min.x + max.x + 1) * 0.5f * tileSize, structure.RoofHeight(space.Tile) - 0.4f, (min.y + max.y + 1) * 0.5f * tileSize);
 
             var light = go.AddComponent<Light>();
             light.type      = LightType.Point;

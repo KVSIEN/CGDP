@@ -49,10 +49,9 @@ namespace CGD.Level
 
         private void LightRoom(LevelLayout layout, LevelRoom room, RoomLightingProfile profile, float litShare, Transform parent)
         {
-            float hang = room.WallHeight - profile.HangBelowCeiling;
             var candidates = new List<Vector2Int>();
             foreach (Vector2Int tile in room.Footprint.Tiles)
-                if (hang - layout.TileToFloor(tile).y >= LowestDrop) candidates.Add(tile);
+                if (HangAt(room, tile, profile) - layout.TileToFloor(tile).y >= LowestDrop) candidates.Add(tile);
 
             RandomStream random = _seed.Derive(room.Node.Id).Stream();
             int count = RoomLightPlanner.CountFor(room.Footprint.Tiles.Count, litShare, profile.PoolRadius);
@@ -64,10 +63,14 @@ namespace CGD.Level
             Seed faults = _seed.Derive(room.Node.Id).Derive("faults");
             for (int i = 0; i < spots.Count; i++)
             {
-                Light light = AddLight(layout, spots[i], hang, profile, random, group.transform);
+                Light light = AddLight(layout, spots[i], HangAt(room, spots[i], profile), profile, random, group.transform);
                 MaybeFault(light, profile, faults.Derive(i).Stream());
             }
         }
+
+        // Lights hang under the ceiling over their tile: a building's own low roof in a tall open room.
+        private static float HangAt(LevelRoom room, Vector2Int tile, RoomLightingProfile profile) =>
+            (room.Structure != null ? room.Structure.RoofHeight(tile) : room.WallHeight) - profile.HangBelowCeiling;
 
         // `random`: the light's own stream, so whether it is faulty never moves another light's draws.
         private static void MaybeFault(Light light, RoomLightingProfile profile, RandomStream random)
