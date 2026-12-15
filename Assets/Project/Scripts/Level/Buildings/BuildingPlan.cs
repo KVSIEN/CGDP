@@ -23,6 +23,10 @@ namespace CGD.Level
         [SerializeField] private string _displayName = "Building";
         [Tooltip("Tiles wide the hall is (1 = 3 m with the default tiles)")]
         [SerializeField, Min(1)] private int _hallTiles = 1;
+        [Tooltip("Chance the building has a back door, in the middle of the wall opposite its front: out onto the street or alley behind it, so the building is a way through and not a dead end. 0 = never")]
+        [SerializeField, Range(0f, 1f)] private float _rearDoorChance;
+        [Tooltip("Chance each pair of neighbouring rooms along the hall is joined by a door of their own (wards, offices, a bar and its stock room), a way round the hall. 0 = never")]
+        [SerializeField, Range(0f, 1f)] private float _connectingDoorChance;
         [Tooltip("What furnishes the hall (lockers, benches, a front desk). Empty = a bare hall")]
         [SerializeField] private RoomFunction _hallFunction;
         [Tooltip("Metres of clear height under the lintel over every doorway")]
@@ -36,6 +40,8 @@ namespace CGD.Level
         public int HallTiles => Mathf.Max(1, _hallTiles);
         public RoomFunction HallFunction => _hallFunction;
         public float DoorHeight => _doorHeight;
+        public float RearDoorChance => _rearDoorChance;
+        public float ConnectingDoorChance => _connectingDoorChance;
         public BuildingSpaceSpec[] Spaces => _spaces;
 
         public bool Hosts(RoomFunction place) => place != null && Array.IndexOf(_hosts, place) >= 0;

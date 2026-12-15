@@ -15,6 +15,8 @@ MonoBehaviour:
   _displayName: Police Station
   _hallTiles: 1
   _hallFunction: {fileID: 0}
+  _rearDoorChance: 0.35
+  _connectingDoorChance: 0.2
   _doorHeight: 2.6
   _spaces:
   - _name: Front Desk

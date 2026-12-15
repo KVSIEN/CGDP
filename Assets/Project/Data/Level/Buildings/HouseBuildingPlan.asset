@@ -15,6 +15,8 @@ MonoBehaviour:
   _displayName: House
   _hallTiles: 1
   _hallFunction: {fileID: 0}
+  _rearDoorChance: 0.7
+  _connectingDoorChance: 0.3
   _doorHeight: 2.6
   _spaces:
   - _name: Living Room

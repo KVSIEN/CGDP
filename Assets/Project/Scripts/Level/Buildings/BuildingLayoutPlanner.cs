@@ -31,7 +31,9 @@ namespace CGD.Level
 
         // `front`: the side of `lot` the front door is on (one of GridNeighbours.Four). Null when the lot is
         // too small for the plan or the plan has no rooms to line the hall with.
-        public BuildingBlueprint Plan(RectInt lot, Vector2Int front, RandomStream random)
+        // `rearDoor`: the building may have a way out the back (BuildingPlan › Rear Door Chance), which only
+        // makes sense where the wall behind it faces open ground: a lot among streets, not a room's own walls.
+        public BuildingBlueprint Plan(RectInt lot, Vector2Int front, RandomStream random, bool rearDoor = false)
         {
             if (_plan == null) return null;
             var frame = new LotFrame(lot, front);
@@ -88,7 +90,26 @@ namespace CGD.Level
             }
             Vector2Int inside = frame.At(0, middle);
             blueprint.FrontDoor = new BuildingDoor(inside, inside + front);
+
+            // Last, and only for a plan that asks, so nothing a plan without them draws moves.
+            if (_plan.ConnectingDoorChance > 0f)
+                foreach (Side side in sides)
+                    AddConnectingDoors(blueprint, frame, side, random);
+            if (rearDoor && _plan.RearDoorChance > 0f && random.Chance(_plan.RearDoorChance))
+                blueprint.RearDoor = new BuildingDoor(frame.At(frame.Depth - 1, middle), frame.At(frame.Depth, middle));
             return blueprint;
+        }
+
+        // A door through the wall between each pair of neighbouring rooms down one side of the hall, by chance.
+        private void AddConnectingDoors(BuildingBlueprint blueprint, LotFrame frame, Side side, RandomStream random)
+        {
+            for (int i = 0; i + 1 < side.Slots.Count; i++)
+            {
+                if (!random.Chance(_plan.ConnectingDoorChance)) continue;
+
+                int wall = side.Slots[i].To, across = random.Range(side.From, side.To);
+                blueprint.Doors.Add(new BuildingDoor(frame.At(wall - 1, across), frame.At(wall, across)));
+            }
         }
 
         // A building of one room filling the whole lot, furnished by `place` (arranged by `layout`,

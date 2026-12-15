@@ -237,7 +237,7 @@ namespace CGD.Level
             random.Shuffle(fronts);
             foreach (Vector2Int front in fronts)
             {
-                BuildingBlueprint blueprint = planner.Plan(lot, front, random);
+                BuildingBlueprint blueprint = planner.Plan(lot, front, random, rearDoor: true);
                 if (blueprint == null || !structure.Contains(blueprint.FrontDoor.B)) continue;
                 if (!BuildingHosting.TryHostInOwnBuilding(blueprint, place, plan.DisplayName)) continue;
                 if (!BuildingBlueprintWriter.Write(structure, blueprint, shell: true, keepRoutesOpen: false, storeyHeight: _storeyHeight)) continue;
@@ -275,7 +275,7 @@ namespace CGD.Level
             random.Shuffle(fronts);
             foreach (Vector2Int front in fronts)
             {
-                BuildingBlueprint blueprint = planner.Plan(lot, front, random);
+                BuildingBlueprint blueprint = planner.Plan(lot, front, random, rearDoor: true);
                 if (blueprint == null || !structure.Contains(blueprint.FrontDoor.B)) continue;
                 if (!BuildingBlueprintWriter.Write(structure, blueprint, shell: true, keepRoutesOpen: false, storeyHeight: _storeyHeight)) continue;
                 built = front;

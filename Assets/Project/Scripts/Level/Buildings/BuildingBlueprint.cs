@@ -21,10 +21,12 @@ namespace CGD.Level
         // Metres of clear height under the lintel of every doorway.
         public float DoorHeight { get; }
         public List<PlannedSpace> Spaces { get; } = new();
-        // Between rooms and the hall (and the hall and the room across its end).
+        // Between rooms and the hall (and the hall and the room across its end), and between neighbouring rooms.
         public List<BuildingDoor> Doors { get; } = new();
         // Tile inside the building, then the tile outside it.
         public BuildingDoor FrontDoor { get; set; }
+        // A way out the back, onto the street or alley behind: the tile inside, then the tile outside. Null for none.
+        public BuildingDoor? RearDoor { get; set; }
         // The room across the far end of the hall (BuildingSpacePlacement.Back), if the plan has one.
         public RectInt? BackRoom { get; set; }
         // Rooms the plan asked for that didn't fit.

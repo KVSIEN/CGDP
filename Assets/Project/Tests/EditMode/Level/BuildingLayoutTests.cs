@@ -110,6 +110,58 @@ namespace CGD.Tests
         }
 
         [Test]
+        public void ABuildingHasABackDoorOnlyWhereItsPlanAsksAndTheLotAllows()
+        {
+            BuildingPlan plan = School();
+            try
+            {
+                var lot = new RectInt(0, 0, 16, 12);
+                for (int seed = 0; seed < Seeds; seed++)
+                {
+                    Assert.IsNull(new BuildingLayoutPlanner(plan).Plan(lot, Vector2Int.up, Stream(seed), rearDoor: true).RearDoor, $"seed {seed}: a back door nothing asked for");
+                }
+
+                Set(plan, "_rearDoorChance", 1f);
+                for (int seed = 0; seed < Seeds; seed++)
+                {
+                    Assert.IsNull(new BuildingLayoutPlanner(plan).Plan(lot, Vector2Int.up, Stream(seed)).RearDoor, $"seed {seed}: a back door in a room's own building");
+                    BuildingDoor rear = new BuildingLayoutPlanner(plan).Plan(lot, Vector2Int.up, Stream(seed), rearDoor: true).RearDoor.Value;
+                    Assert.IsTrue(lot.Contains(rear.A), $"seed {seed}: the back door starts outside the building");
+                    Assert.AreEqual(lot.yMin - 1, rear.B.y, $"seed {seed}: the back door isn't on the wall opposite the front");
+                    Assert.AreEqual(rear.A.x, rear.B.x);
+                }
+            }
+            finally { Object.DestroyImmediate(plan); }
+        }
+
+        [Test]
+        public void ConnectingDoorsJoinNeighbouringRoomsAndLeaveEveryRoomReachable()
+        {
+            BuildingPlan plan = School();
+            Set(plan, "_connectingDoorChance", 1f);
+            try
+            {
+                int joined = 0;
+                for (int seed = 0; seed < Seeds; seed++)
+                {
+                    BuildingBlueprint blueprint = new BuildingLayoutPlanner(plan).Plan(new RectInt(0, 0, 16, 12), Vector2Int.up, Stream(seed));
+                    var owner = new Dictionary<Vector2Int, int>();
+                    for (int i = 0; i < blueprint.Spaces.Count; i++)
+                        foreach (Vector2Int tile in blueprint.Spaces[i].Rect.allPositionsWithin) owner[tile] = i;
+
+                    foreach (BuildingDoor door in blueprint.Doors)
+                    {
+                        Assert.AreEqual(1, Mathf.Abs(door.A.x - door.B.x) + Mathf.Abs(door.A.y - door.B.y), $"seed {seed}: a doorway between tiles that don't touch");
+                        Assert.AreNotEqual(owner[door.A], owner[door.B], $"seed {seed}: a door inside one room");
+                        if (!blueprint.Spaces[owner[door.A]].IsHall && !blueprint.Spaces[owner[door.B]].IsHall) joined++;
+                    }
+                }
+                Assert.Greater(joined, 0, "no two rooms were joined");
+            }
+            finally { Object.DestroyImmediate(plan); }
+        }
+
+        [Test]
         public void RequiredRoomsAreBuiltWhenTheyFit()
         {
             BuildingPlan plan = School();

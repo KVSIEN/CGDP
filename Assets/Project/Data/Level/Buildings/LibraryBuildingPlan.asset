@@ -15,6 +15,8 @@ MonoBehaviour:
   _displayName: Library
   _hallTiles: 1
   _hallFunction: {fileID: 0}
+  _rearDoorChance: 0.3
+  _connectingDoorChance: 0.3
   _doorHeight: 2.6
   _spaces:
   - _name: Circulation Desk

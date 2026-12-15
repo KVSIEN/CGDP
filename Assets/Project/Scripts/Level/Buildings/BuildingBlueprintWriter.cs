@@ -103,6 +103,8 @@ namespace CGD.Level
             foreach (BuildingDoor door in blueprint.Doors)
                 Add(door);
             if (shell) Add(blueprint.FrontDoor);
+            // Only onto open ground: not a pillar or other structure's tile.
+            if (shell && blueprint.RearDoor is { } rear && structure.Contains(rear.B) && !structure.Has(rear.B, RoomTileTags.Structure)) Add(rear);
             return edges;
 
             void Add(BuildingDoor doorway)
