@@ -20,6 +20,8 @@ namespace CGD.Level
         [SerializeField] private GameObject _post;
         [Tooltip("Around every doorway, on the room side. Origin at the doorway's centre on the floor, +Z out of the room (like the door prefabs). Not scaled")]
         [SerializeField] private GameObject _doorFrame;
+        [Tooltip("What solid masonry is drawn in where this kit's rooms stand round it: the castle keeps built in them and the battlements on the walls standing on those keeps. Empty = the level's wall material")]
+        [SerializeField] private Material _stone;
 
         [Header("Authored Size")]
         [Tooltip("Metres along the wall one piece covers")]
@@ -33,6 +35,7 @@ namespace CGD.Level
         public GameObject Angled      => _angled != null ? _angled : _straight;
         public GameObject Post        => _post;
         public GameObject DoorFrame   => _doorFrame;
+        public Material   Stone       => _stone;
         public float      PieceLength => _pieceLength;
         public float      PieceHeight => _pieceHeight;
         public float      PostMinAngle => _postMinAngle;

@@ -19,7 +19,7 @@ namespace CGD.Level
     // mesh spanning the level is always in view, so it is never frustum- or occlusion-culled, while
     // chunks behind the camera or behind a wall are skipped. On a grid built by room, the pieces
     // added while it is owned by a room go to that room's own meshes.
-    public class BoxMeshBuilder
+    public class BoxMeshBuilder : IChunkedMesh
     {
         private readonly ChunkGrid _grid;
         private readonly List<BoxFace> _faces = new();
@@ -81,6 +81,8 @@ namespace CGD.Level
         }
 
         // One mesh per chunk (and room), named after `name` and its ChunkKey; the hidden faces left out.
+        IEnumerable<ChunkMesh> IChunkedMesh.ToMeshes(string name) => ToMeshes(name);
+
         public List<ChunkMesh> ToMeshes(string name)
         {
             var chunks = new Dictionary<ChunkKey, MeshBuffers>();

@@ -71,17 +71,18 @@ namespace CGD.Level
             var solids = new DeckSolids(grid);
             var floorSlabs = new TileSlabs(layout);
             LevelWallPlan wallPlan = LevelWallPlan.Create(layout, _settings);
+            var kits = new WallKitChoice(layout, _settings.WallKitFor);
 
             // 1. Lay every piece: box-built ones into `solids`, prefabs (columns, lifts, landmarks)
             //    straight under `parent`.
             Dictionary<Vector2Int, LevelRoom> outerRing = AddFloors(layout, floorSlabs, solids);
             AddPieces(layout, wallPlan, grid, solids, parent);
-            AddKeeps(layout, solids.WallInfill);
+            AddCastles(layout, wallPlan, kits, solids.Stone);
             // 2. Merge the floor tiles into boxes, then hide the faces pressed against each other.
             floorSlabs.Build();
             HiddenFaceCuller.Cull(solids.Drawn(wallsDrawn: _settings.WallKit == null));
             // 3. Make the deck's solid parts, then what is built apart from them.
-            CreateParts(layout, wallPlan, solids, parent);
+            CreateParts(layout, wallPlan, kits, solids, parent);
             BuildOvergrowth(layout, grid, parent);
             BuildGround(layout, grid, parent);
             new FloorStripeBuilder(_settings, layout).Build(_assets, parent);
@@ -130,7 +131,7 @@ namespace CGD.Level
             AddCorridorFlights(layout, solids.Stairs, parent);
         }
 
-        private void CreateParts(LevelLayout layout, LevelWallPlan wallPlan, DeckSolids solids, Transform parent)
+        private void CreateParts(LevelLayout layout, LevelWallPlan wallPlan, WallKitChoice kits, DeckSolids solids, Transform parent)
         {
             CreatePart("RoomFloors", solids.RoomFloors, _settings.FloorMaterial, parent);
             foreach (var (faction, floors) in solids.FactionFloors)
@@ -142,10 +143,15 @@ namespace CGD.Level
             {
                 if (wallBoxes != null)
                     foreach (MeshRenderer renderer in wallBoxes.GetComponentsInChildren<MeshRenderer>()) renderer.enabled = false;
-                PlaceWallKit(layout, wallPlan, parent);
+                PlaceWallKit(layout, wallPlan, kits, parent);
             }
             GameObject infill = CreatePart("WallInfill", solids.WallInfill, _settings.WallMaterial, parent);
             if (infill != null) infill.AddComponent<BoundaryWall>();
+            foreach (var (material, stone) in solids.Stone.Meshes)
+            {
+                GameObject part = CreatePart(material != null ? $"Stone_{material.name}" : "Stone", stone, material, parent);
+                if (part != null) part.AddComponent<BoundaryWall>();
+            }
             CreatePart("Structure", solids.Structure, _settings.WallMaterial,     parent);
             CreatePart("LowCover",  solids.LowCover,  _settings.LowCoverMaterial, parent);
             CreatePart("Stairs",    solids.Stairs,    _settings.FloorMaterial,    parent);
@@ -334,10 +340,25 @@ namespace CGD.Level
         // Metres a keep reaches under its deck's floor, below the rolling ground round it.
         private const float KeepFooting = 1f;
 
-        // Each keep (LevelLayout.Keeps) as solid stone in the wall's material, part of the outdoor room
-        // it stands in: from under the ground up to the bottom of the floor on top of it, the upper
-        // room's or its porch's.
-        private void AddKeeps(LevelLayout layout, BoxMeshBuilder stone)
+        // The castles: each keep standing in this deck's rooms, and battlements on the walls standing
+        // on keeps of the deck below, all in the stone of the world the keep stands in (StoneOf).
+        private void AddCastles(LevelLayout layout, LevelWallPlan wallPlan, WallKitChoice kits, MeshesByMaterial<BoxMeshBuilder> stone)
+        {
+            AddKeeps(layout, stone);
+            Battlements.Add(layout, wallPlan, kits, keep => stone.For(StoneOf(keep)), _settings.WallThickness,
+                            _settings.FloorThickness, layout.DeckHeight - _settings.FloorThickness);
+        }
+
+        // The kit's stone of the outdoor room a keep stands in, else the walls' material.
+        private Material StoneOf(LevelKeep keep)
+        {
+            Material stone = _settings.WallKitFor(keep.Lower)?.Stone;
+            return stone != null ? stone : _settings.WallMaterial;
+        }
+
+        // Each keep (LevelLayout.Keeps) as solid stone, part of the outdoor room it stands in: from
+        // under the ground up to the bottom of the floor on top of it, the upper room's or its porch's.
+        private void AddKeeps(LevelLayout layout, MeshesByMaterial<BoxMeshBuilder> stones)
         {
             if (layout.Keeps.Count == 0) return;
             var slabs = new TileSlabs(layout);
@@ -345,6 +366,7 @@ namespace CGD.Level
             {
                 int deck = keep.Upper.Deck;
                 float under = layout.DeckBase(deck);
+                BoxMeshBuilder stone = stones.For(StoneOf(keep));
                 using (stone.OwnedBy(keep.Lower))
                     foreach (Vector2Int tile in keep.Tiles)
                     {
@@ -588,11 +610,11 @@ namespace CGD.Level
         }
 
         // Visual only: the kit pieces have no colliders to keep in sync with the boxes.
-        private void PlaceWallKit(LevelLayout layout, LevelWallPlan wallPlan, Transform parent)
+        private void PlaceWallKit(LevelLayout layout, LevelWallPlan wallPlan, WallKitChoice kits, Transform parent)
         {
             var holder = new GameObject("WallKit").transform;
             holder.SetParent(parent, false);
-            foreach (WallKitPlacement piece in WallKitPlanner.Plan(layout, wallPlan, _settings.WallKitFor, _settings.WallThickness))
+            foreach (WallKitPlacement piece in WallKitPlanner.Plan(layout, wallPlan, kits, _settings.WallThickness))
             {
                 GameObject instance = Object.Instantiate(piece.Prefab, holder);
                 instance.transform.SetLocalPositionAndRotation(piece.Position, piece.Rotation);

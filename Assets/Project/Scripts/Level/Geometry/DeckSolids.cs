@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using CGD.Factions;
+using UnityEngine;
 
 namespace CGD.Level
 {
@@ -24,6 +25,7 @@ namespace CGD.Level
             Slopes         = new BoxMeshBuilder(grid);
             Railings       = new BoxMeshBuilder(grid);
             Decks          = new BoxMeshBuilder(grid);
+            Stone          = new MeshesByMaterial<BoxMeshBuilder>(() => new BoxMeshBuilder(grid));
         }
 
         public BoxMeshBuilder RoomFloors     { get; }
@@ -40,6 +42,8 @@ namespace CGD.Level
         public BoxMeshBuilder Slopes         { get; }
         public BoxMeshBuilder Railings       { get; }
         public BoxMeshBuilder Decks          { get; }
+        // Castle masonry (keeps, battlements), in the stone of the world each stands in.
+        public MeshesByMaterial<BoxMeshBuilder> Stone { get; }
 
         // The floors of the rooms each faction holds, drawn in its tint.
         public IReadOnlyDictionary<FactionDefinition, BoxMeshBuilder> FactionFloors => _factionFloors;
@@ -59,6 +63,7 @@ namespace CGD.Level
         {
             var drawn = new List<BoxMeshBuilder> { RoomFloors, CorridorFloors, WallInfill, Structure, LowCover, Stairs, Slopes, Railings, Decks };
             drawn.AddRange(_factionFloors.Values);
+            foreach (var (_, stone) in Stone.Meshes) drawn.Add(stone);
             if (wallsDrawn) drawn.Add(Walls);
             return drawn;
         }

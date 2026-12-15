@@ -16,6 +16,7 @@ MonoBehaviour:
   _angled: {fileID: 5372834066095326589, guid: ddb8a77fc42840478ab3828ff25e4af9, type: 3}
   _post: {fileID: 4788556106607400634, guid: 1acc8fb72847448e8169b10e7384b055, type: 3}
   _doorFrame: {fileID: 3761245017718929285, guid: 9e7025287fe24317bc313bcb6e8739cf, type: 3}
+  _stone: {fileID: 2100000, guid: ff2ad50f2896454aae37d19d3843bd9c, type: 2}
   _pieceLength: 3
   _pieceHeight: 4
   _postMinAngle: 30
