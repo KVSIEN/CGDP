@@ -173,7 +173,8 @@ namespace CGD.Level
         }
 
         // A deck slab over each of its tiles, its top at the gallery's level, railed along its open
-        // side and across an end with no stair; under each stair tile a solid block up to its foot,
+        // side (and its wall side too where the room's wall stops short of a railing over it,
+        // OpenOverWall) and across an end with no stair; under each stair tile a solid block up to its foot,
         // the flight on it (FlightGeometry, as a corridor's), with a sloped rail along its open side
         // (on the upper flight of a turning gallery, the side over the lower one); and a turning
         // gallery's landing, solid up to its level, railed where it isn't met by a flight or the wall.
@@ -193,6 +194,8 @@ namespace CGD.Level
                 Vector3 middle = _layout.TileToLocal(deck);
                 decks.AddBox(middle + Vector3.up * (top - RoomElevation.DeckThickness * 0.5f), new Vector3(tile, RoomElevation.DeckThickness, tile));
                 AddDeckRailing(structure, deck, middle - wall * (tile * 0.5f - RailInset) + Vector3.up * top, wall, railings, railing, parent);
+                if (OpenOverWall(structure, deck, gallery.Wall, top))
+                    AddDeckRailing(structure, deck, middle + wall * (tile * 0.5f - RailInset) + Vector3.up * top, -wall, railings, railing, parent);
             }
             // A lift's end is shut by its gate instead (LiftGeometryBuilder).
             if (gallery.Deck.Count > 0 && !gallery.StairsBothEnds && !gallery.HasLift)
@@ -416,6 +419,16 @@ namespace CGD.Level
             var along = new Vector3(-inward.z, 0f, inward.x);
             foreach (float side in new[] { -1f, 1f })
                 AddRailing(foot + along * (side * (LadderGap + piece) * 0.5f), facing, railings, railing, parent, piece);
+        }
+
+        // Whether a gallery deck tile's wall side is a drop: the room's outer wall there doesn't
+        // stand a railing's height over the deck, and no doorway opens onto the tile through it.
+        private bool OpenOverWall(RoomStructure structure, Vector2Int deck, Vector2Int wall, float top)
+        {
+            if (structure.Contains(deck + wall) || structure.WallHeight >= top + RailHeight) return false;
+            foreach (LevelDoorway doorway in _layout.Doorways)
+                if (doorway.RoomTile == deck && doorway.Room.Structure == structure) return false;
+            return true;
         }
 
         // A railing `length` metres long (a tile's when 0) standing at `foot`, facing `facing` (its length
