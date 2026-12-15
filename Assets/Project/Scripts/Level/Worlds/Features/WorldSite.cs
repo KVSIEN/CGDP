@@ -69,7 +69,8 @@ namespace CGD.Level
         // A building's front as a site (Frontage): the strip of way a tile out from the `front` side
         // of `building`, from one end of that wall to the other, its wall beside it. Null where part
         // of the strip is outside the room. A town house's front, a shopfront pavilion's.
-        public static WorldSite Front(RoomStructure structure, RectInt building, Vector2Int front, List<RectInt> built)
+        // `sign`: what the building hangs out front (BuildingPlan › Front Sign), for a feature that takes it.
+        public static WorldSite Front(RoomStructure structure, RectInt building, Vector2Int front, List<RectInt> built, GameObject sign = null)
         {
             var along = new Vector2Int(Mathf.Abs(front.y), Mathf.Abs(front.x));
             Vector2Int start = new(front.x > 0 ? building.xMax : front.x < 0 ? building.xMin - 1 : building.xMin,
@@ -82,7 +83,9 @@ namespace CGD.Level
                 if (!structure.Contains(tile)) return null;
                 line.Add(tile);
             }
-            return Along(structure, SiteSlot.Frontage, line, built);
+            WorldSite site = Along(structure, SiteSlot.Frontage, line, built);
+            site.Sign = sign;
+            return site;
         }
 
         // A part of this site: the rectangle `bounds` (inside it), its centre at `centre` (a corner
@@ -103,6 +106,8 @@ namespace CGD.Level
         public Vector2       WayIn     { get; }
         // Along a lane, its tiles from one end to the other; empty for other sites.
         public IReadOnlyList<Vector2Int> Path { get; }
+        // The sign of the building a Frontage site is the front of, when its plan has one.
+        public GameObject Sign { get; private set; }
         // Every building standing on the room's ground so far.
         public IReadOnlyList<RectInt> Built => _built;
 

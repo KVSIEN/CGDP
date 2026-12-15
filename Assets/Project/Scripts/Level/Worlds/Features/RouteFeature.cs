@@ -31,7 +31,11 @@ namespace CGD.Level
             var route = new Route(site);
             int stood = 0;
             foreach (RoutePiece piece in _pieces)
-                if (piece != null && piece.Prefab != null) stood += Lay(route, piece, random);
+            {
+                if (piece == null) continue;
+                GameObject prefab = piece.TakesBuildingSign && site.Sign != null ? site.Sign : piece.Prefab;
+                if (prefab != null) stood += Lay(route, piece.Using(prefab), random);
+            }
             return stood > 0;
         }
 

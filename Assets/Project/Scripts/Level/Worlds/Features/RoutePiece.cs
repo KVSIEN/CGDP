@@ -21,5 +21,15 @@ namespace CGD.Level
         [Min(0f)] public float Height = 1f;
         [Tooltip("Walks the path from its far end back, so the first stands a spacing short of where the path arrives: guardians before the top hall's door")]
         public bool FromEnd;
+        [Tooltip("On a building's frontage: the building's own sign (BuildingPlan › Front Sign) stands here in place of Prefab, which is what a building with no sign of its own gets")]
+        public bool TakesBuildingSign;
+
+        // The same piece standing a different prefab.
+        public RoutePiece Using(GameObject prefab)
+        {
+            var copy = (RoutePiece)MemberwiseClone();
+            copy.Prefab = prefab;
+            return copy;
+        }
     }
 }

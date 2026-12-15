@@ -15,6 +15,7 @@ MonoBehaviour:
   _displayName: Diner
   _hallTiles: 1
   _hallFunction: {fileID: 0}
+  _frontSign: {fileID: 2859692741343339187, guid: d9d7955f5e7b42f6b7d065c1ea4b9cc0, type: 3}
   _rearDoorChance: 0.6
   _connectingDoorChance: 0.25
   _doorHeight: 2.6

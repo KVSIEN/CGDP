@@ -162,6 +162,20 @@ namespace CGD.Tests
         }
 
         [Test]
+        public void ABuildingsFrontSiteCarriesItsSign()
+        {
+            var sign = new GameObject("Sign");
+            try
+            {
+                RoomStructure town = Room(30, 30, new Vector2Int(0, 15));
+                WorldSite front = WorldSite.Front(town, new RectInt(5, 5, 6, 6), Vector2Int.up, new List<RectInt>(), sign);
+                Assert.AreSame(sign, front.Sign, "the front forgot its building's sign");
+                Assert.IsNull(WorldSite.Front(town, new RectInt(5, 5, 6, 6), Vector2Int.up, new List<RectInt>()).Sign, "a front with no sign has one");
+            }
+            finally { Object.DestroyImmediate(sign); }
+        }
+
+        [Test]
         public void RequiredRoomsAreBuiltWhenTheyFit()
         {
             BuildingPlan plan = School();

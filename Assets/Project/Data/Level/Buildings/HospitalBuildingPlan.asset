@@ -15,6 +15,7 @@ MonoBehaviour:
   _displayName: Hospital
   _hallTiles: 2
   _hallFunction: {fileID: 0}
+  _frontSign: {fileID: 2859692741343339187, guid: 9589664e2f6b4e45a6ccb3731906473b, type: 3}
   _rearDoorChance: 0.5
   _connectingDoorChance: 0.5
   _doorHeight: 2.6

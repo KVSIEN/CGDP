@@ -15,6 +15,7 @@ MonoBehaviour:
   _displayName: Corner Store
   _hallTiles: 1
   _hallFunction: {fileID: 0}
+  _frontSign: {fileID: 5994923481231074528, guid: d1f6741436904f09ac4301c383c9afd9, type: 3}
   _rearDoorChance: 0.6
   _connectingDoorChance: 0
   _doorHeight: 2.6

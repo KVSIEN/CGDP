@@ -46,6 +46,8 @@ namespace CGD.Level
         [SerializeField, Range(0f, 1f)] private float _emptyLotChance = 0.15f;
         [Tooltip("Metres tall the inside of every building is, its roof and inner walls (their fronts still reach the room's full wall height). 0 = as tall as the room")]
         [SerializeField, Min(0f)] private float _storeyHeight;
+        [Tooltip("What hangs the signs of the buildings whose plans have one (BuildingPlan › Front Sign): a route feature whose piece takes the building's sign. Their fronts are then left out of Features. Empty = no signs of their own")]
+        [SerializeField] private WorldFeature _signs;
         [Tooltip("What furnishes the streets and plazas (benches, lamp posts, parked carts). Empty = bare streets")]
         [SerializeField] private RoomFunction _streetFunction;
         [Tooltip("What stands on the town's empty lots (Gap), alleys (Alley), streets (Lane) and along its buildings' fronts (Frontage). Empty = they are left bare")]
@@ -66,13 +68,14 @@ namespace CGD.Level
             var built = new List<RectInt>();
             var empty = new List<RectInt>();
             // Each building's lot and the side its front door is on.
-            var fronts = new List<(RectInt lot, Vector2Int front)>();
+            var fronts = new List<(RectInt lot, Vector2Int front, BuildingPlan plan)>();
             Vector2Int hostFront = default;
-            RectInt? hosted = place.HasValue ? TryHost(structure, Lots(columns, rows), place.Value, random, out hostFront) : null;
+            BuildingPlan hostPlan = null;
+            RectInt? hosted = place.HasValue ? TryHost(structure, Lots(columns, rows), place.Value, random, out hostFront, out hostPlan) : null;
             if (hosted.HasValue)
             {
                 built.Add(hosted.Value);
-                fronts.Add((hosted.Value, hostFront));
+                fronts.Add((hosted.Value, hostFront, hostPlan));
             }
             foreach ((int x, int width) in columns)
                 foreach ((int y, int depth) in rows)
@@ -81,10 +84,10 @@ namespace CGD.Level
                     if (hosted.HasValue && lot.Equals(hosted.Value)) continue;
                     bool leftOpen = random.Chance(_emptyLotChance);
                     if (!IsClear(structure, lot)) continue;
-                    if (!leftOpen && TryBuild(structure, lot, random, place?.Function, out Vector2Int front))
+                    if (!leftOpen && TryBuild(structure, lot, random, place?.Function, out Vector2Int front, out BuildingPlan plan))
                     {
                         built.Add(lot);
-                        fronts.Add((lot, front));
+                        fronts.Add((lot, front, plan));
                     }
                     else empty.Add(lot);
                 }
@@ -98,7 +101,9 @@ namespace CGD.Level
             // as every lot is: without it a strip as wide as a street and a lot together runs bare
             // along the walls. It draws nothing, so the buildings stand as they did.
             AddLeftover(structure, columns, rows, columnLeft, rowLeft, empty);
-            _features.BuildOn(Sites(structure, columns, rows, empty, built, fronts), random.Fork("features"));
+            List<WorldSite> sites = Sites(structure, columns, rows, empty, built, fronts);
+            HangSigns(sites, random.Fork("signs"));
+            _features.BuildOn(sites, random.Fork("features"));
         }
 
         // Puts the strips past the last lot column and row (`columnLeft`, `rowLeft`) on the span
@@ -124,7 +129,7 @@ namespace CGD.Level
         // buildings of its own to keep clear of (it runs between them), and its path runs down its
         // middle; a front's path runs along the building's front wall, a tile out from it.
         private List<WorldSite> Sites(RoomStructure structure, List<(int start, int size)> columns, List<(int start, int size)> rows,
-                                      List<RectInt> empty, List<RectInt> built, List<(RectInt lot, Vector2Int front)> fronts)
+                                      List<RectInt> empty, List<RectInt> built, List<(RectInt lot, Vector2Int front, BuildingPlan plan)> fronts)
         {
             Vector2 wayIn = WorldSite.WayInto(structure);
             var sites = new List<WorldSite>();
@@ -144,8 +149,8 @@ namespace CGD.Level
             foreach (SiteSlot slot in new[] { SiteSlot.Alley, SiteSlot.Lane })
                 foreach ((SiteSlot kind, RectInt area, Vector2Int along) in ways)
                     if (kind == slot) sites.Add(WorldSite.Area(structure, slot, area, wayIn, new List<RectInt>(), MiddleLine(area, along)));
-            foreach ((RectInt lot, Vector2Int front) in fronts)
-                if (WorldSite.Front(structure, lot, front, built) is WorldSite site) sites.Add(site);
+            foreach ((RectInt lot, Vector2Int front, BuildingPlan plan) in fronts)
+                if (WorldSite.Front(structure, lot, front, built, plan != null ? plan.FrontSign : null) is WorldSite site) sites.Add(site);
             return sites;
         }
 
@@ -199,9 +204,10 @@ namespace CGD.Level
         // place's own building where a plan on the lot list hosts it (BuildingPlan.Hosts) and fits
         // a lot, else a building of one room. The lot it took, or null when no lot could hold it.
         // A place no plan hosts draws exactly as before.
-        private RectInt? TryHost(RoomStructure structure, List<RectInt> lots, HostedPlace place, RandomStream random, out Vector2Int built)
+        private RectInt? TryHost(RoomStructure structure, List<RectInt> lots, HostedPlace place, RandomStream random, out Vector2Int built, out BuildingPlan plan)
         {
             built = default;
+            plan = null;
             Vector2 middle = structure.Footprint.Bounds.center;
             lots.Sort((a, b) => (a.center - middle).sqrMagnitude.CompareTo((b.center - middle).sqrMagnitude));
             lots.RemoveAll(lot => !IsClear(structure, lot));
@@ -210,8 +216,12 @@ namespace CGD.Level
             if (HasOwnPlan(place.Function))
                 foreach (RectInt lot in lots)
                 {
-                    BuildingPlan plan = PickPlan(lot, random, place.Function);
-                    if (plan != null && TryOwnBuilding(structure, lot, plan, place, fronts, random, out built)) return lot;
+                    BuildingPlan own = PickPlan(lot, random, place.Function);
+                    if (own != null && TryOwnBuilding(structure, lot, own, place, fronts, random, out built))
+                    {
+                        plan = own;
+                        return lot;
+                    }
                 }
 
             foreach (RectInt lot in lots)
@@ -264,10 +274,10 @@ namespace CGD.Level
         // A building from the lot list, its front door on a side that opens onto the street
         // (`built`: that side). Never the building of the room's own place (`hostedPlace`): the
         // place has one building, its own.
-        private bool TryBuild(RoomStructure structure, RectInt lot, RandomStream random, RoomFunction hostedPlace, out Vector2Int built)
+        private bool TryBuild(RoomStructure structure, RectInt lot, RandomStream random, RoomFunction hostedPlace, out Vector2Int built, out BuildingPlan plan)
         {
             built = default;
-            BuildingPlan plan = PickPlan(lot, random, except: hostedPlace);
+            plan = PickPlan(lot, random, except: hostedPlace);
             if (plan == null) return false;
 
             var planner = new BuildingLayoutPlanner(plan);
@@ -296,6 +306,15 @@ namespace CGD.Level
                     && (candidate.Plan.Fits(lot.height, lot.width) || candidate.Plan.Fits(lot.width, lot.height)))
                     fitting.Add(candidate);
             return fitting.Count > 0 ? random.PickWeighted(fitting, l => l.Weight).Plan : null;
+        }
+
+        // The building's own sign on each front that has one, before the world's features take the rest.
+        private void HangSigns(List<WorldSite> sites, RandomStream random)
+        {
+            if (_signs == null) return;
+
+            for (int i = sites.Count - 1; i >= 0; i--)
+                if (sites[i].Sign != null && sites[i].TryBuild(_signs, null, random)) sites.RemoveAt(i);
         }
 
         private static bool TryFirstStreet(RoomStructure structure, List<RectInt> built, out Vector2Int street)

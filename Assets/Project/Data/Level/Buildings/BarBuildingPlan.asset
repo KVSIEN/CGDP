@@ -15,6 +15,7 @@ MonoBehaviour:
   _displayName: Bar
   _hallTiles: 1
   _hallFunction: {fileID: 0}
+  _frontSign: {fileID: 2859692741343339187, guid: dfccf18c15f943829ba468924aed8632, type: 3}
   _rearDoorChance: 0.6
   _connectingDoorChance: 0.3
   _doorHeight: 2.6

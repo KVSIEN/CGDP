@@ -37,6 +37,7 @@ MonoBehaviour:
   _alleyChance: 0.5
   _margin: 1
   _emptyLotChance: 0.05
+  _signs: {fileID: 11400000, guid: c700aa8ceef2420897f5b427a748c645, type: 2}
   _storeyHeight: 3.5
   _streetFunction: {fileID: 11400000, guid: 24e76ed6dbe744a9a18b11b80a4dcded, type: 2}
   _features: {fileID: 11400000, guid: ca8f8fe54db54ea685388b16bed0f02d, type: 2}
