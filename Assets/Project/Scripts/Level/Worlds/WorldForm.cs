@@ -26,6 +26,8 @@ namespace CGD.Level
         [SerializeField] private AtmosphereProfile _atmosphere;
         [Tooltip("Roof its rooms even when the level builds no ceilings, so no sun reaches in (VOID's interiors). Rooms open to the sky (a town square) keep their sky")]
         [SerializeField] private bool _roofed;
+        [Tooltip("How the inside of its buildings is lit, in place of the build settings' one even light: a pool from a fixture hanging under each room's roof, a row of them down a hall, some faulty. Empty = the build settings' light (Level Build Settings › Light Buildings)")]
+        [SerializeField] private RoomLightingProfile _buildingLighting;
         [Tooltip("Props every room of this world gets, after its faction's own (VOID's street lamps, candles and fires). Empty = none")]
         [SerializeField] private RoomDressing _dressing;
 
@@ -74,6 +76,7 @@ namespace CGD.Level
         public AtmosphereProfile Atmosphere => _atmosphere;
         public bool Roofed => _roofed;
         public RoomDressing Dressing => _dressing;
+        public RoomLightingProfile BuildingLighting => _buildingLighting;
         public RoomStructureRule Outside => _outside;
         public bool HasOutdoors => _outside != null && _outdoorShare > 0f;
         public float OutdoorShare => _outdoorShare;

@@ -901,6 +901,21 @@ namespace CGD.Level
             return false;
         }
 
+        // The smallest rectangle holding every tile of the zone `tile` is in. Needs the zones assigned.
+        public bool TryZoneBounds(Vector2Int tile, out RectInt bounds)
+        {
+            int zone = ZoneOf(tile);
+            Vector2Int min = new(int.MaxValue, int.MaxValue), max = new(int.MinValue, int.MinValue);
+            foreach (Vector2Int other in Footprint.Tiles)
+            {
+                if (ZoneOf(other) != zone) continue;
+                min = Vector2Int.Min(min, other);
+                max = Vector2Int.Max(max, other);
+            }
+            bounds = min.x > max.x ? default : new RectInt(min, max - min + Vector2Int.one);
+            return min.x <= max.x;
+        }
+
         // Where the roof over this tile is: its building's storey height when the building has one
         // and it is lower than the room's walls, else the room's wall height. A pocket's roof is
         // the room's, so only a roofed space can lower it. Needs the zones assigned.

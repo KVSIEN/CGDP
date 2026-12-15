@@ -18,6 +18,8 @@ namespace CGD.Level
             {
                 RoomStructure structure = room.Structure;
                 if (structure == null || !structure.HasRoofs) continue;
+                // A world that lights its buildings itself (RoomLightBuilder) has no use for this one.
+                if (room.Form != null && room.Form.BuildingLighting != null) continue;
 
                 foreach (StructureSpace space in structure.Spaces)
                     if (space.Roofed) AddLight(layout, room, structure, space, parent);
@@ -26,15 +28,8 @@ namespace CGD.Level
 
         private void AddLight(LevelLayout layout, LevelRoom room, RoomStructure structure, StructureSpace space, Transform parent)
         {
-            int zone = structure.ZoneOf(space.Tile);
-            Vector2Int min = new(int.MaxValue, int.MaxValue), max = new(int.MinValue, int.MinValue);
-            foreach (Vector2Int tile in room.Footprint.Tiles)
-            {
-                if (structure.ZoneOf(tile) != zone) continue;
-                min = Vector2Int.Min(min, tile);
-                max = Vector2Int.Max(max, tile);
-            }
-            if (min.x > max.x) return;
+            if (!structure.TryZoneBounds(space.Tile, out RectInt bounds)) return;
+            Vector2Int min = bounds.min, max = bounds.max - Vector2Int.one;
 
             float tileSize = layout.TileSize;
             var go = new GameObject($"Light {space.Name}");

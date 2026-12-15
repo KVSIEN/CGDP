@@ -15,6 +15,7 @@ MonoBehaviour:
   _displayName: City
   _atmosphere: {fileID: 11400000, guid: 7358e6b3067e4c178ead0142dc140788, type: 2}
   _roofed: 1
+  _buildingLighting: {fileID: 11400000, guid: f794ce07d1934c2f8c26de8c9777ead4, type: 2}
   _dressing: {fileID: 11400000, guid: 765114a1d1ae422e82a63a0310f1f5f8, type: 2}
   _outside: {fileID: 11400000, guid: f969e6080d774636820f20845cfb55fe, type: 2}
   _outdoorShare: 0.5
