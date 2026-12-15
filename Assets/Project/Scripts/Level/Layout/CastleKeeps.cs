@@ -51,6 +51,26 @@ namespace CGD.Level
 
         public static bool BuildsKeeps(LevelRoom room) => room.Outdoors && room.Form.KeepsUnderRooms;
 
+        // A stairwell joining a room on a keep to the rest of the level is the keep's stair tower,
+        // and the corridors of its link on either deck the keep's wall-walks: built in the stone of
+        // the keep's world, not as a ship's corridor (WallKitChoice, Battlements). Once the corridors are built.
+        public static void MarkTowers(LevelLayout layout)
+        {
+            if (layout.Keeps.Count == 0) return;
+            foreach (LevelStairwell stairwell in layout.Stairwells)
+                foreach (MapConnection connection in stairwell.Connections)
+                {
+                    LevelKeep keep = layout.Keeps.Find(k => k.Upper.Node.Id == connection.A || k.Upper.Node.Id == connection.B);
+                    if (keep == null) continue;
+                    var shaft = new List<Vector2Int>();
+                    foreach (Vector2Int tile in stairwell.Shaft.allPositionsWithin) shaft.Add(tile);
+                    layout.AddToCastle(keep, stairwell.LowerDeck, shaft);
+                    layout.AddToCastle(keep, stairwell.UpperDeck, shaft);
+                    foreach (LevelCorridor corridor in layout.CorridorsOf(connection)) layout.AddToCastle(keep, corridor.Deck, corridor.Tiles);
+                    break;
+                }
+        }
+
         // Tags the outdoor room's floor along its keeps' faces KeepFoot, once its structure is planned.
         public static void MarkFeet(LevelRoom room, LevelLayout layout)
         {

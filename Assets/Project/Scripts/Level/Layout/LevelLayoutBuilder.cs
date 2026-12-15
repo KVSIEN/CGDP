@@ -56,6 +56,7 @@ namespace CGD.Level
             DeckClearance.LiftCeilings(layout, _settings);
             CastleKeeps.Plan(layout, directLinks, _settings.CurveSmoothing);
             BuildCorridors(graph, layout, directLinks, seed.Derive("stairwells"), halls);
+            CastleKeeps.MarkTowers(layout);
             PlanOutlines(layout);
             var climbs = new CorridorClimbs(layout);
             PlanStructures(seed.Derive("structure"), graph, layout, climbs, new DeckClearance(layout, _settings, climbs, _highestLevel));

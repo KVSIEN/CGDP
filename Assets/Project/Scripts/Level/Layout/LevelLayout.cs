@@ -36,6 +36,9 @@ namespace CGD.Level
             public readonly Dictionary<Vector2Int, LevelThreshold> Thresholds = new();
             // The tiles cut out of an outdoor room for a keep standing on them (LevelKeep).
             public readonly Dictionary<Vector2Int, LevelKeep> Keeps = new();
+            // The corridor and stairwell tiles of a stairwell link to a room on a keep, with that keep:
+            // its stair tower and wall-walks (CastleKeeps.MarkTowers).
+            public readonly Dictionary<Vector2Int, LevelKeep> Castle = new();
         }
 
         // Shared with every view of the layout.
@@ -240,6 +243,16 @@ namespace CGD.Level
         public LevelKeep KeepAt(Vector2Int tile) => KeepAt(PlanDeck, tile);
         public LevelKeep KeepAt(int deck, Vector2Int tile) =>
             Tiles(deck) is { } tiles && tiles.Keeps.TryGetValue(tile, out LevelKeep keep) ? keep : null;
+
+        // The keep whose stair tower or wall-walk stands on this deck's tile (CastleKeeps.MarkTowers), or null.
+        public LevelKeep CastleAt(int deck, Vector2Int tile) =>
+            Tiles(deck) is { } tiles && tiles.Castle.TryGetValue(tile, out LevelKeep keep) ? keep : null;
+
+        internal void AddToCastle(LevelKeep keep, int deck, IEnumerable<Vector2Int> tiles)
+        {
+            DeckTiles onDeck = TilesOrNew(deck);
+            foreach (Vector2Int tile in tiles) onDeck.Castle[tile] = keep;
+        }
 
         // The room at a point in the level's own space (metres from its origin), on the deck whose
         // floor it stands on (DeckAtLocal); null in a corridor.

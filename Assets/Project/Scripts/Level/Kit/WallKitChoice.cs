@@ -7,8 +7,8 @@ namespace CGD.Level
     // Which kit each wall of a deck wears. A wall wears its room's kit (a corridor's: the default),
     // but a wall standing on a castle keep belongs to the world the keep stands in, wearing the kit
     // of the outdoor room under it (LevelKeep.Lower): a room on a keep wears that kit on its
-    // outside faces and its own inside, a corridor on a keep (its courtyard, its porch) that kit
-    // on both faces.
+    // outside faces and its own inside; a corridor on a keep (its courtyard, its porch) or on a
+    // stair tower's link to it (its wall-walks, LevelLayout.CastleAt) wears that kit on both faces.
     public sealed class WallKitChoice
     {
         private readonly LevelLayout _layout;
@@ -27,7 +27,7 @@ namespace CGD.Level
 
         // The kit facing the segment's floor (on both faces, unless Outside says otherwise).
         public WallKit Inside(LevelWallPlan.Segment segment) =>
-            segment.Room == null && KeepUnder(segment) is { } keep ? _kitFor(keep.Lower) : _kitFor(segment.Room);
+            segment.Room == null && CastleOf(segment) is { } keep ? _kitFor(keep.Lower) : _kitFor(segment.Room);
 
         // The kit on the face away from the segment's floor where it differs from Inside: a keep
         // room's outside walls. Null for every other wall, and for a half shared with the room
@@ -39,10 +39,15 @@ namespace CGD.Level
             return outside != _kitFor(segment.Room) ? outside : null;
         }
 
-        // The keep the segment's wall stands on: its room's, or for a corridor's wall, the keep
-        // under its floor. Null off the keeps.
-        public LevelKeep KeepUnder(LevelWallPlan.Segment segment) =>
-            segment.Room != null ? KeepUnder(segment.Room) : _layout.KeepAt(_layout.PlanDeck - 1, FloorTile(segment));
+        // The keep whose castle the segment's wall belongs to: its room's keep, or for a corridor's
+        // wall, the keep under its floor, else the keep whose stair tower or wall-walk it is
+        // (LevelLayout.CastleAt). Null for every other wall.
+        public LevelKeep CastleOf(LevelWallPlan.Segment segment)
+        {
+            if (segment.Room != null) return KeepUnder(segment.Room);
+            Vector2Int tile = FloorTile(segment);
+            return _layout.KeepAt(_layout.PlanDeck - 1, tile) ?? _layout.CastleAt(_layout.PlanDeck, tile);
+        }
 
         // The keep any of a room's tiles stands on (a room hanging partly off its keep still
         // belongs to it), looked up once per room.
@@ -55,7 +60,7 @@ namespace CGD.Level
         }
 
         // The tile just inside the segment's middle: the plan keeps the floor on a wall's left.
-        private static Vector2Int FloorTile(LevelWallPlan.Segment segment)
+        internal static Vector2Int FloorTile(LevelWallPlan.Segment segment)
         {
             Vector2 along = (segment.To - segment.From).normalized;
             Vector2 inside = (segment.From + segment.To) * 0.5f + new Vector2(-along.y, along.x) * 0.25f;

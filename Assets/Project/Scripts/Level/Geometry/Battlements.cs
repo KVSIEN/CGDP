@@ -3,11 +3,12 @@ using UnityEngine;
 
 namespace CGD.Level
 {
-    // A castle's crown on the walls standing on a keep (WallKitChoice.KeepUnder): the outer walls of
-    // the room on it and the walls of its courtyard. Each gets a parapet over its top, rising past
-    // the roof, and merlons on that with gaps between, a merlon at either end so the corners close.
-    // Like the wall, it stands just outside the wall's line, as thick as the wall. A wall too tall
-    // for them to fit under the deck above gets none.
+    // A castle's crown on the walls standing on a keep (WallKitChoice.CastleOf): the outer walls of
+    // the room on it, the walls of its courtyard and of its wall-walks. Each gets a parapet over
+    // its top, rising past the roof, and merlons on that with gaps between, a merlon at either end
+    // so the corners close. Like the wall, it stands just outside the wall's line, as thick as the
+    // wall. A wall too tall for them to fit under the deck above gets none, and so does one at the
+    // foot of a stair tower, whose shaft walls rise on from its top.
     internal static class Battlements
     {
         // Metres the parapet rises over the roof's top, and the merlons over the parapet.
@@ -24,7 +25,8 @@ namespace CGD.Level
         {
             foreach (LevelWallPlan.Segment segment in walls.Segments)
             {
-                if (segment.Shared || kits.KeepUnder(segment) is not { } keep) continue;
+                if (segment.Shared || kits.CastleOf(segment) is not { } keep) continue;
+                if (layout.StairwellAt(WallKitChoice.FloorTile(segment)) is { } stairwell && stairwell.LowerDeck == layout.PlanDeck) continue;
                 float parapetTop = segment.Height + roof + ParapetRise;
                 if (parapetTop + MerlonHeight > ceiling) continue;
                 AddTo(stoneOf(keep), segment, layout.TileSize, thickness, parapetTop);

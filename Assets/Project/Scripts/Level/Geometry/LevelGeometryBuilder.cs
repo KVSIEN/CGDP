@@ -124,7 +124,7 @@ namespace CGD.Level
             }
             // Each stairwell with the deck at its foot.
             foreach (LevelStairwell stairwell in layout.Stairwells)
-                if (stairwell.LowerDeck == layout.PlanDeck) stairwells.Build(stairwell, solids.Stairs, solids.Structure, parent);
+                if (stairwell.LowerDeck == layout.PlanDeck) stairwells.Build(stairwell, solids.Stairs, TowerWalls(layout, stairwell, solids), parent);
             // Each hatch ladder with the deck at its foot.
             foreach (LevelLadder ladder in layout.Ladders)
                 if (ladder.LowerDeck == layout.PlanDeck) ladders.Build(ladder, solids.Railings, solids.Structure, parent);
@@ -348,6 +348,11 @@ namespace CGD.Level
             Battlements.Add(layout, wallPlan, kits, keep => stone.For(StoneOf(keep)), _settings.WallThickness,
                             _settings.FloorThickness, layout.DeckHeight - _settings.FloorThickness);
         }
+
+        // A stairwell's walls: in its keep's stone when it is that keep's stair tower
+        // (LevelLayout.CastleAt), else with the rest of the structure.
+        private BoxMeshBuilder TowerWalls(LevelLayout layout, LevelStairwell stairwell, DeckSolids solids) =>
+            layout.CastleAt(stairwell.LowerDeck, stairwell.Shaft.min) is { } keep ? solids.Stone.For(StoneOf(keep)) : solids.Structure;
 
         // The kit's stone of the outdoor room a keep stands in, else the walls' material.
         private Material StoneOf(LevelKeep keep)
