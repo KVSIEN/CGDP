@@ -545,12 +545,12 @@ namespace CGD.Tests
         }
 
         [Test]
-        public void TheShippedHighlandBuildsWalkableLandWithItsPlaceAndBuildings()
+        public void TheShippedHighlandBuildsWalkableLandWithItsPlace()
         {
             var rule = AssetDatabase.LoadAssetAtPath<HighlandStructureRule>("Assets/Project/Data/Level/Structure/BioHighlandsStructureRule.asset");
             Assert.IsNotNull(rule);
             var place = Make<RoomFunction>();
-            int buildings = 0, built = 0;
+            int hosted = 0, built = 0;
             for (int seed = 1; seed <= 10; seed++)
             {
                 RoomStructure room = Land();
@@ -558,10 +558,12 @@ namespace CGD.Tests
                 room.AssignZones();
                 AssertWalkable(room, $"seed {seed}");
                 foreach (StructureSpace space in room.Spaces)
-                    if (space.Function != place) buildings++;
+                    if (space.Function == place) hosted++;
                 built += room.Partitions.Count > 0 || room.Fixtures.Count > 0 ? 1 : 0;
             }
-            Assert.Greater(buildings, 5, "other sites get cottages, keeps' rooms, hamlets' houses");
+            // The flow gives one site a building (the stronghold, holding the place); the others are
+            // a field, a ruin and a grove (HighlandFlowTests).
+            Assert.GreaterOrEqual(hosted, 8, "the stronghold holds the place in nearly every highland");
             Assert.AreEqual(10, built, "every highland has something standing on its sites");
         }
 

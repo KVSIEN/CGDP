@@ -2886,3 +2886,36 @@ and is kept, VOID's is where it shouldn't be.
   everything after it in the room plans round the tiles it took.
 - Measured outside Unity (stand-ins, `ShipMomentTests`): every world, 8 seeds each, stands its hero
   against the outer wall on the far half of the room.
+
+### BIO's highland flow (beats, fields, terraced keeps, caches)
+
+The owner's direction: a highland should read as a walk with structure, not sites picked at random:
+open ground › wooden fence › a walkway inside it › tall grass or flowers › a small open space ›
+the fence › the big structure, open ground round it › something broken › bushes and a tree › the
+mountains; castles with stairs up, a deck before the main door and towers to climb; loot in
+logical, consistent places.
+
+| Piece | Role |
+|---|---|
+| `HighlandStructureRule` › *Flow* (`HighlandBeat`: Slot, Stronghold, Cache, Square Plateau) | The sites ranked from the way in, each given a beat in order. The stronghold beat hosts the place (and takes the great plateau when there is one, only where a site stays nearer the way in); the nearer sites share out the beats before it, the farther ones the beats after it, so every room reads in the same order however many sites it has. Empty flow = as before |
+| `SiteSlot` › Field, Ruin, Grove (appended) | The beats' kinds of site, so a world's `FeatureSet` says what each is built as |
+| `HighlandHeights.Build` › *squares* | A beat may ask for a square plateau (the field's 7 × 7), handed out as an Area site rather than a round one |
+| `FieldFeature` | Fence (low wall edges drawn as `WoodenRailing`: `PartitionEdge.Look`), gates toward the way in and across from it, a walkway ring inside, one crop walk-through over the rest, a clearing row before the far gate. Tried at every spot on its site, largest first |
+| `PlanBuildingFeature` › *Terrace* | The building raised on a terrace of its footprint and a deck before its door, a flight up the deck's front, centred on the site together with the flight; tried on a copy of the room first, so the two stand together or not at all. `BioCastleKeepFeature`: 2 levels, a 2-tile deck. `RaisedFeature.FlightUp`/`FlightGround` shared |
+| `WallFeature` | Stands on ground of its gate's level; a stretch over raised ground inside is left to what stands there (the castle's keep now stands built into the back of the curtain wall) |
+| `WorldSite.TryStandCache` | A cache on the free open-air tile tucked against what the site built (a fence, a wall, a prop, a block, raised floor) farthest from the way in, facing the way in. The highland stands them after every site, once zones are assigned (`IsRoofed` reads them) |
+| `LevelGeometryBuilder.SearchableFixtures` → `SearchLootDistributor` | Structure fixtures carrying a `LootContainer` share in the level's search finds as their room's furniture |
+
+- **Seeded output** changes in BIO highland rooms (with worlds on): what stands on each site, the
+  field's square plateau, the castle chance (0.3 → 0.5) and sites (3–5 → 4–5). Rooms without a flow
+  build as before. Castle keeps built before this change stood on the ground in the middle of the
+  bailey; they now stand terraced at its back.
+- **Measured outside Unity** (structure code on .NET with working stand-ins for Unity's core
+  types, assets read from their YAML; `HighlandFlowTests`): over 20 rooms each at 36 × 24 and
+  48 × 36, a field in 19, the place hosted farther in than the field in 19 and 17 (of 20 and 18
+  hosted), a castle with its keep on a terrace in 5–8, caches in every room (82 and 94, about four
+  a room). 65 ms a room at 36 × 24, 120 ms at 48 × 36.
+- **Not yet:** a cellar or dungeon to go down into from a castle (the floor can't sink under a
+  building with headroom; the depths' pocket at 35% is the way underground for now); the fence
+  gates face the way in and its far side, not the paths, which may meet the fence elsewhere (low
+  cover a player mantles, enemies go round to a gate); the flower look is a scatter recolour.

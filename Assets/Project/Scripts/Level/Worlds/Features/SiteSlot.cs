@@ -14,5 +14,8 @@ namespace CGD.Level
         Frontage, // the strip of way along a building's front, its wall beside it: where a bar's sign or a porch light goes
         Crossing, // a way's dip through a gully, from a tile before one bank to a tile past the other: where a footbridge goes
         Hull,     // a stretch of floor along the room's own outer wall, where the world ends and the ship shows through (ShipMoment)
+        Field,    // a plateau on the way in fenced as a field: tall grass or flowers inside a wooden fence (HighlandStructureRule's flow)
+        Ruin,     // a plateau past the stronghold where something fell: a broken cottage, a ruined keep, a camp in the rubble
+        Grove,    // the last plateau before the mountains: trees with bushes round them
     }
 }

@@ -805,7 +805,7 @@ namespace CGD.Level
             PartitionEdge taller = WallTop(edge) > WallTop(standing) ? edge : standing;
             WallGap gap = WallGaps.Fits(standing.Gap, taller.Height, WallHeight) ? standing.Gap : WallGap.None;
             _partitions[index] = new PartitionEdge(taller.Tile, taller.Other, taller.Height,
-                                                   edge.DividesZones || standing.DividesZones, taller.HasDoor, gap);
+                                                   edge.DividesZones || standing.DividesZones, taller.HasDoor, gap, taller.Look);
         }
 
         // How tall an inner wall stands (a full-height one, Height 0, the room's wall height).

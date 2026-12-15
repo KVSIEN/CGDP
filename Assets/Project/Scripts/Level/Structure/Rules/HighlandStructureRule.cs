@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using CGD.Core;
@@ -21,6 +22,14 @@ namespace CGD.Level
     // that can host it (in a keep's back room, as one of a hamlet's houses), or else as a one-room
     // building of its own.
     //
+    // With a Flow, the sites are no longer picked at random: ranked from the way in, each is a beat
+    // of the walk through the valley, in order (BIO's: a fenced field, the stronghold, a ruin, a
+    // grove before the mountains). The stronghold beat hosts the room's place and takes the great
+    // plateau when there is one; the sites nearer the way in share out the beats before it, the
+    // ones farther the beats after it, so every room reads in the same order however many sites
+    // it has. A beat with Cache stands a cache on its site, tucked against what the beat built on
+    // the far side from the way in (WorldSite.TryStandCache): the loot is where the walk leads.
+    //
     // The paths between the sites are then handed out as Lanes (each stretch outside the
     // buildings), and after them each place a stretch dips through a gully as a Crossing, from a
     // stream of their own, so what lines them (waymarkers, a fence, a bridge) leaves the rest of
@@ -32,6 +41,8 @@ namespace CGD.Level
     {
         // Tiles a site may move, either way, to make room for a great plateau.
         private const int GreatShift = 4;
+        // A flow's empty entry: a Plot with a cache.
+        private static readonly HighlandBeat Plain = new();
         // Fewest tiles a stretch of path needs to be handed out as a Lane: a route needs a tile
         // clear at each end and one between.
         private const int ShortestLane = 3;
@@ -73,6 +84,14 @@ namespace CGD.Level
         [SerializeField] private Vector2Int _hostMinSize = new(4, 4);
         [SerializeField] private Vector2Int _hostMaxSize = new(5, 5);
 
+        [Header("Flow")]
+        [Tooltip("The beats of the walk from the doorways to the mountains, in order, handed to the sites ranked from the way in; one is the stronghold. Empty = every site a Plot picked at random, the place's the farthest")]
+        [SerializeField] private HighlandBeat[] _flow = Array.Empty<HighlandBeat>();
+        [Tooltip("The cache a beat stands on its site (a prop with a LootContainer: it shares in the level's search finds)")]
+        [SerializeField] private GameObject _cache;
+        [Tooltip("Metres tall the cache stands, for sight over it and cover behind it")]
+        [SerializeField, Min(0f)] private float _cacheHeight = 0.8f;
+
         public override void Apply(RoomStructure structure, RandomStream random) => Build(structure, random, null);
 
         public bool CanHost => true;
@@ -90,31 +109,125 @@ namespace CGD.Level
             var heights = new HighlandHeights(_shape, bounds, structure.Contains);
             Vector2 wayIn = WorldSite.WayInto(structure);
             int great = GreatSite(ref skeleton, structure, wayIn, random);
-            int hostSite = FarthestSite(skeleton, wayIn);
+            HighlandBeat[] beats = Beats(skeleton, wayIn, great, out int stronghold);
+            int hostSite = beats != null ? stronghold : FarthestSite(skeleton, wayIn);
             HighlandLand land = heights.Build(skeleton, random.Range(0, int.MaxValue), highest, _plateauRadius, _doorRadius,
-                                              Crags(skeleton, hostSite, great, random), great, _greatPlateauHalfWidth);
+                                              Crags(skeleton, hostSite, great, random), great, _greatPlateauHalfWidth, SquarePlateaus(beats, hostSite));
             if (!structure.TrySetGround(tile => land.Levels[heights.IndexOf(tile)], land.Relief)) return;
 
             var built = new List<RectInt>();
+            var cached = new List<WorldSite>();
             for (int index = 0; index < skeleton.SiteCount; index++)
             {
                 // A crag's top reaches a tile past its plateau; features only build where it is flat.
+                SiteSlot slot = beats != null ? beats[index].Slot : SiteSlot.Plot;
+                int square = beats != null && index != hostSite ? beats[index].SquarePlateau : 0;
                 WorldSite site = index == great
                     ? WorldSite.Area(structure, SiteSlot.Grounds, Square(skeleton.SiteAt(index), _greatPlateauHalfWidth), wayIn, built)
-                    : WorldSite.Round(structure, SiteSlot.Plot, skeleton.SiteAt(index), _plateauRadius + 1, wayIn, built);
-                if (index == hostSite && place.HasValue && place.Value.Function != null) Host(site, place.Value, random);
-                else if (PickFeature(site.Slot, random, hostsOnly: false) is WorldFeature feature) site.TryBuild(feature, null, random);
+                    : square > 0 ? WorldSite.Area(structure, slot, Square(skeleton.SiteAt(index), square), wayIn, built)
+                    : WorldSite.Round(structure, slot, skeleton.SiteAt(index), _plateauRadius + 1, wayIn, built);
+                bool stood = index == hostSite && place.HasValue && place.Value.Function != null
+                    ? Host(site, place.Value, random)
+                    : PickFeature(site.Slot, random, hostsOnly: false) is WorldFeature feature && site.TryBuild(feature, null, random);
+                if (stood && beats != null && beats[index].Cache) cached.Add(site);
             }
+            StandCaches(structure, cached);
             KeepPathsClear(structure, skeleton, built);
             LinePaths(structure, skeleton, built, random);
         }
 
+        // A cache on each site that takes one, once everything on the sites stands, so a cache
+        // never takes ground a later site's feature needed, and the buildings' insides (read off
+        // the room's zones) are known.
+        private void StandCaches(RoomStructure structure, List<WorldSite> sites)
+        {
+            if (_cache == null || sites.Count == 0) return;
+            structure.AssignZones();
+            foreach (WorldSite site in sites) site.TryStandCache(_cache, _cacheHeight);
+        }
+
         // The place on its site: built by a feature that can host it, or else as a one-room building.
-        private void Host(WorldSite site, HostedPlace place, RandomStream random)
+        // Whether it stood.
+        private bool Host(WorldSite site, HostedPlace place, RandomStream random)
         {
             WorldFeature feature = PickFeature(site.Slot, random, hostsOnly: true);
-            if (feature != null && site.TryBuild(feature, place, random)) return;
-            site.TryMiddleBuilding(place.Function, place.Layout, null, _hostMinSize, _hostMaxSize, random);
+            if (feature != null && site.TryBuild(feature, place, random)) return true;
+            return site.TryMiddleBuilding(place.Function, place.Layout, null, _hostMinSize, _hostMaxSize, random);
+        }
+
+        // Each site's beat of the flow, by its rank from the way in, or null without a flow.
+        // `stronghold`: the site the stronghold beat falls to: the great plateau when there is
+        // one, else the site at the stronghold's share of the way along (StrongholdRank). The sites
+        // nearer the way in share out the beats before it in order, the farther ones those after.
+        private HighlandBeat[] Beats(HighlandSkeleton skeleton, Vector2 wayIn, int great, out int stronghold)
+        {
+            stronghold = -1;
+            int strongBeat = StrongholdBeat();
+            if (strongBeat < 0 || skeleton.SiteCount == 0) return null;
+
+            List<int> ranked = Ranked(skeleton, wayIn);
+            int strongRank = great >= 0 ? ranked.IndexOf(great) : StrongholdRank(ranked.Count, strongBeat);
+            stronghold = ranked[strongRank];
+
+            var beats = new HighlandBeat[skeleton.SiteCount];
+            int after = ranked.Count - strongRank - 1;
+            for (int rank = 0; rank < ranked.Count; rank++)
+            {
+                int beat = rank < strongRank ? Spread(rank, strongRank, 0, strongBeat)
+                         : rank > strongRank ? Spread(rank - strongRank - 1, after, strongBeat + 1, _flow.Length)
+                         : -1;
+                beats[ranked[rank]] = _flow[beat >= 0 ? beat : strongBeat] ?? Plain;
+            }
+            return beats;
+        }
+
+        // The sites whose beat asks for a square plateau, and its half width; never the stronghold,
+        // which may be raised as a crag. Null without a flow.
+        private static Dictionary<int, int> SquarePlateaus(HighlandBeat[] beats, int stronghold)
+        {
+            if (beats == null) return null;
+            var squares = new Dictionary<int, int>();
+            for (int site = 0; site < beats.Length; site++)
+                if (site != stronghold && beats[site].SquarePlateau > 0) squares[site] = beats[site].SquarePlateau;
+            return squares;
+        }
+
+        // The stronghold's index in the flow, or -1 for no flow (none marked: the first beat).
+        private int StrongholdBeat()
+        {
+            if (_flow.Length == 0) return -1;
+            for (int beat = 0; beat < _flow.Length; beat++)
+                if (_flow[beat] != null && _flow[beat].Stronghold) return beat;
+            return 0;
+        }
+
+        // The rank (from the way in) the stronghold beat falls to among `count` sites: its share of
+        // the way along the flow, but never the nearest site while there are others, so the walk
+        // opens on the beats before it.
+        private int StrongholdRank(int count, int strongBeat)
+        {
+            if (count <= 1) return 0;
+            int rank = _flow.Length > 1 ? Mathf.RoundToInt(strongBeat * (count - 1) / (float)(_flow.Length - 1)) : 0;
+            return Mathf.Clamp(rank, strongBeat > 0 ? 1 : 0, count - 1);
+        }
+
+        // The `index`th of `count` sites spread over beats `from` to `to` (exclusive) in order, so
+        // neighbours share a beat when there are more sites than beats; -1 when there are no beats
+        // there (the site then takes the stronghold's).
+        private static int Spread(int index, int count, int from, int to) =>
+            to <= from ? -1 : from + Mathf.Min(to - from - 1, index * (to - from) / Mathf.Max(1, count));
+
+        // The sites, nearest the way in first.
+        private static List<int> Ranked(HighlandSkeleton skeleton, Vector2 wayIn)
+        {
+            var ranked = new List<int>(skeleton.SiteCount);
+            for (int site = 0; site < skeleton.SiteCount; site++) ranked.Add(site);
+            ranked.Sort((a, b) =>
+            {
+                int byNear = (skeleton.SiteAt(a) - wayIn).sqrMagnitude.CompareTo((skeleton.SiteAt(b) - wayIn).sqrMagnitude);
+                return byNear != 0 ? byNear : a.CompareTo(b);
+            });
+            return ranked;
         }
 
         // A feature for a site of `slot` by weight, or null for an open plateau (never, among hosts only).
@@ -145,17 +258,50 @@ namespace CGD.Level
             if (_greatPlateauChance <= 0f || _features == null || !_features.Builds(SiteSlot.Grounds)) return -1;
             if (!random.Fork("great plateau").Chance(_greatPlateauChance)) return -1;
 
-            var order = new List<int>(skeleton.SiteCount);
-            for (int site = 0; site < skeleton.SiteCount; site++) order.Add(site);
-            HighlandSkeleton sites = skeleton;
-            order.Sort((a, b) => (sites.SiteAt(b) - wayIn).sqrMagnitude.CompareTo((sites.SiteAt(a) - wayIn).sqrMagnitude));
-            foreach (int site in order)
+            foreach (int site in GreatOrder(skeleton, wayIn))
             {
                 if (!TryGreatCentre(structure, skeleton.SiteAt(site), out Vector2Int centre)) continue;
-                skeleton = skeleton.ClearedRound(site, centre, _greatPlateauHalfWidth + _plateauRadius + 2, _loops, out int kept);
+                HighlandSkeleton cleared = skeleton.ClearedRound(site, centre, _greatPlateauHalfWidth + _plateauRadius + 2, _loops, out int kept);
+                if (!OpensBeforeIt(cleared, kept, wayIn)) continue;
+                skeleton = cleared;
                 return kept;
             }
             return -1;
+        }
+
+        // The sites a great plateau is tried on, in turn. Without a flow, the farthest from the way
+        // in first. With one, the site at the stronghold's rank first, then the others outward from
+        // it, the farther of two as far from it first; never the nearest site while there are others.
+        private List<int> GreatOrder(HighlandSkeleton skeleton, Vector2 wayIn)
+        {
+            int strongBeat = StrongholdBeat();
+            if (strongBeat < 0)
+            {
+                var order = new List<int>(skeleton.SiteCount);
+                for (int site = 0; site < skeleton.SiteCount; site++) order.Add(site);
+                order.Sort((a, b) => (skeleton.SiteAt(b) - wayIn).sqrMagnitude.CompareTo((skeleton.SiteAt(a) - wayIn).sqrMagnitude));
+                return order;
+            }
+
+            List<int> ranked = Ranked(skeleton, wayIn);
+            int strongRank = StrongholdRank(ranked.Count, strongBeat);
+            var byRank = new List<int>(ranked.Count);
+            for (int rank = 0; rank < ranked.Count; rank++)
+                if (rank > 0 || ranked.Count == 1) byRank.Add(rank);
+            byRank.Sort((a, b) =>
+            {
+                int byGap = Mathf.Abs(a - strongRank).CompareTo(Mathf.Abs(b - strongRank));
+                return byGap != 0 ? byGap : b.CompareTo(a);
+            });
+            return byRank.ConvertAll(rank => ranked[rank]);
+        }
+
+        // Whether the walk still opens on the beats before the stronghold with the great plateau at
+        // `great`: with a flow that has beats before it, a site is left nearer the way in. Always without one.
+        private bool OpensBeforeIt(HighlandSkeleton skeleton, int great, Vector2 wayIn)
+        {
+            int strongBeat = StrongholdBeat();
+            return strongBeat <= 0 || Ranked(skeleton, wayIn).IndexOf(great) > 0;
         }
 
         // The open tile nearest `site` (within GreatShift tiles, either way) whose square has room

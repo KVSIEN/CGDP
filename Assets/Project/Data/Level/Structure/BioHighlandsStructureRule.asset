@@ -34,7 +34,7 @@ MonoBehaviour:
       DepositRate: 0.3
       Evaporation: 0.02
   _sites:
-    Min: 3
+    Min: 4
     Max: 5
     Bias: 0
   _siteSpacing: 7
@@ -50,8 +50,27 @@ MonoBehaviour:
     Min: 2
     Max: 3
     Bias: 0
-  _greatPlateauChance: 0.3
+  _greatPlateauChance: 0.5
   _greatPlateauHalfWidth: 5
   _features: {fileID: 11400000, guid: 8807de47cd5646fca59aace892eea8f1, type: 2}
   _hostMinSize: {x: 4, y: 4}
   _hostMaxSize: {x: 5, y: 5}
+  _flow:
+  - Slot: 11
+    Stronghold: 0
+    Cache: 1
+    SquarePlateau: 3
+  - Slot: 0
+    Stronghold: 1
+    Cache: 1
+    SquarePlateau: 0
+  - Slot: 12
+    Stronghold: 0
+    Cache: 1
+    SquarePlateau: 0
+  - Slot: 13
+    Stronghold: 0
+    Cache: 1
+    SquarePlateau: 0
+  _cache: {fileID: 3696935098255646125, guid: 5d5552a22f52409aa2e0b89c323198d2, type: 3}
+  _cacheHeight: 1.2

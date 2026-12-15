@@ -177,7 +177,7 @@ namespace CGD.Level
                 Debug.LogWarning($"{name}: {warning}", this);
             ApplyLootLuck();
             // After the luck, which is part of what each piece adds to the level's finds.
-            SearchLootDistributor.Distribute(Layout, Graph, populator.RoomObjects, hallwayObjects, Settings.SearchLoot, LevelSeeds.SearchFinds(Seed), transform);
+            SearchLootDistributor.Distribute(Layout, Graph, populator.RoomObjects, geometry.SearchableFixtures, hallwayObjects, Settings.SearchLoot, LevelSeeds.SearchFinds(Seed), transform);
 
             if (_navMesh != null) _navMesh.BuildNavMesh();
             if (_navMesh != null && _vaultLowCover) new VaultLinkBuilder().Build(Layout, transform, populator.Furniture, _navMesh.agentTypeID);

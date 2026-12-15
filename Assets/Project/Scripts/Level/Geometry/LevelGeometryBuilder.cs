@@ -60,6 +60,11 @@ namespace CGD.Level
         public GameObject ObjectiveDoorPrefab { get; set; }
         public List<GameObject> ObjectiveDoors { get; } = new();
 
+        // The fixtures built with a loot container on them (a highland beat's cache, a cache on a
+        // watchtower's top), with their room, so they share in the level's search finds as the
+        // room's furniture does (SearchLootDistributor).
+        public List<(LevelRoom Room, GameObject Placed)> SearchableFixtures { get; } = new();
+
         public void Build(LevelLayout layout, Transform parent)
         {
             var grid = new ChunkGrid(_settings.GeometryChunkSize, byRoom: _shells != null);
@@ -435,7 +440,9 @@ namespace CGD.Level
                 if (fixture.Prefab == null) continue;
                 Vector3 foot = new Vector3(fixture.Position.x * tile, layout.GroundHeight(room.Deck, fixture.Position), fixture.Position.y * tile);
                 Quaternion turn = Quaternion.LookRotation(new Vector3(fixture.Facing.x, 0f, fixture.Facing.y));
-                _shells?.Add(room, Object.Instantiate(fixture.Prefab, parent.TransformPoint(foot), parent.rotation * turn, parent));
+                GameObject placed = Object.Instantiate(fixture.Prefab, parent.TransformPoint(foot), parent.rotation * turn, parent);
+                _shells?.Add(room, placed);
+                if (placed.GetComponentInChildren<CGD.Loot.LootContainer>(true) != null) SearchableFixtures.Add((room, placed));
             }
 
             // Inner walls stand centred on the edge between their two tiles.
@@ -447,6 +454,11 @@ namespace CGD.Level
                 (float low, float high) = FloorsEither(layout, edge);
                 float top = edge.Height > 0f ? Mathf.Min(high + h, height) : height;
                 BoxMeshBuilder pieces = CoverHeights.IsLow(h) ? lowCover : boxes;
+                if (edge.Look != null && edge.Gap == WallGap.None)
+                {
+                    _shells?.Add(room, PlaceLook(layout, edge, low, tile, parent));
+                    continue;
+                }
                 if (edge.Gap == WallGap.None)
                 {
                     AddWallPiece(pieces, layout, edge, low, top, tile, thickness);
@@ -491,6 +503,18 @@ namespace CGD.Level
             Vector3 centre = (layout.TileToLocal(edge.Tile) + layout.TileToLocal(edge.Other)) * 0.5f + Vector3.up * ((bottom + top) * 0.5f);
             Vector3 size = edge.Side.x != 0 ? new Vector3(thickness, top - bottom, tile + thickness) : new Vector3(tile + thickness, top - bottom, thickness);
             pieces.AddBox(centre, size);
+        }
+
+        // A wall drawn as its own piece (PartitionEdge.Look: a fence), standing on the lower floor
+        // in the middle of its edge, its length (x) along it, stretched from the kit's 3 m tile to this one.
+        private static GameObject PlaceLook(LevelLayout layout, PartitionEdge edge, float floor, float tile, Transform parent)
+        {
+            const float KitTileMetres = 3f;
+            Vector3 foot = (layout.TileToLocal(edge.Tile) + layout.TileToLocal(edge.Other)) * 0.5f + Vector3.up * floor;
+            Quaternion across = Quaternion.LookRotation(new Vector3(edge.Side.x, 0f, edge.Side.y));
+            GameObject placed = Object.Instantiate(edge.Look, parent.TransformPoint(foot), parent.rotation * across, parent);
+            placed.transform.localScale = Vector3.Scale(placed.transform.localScale, new Vector3(tile / KitTileMetres, 1f, 1f));
+            return placed;
         }
 
         // An interactable door in an inner doorway, on the floor, +Z along the wall's normal.

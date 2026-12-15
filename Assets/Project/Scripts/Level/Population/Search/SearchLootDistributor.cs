@@ -11,46 +11,34 @@ namespace CGD.Level
     // across all of them (SearchFinds), weighted by the piece, by its room's place on the map and,
     // in a fight room, by whether it stands along the way round (SearchLootSettings), and tells
     // every piece whether it holds one (LootContainer.PlanSearch); behind a gate, what a piece
-    // holds runs rarer (SearchLootSettings.BehindGateLuck). Hallway pieces (HallwayPopulator)
-    // share in the same finds, weighted by where their corridor leads, but add none to how many
-    // there are: they draw loot out onto the way between rooms rather than adding to it. `level`:
-    // the transform the rooms' tiles are laid out under.
+    // holds runs rarer (SearchLootSettings.BehindGateLuck). What a room's structure stood with a
+    // container on it (`fixtureObjects`: a highland beat's cache, a cache on a tower's top) counts
+    // as the room's furniture. Hallway pieces (HallwayPopulator) share in the same finds, weighted
+    // by where their corridor leads, but add none to how many there are: they draw loot out onto
+    // the way between rooms rather than adding to it. `level`: the transform the rooms' tiles are
+    // laid out under.
     public static class SearchLootDistributor
     {
         public static void Distribute(LevelLayout layout, MapGraph graph, IReadOnlyDictionary<int, List<GameObject>> roomObjects,
+                                      IReadOnlyList<(LevelRoom Room, GameObject Placed)> fixtureObjects,
                                       IReadOnlyList<(MapConnection Connection, LevelRoom Room, GameObject Placed)> hallwayObjects,
                                       SearchLootSettings settings, Seed seed, Transform level)
         {
             var analysis = new MapGraphAnalysis(graph);
             HashSet<int> otherDeck = UpOrDownFromTheRoute(graph, analysis);
-            var containers = new List<LootContainer>();
-            var behindGate = new List<bool>();
-            var spots = new List<SearchSpot>();
-            var found = new List<LootContainer>();
+            var pieces = new RoomPieces(analysis, otherDeck, settings, layout, level);
 
             foreach (LevelRoom room in layout.Rooms.Values)
             {
                 if (!roomObjects.TryGetValue(room.Node.Id, out List<GameObject> objects)) continue;
-                float roomWeight = settings.RoomWeight(analysis.IsOnMainPath(room.Node.Id), analysis.IsBehindGate(room.Node.Id),
-                                                       otherDeck.Contains(room.Node.Id));
-                WeightedLootFilter[] lean = room.Function != null ? room.Function.SearchLean : null;
-
-                foreach (GameObject placed in objects)
-                {
-                    if (placed == null) continue;
-                    placed.GetComponentsInChildren(true, found);
-                    foreach (LootContainer container in found)
-                    {
-                        if (container.FindWeight <= 0f) continue;
-                        if (lean != null && lean.Length > 0) container.Dropper.LeanTo(lean);
-                        containers.Add(container);
-                        behindGate.Add(analysis.IsBehindGate(room.Node.Id));
-                        float flank = room.Structure != null && RoomFlank.BesideWayRound(room.Structure, TileOf(container.transform.position, level, layout.TileSize))
-                            ? settings.WayRoundWeight : 1f;
-                        spots.Add(new SearchSpot(container.FindWeight * roomWeight * flank, container.FindsAdded));
-                    }
-                }
+                foreach (GameObject placed in objects) pieces.Add(room, placed);
             }
+            if (fixtureObjects != null)
+                foreach ((LevelRoom room, GameObject placed) in fixtureObjects) pieces.Add(room, placed);
+
+            List<LootContainer> containers = pieces.Containers, found = new();
+            List<bool> behindGate = pieces.BehindGate;
+            List<SearchSpot> spots = pieces.Spots;
 
             if (hallwayObjects != null)
                 foreach ((MapConnection connection, LevelRoom room, GameObject placed) in hallwayObjects)
@@ -79,6 +67,52 @@ namespace CGD.Level
                 containers[i].PlanSearch(holds[i]);
                 // After the choice: the luck would raise the odds each piece adds.
                 if (behindGate[i] && settings.BehindGateLuck > 0f) containers[i].Dropper.AddLuck(settings.BehindGateLuck);
+            }
+        }
+
+        // A room's searchable pieces as they are gathered: each container, whether its room is
+        // behind a gate, and its spot in the finds (its own weight times its room's, and the way
+        // round's in a fight room).
+        private sealed class RoomPieces
+        {
+            private readonly MapGraphAnalysis _analysis;
+            private readonly HashSet<int> _otherDeck;
+            private readonly SearchLootSettings _settings;
+            private readonly LevelLayout _layout;
+            private readonly Transform _level;
+            private readonly List<LootContainer> _found = new();
+
+            public RoomPieces(MapGraphAnalysis analysis, HashSet<int> otherDeck, SearchLootSettings settings, LevelLayout layout, Transform level)
+            {
+                _analysis  = analysis;
+                _otherDeck = otherDeck;
+                _settings  = settings;
+                _layout    = layout;
+                _level     = level;
+            }
+
+            public List<LootContainer> Containers { get; } = new();
+            public List<bool>          BehindGate { get; } = new();
+            public List<SearchSpot>    Spots      { get; } = new();
+
+            public void Add(LevelRoom room, GameObject placed)
+            {
+                if (placed == null) return;
+                int id = room.Node.Id;
+                float roomWeight = _settings.RoomWeight(_analysis.IsOnMainPath(id), _analysis.IsBehindGate(id), _otherDeck.Contains(id));
+                WeightedLootFilter[] lean = room.Function != null ? room.Function.SearchLean : null;
+
+                placed.GetComponentsInChildren(true, _found);
+                foreach (LootContainer container in _found)
+                {
+                    if (container.FindWeight <= 0f) continue;
+                    if (lean != null && lean.Length > 0) container.Dropper.LeanTo(lean);
+                    Containers.Add(container);
+                    BehindGate.Add(_analysis.IsBehindGate(id));
+                    float flank = room.Structure != null && RoomFlank.BesideWayRound(room.Structure, TileOf(container.transform.position, _level, _layout.TileSize))
+                        ? _settings.WayRoundWeight : 1f;
+                    Spots.Add(new SearchSpot(container.FindWeight * roomWeight * flank, container.FindsAdded));
+                }
             }
         }
 

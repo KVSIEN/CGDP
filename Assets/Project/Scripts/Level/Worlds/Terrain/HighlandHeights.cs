@@ -47,16 +47,20 @@ namespace CGD.Level
         // among the skeleton's sites) to raise as crags, and by how many levels; null for none.
         // `great`: a site (by index, never a crag) whose plateau is instead a square of flat
         // ground `halfWidth` tiles each way from its centre, room for a castle; -1 for none.
+        // `squares`: other sites whose plateau is a square, by index, with its half width (room
+        // for a fenced field); null for none.
         public HighlandLand Build(HighlandSkeleton skeleton, int seed, int highestLevel, int plateauRadius, int doorRadius,
-                                  IReadOnlyList<(int site, int rise)> crags = null, int great = -1, int halfWidth = 0)
+                                  IReadOnlyList<(int site, int rise)> crags = null, int great = -1, int halfWidth = 0,
+                                  IReadOnlyDictionary<int, int> squares = null)
         {
             float[] heights = BaseShape(seed);
             var flats = new List<(List<int> tiles, float level)>();
             for (int i = 0; i < skeleton.Nodes.Count; i++)
             {
                 bool door = i < skeleton.EntranceCount;
-                List<int> tiles = i - skeleton.EntranceCount == great && great >= 0
-                    ? Square(skeleton.Nodes[i], halfWidth)
+                int site = i - skeleton.EntranceCount;
+                List<int> tiles = site == great && great >= 0 ? Square(skeleton.Nodes[i], halfWidth)
+                    : !door && squares != null && squares.TryGetValue(site, out int half) ? Square(skeleton.Nodes[i], half)
                     : Disc(skeleton.Nodes[i], door ? doorRadius : plateauRadius);
                 float level = door ? 0f : Mathf.Clamp(heights[IndexOf(skeleton.Nodes[i])], 0f, highestLevel);
                 flats.Add((tiles, level));

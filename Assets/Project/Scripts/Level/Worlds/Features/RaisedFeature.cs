@@ -87,8 +87,8 @@ namespace CGD.Level
             var flights = new List<RectInt>(sides.Length);
             foreach (Vector2Int side in sides)
             {
-                var flight = new StairFlight(SiteOutline.Middle(top, side) + side * rise, -side, rise: rise);
-                RectInt ground = Covering(flight.Foot, flight.Head + side);
+                StairFlight flight = FlightUp(top, side, rise);
+                RectInt ground = FlightGround(flight, side);
                 if (!site.InBounds(ground) || !site.IsFlatAndClear(ground)) return false;
                 stairs.Add(flight);
                 flights.Add(ground);
@@ -204,6 +204,14 @@ namespace CGD.Level
                 return;
             }
         }
+
+        // A flight up the middle of `top`'s side toward `side`, from the ground `rise` levels below
+        // onto the top, a step a level. Shared with a building on a terrace (PlanBuildingFeature).
+        public static StairFlight FlightUp(RectInt top, Vector2Int side, int rise) =>
+            new(SiteOutline.Middle(top, side) + side * rise, -side, rise: rise);
+
+        // The ground a flight up `side` takes: its steps and the landing at its foot.
+        public static RectInt FlightGround(StairFlight flight, Vector2Int side) => Covering(flight.Foot, flight.Head + side);
 
         private static RectInt Covering(Vector2Int a, Vector2Int b)
         {

@@ -16,3 +16,9 @@ MonoBehaviour:
   _plan: {fileID: 11400000, guid: 3861f495906546d29cb120c0aac8eff6, type: 2}
   _minSize: {x: 5, y: 5}
   _maxSize: {x: 5, y: 5}
+  _terraceRise:
+    Min: 2
+    Max: 2
+    Bias: 0
+  _deckDepth: 2
+  _deckGuard: 2

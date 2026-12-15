@@ -188,6 +188,57 @@ namespace CGD.Level
             return true;
         }
 
+        // A cache (a prop holding loot: LootContainer) of `height` metres stood where a player
+        // learns to look for it: out in the open air of this site, tucked against something the site
+        // built (a fence, a wall stump, a prop, the side of raised floor), on the tile of those
+        // farthest from the way in, so it is found by going through what stands here rather than
+        // round it. It faces the way in. False where nothing on the site has such a tile.
+        public bool TryStandCache(GameObject prefab, float height)
+        {
+            if (prefab == null) return false;
+
+            var spots = new List<Vector2Int>();
+            foreach (Vector2Int tile in Bounds.allPositionsWithin)
+                if (Within(new RectInt(tile, Vector2Int.one)) && CanHoldCache(tile) && IsTucked(tile)) spots.Add(tile);
+            Vector2 middle = Centre;
+            spots.Sort((a, b) =>
+            {
+                int byFar = ((Vector2)b - WayIn).sqrMagnitude.CompareTo(((Vector2)a - WayIn).sqrMagnitude);
+                return byFar != 0 ? byFar : ((Vector2)a - middle).sqrMagnitude.CompareTo(((Vector2)b - middle).sqrMagnitude);
+            });
+
+            foreach (Vector2Int tile in spots)
+            {
+                if (!Structure.TryClaim(new[] { tile }, RoomTileTags.Prop)) continue;
+                Vector2Int facing = SiteBuilding.FrontsToward(new RectInt(tile, Vector2Int.one), WayIn)[0];
+                Structure.StandFixture(tile, facing, prefab, height);
+                return true;
+            }
+            return false;
+        }
+
+        // Free open-air floor nothing else needs: off what every site keeps clear, a way through
+        // (walkway, a gate's tiles), a flight's landing, a walled-in place and anywhere roofed.
+        private bool CanHoldCache(Vector2Int tile)
+        {
+            const RoomTileTags Busy = KeepOut | RoomTileTags.Walkway | RoomTileTags.Access | RoomTileTags.Landing | RoomTileTags.Enclosed;
+            return Structure.IsFree(tile) && !Structure.Has(tile, Busy) && !Structure.IsRoofed(tile) && !Structure.HasFixtureIn(tile);
+        }
+
+        // Beside something built: an inner wall or fence on one of its sides, a prop, block or
+        // fixture next to it, or floor raised over it.
+        private bool IsTucked(Vector2Int tile)
+        {
+            foreach (Vector2Int side in CGD.Algorithms.GridNeighbours.Four)
+            {
+                Vector2Int next = tile + side;
+                if (!Structure.Contains(next)) continue;
+                if (Structure.IsPartitioned(tile, next) || Structure.Has(next, RoomTileTags.Structure | RoomTileTags.Prop)
+                    || Structure.HasFixtureIn(next) || Structure.LevelOf(next) > Structure.LevelOf(tile)) return true;
+            }
+            return false;
+        }
+
         // The room's own wall on side `side` of `tile`, or an inner wall there that hides someone
         // standing; never a doorway. What a prop can be stood against (a route's pipes, a niche).
         public bool HasTallWall(Vector2Int tile, Vector2Int side)

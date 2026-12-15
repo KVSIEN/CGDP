@@ -9,7 +9,9 @@ namespace CGD.Level
     // crosses the line, or a doorway's front or a column stands beside it, it is breached instead;
     // a stretch that would cut floor off is left out. It is cover and a line to fight along, not a
     // wall between places, so it divides nothing. In a compound it takes the compound's outline;
-    // on its own, the site's rectangle, so only where that is all flat ground of one level.
+    // on its own, the site's rectangle. It stands on the ground of its gate's level round the
+    // outline; where something inside is raised to the ring (a keep on its terrace, built into the
+    // wall at the back), that stretch is left to it, its own wall already closing the edge.
     [CreateAssetMenu(fileName = "WallFeature", menuName = "CGD/Level/Worlds/Features/Wall")]
     public class WallFeature : WorldFeature
     {
@@ -23,11 +25,12 @@ namespace CGD.Level
             RectInt outline = site.Bounds;
             RoomStructure structure = site.Structure;
             if (!structure.Contains(outline.min)) return false;
-            int level = structure.LevelOf(outline.min);
-            foreach (Vector2Int tile in outline.allPositionsWithin)
-                if (!structure.Contains(tile) || structure.LevelOf(tile) != level) return false;
+            foreach (IReadOnlyList<(Vector2Int inside, Vector2Int outside)> side in SiteOutline.Sides(outline))
+                foreach ((Vector2Int inside, _) in side)
+                    if (!structure.Contains(inside)) return false;
 
             Vector2Int front = SiteBuilding.FrontsToward(outline, site.WayIn)[0];
+            int level = structure.LevelOf(SiteOutline.Middle(outline, front));
             int stood = 0;
             var run = new List<PartitionEdge>();
             foreach (Vector2Int outward in new[] { Vector2Int.down, Vector2Int.up, Vector2Int.left, Vector2Int.right })
@@ -38,7 +41,7 @@ namespace CGD.Level
                 {
                     (Vector2Int inside, Vector2Int outside) = side[i];
                     bool gate = gateFrom >= 0 && i >= gateFrom && i < gateFrom + _gateWidth;
-                    if (!gate && structure.Contains(outside) && !structure.EdgeMustStayOpen(inside, outside))
+                    if (!gate && structure.Contains(outside) && structure.LevelOf(inside) == level && !structure.EdgeMustStayOpen(inside, outside))
                     {
                         run.Add(new PartitionEdge(inside, outside, _height, dividesZones: false));
                         continue;

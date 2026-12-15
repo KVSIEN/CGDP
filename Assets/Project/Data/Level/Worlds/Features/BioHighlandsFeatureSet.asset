@@ -18,26 +18,14 @@ MonoBehaviour:
     - Feature: {fileID: 11400000, guid: 0b98a4a3151e44d9bc71dd5b9c9d79b0, type: 2}
       Weight: 2
     - Feature: {fileID: 11400000, guid: 1ead2823d0fb4e848544f2fb013154b2, type: 2}
-      Weight: 1
+      Weight: 2
     - Feature: {fileID: 11400000, guid: f5c02c2ac4554b81a9f7afcb28b7d108, type: 2}
-      Weight: 1
-    - Feature: {fileID: 11400000, guid: 120d9703b19646b49585ad4349533b99, type: 2}
-      Weight: 1
-    - Feature: {fileID: 11400000, guid: 24fc1de7a2004e85b1ce2701165a8c7c, type: 2}
-      Weight: 1
-    - Feature: {fileID: 11400000, guid: 9ca5b7766cc04acba9bd5c9874d2d44a, type: 2}
-      Weight: 1
-    - Feature: {fileID: 11400000, guid: b89abef3d326443589efc886da0e1a08, type: 2}
-      Weight: 1
-    - Feature: {fileID: 11400000, guid: 529844fca1964236a45114b9b4ecb9fc, type: 2}
       Weight: 1
     - Feature: {fileID: 11400000, guid: 3a50c6f212634f2fa2055587b0bf137b, type: 2}
       Weight: 1
     - Feature: {fileID: 11400000, guid: b8472db6910a4122802815ea98ff0e32, type: 2}
       Weight: 1
-    - Feature: {fileID: 11400000, guid: de533b934402497786f4b5c2a89f7f4f, type: 2}
-      Weight: 1
-    OpenWeight: 1
+    OpenWeight: 0
     MostPerRoom: 0
   - Slot: 5
     Features:
@@ -63,3 +51,31 @@ MonoBehaviour:
       Weight: 2
     OpenWeight: 1
     MostPerRoom: 1
+  - Slot: 11
+    Features:
+    - Feature: {fileID: 11400000, guid: 7aee3220d2424acb9ba88927b27c7ccb, type: 2}
+      Weight: 1
+    OpenWeight: 0
+    MostPerRoom: 0
+  - Slot: 12
+    Features:
+    - Feature: {fileID: 11400000, guid: 120d9703b19646b49585ad4349533b99, type: 2}
+      Weight: 1
+    - Feature: {fileID: 11400000, guid: b89abef3d326443589efc886da0e1a08, type: 2}
+      Weight: 1
+    - Feature: {fileID: 11400000, guid: 529844fca1964236a45114b9b4ecb9fc, type: 2}
+      Weight: 1
+    - Feature: {fileID: 11400000, guid: de533b934402497786f4b5c2a89f7f4f, type: 2}
+      Weight: 1
+    - Feature: {fileID: 11400000, guid: 24fc1de7a2004e85b1ce2701165a8c7c, type: 2}
+      Weight: 1
+    OpenWeight: 0
+    MostPerRoom: 0
+  - Slot: 13
+    Features:
+    - Feature: {fileID: 11400000, guid: 8452307336854782bb6221663f63083e, type: 2}
+      Weight: 2
+    - Feature: {fileID: 11400000, guid: 9ca5b7766cc04acba9bd5c9874d2d44a, type: 2}
+      Weight: 1
+    OpenWeight: 0
+    MostPerRoom: 0
