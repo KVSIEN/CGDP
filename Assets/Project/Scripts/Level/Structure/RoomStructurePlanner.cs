@@ -120,7 +120,38 @@ namespace CGD.Level
 
             if (arrival.HasValue) RoomFlowPlanner.Mark(structure, arrival.Value);
             if (room.Landmark == null) WallGapPlanner.Apply(structure, _wallGaps, random);
+            TagBetweenPillars(structure);
             return structure;
+        }
+
+        // Most tiles of open floor between two columns standing in a row or a column of the room.
+        private const int MaxPillarGap = 3;
+
+        // Tags BetweenPillars the open floor on one level running straight from one free-standing
+        // column to the next, at most MaxPillarGap tiles apart: the gaps of a colonnade, where a
+        // planter makes cover without closing the way through. No draws.
+        private static void TagBetweenPillars(RoomStructure structure)
+        {
+            var columns = new HashSet<Vector2Int>();
+            foreach (StructurePillar pillar in structure.Pillars)
+                if (pillar.FreeStanding && !pillar.Block)
+                    columns.Add(new Vector2Int(Mathf.FloorToInt(pillar.Position.x), Mathf.FloorToInt(pillar.Position.y)));
+
+            foreach (Vector2Int column in columns)
+                foreach (Vector2Int way in new[] { Vector2Int.right, Vector2Int.up })
+                {
+                    int gap = 0;
+                    for (Vector2Int tile = column + way; gap <= MaxPillarGap; tile += way, gap++)
+                    {
+                        if (columns.Contains(tile))
+                        {
+                            if (gap > 0)
+                                for (int i = 1; i <= gap; i++) structure.Tag(column + way * i, RoomTileTags.BetweenPillars);
+                            break;
+                        }
+                        if (!structure.IsOpen(tile) || structure.LevelOf(tile) != structure.LevelOf(column)) break;
+                    }
+                }
         }
 
         // A budget addition may not close the way round a room that has one; a room without a

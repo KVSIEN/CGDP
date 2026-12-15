@@ -25,5 +25,6 @@ namespace CGD.Level
         WayRound  = 1 << 14,  // the way round alone: search finds lean to furniture beside it (SearchLootDistributor)
         Enclosed  = 1 << 15,  // inside a place walled off within the room (a cave's chamber): its own to furnish, nothing else built there
         KeepFoot  = 1 << 16,  // beside a castle keep's face (CastleKeeps.MarkFeet): where long grass grows thick against the stone
+        BetweenPillars = 1 << 17,  // open floor in a row between two columns a few tiles apart (RoomStructurePlanner): a planter's spot
     }
 }
