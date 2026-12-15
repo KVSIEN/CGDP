@@ -60,6 +60,7 @@ MonoBehaviour:
   _ambientEffects: {fileID: 11400000, guid: d7ccef8014704008be8c1c339a3ccdbd, type: 2}
   _dressing: {fileID: 11400000, guid: 3c91c86dbd2e4ce18bbf70a9516d276a, type: 2}
   _hazards: {fileID: 11400000, guid: 35db549aa8ad4d46b3618472b4ef15ea, type: 2}
+  _propPalette: {fileID: 11400000, guid: c49d9234ea7070d6da2a2af8798189be, type: 2}
   _swaps:
   - Original: {fileID: 11400000, guid: 46883336bfad4b398d9a19cd4b93004e, type: 2}
     Replacement: {fileID: 11400000, guid: 8a46c7a36c7745a794c67aaec60012b5, type: 2}

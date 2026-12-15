@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4695e1070ccdcdb8a6b7951af3c1dd97, type: 3}
+  m_Name: TechPropPalette
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Level.FactionPropPalette
+  _swaps:
+  - From: {fileID: 2100000, guid: dfc08c90188302847afb04f628582097, type: 2}
+    To: {fileID: 2100000, guid: 0612c37ad465f8c077970b59125675ae, type: 2}
+  - From: {fileID: 2100000, guid: 9fe0a856a63e8634ebc7077bc570ea68, type: 2}
+    To: {fileID: 2100000, guid: 00993d16b7c14aa387d89f6f00e0ff0f, type: 2}
+  - From: {fileID: 2100000, guid: 981abf7a53e6a964fba6bc48555ec31a, type: 2}
+    To: {fileID: 2100000, guid: 00993d16b7c14aa387d89f6f00e0ff0f, type: 2}
+  - From: {fileID: 2100000, guid: 4084a843b9ef6af45a63b7163f9fbefb, type: 2}
+    To: {fileID: 2100000, guid: a678cc6c96c4469cb18635efe507ee53, type: 2}
+  - From: {fileID: 2100000, guid: 9f74a13152dad544abedc7538eb3182c, type: 2}
+    To: {fileID: 2100000, guid: 26c09cb688ab461789377065c8513dfc, type: 2}

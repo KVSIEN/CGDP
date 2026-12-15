@@ -16,6 +16,7 @@ namespace CGD.Level
     //   - air: what hangs and drifts in its rooms (AmbientEffectsProfile: steam, pollen, icy mist)
     //   - dressing: its own props, its own version of the room types' cover and clutter, its
     //     hazards (fight rooms only), and how crowded it keeps a room
+    //   - colours: the palette its props are drawn in (FactionPropPalette)
     //   - priorities: what its fight rooms should offer (concealment, cover, hazards);
     //     generation steers toward them (RoomTraitFit) and the Room Lab checks each room
     //   - leanings: Low / Medium / High for the rest of its character (high ground, fortified
@@ -78,6 +79,9 @@ namespace CGD.Level
         [Tooltip("Multiplies how many of every prop a room gets (required ones excepted)")]
         [SerializeField, Min(0.1f)] private float _propScale = 1f;
 
+        [Tooltip("The colours its props are drawn in, as swaps for the shared swatches (GDD › Palette): the same crate is white and lacquer in TECH, timber in BIO, plum in VOID. Empty = props keep the swatches they are built from")]
+        [SerializeField] private FactionPropPalette _propPalette;
+
         [Header("Priorities")]
         [Tooltip("How much this faction's fight rooms should offer each trait. Generation scales concealment props by it and keeps the closest of a few tries (Level Build Settings › Priority Tries); the Room Lab checks the result")]
         [SerializeField] private RoomTraitPriorities _priorities = new();
@@ -111,6 +115,7 @@ namespace CGD.Level
         public AmbientEffectsProfile AmbientEffects => _ambientEffects;
         public RoomDressing Dressing => _dressing;
         public RoomDressing Hazards => _hazards;
+        public FactionPropPalette PropPalette => _propPalette;
         public float FillShare => _fillShare;
         public float PropScale => _propScale;
         public RoomTraitPriorities Priorities => _priorities;

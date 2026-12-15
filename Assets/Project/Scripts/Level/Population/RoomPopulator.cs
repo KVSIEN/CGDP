@@ -118,6 +118,8 @@ namespace CGD.Level
         private GameObject Place(LevelRoom room, GameObject prefab, Vector3 position, Quaternion rotation)
         {
             GameObject placed = Object.Instantiate(prefab, position, rotation, ParentFor(room));
+            FactionDesign design = _settings.DesignFor(room.Faction);
+            if (design != null && design.PropPalette != null) design.PropPalette.Apply(placed);
             int tier = room.Node.EffectiveTier;
             if (!_roomObjects.TryGetValue(room.Node.Id, out List<GameObject> objects)) _roomObjects[room.Node.Id] = objects = new List<GameObject>();
             objects.Add(placed);
