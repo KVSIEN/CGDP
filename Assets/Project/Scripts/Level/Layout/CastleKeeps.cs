@@ -51,6 +51,19 @@ namespace CGD.Level
 
         public static bool BuildsKeeps(LevelRoom room) => room.Outdoors && room.Form.KeepsUnderRooms;
 
+        // Tags the outdoor room's floor along its keeps' faces KeepFoot, once its structure is planned.
+        public static void MarkFeet(LevelRoom room, LevelLayout layout)
+        {
+            if (!BuildsKeeps(room) || room.Structure == null) return;
+            foreach (Vector2Int tile in room.Footprint.Tiles)
+                foreach (Vector2Int side in GridNeighbours.Four)
+                    if (layout.KeepAt(room.Deck, tile + side)?.Lower == room)
+                    {
+                        room.Structure.Tag(tile, RoomTileTags.KeepFoot);
+                        break;
+                    }
+        }
+
         // The tiles a room's outline cuts into (corners cut at 45°, a curve's steps), whatever its
         // doorways: none for a room walled on its tile edges.
         public static HashSet<Vector2Int> OutlineCuts(LevelRoom room, int curveSmoothing)

@@ -12,7 +12,8 @@ namespace CGD.Level
     // room (RoomCuller) and lit like any other prop; and the box stays the one truth of where the
     // patch is, so the grass a character hides in is exactly the zone that hides them. The prop's
     // stand-in (its placeholder box) is switched off once the grass is in. Where each cluster
-    // stands follows from the patch's position, so a patch looks the same each time it is built.
+    // stands, and which of its looks it grows (Other Looks: dry grass among lush), follows from the
+    // patch's position, so a patch looks the same each time it is built.
     // Each cluster stands on whatever ground lies under it (Ground), so a patch on a slope or
     // over a step follows it rather than floating off its box's flat bottom; the level's
     // geometry is built before its props, so the ground is there when the patch wakes.
@@ -20,11 +21,14 @@ namespace CGD.Level
     public class ScatterPatch : MonoBehaviour
     {
         private const uint SeedSalt = 0x9a7c4e11u;
+        private const uint LookSalt = 0x51d3b7a9u;
         private static readonly int ThinStartId = Shader.PropertyToID("_ThinStart");
         private static readonly int ThinEndId   = Shader.PropertyToID("_ThinEnd");
 
         [Tooltip("What grows over the box")]
         [SerializeField] private ScatterElement _element;
+        [Tooltip("Other looks the patch may grow instead (dry grass beside lush): each patch picks one of these or the element above from where it stands, the same each time it is built")]
+        [SerializeField] private ScatterElement[] _otherLooks = { };
         [Tooltip("A material with the CGD/Level/Scatter shader")]
         [SerializeField] private Material _material;
         [Tooltip("Clusters to a square metre")]
@@ -54,15 +58,16 @@ namespace CGD.Level
 
         private void Grow()
         {
-            if (_element == null || _material == null) return;
+            ScatterElement element = Look();
+            if (element == null || _material == null) return;
 
             var box = GetComponent<BoxCollider>();
             Vector3 scale = transform.lossyScale;
             Vector3 size = Vector3.Scale(box.size, scale);
             Vector3 foot = Vector3.Scale(box.center - Vector3.up * (box.size.y * 0.5f), scale);
-            float tallest = size.y * _fill / Mathf.Max(_element.Length.Max, 0.01f);
+            float tallest = size.y * _fill / Mathf.Max(element.Length.Max, 0.01f);
 
-            RandomStream random = Stream();
+            RandomStream random = Stream(element);
             var data = new ScatterMeshData();
             List<Vector2> points = ScatterPatchLayout.Points(new Vector2(Mathf.Abs(size.x), Mathf.Abs(size.z)), _density, _inset, random);
             // The child's space: the object's position and turn, in metres.
@@ -73,11 +78,11 @@ namespace CGD.Level
             {
                 var origin = new Vector3(foot.x + point.x, foot.y, foot.z + point.y);
                 origin.y = GroundUnder(origin, Mathf.Abs(size.y), toWorld, toLocal);
-                ScatterClusterBuilder.AddCluster(data, _element, random, origin, random.Range(0f, 360f), tallest * random.Range(_smallest, 1f));
+                ScatterClusterBuilder.AddCluster(data, element, random, origin, random.Range(0f, 360f), tallest * random.Range(_smallest, 1f));
             }
             if (data.VertexCount == 0) return;
 
-            _mesh = data.ToMesh($"{name} {_element.name}");
+            _mesh = data.ToMesh($"{name} {element.name}");
             Draw(scale);
             if (_standIn != null) _standIn.enabled = false;
         }
@@ -111,11 +116,22 @@ namespace CGD.Level
             renderer.SetPropertyBlock(thinning);
         }
 
-        private RandomStream Stream()
+        // The element or one of the other looks, picked from where the patch stands (null: nothing to grow).
+        private ScatterElement Look()
+        {
+            int looks = 1 + (_otherLooks?.Length ?? 0);
+            if (looks == 1) return _element;
+            int pick = (int)(PlaceHash(LookSalt) % (uint)looks);
+            ScatterElement look = pick == 0 ? _element : _otherLooks[pick - 1];
+            return look != null ? look : _element;
+        }
+
+        private RandomStream Stream(ScatterElement element) => new(new Seed(PlaceHash(SeedSalt)).Derive(element.name));
+
+        private uint PlaceHash(uint salt)
         {
             Vector3 at = transform.position;
-            uint hash = CoordinateHash.Hash(Mathf.RoundToInt(at.x * 10f), Mathf.RoundToInt(at.z * 10f), SeedSalt);
-            return new RandomStream(new Seed(hash).Derive(_element.name));
+            return CoordinateHash.Hash(Mathf.RoundToInt(at.x * 10f), Mathf.RoundToInt(at.z * 10f), salt);
         }
     }
 }

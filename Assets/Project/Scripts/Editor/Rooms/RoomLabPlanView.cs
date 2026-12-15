@@ -378,6 +378,7 @@ namespace CGD.Editor
             if ((tags & RoomTileTags.Goal)      != 0) parts.Add("goal (the far end)");
             if ((tags & RoomTileTags.Stairs)    != 0) parts.Add("stairs");
             if ((tags & RoomTileTags.Landing)   != 0) parts.Add("landing (kept clear at the end of a flight)");
+            if ((tags & RoomTileTags.KeepFoot)  != 0) parts.Add("at a keep's foot");
             return string.Join(", ", parts);
         }
 

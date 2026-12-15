@@ -81,3 +81,37 @@ MonoBehaviour:
     Grow: {x: 0, y: 0}
     Stretch: 0
     MinRoomTiles: 0
+  - Prefabs:
+    - {fileID: 8100000000000031001, guid: c3d5e7f9a1b24c68d0e2f4a6b8c1d3e5, type: 3}
+    Count:
+      Min: 4
+      Max: 8
+      Bias: 0
+    ScaleByRoomSize: 0
+    Footprint: {x: 1, y: 1}
+    On: 65536
+    Avoid: 3176
+    Zone: 0
+    Facing: 1
+    Clearance: 0
+    Spacing: 0
+    Selection: 3
+    Pile:
+      Min: 1
+      Max: 1
+      Bias: 0
+    Jitter: 0
+    Required: 0
+    Lattice: {x: 0, y: 0}
+    Symmetric: 0
+    Decor: 1
+    NearRoute: 0
+    OffRoute: 0
+    MarksRoute: 0
+    Members: []
+    Key:
+    Near:
+    NearDistance: 1
+    Grow: {x: 0, y: 0}
+    Stretch: 0
+    MinRoomTiles: 0

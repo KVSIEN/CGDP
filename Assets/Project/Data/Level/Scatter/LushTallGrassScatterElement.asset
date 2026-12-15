@@ -1,0 +1,61 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbfd00fe1ff64d5692685f3d4bfcb882, type: 3}
+  m_Name: LushTallGrassScatterElement
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Level.ScatterElement
+  _shape: 0
+  _model: {fileID: 0}
+  _segments: 5
+  _length:
+    Min: 1.1
+    Max: 1.5
+    Bias: 0
+  _width:
+    Min: 0.035
+    Max: 0.06
+    Bias: 0
+  _widest: 0
+  _footWidth: 1
+  _tipWidth: 0
+  _thickness: 0.35
+  _bend:
+    Min: 5
+    Max: 25
+    Bias: 0
+  _curvature: 2
+  _curl:
+    Min: -40
+    Max: 40
+    Bias: 0
+  _tilt:
+    Min: 3
+    Max: 15
+    Bias: 0
+  _count:
+    Min: 12
+    Max: 18
+    Bias: 0
+  _spread: 0.16
+  _clump: 0.25
+  _facing: 0.5
+  _variants: 3
+  _footColor: {r: 0.06, g: 0.18, b: 0.04, a: 1}
+  _tipColor: {r: 0.22, g: 0.52, b: 0.1, a: 1}
+  _gradient: 1.2
+  _variantColor: {r: 0.36, g: 0.6, b: 0.14, a: 1}
+  _variantShare: 0.15
+  _colorJitter: 0.1
+  _footShade: 0.5
+  _emission: {r: 0, g: 0, b: 0, a: 1}
+  _groundLighting: 0.4
+  _stiffness: 0.1
+  _flutter: 0.15

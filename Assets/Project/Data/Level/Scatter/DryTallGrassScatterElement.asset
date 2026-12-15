@@ -10,26 +10,26 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: bbfd00fe1ff64d5692685f3d4bfcb882, type: 3}
-  m_Name: TallGrassScatterElement
+  m_Name: DryTallGrassScatterElement
   m_EditorClassIdentifier: CGD.Runtime::CGD.Level.ScatterElement
   _shape: 0
   _model: {fileID: 0}
   _segments: 5
   _length:
-    Min: 0.8
-    Max: 1.2
+    Min: 1.1
+    Max: 1.5
     Bias: 0
   _width:
-    Min: 0.03
-    Max: 0.05
+    Min: 0.035
+    Max: 0.06
     Bias: 0
   _widest: 0
   _footWidth: 1
   _tipWidth: 0
   _thickness: 0.35
   _bend:
-    Min: 10
-    Max: 35
+    Min: 15
+    Max: 45
     Bias: 0
   _curvature: 2
   _curl:
@@ -41,18 +41,18 @@ MonoBehaviour:
     Max: 15
     Bias: 0
   _count:
-    Min: 9
-    Max: 14
+    Min: 12
+    Max: 18
     Bias: 0
-  _spread: 0.12
+  _spread: 0.16
   _clump: 0.25
   _facing: 0.5
   _variants: 3
-  _footColor: {r: 0.2, g: 0.28, b: 0.1, a: 1}
-  _tipColor: {r: 0.55, g: 0.6, b: 0.3, a: 1}
+  _footColor: {r: 0.34, g: 0.28, b: 0.12, a: 1}
+  _tipColor: {r: 0.84, g: 0.72, b: 0.36, a: 1}
   _gradient: 1.2
-  _variantColor: {r: 0.7, g: 0.62, b: 0.38, a: 1}
-  _variantShare: 0.25
+  _variantColor: {r: 0.62, g: 0.48, b: 0.22, a: 1}
+  _variantShare: 0.3
   _colorJitter: 0.1
   _footShade: 0.5
   _emission: {r: 0, g: 0, b: 0, a: 1}

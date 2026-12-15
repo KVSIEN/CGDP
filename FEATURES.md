@@ -1271,7 +1271,7 @@ Rooms with rules of their own, mixed into generated maps alongside the usual fig
 - Hidden players can only be noticed by enemies right next to them (about 2.5 m); an enemy standing inside the same bush or smoke sees you from further away (about 6 m)
 - Crouching makes you harder to notice, sprinting easier
 - Some bushes only hide you while crouching
-- **Long grass you can see**: the crouch-high hiding patches in generated rooms are drawn as patches of tall grass filling exactly the ground that hides you (no more see-through green boxes), so where the grass is, you're hidden when you crouch, and nowhere else. It sways in the wind of the world it grows in, follows the slope it lies on, and parts round you as you push through. The AI Simulator's bushes are clumps of big leaves the same way
+- **Long grass you can see**: the hiding patches in generated rooms are drawn as dense tall grass about chest-high, each patch either lush deep green or dry straw yellow, in the highlands thickest along the foot of the castle keeps, filling exactly the ground that hides you (no more see-through green boxes), so where the grass is, you're hidden when you crouch, and nowhere else. It sways in the wind of the world it grows in, follows the slope it lies on, and parts round you as you push through. The AI Simulator's bushes are clumps of big leaves the same way
 - Smoke also blocks enemies' line of sight through it, so you can cross open ground behind a smoke grenade
 - Shooting, swinging or using abilities gives your position away for a moment (REVEALED); silenced weapons don't
 - The Stealth ability hides you anywhere for 6 seconds; attacking ends it early

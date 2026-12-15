@@ -106,6 +106,7 @@ namespace CGD.Level
                     structure = BeatReview.BestSetPiece(graph, layout, room, structure, _settings.StructureBudget, retries,
                                                         attempt => PlanRoom(planner, room, layout, roomSeed.Derive("director").Derive(attempt), target, climbs, clearance));
                 room.AttachStructure(structure);
+                CastleKeeps.MarkFeet(room, layout);
                 WarnOfUnreachedDoorways(room, layout);
                 climbs.Settle(room, layout);
                 if (room.Beat != RoomBeat.None) room.AddTag($"{room.Beat} beat");

@@ -54,8 +54,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 2.6, y: 1, z: 2.6}
-  m_Center: {x: 0, y: 0.5, z: 0}
+  m_Size: {x: 2.6, y: 1.4, z: 2.6}
+  m_Center: {x: 0, y: 0.7, z: 0}
 --- !u!114 &8100000000000031004
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -83,11 +83,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 998e70b024194b368ebf7662a5739624, type: 3}
   m_Name:
   m_EditorClassIdentifier: CGD.Runtime::CGD.Level.ScatterPatch
-  _element: {fileID: 11400000, guid: b61b104027194bc19333989b3545b69d, type: 2}
+  _element: {fileID: 11400000, guid: a2706a26b7c04b8cbbb30f6d7c17a28c, type: 2}
+  _otherLooks:
+  - {fileID: 11400000, guid: c3bc519ffa484369a5081bd8a7be77b9, type: 2}
   _material: {fileID: 2100000, guid: 9590965f59e14812b29a6c5b42a85fdf, type: 2}
-  _density: 6
+  _density: 10
   _fill: 1
-  _smallest: 0.7
+  _smallest: 0.75
   _inset: 0.1
   _ground:
     serializedVersion: 2
@@ -122,8 +124,8 @@ Transform:
   m_GameObject: {fileID: 8100000000000031011}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.5, z: 0}
-  m_LocalScale: {x: 2.6, y: 1, z: 2.6}
+  m_LocalPosition: {x: 0, y: 0.7, z: 0}
+  m_LocalScale: {x: 2.6, y: 1.4, z: 2.6}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 8100000000000031002}
