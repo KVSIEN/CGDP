@@ -10,7 +10,7 @@ namespace CGD.Level
     // entry, which stays on its deck's floor. Rooms are planned one after another: the first end
     // planned may be raised as far as the corridor climbs, the second as far as that from the first,
     // so the two never end up further apart than the corridor can climb. A corridor that crosses
-    // another stays flat: the tile they share can't stand at two levels.
+    // another stays flat: the tile they share can't stand at two levels; so does a keep's yard.
     internal sealed class CorridorClimbs
     {
         private readonly Dictionary<LevelDoorway, (LevelCorridor corridor, LevelDoorway other, int climb)> _ends = new();
@@ -28,9 +28,10 @@ namespace CGD.Level
                 LevelDoorway end = DoorwayAt(layout, corridor, tiles[tiles.Count - 1], start);
                 _corridors.Add((corridor, start, end));
 
-                // Rooms that touch share their one tile: nothing to climb on.
+                // Rooms that touch share their one tile: nothing to climb on. A keep's yard is its flat top.
                 bool crosses = crossed.TryGetValue(corridor.Deck, out HashSet<Vector2Int> shared) && Overlaps(tiles, shared);
-                int climb = tiles.Count < 3 || crosses ? 0 : CorridorSteps.MostClimb(tiles);
+                bool onKeep = layout.KeepAt(corridor.Deck - 1, tiles[0]) != null;
+                int climb = tiles.Count < 3 || crosses || onKeep ? 0 : CorridorSteps.MostClimb(tiles);
                 _climbs[corridor] = climb;
                 if (start != null) _ends[start] = (corridor, end, climb);
                 if (end != null) _ends[end] = (corridor, start, climb);

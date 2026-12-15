@@ -27,10 +27,7 @@ namespace CGD.Level
         private static bool LeavesFloorWhole(RoomFootprint footprint, Gallery gallery, out Gallery whole)
         {
             whole = gallery;
-            if (gallery == null) return false;
-            var solid = new List<Vector2Int>(gallery.Landings);
-            foreach (GalleryFlight flight in gallery.Stairs) solid.Add(flight.Tile);
-            return footprint.StaysWholeWithout(solid);
+            return gallery != null && footprint.StaysWholeWithout(gallery.Solid);
         }
 
         // Every tile a gallery stands on or keeps clear: its run, flights, landing and the floor at

@@ -92,7 +92,11 @@ namespace CGD.Level
             foreach (Gallery gallery in structure.Galleries)
             {
                 float top = RoomElevation.HeightOf(gallery.Level);
-                foreach (Vector2Int tile in gallery.Deck) _decks[tile] = (top - RoomElevation.DeckThickness, top);
+                // An approach's deck is solid to its top, and its landings to theirs; a balcony is seen under.
+                foreach (Vector2Int tile in gallery.Deck)
+                    if (gallery.Approaches) _cornerTops[tile] = top;
+                    else _decks[tile] = (top - RoomElevation.DeckThickness, top);
+                foreach (Vector2Int tile in gallery.Landings) _cornerTops[tile] = RoomElevation.HeightOf(gallery.LandingLevel);
                 foreach (GalleryFlight flight in gallery.Stairs) _cornerTops[flight.Tile] = RoomElevation.HeightOf(flight.Step + 1);
                 // A lift's shaft is seen across over its fence; the cab, wherever it is, is open-sided.
                 if (gallery.HasLift) _cornerTops[gallery.LiftTile] = RoomElevation.GuardHeight;

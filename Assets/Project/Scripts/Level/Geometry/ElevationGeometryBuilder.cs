@@ -180,6 +180,11 @@ namespace CGD.Level
         private void AddGallery(RoomStructure structure, Gallery gallery, BoxMeshBuilder stairs, BoxMeshBuilder decks, BoxMeshBuilder railings,
                                 GameObject railing, Transform parent)
         {
+            if (gallery.Approaches)
+            {
+                AddApproach(gallery, stairs, parent);
+                return;
+            }
             float tile = _layout.TileSize, top = RoomElevation.HeightOf(gallery.Level), rise = RoomElevation.StepHeight;
             var wall = new Vector3(gallery.Wall.x, 0f, gallery.Wall.y);
             var along = new Vector3(gallery.Along.x, 0f, gallery.Along.y);
@@ -209,6 +214,52 @@ namespace CGD.Level
                 railings.AddBox(rail, new Vector3(RailThickness, RailHeight, Mathf.Sqrt(tile * tile + rise * rise)), slope);
             }
             AddLanding(gallery, stairs, railings, railing, parent);
+        }
+
+        // A grand stair (Gallery.Approach), all of it stone: its top row and landings solid to their
+        // levels, each flight on a block up to its foot (FlightGeometry, as a gallery's), and a
+        // balustrade along each outer side, sloping with the flights, so the climb reads as one
+        // broad stair rather than a column of steps.
+        private void AddApproach(Gallery gallery, BoxMeshBuilder stone, Transform parent)
+        {
+            float tile = _layout.TileSize, rise = RoomElevation.StepHeight;
+            var tiles = new HashSet<Vector2Int>(gallery.Solid);
+            foreach (Vector2Int deck in gallery.Deck) AddBlock(stone, deck, RoomElevation.HeightOf(gallery.Level), gallery, tiles);
+            foreach (Vector2Int landing in gallery.Landings) AddBlock(stone, landing, RoomElevation.HeightOf(gallery.LandingLevel), gallery, tiles);
+            foreach (GalleryFlight flight in gallery.Stairs)
+            {
+                float foot = RoomElevation.HeightOf(flight.Step);
+                if (foot > 0.01f) stone.AddBox(_layout.TileToLocal(flight.Tile) + Vector3.up * (foot * 0.5f), new Vector3(tile, foot, tile));
+                FlightGeometry.Add(_layout, _settings, flight.Tile, flight.Up, foot, rise, stone, parent);
+                foreach (Vector2Int side in OuterSides(gallery, flight.Tile, tiles)) AddBalustrade(stone, flight.Tile, side, foot, flight.Up);
+            }
+        }
+
+        // A tile of an approach solid to `top`, with its balustrade along each outer side.
+        private void AddBlock(BoxMeshBuilder stone, Vector2Int tile, float top, Gallery gallery, HashSet<Vector2Int> tiles)
+        {
+            stone.AddBox(_layout.TileToLocal(tile) + Vector3.up * (top * 0.5f), new Vector3(_layout.TileSize, top, _layout.TileSize));
+            foreach (Vector2Int side in OuterSides(gallery, tile, tiles)) AddBalustrade(stone, tile, side, top, Vector2Int.zero);
+        }
+
+        // The sides of an approach's tile, across its climb, with no more of the approach beyond.
+        private static IEnumerable<Vector2Int> OuterSides(Gallery gallery, Vector2Int tile, HashSet<Vector2Int> tiles)
+        {
+            foreach (Vector2Int side in new[] { gallery.Along, -gallery.Along })
+                if (!tiles.Contains(tile + side)) yield return side;
+        }
+
+        // A stone balustrade on the `side` edge of a tile, standing on its floor at `low` and
+        // climbing a level across it toward `up` (zero: level).
+        private void AddBalustrade(BoxMeshBuilder stone, Vector2Int tile, Vector2Int side, float low, Vector2Int up)
+        {
+            float run = _layout.TileSize, rise = up == Vector2Int.zero ? 0f : RoomElevation.StepHeight;
+            Vector3 toward = up == Vector2Int.zero ? new Vector3(side.y, 0f, -side.x) : new Vector3(up.x, 0f, up.y);
+            Quaternion slope = Quaternion.LookRotation(toward) * Quaternion.Euler(-Mathf.Atan2(rise, run) * Mathf.Rad2Deg, 0f, 0f);
+            Vector3 outward = new(side.x, 0f, side.y);
+            Vector3 middle = _layout.TileToLocal(tile) + outward * (run * 0.5f - HalfWallThickness * 0.5f)
+                           + Vector3.up * (low + rise * 0.5f + RailHeight * 0.5f);
+            stone.AddBox(middle, new Vector3(HalfWallThickness, RailHeight, Mathf.Sqrt(run * run + rise * rise)), slope);
         }
 
         // A turning gallery's landing: both tiles solid up to its level, railed across the end past

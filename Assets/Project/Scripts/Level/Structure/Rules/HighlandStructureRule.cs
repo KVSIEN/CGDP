@@ -104,7 +104,7 @@ namespace CGD.Level
             if (structure.HasElevation || highest <= 0) return;
 
             RectInt bounds = structure.Footprint.Bounds;
-            HighlandSkeleton skeleton = HighlandSkeleton.Lay(bounds, structure.Entrances, tile => structure.IsOpen(tile),
+            HighlandSkeleton skeleton = HighlandSkeleton.Lay(bounds, WaysIn(structure), tile => structure.IsOpen(tile),
                                                              _sites.Evaluate(random), _siteSpacing, _edge, _loops, random);
             var heights = new HighlandHeights(_shape, bounds, structure.Contains);
             Vector2 wayIn = WorldSite.WayInto(structure);
@@ -134,6 +134,20 @@ namespace CGD.Level
             StandCaches(structure, cached);
             KeepPathsClear(structure, skeleton, built);
             LinePaths(structure, skeleton, built, random);
+        }
+
+        // The doorways, and the foot of each stair up to a doorway a deck up (a castle keep's gate,
+        // DeckLinkBuilder.TryClimbKeep), its middle where it is wide: the land is flat round each
+        // and a path leads to it, so the stair rises from level ground off the valley's paths.
+        private static List<Vector2Int> WaysIn(RoomStructure structure)
+        {
+            var ways = new List<Vector2Int>(structure.Entrances);
+            foreach (Gallery gallery in structure.Galleries)
+            {
+                var feet = new List<Vector2Int>(gallery.Feet);
+                if (feet.Count > 0) ways.Add(feet[feet.Count / 2]);
+            }
+            return ways;
         }
 
         // A cache on each site that takes one, once everything on the sites stands, so a cache

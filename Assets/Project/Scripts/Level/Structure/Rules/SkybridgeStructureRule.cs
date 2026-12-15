@@ -54,13 +54,14 @@ namespace CGD.Level
             foreach (Gallery gallery in structure.Galleries)
             {
                 Vector2Int along = -gallery.Wall;
-                if (along.x + along.y < 0) continue;
+                // An approach is a stair, not a balcony to bridge from.
+                if (along.x + along.y < 0 || gallery.Approaches) continue;
                 foreach (Vector2Int start in gallery.Deck)
                     for (Vector2Int tile = start + along; structure.Contains(tile); tile += along)
                     {
                         Gallery other = structure.GalleryAbove(tile);
                         if (other == null) continue;
-                        if (other != gallery && other.Level == gallery.Level && other.Wall == along && tile != start + along)
+                        if (other != gallery && !other.Approaches && other.Level == gallery.Level && other.Wall == along && tile != start + along)
                             spans.Add(new Skybridge(gallery.Level, start, tile));
                         break;
                     }

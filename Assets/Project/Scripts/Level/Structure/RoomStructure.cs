@@ -1144,28 +1144,29 @@ namespace CGD.Level
                 if (entrance && _entrances.Contains(tile)) return false;
                 if (i > 0 && IsPartitioned(gallery.Run[i - 1], tile)) return false;
             }
-            var stairs = new List<Vector2Int>(gallery.Landings);
+            var stairs = new List<Vector2Int>(gallery.Solid);
             var onRun = new HashSet<Vector2Int>(gallery.Run);
             foreach (GalleryFlight flight in gallery.Stairs)
             {
-                stairs.Add(flight.Tile);
                 if (flight.Step != 0) continue;
                 Vector2Int foot = flight.Tile - flight.Up;
                 if (!Contains(foot) || LevelOf(foot) != 0 || Has(foot, RoomTileTags.Structure | RoomTileTags.Prop | RoomTileTags.Stairs)) return false;
                 if (IsPartitioned(foot, flight.Tile)) return false;
             }
-            // A turning gallery's lower flight and landing stand off the wall, on the floor as its run does.
+            // A turning gallery's lower flight and landing, and an approach's flights, stand off the
+            // wall, on the floor as its run does. The lift's shaft, at the run's end, is solid
+            // floor-to-deck as the stairs are: the cab stands in it.
             foreach (Vector2Int tile in stairs)
             {
                 if (onRun.Contains(tile)) continue;
                 if (!IsFree(tile) || Has(tile, notOnRun) || LevelOf(tile) != 0) return false;
                 if (entrance && _entrances.Contains(tile)) return false;
             }
-            // The lift's shaft is solid floor-to-deck, as the stairs are: the cab stands in it.
-            if (gallery.HasLift) stairs.Add(gallery.LiftTile);
             if (!StaysConnected(stairs)) return false;
 
-            foreach (Vector2Int tile in gallery.Deck) Tag(tile, RoomTileTags.Overpass);
+            // An approach's deck is solid to the top: nothing walks under it.
+            if (!gallery.Approaches)
+                foreach (Vector2Int tile in gallery.Deck) Tag(tile, RoomTileTags.Overpass);
             foreach (Vector2Int tile in stairs) Tag(tile, RoomTileTags.Structure);
             foreach (Vector2Int foot in gallery.Feet) Tag(foot, RoomTileTags.Landing);
             _levels.AddGallery(gallery);
@@ -1219,8 +1220,8 @@ namespace CGD.Level
             return null;
         }
 
-        // The gallery whose deck stands above a tile, if one does.
-        public Gallery GalleryAbove(Vector2Int tile) => Has(tile, RoomTileTags.Overpass) ? _levels.GalleryAbove(tile) : null;
+        // The gallery whose deck stands above a tile, if one does (an approach's is solid to it).
+        public Gallery GalleryAbove(Vector2Int tile) => Has(tile, RoomTileTags.Overpass | RoomTileTags.Structure) ? _levels.GalleryAbove(tile) : null;
 
         // Sets a ladder up the side of a deck or a tall ledge (LedgeLadder), if it fits: its top is
         // a gallery's or an overpass's deck tile at its level, or free floor at its level, no

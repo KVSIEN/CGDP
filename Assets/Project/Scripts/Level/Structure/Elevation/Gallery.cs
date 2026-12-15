@@ -15,6 +15,8 @@ namespace CGD.Level
     // A turning gallery (Turning) climbs in half the wall: a flight up the floor beside the wall to
     // a landing half way up, then back along the wall onto the deck; a tall hall's entrance gallery
     // takes one where the wall is too short for the straight stair.
+    // An approach (Approach) is no balcony: a grand stair climbing straight at the wall, onto a row
+    // against it that is solid to the top, a keep's way in from the ground (KeepApproach).
     public sealed class Gallery
     {
         // `run`: the tiles along the wall, in order; `level`: the deck's; a stair takes the first
@@ -45,17 +47,42 @@ namespace CGD.Level
             Landings = System.Array.Empty<Vector2Int>();
         }
 
-        private Gallery(int level, Vector2Int wall, IReadOnlyList<Vector2Int> run, List<GalleryFlight> stairs, List<Vector2Int> deck,
-                        List<Vector2Int> landings, int landingLevel)
+        private Gallery(int level, Vector2Int wall, Vector2Int along, IReadOnlyList<Vector2Int> run, List<GalleryFlight> stairs, List<Vector2Int> deck,
+                        List<Vector2Int> landings, int landingLevel, bool approaches = false)
         {
             Level        = level;
             Wall         = wall;
-            Along        = run[1] - run[0];
+            Along        = along;
             Run          = run;
             Stairs       = stairs;
             Deck         = deck;
             Landings     = landings;
             LandingLevel = landingLevel;
+            Approaches   = approaches;
+        }
+
+        // A grand stair `level` up, climbing straight toward `wall` onto `top`: the tiles against
+        // the wall it arrives on, in order along it, solid to the top (its deck). In front of each,
+        // a column of flights a level a tile from the floor; with `landing`, broken half way by a
+        // row solid to the landing's level, where the climb pauses. As wide as `top`, a tile deeper
+        // than its climb with a landing. Null under two levels.
+        public static Gallery Approach(int level, Vector2Int wall, IReadOnlyList<Vector2Int> top, bool landing)
+        {
+            if (level < 2 || top.Count == 0) return null;
+
+            Vector2Int along = top.Count > 1 ? top[1] - top[0] : new Vector2Int(-wall.y, wall.x);
+            int upper = landing ? level / 2 : level, lower = level - upper;
+            var stairs = new List<GalleryFlight>(top.Count * level);
+            var landings = new List<Vector2Int>(landing ? top.Count : 0);
+            foreach (Vector2Int head in top)
+            {
+                int row = 1;
+                for (int i = 0; i < upper; i++, row++) stairs.Add(new GalleryFlight(head - wall * row, wall, level - 1 - i));
+                if (!landing) continue;
+                landings.Add(head - wall * row++);
+                for (int i = 0; i < lower; i++, row++) stairs.Add(new GalleryFlight(head - wall * row, wall, lower - 1 - i));
+            }
+            return new Gallery(level, wall, along, top, stairs, new List<Vector2Int>(top), landings, lower, approaches: true);
         }
 
         // A turning gallery `level` up against the wall toward `wall`. `run`: the tiles along the
@@ -75,7 +102,7 @@ namespace CGD.Level
             var deck = new List<Vector2Int>();
             for (int i = upper + 1; i < run.Count; i++) deck.Add(run[i]);
             var landings = new List<Vector2Int> { run[0], run[0] + inward };
-            return new Gallery(level, wall, run, stairs, deck, landings, lower);
+            return new Gallery(level, wall, along, run, stairs, deck, landings, lower);
         }
 
         public int                          Level  { get; }
@@ -90,10 +117,12 @@ namespace CGD.Level
         public bool                         StairsBothEnds { get; }
         public bool                         HasLift { get; }
         // A turning gallery's landing (Turning): its tile against the wall and the one beside it,
-        // solid up to LandingLevel. None on a straight gallery.
+        // solid up to LandingLevel; an approach's row half way up. None on a straight gallery.
         public IReadOnlyList<Vector2Int>    Landings { get; }
         public int                          LandingLevel { get; }
-        public bool                         Turns => Landings.Count > 0;
+        public bool                         Turns => Landings.Count > 0 && !Approaches;
+        // A grand stair straight at the wall (Approach): its deck is solid from the floor, not a balcony.
+        public bool                         Approaches { get; }
         // The lift's shaft, at the run's end past the deck (HasLift only).
         public Vector2Int                   LiftTile { get; }
         // The floor tile the cab is boarded from at the bottom: under the deck's last tile.
@@ -109,6 +138,20 @@ namespace CGD.Level
             {
                 foreach (GalleryFlight flight in Stairs)
                     if (flight.Step == 0) yield return flight.Tile - flight.Up;
+            }
+        }
+
+        // The tiles it fills from the floor up, which nobody walks under: its stairs, landings and
+        // lift shaft, and an approach's deck.
+        public IEnumerable<Vector2Int> Solid
+        {
+            get
+            {
+                foreach (GalleryFlight flight in Stairs) yield return flight.Tile;
+                foreach (Vector2Int tile in Landings) yield return tile;
+                if (HasLift) yield return LiftTile;
+                if (!Approaches) yield break;
+                foreach (Vector2Int tile in Deck) yield return tile;
             }
         }
     }
