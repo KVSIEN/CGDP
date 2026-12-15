@@ -1,5 +1,5 @@
 // Rolling ground (GroundMeshBuilder): four colours mixed by weights the mesh carries in its vertex
-// colours (red heather, green rock, blue earth; the rest grass), worked out where the land is
+// colours (heather in red, rock in green, earth in blue; the rest grass), worked out where the land is
 // known (slope, height, paths), so no per-tile materials or splat textures are needed. A grey
 // detail texture is projected three ways (triplanar), so cliff faces don't stretch it. Lit by URP
 // (main and additional lights, shadows, Forward+), fogged, and cast into shadow maps.
@@ -8,9 +8,9 @@ Shader "CGD/Level/Ground Blend"
     Properties
     {
         _GrassColor("Grass", Color) = (0.32, 0.46, 0.2, 1)
-        _HeatherColor("Heather", Color) = (0.42, 0.31, 0.38, 1)
+        _HeatherColor("Heather", Color) = (0.22, 0.33, 0.15, 1)
         _RockColor("Rock", Color) = (0.46, 0.45, 0.42, 1)
-        _EarthColor("Earth", Color) = (0.42, 0.33, 0.22, 1)
+        _EarthColor("Earth", Color) = (0.4, 0.34, 0.25, 1)
         _DetailMap("Detail (grey, 0.5 = none)", 2D) = "grey" {}
         _DetailScale("Detail Metres", Float) = 4
         _DetailStrength("Detail Strength", Range(0, 1)) = 0.35

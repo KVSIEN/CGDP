@@ -51,7 +51,7 @@ MonoBehaviour:
   _footColor: {r: 0.16, g: 0.27, b: 0.09, a: 1}
   _tipColor: {r: 0.93, g: 0.8, b: 0.22, a: 1}
   _gradient: 1
-  _variantColor: {r: 0.72, g: 0.36, b: 0.78, a: 1}
+  _variantColor: {r: 0.88, g: 0.84, b: 0.7, a: 1}
   _variantShare: 0.4
   _colorJitter: 0.08
   _footShade: 0.4

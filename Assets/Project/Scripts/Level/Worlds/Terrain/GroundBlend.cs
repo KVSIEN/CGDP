@@ -4,7 +4,7 @@ using UnityEngine;
 namespace CGD.Level
 {
     // How rolling ground is coloured, as weights the ground mesh carries in its vertex colours for
-    // its shader (CGD/Level/Ground Blend): red heather, green rock, blue earth, the rest grass.
+    // its shader (CGD/Level/Ground Blend): heather in red, rock in green, earth in blue, the rest grass.
     // Worked out where the land is known rather than painted: rock on steep faces (a cliff's) and
     // on the highest ground (the mountains' tops), earth along the paths (tiles kept as walkway),
     // heather up the hillsides, broken up by a noise so no band runs straight.
