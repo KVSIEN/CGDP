@@ -26,3 +26,17 @@ MonoBehaviour:
     Most: 3
     BothSides: 0
     Height: 0
+  - Prefab: {fileID: 7200000000000000, guid: 7133ccc23cef466eb0ce081cbf2c9502, type: 3}
+    Stance: 1
+    Spacing: 6
+    Most: 1
+    BothSides: 0
+    Height: 0
+    FromEnd: 0
+  - Prefab: {fileID: 7300000000000000, guid: 897a3f43e1564fbebe35e01b29d53fea, type: 3}
+    Stance: 0
+    Spacing: 5
+    Most: 1
+    BothSides: 0
+    Height: 0
+    FromEnd: 0

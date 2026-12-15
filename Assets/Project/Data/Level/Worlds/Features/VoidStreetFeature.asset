@@ -22,7 +22,21 @@ MonoBehaviour:
     Height: 1.2
   - Prefab: {fileID: 8100000000000019001, guid: 36041f5bd7dd45ecba9724cbd6a5fcc2, type: 3}
     Stance: 2
-    Spacing: 3
+    Spacing: 4
+    Most: 3
+    BothSides: 0
+    Height: 0.5
+  - Prefab: {fileID: 8100000000000019001, guid: ce86c72c0e454df5b2601a06e8b48610, type: 3}
+    Stance: 2
+    Spacing: 4
     Most: 1
     BothSides: 0
     Height: 0.5
+    FromEnd: 1
+  - Prefab: {fileID: 7300000000000000, guid: 897a3f43e1564fbebe35e01b29d53fea, type: 3}
+    Stance: 0
+    Spacing: 6
+    Most: 1
+    BothSides: 0
+    Height: 0
+    FromEnd: 0
