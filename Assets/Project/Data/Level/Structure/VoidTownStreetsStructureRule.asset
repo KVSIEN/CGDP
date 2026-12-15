@@ -25,6 +25,10 @@ MonoBehaviour:
     _weight: 1
   - _plan: {fileID: 11400000, guid: ed14cb2ecedb4b08b8a5a890c490e144, type: 2}
     _weight: 1
+  - _plan: {fileID: 11400000, guid: 0296bcf8d3e04d92926938d4b6998574, type: 2}
+    _weight: 2
+  - _plan: {fileID: 11400000, guid: ac332a80a5ff425baa18697f5f892de9, type: 2}
+    _weight: 1
   _lotSize: {Min: 6, Max: 8, Bias: 0}
   _streetTiles: 3
   _alleyTiles: 0

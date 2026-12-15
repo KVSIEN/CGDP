@@ -15,7 +15,7 @@ MonoBehaviour:
   _lots:
   - _plan: {fileID: 11400000, guid: 9e71b0dd7cb44bac9888ace5761ee9e3, type: 2}
     _weight: 3
-  - _plan: {fileID: 11400000, guid: 65bcae848cb44bac9fba13f2f5ea1374, type: 2}
+  - _plan: {fileID: 11400000, guid: 21a96789d25243828cc4f41183c1f620, type: 2}
     _weight: 2
   - _plan: {fileID: 11400000, guid: 382979b271a542c1aacaff8fe0ffe0ef, type: 2}
     _weight: 1
@@ -30,6 +30,10 @@ MonoBehaviour:
   - _plan: {fileID: 11400000, guid: 3378349ba6dc4a6f9a7533a6e2a60888, type: 2}
     _weight: 2
   - _plan: {fileID: 11400000, guid: 6c8650044d37418280621b05de338482, type: 2}
+    _weight: 1
+  - _plan: {fileID: 11400000, guid: 0296bcf8d3e04d92926938d4b6998574, type: 2}
+    _weight: 1
+  - _plan: {fileID: 11400000, guid: ac332a80a5ff425baa18697f5f892de9, type: 2}
     _weight: 1
   _lotSize: {Min: 6, Max: 9, Bias: 0}
   _streetTiles: 2
