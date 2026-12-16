@@ -283,7 +283,7 @@ namespace CGD.Level
             return null;
         }
 
-        private static bool TryOwnBuilding(RoomStructure structure, RectInt lot, BuildingPlan plan, HostedPlace place,
+        private bool TryOwnBuilding(RoomStructure structure, RectInt lot, BuildingPlan plan, HostedPlace place,
                                            List<Vector2Int> fronts, RandomStream random, out Vector2Int built)
         {
             built = default;
