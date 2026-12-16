@@ -199,7 +199,7 @@ namespace CGD.Level
             AnnounceRooms(playerRoom);
             AddAtmosphere(playerRoom);
             AddRoomTravel(populator);
-            RoomCuller culler = AddRoomCulling(populator, playerRoom, shells, air.Rooms);
+            RoomCuller culler = AddRoomCulling(populator, playerRoom, shells, air.Rooms, lights.Fixtures);
             AddGroundCover(culler);
             // Last, so neither the NavMesh nor the cover map ever sees it.
             if (_roomOverview) AddOverviewCommand(BuildOverview());
@@ -263,15 +263,17 @@ namespace CGD.Level
 
         // Hundreds of props and every room's shell a level; the GPU's occlusion culling skips hidden
         // ones too, but this spares even sending them (RoomCuller).
-        // `air`: each room's ambient effects, hidden (and paused) with its furniture.
+        // `air`: each room's ambient effects, hidden (and paused) with its furniture. `fixtures`: each
+        // room's downlights, off with its shell.
         private RoomCuller AddRoomCulling(RoomPopulator populator, PlayerRoomTracker playerRoom, RoomShells shells,
-                                          IReadOnlyDictionary<int, GameObject> air)
+                                          IReadOnlyDictionary<int, GameObject> air, IReadOnlyDictionary<int, List<Light>> fixtures)
         {
             if (_cullingCamera == null) return null;
 
             _culler = gameObject.AddComponent<RoomCuller>();
             _culler.Begin(Layout, transform, _cullingCamera, playerRoom, populator.RoomObjects, shells);
             foreach (KeyValuePair<int, GameObject> room in air) _culler.AddFurniture(room.Key, room.Value);
+            foreach (KeyValuePair<int, List<Light>> room in fixtures) _culler.AddFixtures(room.Key, room.Value);
             if (_cullingCamera.TryGetComponent(out _cameraCuller))
             {
                 _culler.enabled = _cameraCuller.enabled;

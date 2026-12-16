@@ -23,6 +23,10 @@ namespace CGD.Level
 
         private readonly LevelBuildSettings _settings;
         private readonly Seed _seed;
+        private readonly Dictionary<int, List<Light>> _fixtures = new();
+
+        // Every light built, by room id, so RoomCuller can switch a room's lights off with its shell.
+        public IReadOnlyDictionary<int, List<Light>> Fixtures => _fixtures;
 
         public RoomLightBuilder(LevelBuildSettings settings, Seed seed)
         {
@@ -70,6 +74,7 @@ namespace CGD.Level
             for (int i = 0; i < spots.Count; i++)
             {
                 Light light = AddLight(layout, spots[i], HangAt(room, spots[i], profile), profile.PoolRadius, profile, random, group.transform);
+                Track(room.Node.Id, light);
                 MaybeFault(light, profile, faults.Derive(i).Stream());
             }
         }
@@ -107,9 +112,16 @@ namespace CGD.Level
                     if (hang - layout.TileToFloor(tile).y < LowestDrop) continue;
 
                     Light light = AddLight(layout, tile, hang, pool, profile, random, group.transform);
+                    Track(room.Node.Id, light);
                     MaybeFault(light, profile, faults.Derive(index++).Stream());
                 }
             }
+        }
+
+        private void Track(int room, Light light)
+        {
+            if (!_fixtures.TryGetValue(room, out List<Light> lights)) _fixtures[room] = lights = new List<Light>();
+            lights.Add(light);
         }
 
         // Lights hang under the ceiling over their tile: a building's own low roof in a tall open room.

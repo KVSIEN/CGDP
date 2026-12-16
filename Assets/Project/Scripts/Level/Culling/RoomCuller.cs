@@ -13,7 +13,11 @@ namespace CGD.Level
     //     nothing shows over the walls of the rooms in view (RoomShells.CanHide): an open room
     //     would show a hidden neighbour's taller walls vanishing. A hidden shell still casts its
     //     shadows (drawn as shadows only), so a neighbour's wall keeps shading an open room under the sun.
-    // Only how they are drawn changes: colliders, room lights and enemies are untouched, and
+    //   - its fixtures (RoomLightBuilder's downlights, and any fault flicker playing on them),
+    //     whenever its shell is hidden: nothing of the room is drawn then, so there is nothing for
+    //     them to light, while a room whose shell stays drawn keeps its light.
+    // Only how they are drawn changes: colliders, enemies and the furniture's lights apart from
+    // the above are untouched, and
     // corridors and stairwells are always drawn; while the camera is switched off (the AI
     // Simulator's spectator) everything is drawn. Added by LevelBuilder, which enables it with
     // the camera's CameraCuller; disabling it shows everything, so it can be compared on and off
@@ -36,7 +40,9 @@ namespace CGD.Level
             public Renderer[]       Shell     = System.Array.Empty<Renderer>();
             // Each shell renderer's own shadow casting, put back when it is shown.
             public ShadowCastingMode[] ShellShadows = System.Array.Empty<ShadowCastingMode>();
+            public Light[] Fixtures = System.Array.Empty<Light>();
             public bool FurnitureShown = true;
+            public bool FixturesLit    = true;
             public bool ShellShown     = true;
         }
 
@@ -108,6 +114,17 @@ namespace CGD.Level
             drawing.Furniture.CopyTo(all, 0);
             renderers.CopyTo(all, drawing.Furniture.Length);
             drawing.Furniture = all;
+        }
+
+        // Switches `lights` with the room's shell: off while it is hidden. Call after Begin.
+        public void AddFixtures(int room, IReadOnlyList<Light> lights)
+        {
+            RoomDrawing drawing = DrawingOf(room);
+            var all = new Light[drawing.Fixtures.Length + lights.Count];
+            drawing.Fixtures.CopyTo(all, 0);
+            for (int i = 0; i < lights.Count; i++) all[drawing.Fixtures.Length + i] = lights[i];
+            drawing.Fixtures = all;
+            if (!drawing.FixturesLit) SetFixturesLit(drawing, false);
         }
 
         private RoomDrawing DrawingOf(int room)
@@ -182,6 +199,23 @@ namespace CGD.Level
             {
                 drawing.ShellShown = shell;
                 SetShellDrawn(drawing, shell);
+            }
+            // A room with no shell recorded has nothing hidden for its lights to go with.
+            bool lit = shell || drawing.Shell.Length == 0;
+            if (drawing.FixturesLit != lit)
+            {
+                drawing.FixturesLit = lit;
+                SetFixturesLit(drawing, lit);
+            }
+        }
+
+        private static void SetFixturesLit(RoomDrawing drawing, bool lit)
+        {
+            foreach (Light light in drawing.Fixtures)
+            {
+                if (light == null) continue;
+                light.enabled = lit;
+                if (light.TryGetComponent(out FaultyLight fault)) fault.enabled = lit;
             }
         }
 
