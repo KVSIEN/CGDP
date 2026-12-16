@@ -97,5 +97,47 @@ namespace CGD.Tests
             m.Refresh();
             Assert.That(m.ClimbSpeed, Is.EqualTo(1f));
         }
+
+        [Test]
+        public void AMovementStatChangeIsPickedUpWithoutARefresh()
+        {
+            var stats = new ModifierSet<ItemStat>();
+            var m = new MovementModifiers(stats, () => 1f);
+            Assert.That(m.Speed, Is.EqualTo(1f));
+
+            stats.Add(ItemStat.MovementSpeed, new Modifier(StatModifierOp.Multiplicative, 0.5f, _source));
+            Assert.That(m.Speed, Is.EqualTo(1.5f).Within(0.001f));
+
+            stats.RemoveFrom(_source);
+            Assert.That(m.Speed, Is.EqualTo(1f));
+        }
+
+        [Test]
+        public void ValuesAreCachedUntilASourceChanges()
+        {
+            float slow = 1f;
+            var stats = new ModifierSet<ItemStat>();
+            var m = new MovementModifiers(stats, () => slow);
+            Assert.That(m.Speed, Is.EqualTo(1f));
+
+            slow = 0.5f;
+            stats.Add(ItemStat.Damage, new Modifier(StatModifierOp.Additive, 5f, _source));
+            Assert.That(m.Speed, Is.EqualTo(1f), "an unrelated stat and an unannounced slow change nothing");
+
+            m.MarkDirty();
+            Assert.That(m.Speed, Is.EqualTo(0.5f));
+        }
+
+        [Test]
+        public void DisposingStopsListening()
+        {
+            var stats = new ModifierSet<ItemStat>();
+            var m = new MovementModifiers(stats, () => 1f);
+            Assert.That(m.JumpHeight, Is.EqualTo(1f));
+            m.Dispose();
+
+            stats.Add(ItemStat.JumpHeight, new Modifier(StatModifierOp.Multiplicative, 1f, _source));
+            Assert.That(m.JumpHeight, Is.EqualTo(1f));
+        }
     }
 }

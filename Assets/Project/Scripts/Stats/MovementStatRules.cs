@@ -16,6 +16,10 @@ namespace CGD.Stats
         public static float DodgeDistance(ModifierSet<ItemStat> stats) => StatReading.Scale(stats, ItemStat.DodgeDistance, MinScale);
         public static float DodgeCooldown(ModifierSet<ItemStat> stats) => StatReading.Scale(stats, ItemStat.DodgeCooldown, MinSpeedScale);
 
+        // True for the stats MovementModifiers resolves, so it only recomputes when one of them changes.
+        public static bool Affects(ItemStat stat) => stat is ItemStat.MovementSpeed or ItemStat.JumpHeight
+            or ItemStat.DodgeDistance or ItemStat.DodgeCooldown or ItemStat.ClimbSpeed or ItemStat.SlowResistance;
+
         // A slow (1 = none, 0 = stopped) after the character's SlowResistance. A hard stop stays a
         // stop only for someone with no resistance; resistance is the gear's whole point.
         public static float Slow(ModifierSet<ItemStat> stats, float slow)

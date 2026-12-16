@@ -96,6 +96,7 @@ namespace CGD.Player
             _slide     = new SlideMotion(_settings);
             var stats  = GetComponentInParent<CharacterStats>();
             _modifiers = new MovementModifiers(stats != null ? stats.Modifiers : null, () => _stunnable.SpeedMultiplier);
+            _stunnable.SpeedChanged += _modifiers.MarkDirty;
             TryGetComponent(out _meters);
 
             _rb.freezeRotation = true;
@@ -132,6 +133,8 @@ namespace CGD.Player
         private void OnDestroy()
         {
             if (_noFriction != null) Destroy(_noFriction);
+            if (_stunnable != null) _stunnable.SpeedChanged -= _modifiers.MarkDirty;
+            _modifiers?.Dispose();
         }
 
         private void StopExclusiveMotion()
@@ -170,7 +173,6 @@ namespace CGD.Player
         private void FixedUpdate()
         {
             _jumpedThisStep = false;
-            _modifiers.Refresh();
             HandleCrouch();
             CheckGround();
 

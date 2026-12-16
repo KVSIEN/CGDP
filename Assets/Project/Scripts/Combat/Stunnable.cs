@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using CGD.Core;
@@ -26,6 +27,9 @@ namespace CGD.Combat
 
         // 1 = full speed; the strongest active slow otherwise.
         public float SpeedMultiplier => _speedMultiplier;
+
+        // The slow changed (a new one, one ending, a daze easing back): whoever caches speed asks again.
+        public event Action SpeedChanged;
 
         // Being shoved: the mover carries the character along KnockbackVelocity instead of walking.
         public bool IsKnockedBack => _pushLeft > 0f;
@@ -97,7 +101,7 @@ namespace CGD.Combat
             _slows.Clear();
             _fading.Clear();
             _holds.Clear();
-            _speedMultiplier = 1f;
+            SetSpeedMultiplier(1f);
             _pushLeft = 0f;
             _stunTimer.Reset();
             _buildupStunImmuneUntil = 0f;
@@ -105,11 +109,20 @@ namespace CGD.Combat
 
         private void Recalculate()
         {
-            _speedMultiplier = 1f;
+            float strongest = 1f;
             foreach (float multiplier in _slows.Values)
-                _speedMultiplier = Mathf.Min(_speedMultiplier, multiplier);
+                strongest = Mathf.Min(strongest, multiplier);
             foreach (FadingSlow fading in _fading.Values)
-                _speedMultiplier = Mathf.Min(_speedMultiplier, fading.Current);
+                strongest = Mathf.Min(strongest, fading.Current);
+            SetSpeedMultiplier(strongest);
+        }
+
+        private void SetSpeedMultiplier(float value)
+        {
+            if (Mathf.Approximately(value, _speedMultiplier)) return;
+
+            _speedMultiplier = value;
+            SpeedChanged?.Invoke();
         }
 
         private void TickFading(float deltaTime)
