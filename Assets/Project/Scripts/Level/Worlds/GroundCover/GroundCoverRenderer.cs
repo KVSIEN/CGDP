@@ -24,7 +24,6 @@ namespace CGD.Level
 
         private sealed class Batch
         {
-            public int Room;
             public ScatterElement Element;
             public int Variant;
             public Material Material;
@@ -32,11 +31,14 @@ namespace CGD.Level
             public MaterialPropertyBlock Thinning;
             public Matrix4x4[] Matrices;
             public Bounds Bounds;
+            // Its room is culled (RoomCuller.RoomShownChanged).
+            public bool Hidden;
         }
 
         private readonly List<Batch> _batches = new();
         private readonly ScatterMeshes _meshes = new();
         private Camera _camera;
+        private readonly Dictionary<int, List<Batch>> _roomBatches = new();
         private RoomCuller _culler;
 
         public int TuftCount { get; private set; }
@@ -47,6 +49,7 @@ namespace CGD.Level
         {
             _camera = viewer;
             _culler = culler;
+            if (_culler != null) _culler.RoomShownChanged += SetRoomShown;
             foreach (LevelRoom room in layout.Rooms.Values)
             {
                 if (room.Structure == null) continue;
@@ -123,7 +126,7 @@ namespace CGD.Level
                 int count = Mathf.Min(BatchSize, matrices.Count - start);
                 var batch = new Batch
                 {
-                    Room = room, Element = element, Variant = variant, Material = profile.Material,
+                    Element = element, Variant = variant, Material = profile.Material,
                     DrawDistance = profile.DrawDistance, Thinning = thinning, Matrices = new Matrix4x4[count],
                 };
                 matrices.CopyTo(start, batch.Matrices, 0, count);
@@ -133,6 +136,8 @@ namespace CGD.Level
                 for (int i = 1; i < count; i++) batch.Bounds.Encapsulate(batch.Matrices[i].GetColumn(3));
                 batch.Bounds.Expand(2f * reach);
                 _batches.Add(batch);
+                if (!_roomBatches.TryGetValue(room, out List<Batch> inRoom)) _roomBatches[room] = inRoom = new List<Batch>();
+                inRoom.Add(batch);
             }
         }
 
@@ -141,7 +146,7 @@ namespace CGD.Level
             Vector3 eye = _camera != null ? _camera.transform.position : Vector3.zero;
             foreach (Batch batch in _batches)
             {
-                if (_culler != null && !_culler.IsShown(batch.Room)) continue;
+                if (batch.Hidden) continue;
                 if (_camera != null && batch.Bounds.SqrDistance(eye) > batch.DrawDistance * batch.DrawDistance) continue;
                 var parameters = new RenderParams(batch.Material)
                 {
@@ -154,6 +159,16 @@ namespace CGD.Level
             }
         }
 
-        private void OnDestroy() => _meshes.Clear();
+        private void SetRoomShown(int room, bool shown)
+        {
+            if (!_roomBatches.TryGetValue(room, out List<Batch> inRoom)) return;
+            foreach (Batch batch in inRoom) batch.Hidden = !shown;
+        }
+
+        private void OnDestroy()
+        {
+            if (_culler != null) _culler.RoomShownChanged -= SetRoomShown;
+            _meshes.Clear();
+        }
     }
 }

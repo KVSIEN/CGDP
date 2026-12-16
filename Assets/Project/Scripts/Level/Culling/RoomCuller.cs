@@ -15,13 +15,18 @@ namespace CGD.Level
     //     shadows (drawn as shadows only), so a neighbour's wall keeps shading an open room under the sun.
     // Only how they are drawn changes: colliders, room lights and enemies are untouched, and
     // corridors and stairwells are always drawn; while the camera is switched off (the AI
-    // Simulator's spectator) everything is drawn. Added by LevelBuilder; disabling it shows
-    // everything, so it can be compared on and off (/cull in the dev console) while profiling.
+    // Simulator's spectator) everything is drawn. Added by LevelBuilder, which enables it with
+    // the camera's CameraCuller; disabling it shows everything, so it can be compared on and off
+    // (/cull in the dev console) while profiling. It checks every CheckEvery seconds, and only
+    // walks the portals again when the view changed (ViewChangeGate). What else hangs off a room,
+    // such as its grass, follows RoomShownChanged instead of asking.
     public class RoomCuller : MonoBehaviour
     {
         private const float CheckEvery = 0.1f;
         // Rooms deep through doorways a room can still count as in view.
         private const int MaxDepth = 4;
+        // How much the view may change without another check.
+        private const float MoveMetres = 0.05f, TurnDegrees = 0.5f, FovDegrees = 0.5f;
 
         // What is drawn of one room, and whether each part is drawn now.
         private sealed class RoomDrawing
@@ -38,6 +43,7 @@ namespace CGD.Level
         private readonly Dictionary<int, RoomDrawing> _rooms = new();
         private readonly HashSet<int> _visible = new();
         private readonly Plane[] _planes = new Plane[6];
+        private readonly ViewChangeGate _view = new(MoveMetres, TurnDegrees, FovDegrees);
 
         private LevelLayout _layout;
         private Transform _level;
@@ -52,9 +58,9 @@ namespace CGD.Level
         public int RoomsHidden  { get; private set; }
         public int ShellsHidden { get; private set; }
 
-        // Whether the room's furniture is being drawn: true while culling is off, and for a room it
-        // has nothing of (so what else is drawn per room, such as its grass, can follow it).
-        public bool IsShown(int room) => !enabled || !_rooms.TryGetValue(room, out RoomDrawing drawing) || drawing.FurnitureShown;
+        // A room's furniture was hidden (false) or shown (true), by room id. Fired for every change,
+        // including all rooms coming back when culling is switched off.
+        public event System.Action<int, bool> RoomShownChanged;
 
         // `roomObjects`: what was placed in each room, by room id. `shells`: each room's shell, as
         // the geometry was built (null: only furniture is hidden).
@@ -112,6 +118,8 @@ namespace CGD.Level
             return drawing;
         }
 
+        private void OnEnable() => _view.Invalidate();
+
         private void LateUpdate()
         {
             if (_portals == null || Time.unscaledTime < _nextCheck) return;
@@ -121,9 +129,13 @@ namespace CGD.Level
             // off (the AI Simulator's spectator takes over then) another camera may look anywhere.
             if (_camera == null || !_camera.isActiveAndEnabled)
             {
+                _view.Invalidate();
                 ShowAll();
                 return;
             }
+
+            Transform eye = _camera.transform;
+            if (!_view.HasChanged(eye.position, eye.rotation, _camera.fieldOfView, PlayerRoom())) return;
 
             GeometryUtility.CalculateFrustumPlanes(_camera, _planes);
             Vector3 local = _level.InverseTransformPoint(_camera.transform.position);
@@ -141,7 +153,7 @@ namespace CGD.Level
                 bool shell  = inView || !shellsMayHide;
                 if (!inView) hidden++;
                 if (!shell) shellsHidden++;
-                Show(room.Value, inView, shell);
+                Show(room.Key, room.Value, inView, shell);
             }
             RoomsHidden  = hidden;
             ShellsHidden = shellsHidden;
@@ -153,12 +165,12 @@ namespace CGD.Level
 
         private void ShowAll()
         {
-            foreach (RoomDrawing drawing in _rooms.Values) Show(drawing, furniture: true, shell: true);
+            foreach (KeyValuePair<int, RoomDrawing> room in _rooms) Show(room.Key, room.Value, furniture: true, shell: true);
             RoomsHidden = ShellsHidden = 0;
         }
 
         // Switches only what changes, so a check that changes nothing touches no renderer.
-        private static void Show(RoomDrawing drawing, bool furniture, bool shell)
+        private void Show(int room, RoomDrawing drawing, bool furniture, bool shell)
         {
             if (drawing.FurnitureShown != furniture)
             {
@@ -166,6 +178,7 @@ namespace CGD.Level
                 SetDrawn(drawing.Furniture, furniture);
                 foreach (PracticalLight light in drawing.Lights)
                     if (light != null) light.SetShown(furniture);
+                RoomShownChanged?.Invoke(room, furniture);
             }
             if (drawing.ShellShown != shell)
             {
