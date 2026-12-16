@@ -9,17 +9,15 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: faa9983020782b24cb8ab6f046d7e3a6, type: 3}
+  m_Script: {fileID: 11500000, guid: e40f460a9591471591a279d276d7dffa, type: 3}
   m_Name: ProjectileAbility
-  m_EditorClassIdentifier: Assembly-CSharp::ProjectileAbility
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Abilities.TimelineAbility
   DisplayName: Projectile
   SlotColor: {r: 1, g: 0.6, b: 0.2, a: 1}
   Cooldown: 3
   MaxCharges: 1
   CastTime: 0
-  ProjectilePrefab: {fileID: 3470164953719663744, guid: e4776271d68913142b1b6df795be0d43, type: 3}
-  Damage: 25
-  Speed: 25
-  Lifetime: 5
-  OnHitEffects: []
-  SpawnOffset: 1.5
+  Timeline: {fileID: 11400000, guid: 4cf68851ed9c461985c48174e81a6544, type: 2}
+  Targeting: {fileID: 0}
+  UseAimPoint: 0
+  NoiseRadius: 0

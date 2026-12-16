@@ -9,9 +9,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: faa9983020782b24cb8ab6f046d7e3a6, type: 3}
+  m_Script: {fileID: 11500000, guid: e40f460a9591471591a279d276d7dffa, type: 3}
   m_Name: BioBoneSpikeAbility
-  m_EditorClassIdentifier: CGD.Runtime::CGD.Abilities.ProjectileAbility
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Abilities.TimelineAbility
   DisplayName: Bone Spike
   SlotColor: {r: 0.55, g: 0.67, b: 0.3, a: 1}
   Cooldown: 9
@@ -23,17 +23,7 @@ MonoBehaviour:
     ShowArea: 0
     GroundRing: 0
     Trail: 0
-  ProjectilePrefab: {fileID: 2000000000000000001, guid: 1f82aa2a1a6b413195cb1a35090a7c59, type: 3}
-  Damage: 15
-  Speed: 32
-  Lifetime: 0.7
-  Gravity: 0
-  HitRadius: 0.15
-  BlastRadius: 0
-  Pierce: 3
-  OnHitEffects:
-  - Effect: {fileID: 11400000, guid: f2a43b1c8de76a84490042e6d8d13b50, type: 2}
-    Chance: 1
-    Potency: 1
-    Duration: 0
-  SpawnOffset: 1
+  Timeline: {fileID: 11400000, guid: a2077710ca654c33b658b09f9bd94b80, type: 2}
+  Targeting: {fileID: 0}
+  UseAimPoint: 0
+  NoiseRadius: 0

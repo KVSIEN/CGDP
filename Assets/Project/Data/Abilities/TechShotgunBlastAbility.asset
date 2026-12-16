@@ -9,9 +9,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 14e2c5902c604f7189109eae480579e0, type: 3}
+  m_Script: {fileID: 11500000, guid: e40f460a9591471591a279d276d7dffa, type: 3}
   m_Name: TechShotgunBlastAbility
-  m_EditorClassIdentifier: CGD.Runtime::CGD.Abilities.PelletBlastAbility
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Abilities.TimelineAbility
   DisplayName: Shotgun Blast
   SlotColor: {r: 1, g: 0.6, b: 0.15, a: 1}
   Cooldown: 7
@@ -23,18 +23,7 @@ MonoBehaviour:
     ShowArea: 0
     GroundRing: 0
     Trail: 0
-  PelletPrefab: {fileID: 2100000000000000001, guid: ea006716c2b44340a39dcf1f48e4e92c, type: 3}
-  PelletCount: 8
-  SpreadAngle: 8
-  DamagePerPellet: 5
-  ArmorPenetration: 0
-  DamageType: 0
-  Speed: 45
-  Range: 14
-  HitRadius: 0.1
-  OnHitEffects:
-  - Effect: {fileID: 11400000, guid: bf6df1793c34595468cf4ced8ff665bc, type: 2}
-    Chance: 0.1
-    Potency: 3
-    Duration: 0
-  SpawnOffset: 0.8
+  Timeline: {fileID: 11400000, guid: 036eba4a54e04f73ba40c5870d5b4607, type: 2}
+  Targeting: {fileID: 0}
+  UseAimPoint: 0
+  NoiseRadius: 0

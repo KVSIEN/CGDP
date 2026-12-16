@@ -9,9 +9,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: faa9983020782b24cb8ab6f046d7e3a6, type: 3}
+  m_Script: {fileID: 11500000, guid: e40f460a9591471591a279d276d7dffa, type: 3}
   m_Name: TechRocketAbility
-  m_EditorClassIdentifier: CGD.Runtime::CGD.Abilities.ProjectileAbility
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Abilities.TimelineAbility
   DisplayName: Rocket
   SlotColor: {r: 1, g: 0.55, b: 0.2, a: 1}
   Cooldown: 7
@@ -23,13 +23,7 @@ MonoBehaviour:
     ShowArea: 0
     GroundRing: 0
     Trail: 0
-  ProjectilePrefab: {fileID: 2100000000000000001, guid: 134315cc9e5340b8add0a813ae9f4853, type: 3}
-  Damage: 22
-  Speed: 20
-  Lifetime: 2.5
-  Gravity: 0
-  HitRadius: 0.3
-  BlastRadius: 3
-  Pierce: 0
-  OnHitEffects: []
-  SpawnOffset: 1
+  Timeline: {fileID: 11400000, guid: 3bac168e2e4a4c8487bf1a1fc0afe7c7, type: 2}
+  Targeting: {fileID: 0}
+  UseAimPoint: 0
+  NoiseRadius: 0

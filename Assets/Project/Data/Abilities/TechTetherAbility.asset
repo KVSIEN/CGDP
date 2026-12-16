@@ -9,29 +9,15 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: faa9983020782b24cb8ab6f046d7e3a6, type: 3}
+  m_Script: {fileID: 11500000, guid: e40f460a9591471591a279d276d7dffa, type: 3}
   m_Name: TechTetherAbility
-  m_EditorClassIdentifier: CGD.Runtime::CGD.Abilities.ProjectileAbility
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Abilities.TimelineAbility
   DisplayName: Tether
   SlotColor: {r: 0.95, g: 0.8, b: 0.3, a: 1}
   Cooldown: 14
   MaxCharges: 1
   CastTime: 0.5
-  ProjectilePrefab: {fileID: 3470164953719663744, guid: e4776271d68913142b1b6df795be0d43, type: 3}
-  Damage: 5
-  Speed: 24
-  Lifetime: 1
-  Gravity: 0
-  HitRadius: 0.3
-  BlastRadius: 0
-  Pierce: 0
-  OnHitEffects:
-  - Effect: {fileID: 11400000, guid: f76cdcc2e89a4cc49cb7c9957ed24096, type: 2}
-    Chance: 1
-    Potency: 1
-    Duration: 2
-  - Effect: {fileID: 11400000, guid: ab35a62d143e4a45b9c91538377131e6, type: 2}
-    Chance: 1
-    Potency: 1
-    Duration: 3
-  SpawnOffset: 1
+  Timeline: {fileID: 11400000, guid: c69d986adc2b43e499e3265220ec9e91, type: 2}
+  Targeting: {fileID: 0}
+  UseAimPoint: 0
+  NoiseRadius: 0

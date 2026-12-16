@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 56f563f68d5e46709e438cce7d12586d, type: 3}
+  m_Name: TechShotgunBlastTimeline
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Combat.ActionTimeline
+  TotalFrames: 1
+  Events:
+  - rid: 1000
+  HitMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  CoverMask:
+    serializedVersion: 2
+    m_Bits: 0
+  NoiseFrame: -1
+  NoiseRadius: 15
+  references:
+    version: 2
+    RefIds:
+    - rid: 1000
+      type: {class: SpawnProjectileEvent, ns: CGD.Abilities, asm: CGD.Runtime}
+      data:
+        _startFrame: 0
+        _prefab: {fileID: 2100000000000000001, guid: ea006716c2b44340a39dcf1f48e4e92c, type: 3}
+        _spawnOffset: 0.8
+        _damage: 5
+        _armorPenetration: 0
+        _damageType: 0
+        _speed: 45
+        _gravity: 0
+        _lifetime: 0.311111
+        _maxDistance: 14
+        _hitRadius: 0.1
+        _blastRadius: 0
+        _pierce: 0
+        _onHitEffects:
+        - Effect: {fileID: 11400000, guid: bf6df1793c34595468cf4ced8ff665bc, type: 2}
+          Chance: 0.1
+          Potency: 3
+          Duration: 0
+        _profile: {fileID: 0}
+        _count: 8
+        _spreadAngle: 8
