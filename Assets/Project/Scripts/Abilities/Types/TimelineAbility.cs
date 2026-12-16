@@ -54,6 +54,43 @@ namespace CGD.Abilities
             }
         }
 
+        public override bool ChecksAim => AnyEvent(e => e is IAbilityTargeting t && t.ChecksAim);
+
+        // The hitbox of the first event that has a fixed shape, for enemy visuals.
+        public override TargetArea Area
+        {
+            get
+            {
+                if (Timeline == null || Timeline.Events == null) return TargetArea.None;
+
+                foreach (IActionEvent evt in Timeline.Events)
+                    if (evt is IAbilityTargeting t && t.Area.Shape != TargetArea.Kind.None) return t.Area;
+                return TargetArea.None;
+            }
+        }
+
+        // What its events give each target back, or null when none of them says (so a caller treats it as "helps either way").
+        public override RestoreKinds? Restores
+        {
+            get
+            {
+                RestoreKinds all = RestoreKinds.None;
+                if (Timeline != null && Timeline.Events != null)
+                    foreach (IActionEvent evt in Timeline.Events)
+                        if (evt is IAbilityTargeting t) all |= t.Restores;
+                return all == RestoreKinds.None ? null : all;
+            }
+        }
+
+        private bool AnyEvent(System.Func<IActionEvent, bool> test)
+        {
+            if (Timeline == null || Timeline.Events == null) return false;
+
+            foreach (IActionEvent evt in Timeline.Events)
+                if (test(evt)) return true;
+            return false;
+        }
+
         public override void Execute(AbilityContext ctx)
         {
             // A caster built without a runner gets one the first time it casts, so no prefab needs wiring for it.

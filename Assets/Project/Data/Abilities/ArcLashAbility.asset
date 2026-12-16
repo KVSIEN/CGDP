@@ -9,9 +9,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9f19d124a4964eb7b2689bdea871554e, type: 3}
+  m_Script: {fileID: 11500000, guid: e40f460a9591471591a279d276d7dffa, type: 3}
   m_Name: ArcLashAbility
-  m_EditorClassIdentifier: CGD.Runtime::CGD.Abilities.TargetedAbility
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Abilities.TimelineAbility
   DisplayName: Arc Lash
   SlotColor: {r: 0.4, g: 0.75, b: 1, a: 1}
   Cooldown: 0
@@ -31,9 +31,7 @@ MonoBehaviour:
     MaxPower: 1
     Bonuses: []
   CastTime: 0
-  Targeting: {fileID: 11400000, guid: a56df9097d26499b9cfa4c2aadaea878, type: 2}
-  Damage: 20
-  ArmorPenetration: 0
-  DamageType: 2
-  OnHitEffects: []
-  Heal: 0
+  Timeline: {fileID: 11400000, guid: bdefdadebc584e7a879e5ba35ca518c6, type: 2}
+  Targeting: {fileID: 0}
+  UseAimPoint: 0
+  NoiseRadius: 0

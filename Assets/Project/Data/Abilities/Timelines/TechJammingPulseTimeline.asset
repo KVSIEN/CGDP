@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 56f563f68d5e46709e438cce7d12586d, type: 3}
+  m_Name: TechJammingPulseTimeline
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Combat.ActionTimeline
+  TotalFrames: 1
+  Events:
+  - rid: 1000
+  HitMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  CoverMask:
+    serializedVersion: 2
+    m_Bits: 0
+  NoiseFrame: -1
+  NoiseRadius: 15
+  references:
+    version: 2
+    RefIds:
+    - rid: 1000
+      type: {class: ApplyEffectsEvent, ns: CGD.Abilities, asm: CGD.Runtime}
+      data:
+        _startFrame: 0
+        _when: 0
+        _targets: 2
+        _selector: {fileID: 11400000, guid: def0be0d6b774558be726eaebe4f5b53, type: 2}
+        _heal: 0
+        _shield: 0
+        _plating: 0
+        _cleanse: 0
+        _damage: 4
+        _armorPenetration: 0
+        _damageType: 2
+        _onHitEffects:
+        - Effect: {fileID: 11400000, guid: d1809effc49a49b183b294ca8d62b86d, type: 2}
+          Chance: 1
+          Potency: 1
+          Duration: 4
+        _selfHealShare: 0
+        _scaledByPower: 0
+        _statusEffects: []
+        _buff: {fileID: 0}
+        _buffSeconds: 6
+        _chargeAddedShield: 0
+        _chargeAddedPlating: 0

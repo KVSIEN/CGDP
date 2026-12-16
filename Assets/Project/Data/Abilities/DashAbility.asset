@@ -9,12 +9,15 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 69b77866f428305498ec19f52198e1d4, type: 3}
+  m_Script: {fileID: 11500000, guid: e40f460a9591471591a279d276d7dffa, type: 3}
   m_Name: DashAbility
-  m_EditorClassIdentifier: Assembly-CSharp::DashAbility
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Abilities.TimelineAbility
   DisplayName: Dash
   SlotColor: {r: 0.25, g: 0.8, b: 1, a: 1}
   Cooldown: 4
   MaxCharges: 1
   CastTime: 0
-  Move: {fileID: 11400000, guid: 5b0c27c9588c454180713631a7e456fa, type: 2}
+  Timeline: {fileID: 11400000, guid: eb3bfa0fdcbf46d38c75e8a1064d6c8b, type: 2}
+  Targeting: {fileID: 0}
+  UseAimPoint: 0
+  NoiseRadius: 0

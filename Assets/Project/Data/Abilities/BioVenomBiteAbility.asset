@@ -9,9 +9,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2b0da77c23dd4089967e8b58f3c27b60, type: 3}
+  m_Script: {fileID: 11500000, guid: e40f460a9591471591a279d276d7dffa, type: 3}
   m_Name: BioVenomBiteAbility
-  m_EditorClassIdentifier: CGD.Runtime::CGD.Abilities.LungeStrikeAbility
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Abilities.TimelineAbility
   DisplayName: Venom Bite
   SlotColor: {r: 0.45, g: 0.85, b: 0.3, a: 1}
   Cooldown: 8
@@ -23,7 +23,7 @@ MonoBehaviour:
     ShowArea: 0
     GroundRing: 0
     Trail: 0
-  MaxDistance: 6
-  StopShort: 1.2
-  Duration: 0.25
-  Strike: {fileID: 11400000, guid: 31c0c35968964fb39e327b5880a68fe3, type: 2}
+  Timeline: {fileID: 11400000, guid: c9ceabd0dea74f6588426e6522a4de5e, type: 2}
+  Targeting: {fileID: 0}
+  UseAimPoint: 0
+  NoiseRadius: 0

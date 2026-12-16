@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using UnityEditor;
 using CGD.Abilities;
+using CGD.Combat;
 using CGD.Enemies;
 
 namespace CGD.Tests
@@ -36,9 +37,12 @@ namespace CGD.Tests
         {
             foreach (string name in Supports)
             {
-                var heal = Load(name).Support as TargetedAbility;
-                Assert.IsNotNull(heal, name + " has no targeted Support ability");
-                float perSecond = (heal.Heal + heal.Shield + heal.Plating) / heal.Cooldown;
+                var heal = Load(name).Support as TimelineAbility;
+                Assert.IsNotNull(heal, name + " has no timeline Support ability");
+                float restored = 0f;
+                foreach (IActionEvent evt in heal.Timeline.Events)
+                    if (evt is ApplyEffectsEvent effects) restored += effects.RestoreTotal;
+                float perSecond = restored / heal.Cooldown;
                 Assert.AreEqual(6f, perSecond, 0.5f, name);
             }
         }

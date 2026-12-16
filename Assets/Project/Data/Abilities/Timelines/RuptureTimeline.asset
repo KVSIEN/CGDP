@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 56f563f68d5e46709e438cce7d12586d, type: 3}
+  m_Name: RuptureTimeline
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Combat.ActionTimeline
+  TotalFrames: 1
+  Events:
+  - rid: 1000
+  HitMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  CoverMask:
+    serializedVersion: 2
+    m_Bits: 0
+  NoiseFrame: -1
+  NoiseRadius: 15
+  references:
+    version: 2
+    RefIds:
+    - rid: 1000
+      type: {class: ApplyEffectsEvent, ns: CGD.Abilities, asm: CGD.Runtime}
+      data:
+        _startFrame: 0
+        _when: 0
+        _targets: 2
+        _selector: {fileID: 11400000, guid: a56df9097d26499b9cfa4c2aadaea878, type: 2}
+        _heal: 0
+        _shield: 0
+        _plating: 0
+        _cleanse: 0
+        _damage: 25
+        _armorPenetration: 0.3
+        _damageType: 0
+        _onHitEffects: []
+        _selfHealShare: 0
+        _scaledByPower: 0
+        _statusEffects: []
+        _buff: {fileID: 0}
+        _buffSeconds: 6
+        _chargeAddedShield: 0
+        _chargeAddedPlating: 0

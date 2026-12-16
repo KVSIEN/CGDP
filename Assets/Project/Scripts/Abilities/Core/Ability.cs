@@ -60,6 +60,10 @@ namespace CGD.Abilities
         // Seconds what it leaves on the caster lasts (a buff), for effects that show it; 0 = nothing lasting.
         public virtual float EffectDuration => 0f;
 
+        // What it gives each target back (health, shield, plating), for a support ally to go only to those short
+        // of it; null when it doesn't say (a rally helps either way).
+        public virtual RestoreKinds? Restores => null;
+
         // Whether casting it gives the caster away while hiding (in a bush, say). Abilities
         // that are themselves about hiding say no.
         public virtual bool GivesAway => true;

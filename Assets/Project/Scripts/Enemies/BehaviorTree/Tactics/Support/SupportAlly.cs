@@ -56,11 +56,11 @@ namespace CGD.Enemies
             Ai.Abilities.Register(_support);
             _coverAbility = Ai.Data.KitAbility(_coverSlot, _cover);
             if (_coverAbility != null) Ai.Abilities.Register(_coverAbility);
-            // A Targeted ability says what it restores; anything else (a Rally) helps either way.
-            var targeted  = _support as TargetedAbility;
-            _countsShield  = targeted == null || targeted.Shield > 0f;
-            _countsPlating = targeted == null || targeted.Plating > 0f;
-            _countsHealth  = targeted == null || targeted.Heal > 0f || (!_countsShield && !_countsPlating);
+            // An ability says what it restores; one that doesn't (a Rally) helps either way.
+            RestoreKinds? restores = _support.Restores;
+            _countsShield  = restores == null || (restores & RestoreKinds.Shield) != 0;
+            _countsPlating = restores == null || (restores & RestoreKinds.Plating) != 0;
+            _countsHealth  = restores == null || (restores & RestoreKinds.Health) != 0 || (!_countsShield && !_countsPlating);
         }
 
         protected override void OnEnter(BtContext context)

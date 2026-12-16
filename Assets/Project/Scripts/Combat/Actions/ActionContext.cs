@@ -62,7 +62,7 @@ namespace CGD.Combat
         }
 
         // Applies DamageScale and Reflected to a hit an event built from its own fields.
-        public DamageInfo Prepare(DamageInfo info)
+        public virtual DamageInfo Prepare(DamageInfo info)
         {
             if (DamageScale != 1f) info = info.WithDamageScale(DamageScale);
             return Reflected ? info.AsReflected() : info;

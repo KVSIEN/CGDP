@@ -9,9 +9,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9f19d124a4964eb7b2689bdea871554e, type: 3}
+  m_Script: {fileID: 11500000, guid: e40f460a9591471591a279d276d7dffa, type: 3}
   m_Name: ConeBlastAbility
-  m_EditorClassIdentifier: CGD.Runtime::CGD.Abilities.TargetedAbility
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Abilities.TimelineAbility
   DisplayName: Cone Blast
   SlotColor: {r: 0.85, g: 0.35, b: 1, a: 1}
   Cooldown: 6
@@ -20,9 +20,7 @@ MonoBehaviour:
     Meter: {fileID: 0}
     Amount: 0
   CastTime: 0
-  Targeting: {fileID: 11400000, guid: 1b1281449cf84029ac0eb703cb9502cf, type: 2}
-  Damage: 30
-  ArmorPenetration: 0.2
-  DamageType: 0
-  OnHitEffects: []
-  Heal: 0
+  Timeline: {fileID: 11400000, guid: f01f7cd0862f48a6a7a6ad25f8a7ece1, type: 2}
+  Targeting: {fileID: 0}
+  UseAimPoint: 0
+  NoiseRadius: 0

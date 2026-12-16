@@ -59,6 +59,10 @@ namespace CGD.Combat
         public DamageInfo WithDamageScale(float scale) =>
             new(RawDamage * scale, ArmorPenetration, Type, CriticalMultiplier, Source, OnHitEffects, IsReflected, Bonuses, Instigator, BypassesPlating, BypassesShield);
 
+        // The same hit carrying other on-hit effects (an ability's own plus what a Surge spend adds).
+        public DamageInfo WithOnHitEffects(StatusEffectApplication[] effects) =>
+            new(RawDamage, ArmorPenetration, Type, CriticalMultiplier, Source, effects, IsReflected, Bonuses, Instigator, BypassesPlating, BypassesShield);
+
         public DamageInfo AsReflected() =>
             new(RawDamage, ArmorPenetration, Type, CriticalMultiplier, Source, OnHitEffects, true, Bonuses, Instigator, BypassesPlating, BypassesShield);
 

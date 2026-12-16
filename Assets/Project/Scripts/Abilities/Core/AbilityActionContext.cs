@@ -13,5 +13,12 @@ namespace CGD.Abilities
         // What this cast's resource scaling and Ability Power gave it. Damage events read it through
         // DamageScale; events that give something (a heal, a buff) opt in to it themselves.
         public float Power => Caster != null ? Caster.Power : 1f;
+
+        // A hit an ability's event builds also carries the status effects its Surge spend added.
+        public override DamageInfo Prepare(DamageInfo info)
+        {
+            info = base.Prepare(info);
+            return info.WithOnHitEffects(StatusEffectApplication.Combine(info.OnHitEffects, Caster?.BonusEffects));
+        }
     }
 }
