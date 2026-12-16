@@ -40,7 +40,7 @@ namespace CGD.Weapons
             {
                 float   offset = (i - (arrows - 1) * 0.5f) * spacing;
                 Vector3 lane   = (ctx.AimDirection + ctx.VolleyAxis * offset).normalized;
-                FireProjectileShot(arrowCtx, ComputeSpreadDirection(lane, ctx.SpreadDeg), shot);
+                FireProjectileShot(arrowCtx, ShotSpread.Direction(lane, ctx.SpreadDeg), shot);
             }
         }
     }

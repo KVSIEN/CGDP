@@ -6,7 +6,6 @@ using CGD.Core;
 using CGD.Impacts;
 using CGD.Items;
 using CGD.Stats;
-using CGD.Weapons;
 
 namespace CGD.Enemies
 {
@@ -336,7 +335,7 @@ namespace CGD.Enemies
             Vector3 dir = (targetCenter - eyePos).normalized;
 
             if (step.SpreadAngle > 0f)
-                dir = WeaponFireBehavior.ComputeSpreadDirection(dir, step.SpreadAngle);
+                dir = ShotSpread.Direction(dir, step.SpreadAngle);
 
             // Checks the shot as it will really fly (lead and spread included), not just the line to the target.
             float reach = Vector3.Distance(eyePos, targetCenter);

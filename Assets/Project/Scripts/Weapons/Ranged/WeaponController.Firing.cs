@@ -110,7 +110,7 @@ namespace CGD.Weapons
                 Origin            = _camera.AimOrigin,
                 AimDirection      = aim,
                 SpreadDeg         = spreadDeg,
-                Direction         = WeaponFireBehavior.ComputeSpreadDirection(aim, spreadDeg),
+                Direction         = ShotSpread.Direction(aim, spreadDeg),
                 Muzzle            = _muzzle,
                 Data              = D,
                 Damage            = hit.Damage * D.GetChargeDamageScale(charge) * stance.DamageMultiplier,

@@ -1,6 +1,5 @@
 using UnityEngine;
 using CGD.Combat;
-using CGD.Weapons;
 
 namespace CGD.Abilities
 {
@@ -46,7 +45,7 @@ namespace CGD.Abilities
 
             for (int i = 0; i < PelletCount; i++)
             {
-                Vector3 direction = WeaponFireBehavior.ComputeSpreadDirection(aim.forward, SpreadAngle);
+                Vector3 direction = ShotSpread.Direction(aim.forward, SpreadAngle);
                 Projectile.Spawn(PelletPrefab, spawnPos, new ProjectileLaunch
                 {
                     Damage      = hit,

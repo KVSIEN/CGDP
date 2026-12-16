@@ -15,16 +15,6 @@ namespace CGD.Weapons
 
         public abstract void Execute(FireContext ctx);
 
-        public static Vector3 ComputeSpreadDirection(Vector3 forward, float spreadDeg)
-        {
-            if (spreadDeg <= 0f) return forward;
-            float radius = Mathf.Tan(spreadDeg * Mathf.Deg2Rad);
-            Vector2 offset = Random.insideUnitCircle * radius;
-            Vector3 up = Mathf.Abs(Vector3.Dot(forward, Vector3.up)) > 0.99f ? Vector3.right : Vector3.up;
-            Quaternion rot = Quaternion.LookRotation(forward, up);
-            return (rot * new Vector3(offset.x, offset.y, 1f)).normalized;
-        }
-
         // The one place a fire behavior turns weapon stats into a DamageInfo. Falloff for
         // hitscan and pellets goes through the damageScale; projectiles pass 1f and carry
         // the info forward until impact.
