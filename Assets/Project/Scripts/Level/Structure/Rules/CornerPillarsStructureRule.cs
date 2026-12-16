@@ -1,5 +1,6 @@
 using UnityEngine;
 using CGD.Core;
+using CGD.Algorithms;
 
 namespace CGD.Level
 {
@@ -9,7 +10,6 @@ namespace CGD.Level
     [CreateAssetMenu(fileName = "CornerPillarsStructureRule", menuName = "CGD/Level/Structure/Corner Pillars")]
     public class CornerPillarsStructureRule : RoomStructureRule
     {
-        private static readonly Vector2Int[] Diagonals = { new(1, 1), new(1, -1), new(-1, -1), new(-1, 1) };
 
         [SerializeField, Min(0.1f)] private float _pillarWidth = 1f;
         [Tooltip("Optional — placed instead of a plain box: built 1 m wide and 1 m tall with its origin at the base, it is stretched to the pillar's width and height")]
@@ -19,7 +19,7 @@ namespace CGD.Level
         {
             RoomFootprint footprint = structure.Footprint;
             foreach (Vector2Int tile in footprint.Tiles)
-                foreach (Vector2Int d in Diagonals)
+                foreach (Vector2Int d in GridNeighbours.Corners)
                 {
                     var alongX = new Vector2Int(d.x, 0);
                     var alongY = new Vector2Int(0, d.y);

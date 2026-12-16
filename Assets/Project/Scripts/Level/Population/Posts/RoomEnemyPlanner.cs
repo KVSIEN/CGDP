@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using CGD.Algorithms;
 using CGD.Core;
 
 namespace CGD.Level
@@ -237,7 +238,7 @@ namespace CGD.Level
         {
             var loop = new List<StandSpot>(5);
             if (tiles.Count == 0) return loop;
-            foreach (Vector2Int corner in new[] { new Vector2Int(1, 1), new Vector2Int(1, -1), new Vector2Int(-1, -1), new Vector2Int(-1, 1) })
+            foreach (Vector2Int corner in GridNeighbours.Corners)
             {
                 var spot = new StandSpot(Extreme(tiles, corner));
                 if (!loop.Contains(spot)) loop.Add(spot);

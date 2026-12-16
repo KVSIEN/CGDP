@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using CGD.Algorithms;
 
 namespace CGD.Map
 {
@@ -9,9 +10,6 @@ namespace CGD.Map
     // their corridors short.
     internal class MapGrid
     {
-        private static readonly Vector2Int[] Directions =
-            { Vector2Int.right, Vector2Int.up, Vector2Int.left, Vector2Int.down };
-
         private readonly Dictionary<int, Vector2Int> _cells = new();
         private readonly Dictionary<Vector2Int, int> _rooms = new();
         private readonly List<Vector2Int> _pathCells = new();
@@ -52,7 +50,7 @@ namespace CGD.Map
         public void CollectOpenNeighbors(Vector2Int cell, List<Vector2Int> results)
         {
             results.Clear();
-            foreach (Vector2Int direction in Directions)
+            foreach (Vector2Int direction in GridNeighbours.FourFromEast)
                 if (IsOpen(cell + direction))
                     results.Add(cell + direction);
         }
@@ -60,7 +58,7 @@ namespace CGD.Map
         public void CollectNeighborRooms(Vector2Int cell, List<int> results)
         {
             results.Clear();
-            foreach (Vector2Int direction in Directions)
+            foreach (Vector2Int direction in GridNeighbours.FourFromEast)
                 if (_rooms.TryGetValue(cell + direction, out int nodeId))
                     results.Add(nodeId);
         }
@@ -71,7 +69,7 @@ namespace CGD.Map
         {
             int free = 0;
             Vector2Int cell = _cells[nodeId];
-            foreach (Vector2Int direction in Directions)
+            foreach (Vector2Int direction in GridNeighbours.FourFromEast)
                 if (!_rooms.ContainsKey(cell + direction)) free++;
             return free;
         }

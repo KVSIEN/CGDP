@@ -282,7 +282,7 @@ namespace CGD.Level
             TrySide(index, tile, Vector2Int.down, ref count);
             TrySide(index, tile, Vector2Int.left, ref count);
             if (!_diagonals) return count;
-            foreach (Vector2Int corner in Corners)
+            foreach (Vector2Int corner in GridNeighbours.Corners)
             {
                 Vector2Int next = tile + corner;
                 if (IsFloor(next) && _room.CanPassHalf(tile, next)) _steps[count++] = _grid.IndexOf(next);
@@ -300,11 +300,6 @@ namespace CGD.Level
             if (walled || (_elevated && !_room.JoinsLevels(tile, next))) return;
             _steps[count++] = nextIndex;
         }
-
-        private static readonly Vector2Int[] Corners =
-        {
-            new(1, 1), new(1, -1), new(-1, -1), new(-1, 1),
-        };
 
         private int FirstFree()
         {

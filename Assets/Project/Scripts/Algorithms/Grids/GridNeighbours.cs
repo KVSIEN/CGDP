@@ -13,6 +13,18 @@ namespace CGD.Algorithms
             Vector2Int.up, Vector2Int.right, Vector2Int.down, Vector2Int.left,
         };
 
+        // Right, up, left, down: a turn anticlockwise from east, the order the map's grid walks.
+        public static readonly Vector2Int[] FourFromEast =
+        {
+            Vector2Int.right, Vector2Int.up, Vector2Int.left, Vector2Int.down,
+        };
+
+        // The four corners: north-east, south-east, south-west, north-west.
+        public static readonly Vector2Int[] Corners =
+        {
+            new Vector2Int(1, 1), new Vector2Int(1, -1), new Vector2Int(-1, -1), new Vector2Int(-1, 1),
+        };
+
         // The four sides, then the four corners.
         public static readonly Vector2Int[] Eight =
         {

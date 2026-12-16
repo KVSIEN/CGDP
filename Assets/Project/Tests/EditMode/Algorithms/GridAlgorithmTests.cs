@@ -122,5 +122,14 @@ namespace CGD.Tests
             wall[0, 0] = wall[Size - 1, Size - 1] = false;
             return wall;
         }
+
+        // Seeded generation walks these arrays in this order: changing one changes every level.
+        [Test]
+        public void NeighbourOrdersAreFixed()
+        {
+            Assert.That(GridNeighbours.FourFromEast, Is.EqualTo(new[] { Vector2Int.right, Vector2Int.up, Vector2Int.left, Vector2Int.down }));
+            Assert.That(GridNeighbours.Corners, Is.EqualTo(new[] { new Vector2Int(1, 1), new Vector2Int(1, -1), new Vector2Int(-1, -1), new Vector2Int(-1, 1) }));
+            Assert.That(GridNeighbours.Eight[4..], Is.EqualTo(GridNeighbours.Corners));
+        }
     }
 }

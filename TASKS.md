@@ -94,6 +94,10 @@ Work that is written (and mostly compiled) but has not been opened or played in 
 
 Run the whole EditMode suite first (it needs no scene, and once the repository has Unity license secrets CI does it on every push). Then clear the groups below one scene at a time; each entry is kept as it was written, newest first within its group.
 
+#### Level and map structure pass
+- **Level and map audit** (code only, nothing compiled against Unity): `RoomStructure`, `RoomPropPlanner` and `LevelGeometryBuilder` are split into partial files by concern (no code changed; line-for-line identical apart from class headers, so the first Unity import is the check), and `GridNeighbours` gained `FourFromEast` and `Corners` (same orders as the private copies in `MapGrid`, `MapLayoutBuilder`, `RoomReachability`, `CornerPillarsStructureRule` and `RoomEnemyPlanner`, which now use them). Seeded levels should come out exactly as before: build a few `MapGenerator` seeds before and after and compare, and run `Tests/EditMode/Algorithms`.
+- Left for later: other files over 500 lines (`LevelLayout`, `DeckLinkBuilder` with its five sections, `BlockElevationBuilder`, `LevelBuilder`) and the other orders of the four neighbours (`RoomCompactor`, `WallFeature`), which differ on purpose.
+
 #### Stat audit
 - **Stat audit** (code only, not run in Unity): `ModifierSet.Batch()` (armor swap, attachment fit and main-hand penalty announce once; check health isn't cut when fitting an attachment on worn armor with a Health bonus), allocation-free removal, and `StatModifierPreset` › *Refresh When Reapplied* (off everywhere; decide which buffs — `DamageBoost`, consumable buffs, rally — should refresh instead of stacking; a gameplay call). Run `Tests/EditMode/Stats`. Also `MovementModifiers` now recomputes only when a movement stat or the slow changes (walk, slow with Ice, a speed buff and its expiry, a daze easing back: speed should follow each at once). Also `CombatStatRules`: guns, melee swings and enemy melee now read their floors and caps from it (same values as before; shoot, reload, swing and use an ability with a cooldown buff once).
 

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using CGD.Core;
 using UnityEngine;
+using CGD.Algorithms;
 
 namespace CGD.Map
 {
@@ -24,9 +25,6 @@ namespace CGD.Map
         private readonly List<int>            _branchRooms = new();
         private readonly List<Vector2Int>     _openCells   = new();
         private readonly List<int>            _neighbors   = new();
-
-        private static readonly Vector2Int[] Directions =
-            { Vector2Int.right, Vector2Int.up, Vector2Int.left, Vector2Int.down };
 
         public MapLayoutBuilder(MapGenerationContext context, RandomStream random)
         {
@@ -56,7 +54,7 @@ namespace CGD.Map
             MapPathSettings path = Layout.MainPath;
             int length = Layout.MainPathLength(path.Length.Evaluate(_random));
 
-            Vector2Int heading = path.Direction == MapPathDirection.Any ? _random.Pick(Directions) : Vector2Int.right;
+            Vector2Int heading = path.Direction == MapPathDirection.Any ? _random.Pick(GridNeighbours.FourFromEast) : Vector2Int.right;
             int previous = AddRoom(MapNodeType.Start, Vector2Int.zero, NoRoom);
             Grid.MarkPath(previous);
             _pathRooms.Add(previous);
