@@ -1113,7 +1113,7 @@ MonoBehaviour:
     Max: 24
     Bias: 0
   RecoilScaleVertical:
-    Min: 0.45
+    Min: 0.5
     Max: 1.4
     Bias: 0
   RecoilJitterVertical:
@@ -1124,6 +1124,7 @@ MonoBehaviour:
     Min: 0.4
     Max: 1
     Bias: 0
+  MinHorizontalJitter: 0.35
   RecoilHorizontalBias:
     Min: -0.3
     Max: 0.3
@@ -1173,7 +1174,7 @@ MonoBehaviour:
     Max: 1
     Bias: 0
   AdsRecoilMultiplier:
-    Min: 0.3
+    Min: 0.35
     Max: 0.5
     Bias: 0
   HipRecoilVerticalMultiplier:

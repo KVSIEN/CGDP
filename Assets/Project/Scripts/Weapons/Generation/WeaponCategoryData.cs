@@ -111,6 +111,8 @@ namespace CGD.Weapons
         public FloatRange RecoilScaleVertical   = new(0.9f, 1.5f);
         public FloatRange RecoilJitterVertical  = new(0.083f, 0.25f);
         public FloatRange RecoilScaleHorizontal = new(0.4f, 0.7f);
+        [Tooltip("Least sideways jumpiness any model of this category kicks with, whatever its Recoil pattern asks for, so even the steadiest gun's best roll wanders a little instead of firing a straight beam. 0 = none")]
+        [Range(0f, 1f)] public float MinHorizontalJitter = 0f;
         [Tooltip("Sideways lean for weapons without a model; a model's Recoil pattern sets its own")]
         public FloatRange RecoilHorizontalBias  = new(-0.2f, 0.2f);
         public FloatRange MaxAccumulatedRecoil  = new(12f,  18f);

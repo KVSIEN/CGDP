@@ -167,7 +167,7 @@ namespace CGD.Weapons
             if (pattern != null)
             {
                 d.HorizontalDriftMode = pattern.Drift;
-                d.RecoilJitter.x      = pattern.Jitter;
+                d.RecoilJitter.x      = Mathf.Max(pattern.Jitter, cat.MinHorizontalJitter);
                 d.MuzzleFlip          = pattern.MuzzleFlip;
                 d.KickWeights         = pattern.Kick;
             }

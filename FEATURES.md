@@ -200,6 +200,8 @@
 - Items are tagged with the reality they came from (Tech, Bio, Void, or neutral)
 - **Quality and tiers** — rolled gear has a quality score from 1 to 100, banded into five tiers: Common (1–20), Uncommon (21–40), Rare (41–60), Epic (61–80), Legendary (81–100)
 - **Tradeoffs** — quality decides how much total power a piece has; tradeoff axes decide how that power is spread. High damage is paid for with fire rate and recoil, a large magazine is paid for with reload time, tight spread is paid for with draw speed and sway
+  - Every gun family follows the same rule: the hardest-hitting roll kicks hardest and fires slowest, and the gentlest kick comes with lighter hits (the sniper's low-recoil end no longer also gets a bigger magazine and faster reload, and LMGs and shotguns no longer pair their hardest hits with the lightest kick)
+  - Even the steadiest gun's best roll keeps a little sideways wander: no weapon fires a perfectly straight beam, and pistols, shotguns and snipers kick a bit more sideways than before
   - At low quality the tradeoff is brutal: a hard-hitting Common fires like a musket
   - At high quality the same tradeoff still shapes the weapon's character, but the cost side stays perfectly usable — a Legendary is strong across the board and still has a personality
   - A bad roll is possible at every tier, and a good Common can outperform a poorly rolled Rare

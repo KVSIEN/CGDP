@@ -312,7 +312,7 @@ Each model carries a `RecoilPattern` (on `WeaponModel`; a firing variant can car
 | Up and left, one way | bias −0.2…−0.3, OneWay | SCAR-H, QBZ-95, MPL, UMP-45, PM12, QCW-05, QBU-88 |
 | Zig-zag (right, then back left) | bias +0.25…+0.5, Alternating, low Reach | **AK-47**, Galil, AK-74u, PP2000, Scorpion EVO, PP-19 Bizon, CZ 75 Auto, M249, MG42, Negev |
 | Jumpy, no clear lean | jitter 0.5–0.7 | MAC-10 (0.7), TEC-9, AK-74u, AM-17, FAL, M14, SVU |
-| Nearly straight up | bias 0…±0.1, jitter ≤ 0.25 | Vector, AUG, MP5, MP7, M27, HK416, F2000 (slightly left), P90 (bouncy), Ruger Mark IV, Chiappa Rhino, PSG1, DSR-1 |
+| Nearly straight up | bias 0…±0.1, jitter ≤ 0.25 (rolls at the category's `MinHorizontalJitter`, 0.35) | Vector, AUG, MP5, MP7, M27, HK416, F2000 (slightly left), P90 (bouncy), Ruger Mark IV, Chiappa Rhino, PSG1, DSR-1 |
 
 **MuzzleFlip** (0–1, visual only; also on `WeaponData`): how the held gun moves on each shot.
 `WeaponVisuals` shares the vertical kick between rotation (muzzle rise and hop, × 2·flip) and
@@ -323,6 +323,18 @@ bullpups 0.25–0.35); a high bore axis, big calibre or dropped stock flips (M19
 Desert Eagle / Judge 0.85, .44 Magnum 0.95, Mauser C96 0.75 / M712 0.85, AKs and battle rifles
 0.5–0.65, classic bolt-actions 0.5–0.6). From the hip a Glock 17 now rears 1.2° and shoves back
 4.8 cm; an M1911 rears 6.2° and shoves 1.6 cm (both were ~3–4° and 3 cm before).
+
+**Never a beam.** `MinHorizontalJitter` on each model-based category (0.35 on the AR, SMG, LMG,
+Pistol, Sniper and Shotgun) is the least sideways jumpiness any model kicks with, so the
+"straight up" family wanders a little even on its best recoil roll. Measured as the RMS sideways
+kick per shot over the vertical kick (bias and jitter together) at a Legendary, lowest-recoil roll,
+the straightest gun per category went from 0.042 / 0.063 / 0.048 / 0.014 / 0.020 / 0.026
+(AR / SMG / LMG / Pistol / Sniper / Shotgun; about 2° off vertical or less) to 0.066 / 0.078 / 0.081 /
+0.045 / 0.063 / 0.051, and the category medians of the pistol, sniper and shotgun rose from ≈ 0.05 to
+0.09–0.10, 0.09 and 0.09 by widening their sideways kick range (Pistol 0.5–1.6, Sniper 0.9–2.4, Shotgun
+0.7–1.8, the same ≈ 0.4–0.55 share of the vertical range the AR keeps). The SMG's best-case kick no longer
+falls to a Vector-style 0.074° per shot (vertical minimum 0.5, ADS minimum 0.35, now 0.095°). These
+figures come from re-running the roll arithmetic offline, not from a playtest.
 
 Semi-autos, pistols and bolt-actions get small biases (0–0.3) and mostly use jitter for character:
 per-shot scatter matters more than drift when the caps reset between shots. Recoil simulated on the

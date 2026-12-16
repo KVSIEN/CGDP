@@ -1315,6 +1315,7 @@ MonoBehaviour:
     Min: 0.7
     Max: 1.5
     Bias: 0
+  MinHorizontalJitter: 0.35
   RecoilHorizontalBias:
     Min: -0.25
     Max: 0.25
