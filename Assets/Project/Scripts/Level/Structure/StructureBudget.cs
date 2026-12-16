@@ -117,13 +117,16 @@ namespace CGD.Level
         }
 
         // Short as a whole, or in any one area.
-        public bool Needs(RoomStructure structure, StructureTarget target = default)
+        public bool Needs(RoomStructure structure, StructureTarget target = default) =>
+            Needs(new Assessment(this, structure, target));
+
+        private bool Needs(Assessment room)
         {
-            float needed = Needed(structure, target);
+            float needed = Needed(room.Structure, room.Target);
             if (needed <= 0f) return false;
-            if (Score(structure) < needed || CoverMissing(structure, target) > 0f) return true;
-            float openRun = OpenRun(target);
-            foreach (Area area in AreasOf(structure, target))
+            if (Score(room.Structure) < needed || CoverMissing(room.Structure, room.Target) > 0f) return true;
+            float openRun = OpenRun(room.Target);
+            foreach (Area area in room.Areas)
                 if (area.Score < area.Needed * _areaShare || area.MeanRun > openRun) return true;
             return false;
         }
@@ -147,20 +150,22 @@ namespace CGD.Level
                                    Predicate<RoomStructure> accepts = null)
         {
             RandomStream own = random.Fork("structure budget");
-            for (int added = 0; added < _maxAdditions + target.ExtraAdditions && Needs(structure, target); added++)
+            var current = new Assessment(this, structure, target);
+            for (int added = 0; added < _maxAdditions + target.ExtraAdditions && Needs(current); added++)
             {
-                RoomStructure built = AddOne(structure, own, added, target, accepts);
+                Assessment built = AddOne(current, own, added, accepts);
                 if (built == null) break;
-                structure = built;
+                current = built;
             }
-            return structure;
+            return current.Structure;
         }
 
         // The best of the options tried, each on a copy, the aimable ones at the shortest area:
-        // the copy that most fills the areas' shortfall and keeps the room whole. Null when none helps.
-        private RoomStructure AddOne(RoomStructure structure, RandomStream random, int addition, StructureTarget target,
-                                     Predicate<RoomStructure> accepts)
+        // the copy that most fills the areas' shortfall and keeps the room whole, judged already so the
+        // next addition doesn't measure it again. Null when none helps.
+        private Assessment AddOne(Assessment current, RandomStream random, int addition, Predicate<RoomStructure> accepts)
         {
+            RoomStructure structure = current.Structure;
             var usable = new List<RoomStructureRule>();
             var tried = new List<RoomStructureRule>();
             foreach (Option option in _options)
@@ -172,8 +177,8 @@ namespace CGD.Level
             if (usable.Count == 0) return null;
             for (int choice = 0; choice < _choices; choice++) tried.Add(random.Pick(usable));
 
-            float before = Shortfall(structure, target, out RectInt shortest);
-            RoomStructure best = null;
+            float before = Shortfall(current, out RectInt shortest);
+            Assessment best = null;
             float bestGain = 0f;
             for (int choice = 0; choice < tried.Count; choice++)
             {
@@ -186,9 +191,10 @@ namespace CGD.Level
                     else rule.Apply(trial, draws);
                     if (!trial.StaysConnected(Array.Empty<Vector2Int>())) continue;
 
-                    float gain = before - Shortfall(trial, target, out _);
+                    var judged = new Assessment(this, trial, current.Target);
+                    float gain = before - Shortfall(judged, out _);
                     if (gain <= bestGain + 1e-4f || !KeepsWallsAhead(structure, trial) || (accepts != null && !accepts(trial))) continue;
-                    best = trial;
+                    best = judged;
                     bestGain = gain;
                 }
             }
@@ -207,12 +213,12 @@ namespace CGD.Level
 
         // How far the areas fall short, together, and the one that falls furthest: how much
         // further than OpenRun each sees, in its share of points, and its missing points.
-        private float Shortfall(RoomStructure structure, StructureTarget target, out RectInt shortest)
+        private float Shortfall(Assessment room, out RectInt shortest)
         {
-            float total = _pointsWeight * CoverMissing(structure, target), most = -1f;
-            float openRun = OpenRun(target);
-            shortest = structure.Footprint.Bounds;
-            foreach (Area area in AreasOf(structure, target))
+            float total = _pointsWeight * CoverMissing(room.Structure, room.Target), most = -1f;
+            float openRun = OpenRun(room.Target);
+            shortest = room.Structure.Footprint.Bounds;
+            foreach (Area area in room.Areas)
             {
                 float missing = area.Needed * Mathf.Max(0f, area.MeanRun - openRun) / openRun
                               + _pointsWeight * Mathf.Max(0f, area.Needed - area.Score);
@@ -222,6 +228,27 @@ namespace CGD.Level
                 shortest = area.Rect;
             }
             return total;
+        }
+
+        // A room as the budget judges it. Its areas, the costly part (a sight map of the whole room),
+        // are measured the first time they are asked for and kept: the room is judged for whether it
+        // needs more, for how short it falls, and again as the start of the next addition, and none
+        // of that changes the room.
+        private sealed class Assessment
+        {
+            private readonly StructureBudget _budget;
+            private List<Area> _areas;
+
+            public Assessment(StructureBudget budget, RoomStructure structure, StructureTarget target)
+            {
+                _budget   = budget;
+                Structure = structure;
+                Target    = target;
+            }
+
+            public RoomStructure  Structure { get; }
+            public StructureTarget Target   { get; }
+            public List<Area>     Areas     => _areas ??= _budget.AreasOf(Structure, Target);
         }
 
         private readonly struct Area
