@@ -4,6 +4,7 @@ using CGD.Input;
 using CGD.Interaction;
 using CGD.Items;
 using CGD.Meters;
+using CGD.Settings;
 using CGD.Stats;
 
 namespace CGD.Player
@@ -80,6 +81,8 @@ namespace CGD.Player
         // velocity is the lift's to tell).
         private Lift _groundLift;
         private bool _jumpedThisStep;
+        // Horizontal speed the player had on the ground, kept through a jump (see AirSteering).
+        private float _takeoffSpeed;
         private PhysicsMaterial _noFriction;
 
         // MovementSpeed from gear and buffs, on a base of 1 (+0.08 = 8% faster).
@@ -159,7 +162,7 @@ namespace CGD.Player
             if (_input.WasPressed(GameAction.Sprint) && IsCrouching && !IsSliding)
                 _input.ClearToggle(GameAction.Crouch);
 
-            if (_input.WasPressed(GameAction.Crouch) && IsGrounded)
+            if (_input.WasPressed(GameAction.Crouch) && IsGrounded && GameSettings.Current.SlideEnabled)
             {
                 Vector3 hv = HorizontalVelocity;
                 if (hv.magnitude >= _settings.SprintSpeed * 0.75f)
@@ -295,6 +298,8 @@ namespace CGD.Player
             // The dodge sets the velocity itself while it moves the player.
             if (_dodge.IsDrivingMovement) return;
 
+            if (IsGrounded) _takeoffSpeed = Mathf.Min(HorizontalVelocity.magnitude, MaxTakeoffSpeed);
+
             // Aiming (or guarding, the same input) holds the sprint down like firing does.
             if (_input.GetAction(GameAction.AimDownSights)) InterruptSprint();
 
@@ -304,14 +309,49 @@ namespace CGD.Player
 
             if (IsSliding)
             {
-                ApplyHorizontalVelocity(Vector3.zero, _settings.SlideDeceleration);
+                ApplySlideFriction();
+                return;
+            }
+
+            if (!IsGrounded)
+            {
+                ApplyAirVelocity();
                 return;
             }
 
             ApplyHorizontalVelocity(SlopeAdjusted(_moveDirection) * TargetSpeed(), CurrentAcceleration());
 
-            if (IsGrounded && _moveDirection.magnitude > 0.1f)
+            if (_moveDirection.magnitude > 0.1f)
                 TryClimbStep();
+        }
+
+        // The most a jump carries: a sprint plus a slide's boost. Keeps a dash or a blast from setting the pace of the whole jump.
+        private float MaxTakeoffSpeed => (_settings.SprintSpeed + _settings.SlideBoost) * SpeedMultiplier;
+
+        private void ApplyAirVelocity()
+        {
+            Vector3 next = AirSteering.Step(HorizontalVelocity, _moveDirection, TargetSpeed(), _takeoffSpeed,
+                _settings.Acceleration * _settings.AirControl, _settings.AirDrag, Time.fixedDeltaTime);
+            _rb.linearVelocity = new Vector3(next.x, _rb.linearVelocity.y, next.z);
+        }
+
+        // Constant friction, so the slide keeps its pace and then runs out. A held direction bends
+        // it, which keeps it a way to move through a room and not only a way to stop.
+        private void ApplySlideFriction()
+        {
+            Vector3 ground = GroundVelocity;
+            var platformVelocity = new Vector3(ground.x, 0f, ground.z);
+            Vector3 slide = HorizontalVelocity - platformVelocity;
+
+            if (_moveDirection.sqrMagnitude > 0.01f)
+            {
+                float maxRadians = _settings.SlideSteer * Mathf.Deg2Rad * Time.fixedDeltaTime;
+                slide = Vector3.RotateTowards(slide, _moveDirection, maxRadians, 0f);
+            }
+
+            slide = Vector3.MoveTowards(slide, Vector3.zero, _settings.SlideDeceleration * Time.fixedDeltaTime);
+            Vector3 horizontal = slide + platformVelocity;
+            _rb.linearVelocity = new Vector3(horizontal.x, _rb.linearVelocity.y, horizontal.z);
         }
 
         private Vector3 CameraRelative(Vector2 input)

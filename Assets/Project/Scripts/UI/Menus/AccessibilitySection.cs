@@ -4,7 +4,7 @@ using CGD.Settings;
 
 namespace CGD.UI
 {
-    // Difficulty plus the comfort and input-assist options of the SettingsMenu: how much the camera moves on
+    // Difficulty, the slide option, plus the comfort and input-assist options of the SettingsMenu: how much the camera moves on
     // its own, how strong full-screen flashes are, and input buffering. Hold vs. toggle per
     // action lives on the Controls tab.
     public class AccessibilitySection
@@ -18,6 +18,7 @@ namespace CGD.UI
 
             layout.Header("Gameplay");
             _rows.Options("Difficulty", d => d.Difficulty, (d, v) => d.Difficulty = v);
+            _rows.Toggle("Slide (Sprint + Crouch)", d => d.SlideEnabled, (d, on) => d.SlideEnabled = on);
 
             layout.Header("Comfort");
             _rows.Slider("Camera Shake & Kicks", 0f, 1f, SettingsPageLayout.Percent, d => d.CameraShake,    (d, v) => d.CameraShake    = v);

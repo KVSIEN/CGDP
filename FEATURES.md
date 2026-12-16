@@ -1,7 +1,8 @@
 # Project Features
 
 ## Player Movement
-- Walk, sprint, and crouch with smooth speed transitions
+- Walk (4.5 m/s), sprint (7.5 m/s) and crouch with quick, smooth speed transitions — direction changes and stops answer within a few frames, in the air too (half your ground control)
+- A jump keeps the speed you left the ground with: a sprint jump stays at sprint pace in the air (hold a direction to keep it, steer it to bend the arc), and letting go of the stick glides on with light drag instead of stopping dead. Speed from a blast or a pad still bleeds off
 - Rigidbody-based so the player interacts with the physics world (can push and be pushed)
 - Jump with coyote time (can jump briefly after walking off a ledge) and jump buffering (jump queues if pressed just before landing)
 - Variable jump height — releasing jump early cuts the arc short
@@ -10,7 +11,7 @@
 - Moving platform support — player inherits the platform's velocity
 - External impulse support — explosions, knockback, jump pads can all push the player via `AddImpulse`
 - Dodge (C, or optionally a double-tap of Crouch while moving) — several dodge styles, one active at a time:
-  - **Sidestep + roll** (default, inspired by God of War): a quick sidestep; press again within a short window (or during the step) to follow up with a full roll in the direction you're holding. Skipping the roll only costs the shorter sidestep cooldown
+  - **Sidestep + roll** (default, inspired by God of War): a quick sidestep (about 1.4 m); press again within a short window (or during the step) to follow up with a full roll in the direction you're holding. Skipping the roll only costs the shorter sidestep cooldown
   - **Committed roll**: one longer roll that can't be steered once started
   - **Steerable boost**: a long burst you can curve toward where you're steering, and keep shooting during; usable once in the air
   - **Long dash**: a fast, long dash straight in the direction you're holding (no input, no dash)
@@ -25,8 +26,8 @@
 - You can't run and gun: aiming down sights (or raising a guard) or firing stops a sprint, and with Sprint held it stays stopped until you press Sprint again — so holding Sprint through a fight never breaks into a run (cancelling your reload) the moment you stop shooting. A toggled sprint is simply switched off
 - Pressing Sprint while crouched (toggle crouch) stands you up and runs, once there's room to stand
 - Optional stamina — sprinting can drain a stamina meter and stop when it runs out, and dodges can cost stamina; once emptied, stamina has to recover past a threshold before it can be used again (off unless a stamina cost is set)
-- Slide — press crouch while sprinting to slide; launches at a configurable speed then decelerates smoothly; exits when speed drops below a threshold, the timer runs out, crouch is released, or the player leaves the ground
-- Mantle — hold forward (W) and press Jump facing a ledge to pull up onto it, from the ground or mid-jump (a jump that rises to a ledge still catches it for a moment); only ledges between a minimum and maximum height can be mantled (up to 1.5 m above the ground you last stood on, so jumping first doesn't reach higher: a 1 m floor step or low cover can be climbed, a door-high wall, high cover or a railed ledge can't) — lower obstacles are simply jumped over, and there must be room to stand on top; the pull-up speed scales with ledge height (low ledges are quick, tall ones slower, tunable per height); works identically in first-person and third-person
+- Slide — press crouch while sprinting to slide; launches faster than a sprint, then loses speed steadily until it runs out, so it carries you across a room instead of braking at once; a held direction bends it, jumping out of it keeps the speed, and it ends when it's too slow, the timer runs out, crouch is released or you leave the ground. Can be switched off with **Slide (Sprint + Crouch)** in Settings › Accessibility (on by default); with it off, crouching while sprinting just crouches
+- Mantle — hold forward (W) and press Jump facing a ledge to pull up onto it, from the ground or mid-jump (a jump that rises to a ledge still catches it for a moment); only ledges between a minimum and maximum height can be mantled (up to 1.5 m above the ground you last stood on, so jumping first doesn't reach higher: a 1 m floor step or low cover can be climbed, a door-high wall, high cover or a railed ledge can't) — lower obstacles are simply jumped over, and there must be room to stand on top; the pull-up speed scales with ledge height (low ledges are quick, tall ones slower, tunable per height); you come off the ledge already moving forward, so a climb flows into the next step; works identically in first-person and third-person
 - All movement values (speeds, jump height, gravity, etc.) are tunable in a ScriptableObject without touching code
 
 ## Camera

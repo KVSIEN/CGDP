@@ -20,8 +20,8 @@ MonoBehaviour:
   _airDodges: 0
   _stages:
   - Label: STEP
-    Duration: 0.15
-    Speed: 6
+    Duration: 0.18
+    Speed: 8
     SpeedCurve:
       serializedVersion: 2
       m_Curve:
@@ -56,10 +56,10 @@ MonoBehaviour:
     Pose: 0
     Advance: 1
     FollowUpWindow: 0.75
-    Cooldown: 1
+    Cooldown: 0.8
   - Label: ROLL
-    Duration: 0.25
-    Speed: 7
+    Duration: 0.32
+    Speed: 9
     SpeedCurve:
       serializedVersion: 2
       m_Curve:
@@ -90,8 +90,8 @@ MonoBehaviour:
     IgnoreGravity: 0
     Commits: 1
     InvulnerableFrom: 0
-    InvulnerableTo: 0.2
+    InvulnerableTo: 0.26
     Pose: 1
     Advance: 0
     FollowUpWindow: 0.5
-    Cooldown: 1.5
+    Cooldown: 1.4

@@ -31,6 +31,8 @@ namespace CGD.Settings
 
         // Gameplay
         public DifficultyLevel Difficulty = DifficultyLevel.Normal;
+        // Crouching while sprinting starts a slide. Off: the same press just crouches.
+        public bool SlideEnabled = true;
 
         // Look sensitivity: mouse in degrees per 10 counts, gamepad in degrees per second at full tilt.
         public float MouseSensitivity   = 1.5f;

@@ -840,9 +840,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: CGD.Runtime::CGD.Player.PlayerFootsteps
   _surfaces: {fileID: 11400000, guid: 94008419499d0aa41a336221486cf991, type: 2}
-  _walkInterval: 0.5
-  _sprintInterval: 0.35
-  _crouchInterval: 0.7
+  _walkInterval: 0.42
+  _sprintInterval: 0.27
+  _crouchInterval: 0.65
   _groundMask:
     serializedVersion: 2
     m_Bits: 4294967295

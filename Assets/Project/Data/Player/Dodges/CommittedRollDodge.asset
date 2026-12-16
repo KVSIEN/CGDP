@@ -20,8 +20,8 @@ MonoBehaviour:
   _airDodges: 0
   _stages:
   - Label: ROLL
-    Duration: 0.45
-    Speed: 9
+    Duration: 0.5
+    Speed: 10
     SpeedCurve:
       serializedVersion: 2
       m_Curve:
@@ -52,7 +52,7 @@ MonoBehaviour:
     IgnoreGravity: 0
     Commits: 1
     InvulnerableFrom: 0.05
-    InvulnerableTo: 0.3
+    InvulnerableTo: 0.34
     Pose: 1
     Advance: 0
     FollowUpWindow: 0.5

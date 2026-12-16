@@ -12,13 +12,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 262ba839e21da854491c7c48614ff495, type: 3}
   m_Name: PlayerMovementSettings
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMovementSettings
-  WalkSpeed: 3.5
-  SprintSpeed: 5
-  CrouchSpeed: 2
+  WalkSpeed: 4.5
+  SprintSpeed: 7.5
+  CrouchSpeed: 2.5
   AdsWalkSpeed: 3
-  Acceleration: 20
-  Deceleration: 25
-  AirControl: 0.35
+  Acceleration: 32
+  Deceleration: 40
+  AirControl: 0.5
+  AirDrag: 0.6
   JumpHeight: 1.2
   GravityScale: 2.5
   FallGravityScale: 4
@@ -41,14 +42,15 @@ MonoBehaviour:
     Meter: {fileID: 0}
     Amount: 0
   SlideBoost: 3
-  SlideDeceleration: 3
-  SlideMinSpeed: 1
+  SlideDeceleration: 9
+  SlideMinSpeed: 2
   SlideDuration: 1.2
-  MantleReach: 0.9
+  SlideSteer: 60
+  MantleReach: 1.1
   MantleBufferTime: 0.3
   MantleMinHeight: 0.5
   MantleMaxHeight: 1.5
-  MantleSpeed: 4
+  MantleSpeed: 5.5
   MantleSpeedByHeight:
     serializedVersion: 2
     m_Curve:
@@ -74,3 +76,4 @@ MonoBehaviour:
     m_PostInfinity: 2
     m_RotationOrder: 4
   MantleStepOver: 0.4
+  MantleExitSpeed: 2.5

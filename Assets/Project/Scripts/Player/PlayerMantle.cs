@@ -36,6 +36,7 @@ namespace CGD.Player
         private Vector3 _target;
         private bool _inLiftPhase;
         private float _speed;
+        private Vector3 _exitDirection;
         private float _timer;
         // Feet height the last time the player stood on the ground.
         private float _groundY;
@@ -105,7 +106,7 @@ namespace CGD.Player
                 wallPoint.z + forward.z * Settings.MantleStepOver);
             if (!HasStandingRoom(target)) return false;
 
-            Begin(target, height);
+            Begin(target, height, forward);
             return true;
         }
 
@@ -152,8 +153,9 @@ namespace CGD.Player
         // Phase 1 lifts straight up alongside the wall to ledge height, phase 2 steps forward
         // onto the ledge. Kinematic during the move so physics can't push the player back
         // through the wall face.
-        private void Begin(Vector3 target, float height)
+        private void Begin(Vector3 target, float height, Vector3 forward)
         {
+            _exitDirection = forward;
             _liftTarget  = new Vector3(_rb.position.x, target.y, _rb.position.z);
             _target      = target;
             _inLiftPhase = true;
@@ -173,7 +175,7 @@ namespace CGD.Player
         {
             _rb.position       = _target;
             _rb.isKinematic    = false;
-            _rb.linearVelocity = Vector3.zero;
+            _rb.linearVelocity = _exitDirection * Settings.MantleExitSpeed;
             _isMantling        = false;
         }
 
