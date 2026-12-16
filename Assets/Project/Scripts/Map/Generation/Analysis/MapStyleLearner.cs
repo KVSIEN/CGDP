@@ -20,40 +20,12 @@ namespace CGD.Map
         private const float MinAffinitySample = 0.75f;
         private const float NeutralBand      = 0.15f;
 
-        // Everything measured in one example map.
-        private class Measures
-        {
-            public int  PathRooms, Optional, BossDepth, Spread, MaxDegree, HubBranches, Groups;
-            public int  Loops, Shortcuts, OneWayShortcuts, Locked, Secret, TerminalLocks;
-            public int  GateMinDepth = int.MaxValue;
-            public int  PathTurns, PathSteps, BranchTurns, BranchSteps, Chains, Forks;
-            public int  Direct, DirectEligible, MaxCombatRun;
-            public bool AnyDirection;
-            public readonly List<int> ChainLengths = new();
-            public readonly List<int> TerminalCounts = new();
-            public readonly Dictionary<MapNodeType, int> TypeCounts = new();
-        }
-
-        // One room of a non-structural type, for the type rules.
-        private readonly struct Instance
-        {
-            public Instance(MapNodeType type, bool onMainPath, float progress, bool deadEnd)
-            {
-                Type = type; OnMainPath = onMainPath; Progress = progress; DeadEnd = deadEnd;
-            }
-
-            public MapNodeType Type { get; }
-            public bool  OnMainPath { get; }
-            public float Progress   { get; }
-            public bool  DeadEnd    { get; }
-        }
-
         // `spacings[i]` is the node spacing graphs[i] was laid out with (its grid cell size).
         public static LearnedMapStyle Learn(IReadOnlyList<MapGraph> graphs, IReadOnlyList<Vector2> spacings)
         {
             var style     = new LearnedMapStyle();
-            var measured  = new List<Measures>();
-            var instances = new List<Instance>();
+            var measured  = new List<MapMeasures>();
+            var instances = new List<RoomInstance>();
             var adjacent  = new HashSet<MapNodeType>();
             var closest   = new Dictionary<MapNodeType, int>();
             var categories = new Dictionary<RoomCategory, int>();
@@ -70,10 +42,10 @@ namespace CGD.Map
                     continue;
                 }
 
-                Measures m = Measure(graph, analysis, spacings[i]);
+                MapMeasures m = MapStyleMeasurer.Measure(graph, analysis, spacings[i]);
                 measured.Add(m);
-                CollectTypes(graph, analysis, m, instances, adjacent, closest);
-                categorisedLinks += CollectCategories(graph, categories, pairs);
+                MapStyleMeasurer.CollectTypes(graph, analysis, m, instances, adjacent, closest);
+                categorisedLinks += MapStyleMeasurer.CollectCategories(graph, categories, pairs);
             }
 
             style.MapCount = measured.Count;
@@ -87,218 +59,9 @@ namespace CGD.Map
             return style;
         }
 
-        // --- Measuring one map -----------------------------------------------------------
-
-        private static Measures Measure(MapGraph graph, MapGraphAnalysis analysis, Vector2 spacing)
-        {
-            var m = new Measures();
-            var cells = new Dictionary<int, Vector2Int>();
-            foreach (MapNode node in graph.Nodes)
-                cells[node.Id] = node.CellOn(spacing);
-
-            IReadOnlyList<int> path = analysis.MainPath;   // Start … Boss, Exit
-            m.PathRooms = Mathf.Max(0, path.Count - 3);
-            m.BossDepth = MapGraphSearch.BossDistance(graph);
-
-            // East paths never reach west of Start's column; any main path room there means
-            // the map was laid out in any direction.
-            for (int i = 1; i < path.Count; i++)
-            {
-                Vector2Int step = cells[path[i]] - cells[path[i - 1]];
-                if (cells[path[i]].x < cells[path[0]].x) m.AnyDirection = true;
-                if (i < 2) continue;
-                m.PathSteps++;
-                if (step != cells[path[i - 1]] - cells[path[i - 2]]) m.PathTurns++;
-            }
-
-            MeasureSpread(graph, analysis, cells, path, m);
-            MeasureBranches(graph, analysis, cells, m);
-            MeasureLinks(graph, analysis, cells, m);
-
-            int run = 0;
-            foreach (int id in path)
-            {
-                graph.TryGetNode(id, out MapNode node);
-                run = node.Type.IsFight() ? run + 1 : 0;
-                m.MaxCombatRun = Mathf.Max(m.MaxCombatRun, run);
-            }
-            return m;
-        }
-
-        // East maps: rows above and below Start. Any-direction maps: cells from the main path.
-        private static void MeasureSpread(MapGraph graph, MapGraphAnalysis analysis, Dictionary<int, Vector2Int> cells,
-                                          IReadOnlyList<int> path, Measures m)
-        {
-            Vector2Int start = cells[path[0]];
-            foreach (MapNode node in graph.Nodes)
-            {
-                m.MaxDegree = Mathf.Max(m.MaxDegree, graph.Degree(node.Id));
-                if (!analysis.IsReachable(node.Id)) continue;
-
-                Vector2Int cell = cells[node.Id];
-                if (!m.AnyDirection)
-                {
-                    m.Spread = Mathf.Max(m.Spread, Mathf.Abs(cell.y - start.y));
-                    continue;
-                }
-
-                int nearest = int.MaxValue;
-                foreach (int id in path)
-                    nearest = Mathf.Min(nearest, Mathf.Abs(cell.x - cells[id].x) + Mathf.Abs(cell.y - cells[id].y));
-                m.Spread = Mathf.Max(m.Spread, nearest);
-            }
-        }
-
-        // Side rooms as chains: each off-path room hangs off its shallowest neighbour; a chain
-        // runs from a dead end back to a fork or the main path. More chains than chains
-        // leaving the path means forks.
-        private static void MeasureBranches(MapGraph graph, MapGraphAnalysis analysis, Dictionary<int, Vector2Int> cells, Measures m)
-        {
-            var parent   = new Dictionary<int, int>();
-            var children = new Dictionary<int, int>();
-            var neighbors = new List<int>();
-            var branchGroups = new HashSet<int>();
-
-            foreach (MapNode node in graph.Nodes)
-            {
-                if (!analysis.IsReachable(node.Id) || analysis.IsOnMainPath(node.Id)) continue;
-                m.Optional++;
-                branchGroups.Add(analysis.BranchOf(node.Id));
-
-                graph.GetNeighbors(node.Id, neighbors);
-                int best = -1, bestDepth = int.MaxValue;
-                foreach (int id in neighbors)
-                {
-                    int depth = analysis.Depth(id);
-                    if (depth < 0 || depth >= analysis.Depth(node.Id) || depth >= bestDepth) continue;
-                    best = id;
-                    bestDepth = depth;
-                }
-                if (best < 0) continue;
-
-                parent[node.Id] = best;
-                children.TryGetValue(best, out int count);
-                children[best] = count + 1;
-                if (graph.FindFirst(MapNodeType.Start)?.Id == best) m.HubBranches++;
-            }
-            m.Groups = branchGroups.Count;
-
-            int fromPath = 0;
-            foreach (KeyValuePair<int, int> link in parent)
-            {
-                if (analysis.IsOnMainPath(link.Value)) fromPath++;
-                else if (parent.TryGetValue(link.Value, out int grandparent))
-                {
-                    m.BranchSteps++;
-                    if (cells[link.Key] - cells[link.Value] != cells[link.Value] - cells[grandparent]) m.BranchTurns++;
-                }
-
-                if (children.ContainsKey(link.Key)) continue;   // not a dead end
-                m.Chains++;
-                int length = 0, current = link.Key;
-                while (true)
-                {
-                    length++;
-                    int up = parent[current];
-                    if (analysis.IsOnMainPath(up) || !parent.ContainsKey(up) || children[up] >= 2) break;
-                    current = up;
-                }
-                m.ChainLengths.Add(length);
-            }
-            m.Forks = Mathf.Max(0, m.Chains - fromPath);
-        }
-
-        private static void MeasureLinks(MapGraph graph, MapGraphAnalysis analysis, Dictionary<int, Vector2Int> cells, Measures m)
-        {
-            int reachable = 0, plainLinks = 0;
-            foreach (MapNode node in graph.Nodes)
-                if (analysis.IsReachable(node.Id)) reachable++;
-
-            foreach (MapConnection connection in graph.Connections)
-            {
-                if (connection.Type == ConnectionType.Shortcut)
-                {
-                    m.Shortcuts++;
-                    if (connection.OneWay) m.OneWayShortcuts++;
-                }
-                else plainLinks++;
-
-                if (connection.IsGate)
-                {
-                    if (connection.Type == ConnectionType.Locked) m.Locked++;
-                    else m.Secret++;
-                    m.GateMinDepth = Mathf.Min(m.GateMinDepth, Mathf.Max(0, Mathf.Min(analysis.Depth(connection.A), analysis.Depth(connection.B))));
-                    if (connection.Type == ConnectionType.Locked && connection.Lock == MapLockKind.Terminals)
-                    {
-                        m.TerminalLocks++;
-                        m.TerminalCounts.Add(connection.KeyNodeIds.Count);
-                    }
-                }
-
-                Vector2Int gap = cells[connection.A] - cells[connection.B];
-                if (Mathf.Abs(gap.x) + Mathf.Abs(gap.y) == 1)
-                {
-                    m.DirectEligible++;
-                    if (connection.Direct) m.Direct++;
-                }
-            }
-            m.Loops = Mathf.Max(0, plainLinks - (reachable - 1));
-        }
-
-        private static void CollectTypes(MapGraph graph, MapGraphAnalysis analysis, Measures m, List<Instance> instances,
-                                         HashSet<MapNodeType> adjacent, Dictionary<MapNodeType, int> closest)
-        {
-            var mine = new List<MapNode>();
-            foreach (MapNode node in graph.Nodes)
-            {
-                if (node.Type.IsStructural() || !analysis.IsReachable(node.Id)) continue;
-
-                mine.Add(node);
-                m.TypeCounts.TryGetValue(node.Type, out int count);
-                m.TypeCounts[node.Type] = count + 1;
-                bool onPath = analysis.IsOnMainPath(node.Id);
-                instances.Add(new Instance(node.Type, onPath, analysis.Progress(node.Id), !onPath && graph.Degree(node.Id) == 1));
-            }
-
-            foreach (MapNode node in mine)
-                foreach (KeyValuePair<int, int> reached in MapGraphSearch.Distances(graph, node.Id, includeShortcuts: true))
-                {
-                    if (reached.Value == 0 || !graph.TryGetNode(reached.Key, out MapNode other) || other.Type != node.Type) continue;
-                    if (reached.Value == 1) adjacent.Add(node.Type);
-                    closest[node.Type] = closest.TryGetValue(node.Type, out int known) ? Mathf.Min(known, reached.Value) : reached.Value;
-                }
-        }
-
-        // Returns how many links join two categorised rooms.
-        private static int CollectCategories(MapGraph graph, Dictionary<RoomCategory, int> categories,
-                                             Dictionary<(RoomCategory, RoomCategory), int> pairs)
-        {
-            foreach (MapNode node in graph.Nodes)
-                if (node.Category != RoomCategory.None)
-                {
-                    categories.TryGetValue(node.Category, out int count);
-                    categories[node.Category] = count + 1;
-                }
-
-            int links = 0;
-            foreach (MapConnection connection in graph.Connections)
-            {
-                if (!graph.TryGetNode(connection.A, out MapNode a) || !graph.TryGetNode(connection.B, out MapNode b)) continue;
-                if (a.Category == RoomCategory.None || b.Category == RoomCategory.None) continue;
-
-                links++;
-                var key = PairKey(a.Category, b.Category);
-                pairs.TryGetValue(key, out int count);
-                pairs[key] = count + 1;
-            }
-            return links;
-        }
-
-        private static (RoomCategory, RoomCategory) PairKey(RoomCategory a, RoomCategory b) => a <= b ? (a, b) : (b, a);
-
         // --- Turning measures into numbers -------------------------------------------------
 
-        private static void LearnLayout(LearnedMapStyle style, List<Measures> maps, bool widen)
+        private static void LearnLayout(LearnedMapStyle style, List<MapMeasures> maps, bool widen)
         {
             int pathTurns = 0, pathSteps = 0, branchTurns = 0, branchSteps = 0, chains = 0, forks = 0;
             int shortcuts = 0, oneWay = 0, locked = 0, secret = 0, groups = 0, terminals = 0, direct = 0, eligible = 0;
@@ -307,7 +70,7 @@ namespace CGD.Map
 
             style.MinBossDepth = int.MaxValue;
             style.GateMinDepth = -1;
-            foreach (Measures m in maps)
+            foreach (MapMeasures m in maps)
             {
                 pathTurns += m.PathTurns; pathSteps += m.PathSteps;
                 branchTurns += m.BranchTurns; branchSteps += m.BranchSteps;
@@ -352,7 +115,7 @@ namespace CGD.Map
             style.DirectDoorChance = eligible > 0 ? Round((float)direct / eligible) : 0f;
         }
 
-        private static void LearnTypes(LearnedMapStyle style, List<Measures> maps, List<Instance> instances,
+        private static void LearnTypes(LearnedMapStyle style, List<MapMeasures> maps, List<RoomInstance> instances,
                                        HashSet<MapNodeType> adjacent, Dictionary<MapNodeType, int> closest, bool widen)
         {
             foreach (MapNodeType type in Enum.GetValues(typeof(MapNodeType)))
@@ -364,7 +127,7 @@ namespace CGD.Map
 
                 var counts = new List<int>();
                 int total = 0;
-                foreach (Measures m in maps)
+                foreach (MapMeasures m in maps)
                 {
                     m.TypeCounts.TryGetValue(type, out int count);
                     counts.Add(count);
@@ -468,10 +231,10 @@ namespace CGD.Map
 
         // --- Helpers -------------------------------------------------------------------
 
-        private static IntRange Span(List<Measures> maps, Func<Measures, int> value, bool widen, int floor)
+        private static IntRange Span(List<MapMeasures> maps, Func<MapMeasures, int> value, bool widen, int floor)
         {
             var values = new List<int>(maps.Count);
-            foreach (Measures m in maps) values.Add(value(m));
+            foreach (MapMeasures m in maps) values.Add(value(m));
             return Span(values, widen, floor);
         }
 

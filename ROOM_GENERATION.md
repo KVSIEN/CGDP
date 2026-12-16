@@ -1768,7 +1768,7 @@ meets the room's walls and other runs cleanly. Only 45°, one diagonal per tile.
   `CorridorCorners` cuts each routed bend into a staircase of tiles as long as the arms allow, up
   to that many steps back along each (the longest that fits: free tiles, touching the corridor
   only at its ends; never the doorway tile or the one before it), so the corridor turns in two
-  45° bends. `LevelWallPlan` finds each line of bend chamfers that line up (two or more bends,
+  45° bends. `CorridorBendWalls` (called from `LevelWallPlan`) finds each line of bend chamfers that line up (two or more bends,
   corner to corner, the risers between them cut the other way) and walls it as one straight
   diagonal through those chamfers; the notches it takes in are `Fills`, floored and ceiled with
   triangular slabs (`BoxMeshBuilder.AddPrism`). The corridor is 1.4 tiles wide across its
