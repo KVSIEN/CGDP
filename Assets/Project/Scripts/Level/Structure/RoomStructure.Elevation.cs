@@ -399,7 +399,7 @@ namespace CGD.Level
                 {
                     if (Has(tile, RoomTileTags.NearDoor) && !(liftsEntrance && InFrontOfRaisedOnly(tile, claimed, 0))) return false;
                     if (!_entrances.Contains(tile)) continue;
-                    int at = _raisable.FindIndex(raisable => raisable.Tile == tile);
+                    int at = RaisableAt(tile);
                     if (at < 0 || area.Level <= 0 || area.Level > _raisable[at].Highest) return false;
                 }
             return true;
@@ -415,7 +415,7 @@ namespace CGD.Level
             {
                 int distance = Mathf.Abs(tile.x - entrance.x) + Mathf.Abs(tile.y - entrance.y);
                 if (distance > NearDoorReach) continue;
-                if (distance < keepOff || !claimed.Contains(entrance) || !_raisable.Exists(raisable => raisable.Tile == entrance)) return false;
+                if (distance < keepOff || !claimed.Contains(entrance) || RaisableAt(entrance) < 0) return false;
             }
             return true;
         }
@@ -440,6 +440,15 @@ namespace CGD.Level
                 previous = tile;
             }
             return !IsPartitioned(previous, stairs.Head);
+        }
+
+        // The index of the raisable entrance on a tile, -1 for none. A plain loop: this runs for every
+        // tile of every elevation tried, and a lambda capturing the tile allocates.
+        private int RaisableAt(Vector2Int tile)
+        {
+            for (int i = 0; i < _raisable.Count; i++)
+                if (_raisable[i].Tile == tile) return i;
+            return -1;
         }
 
         // Which of `areas` a tile is in, -1 for none.
@@ -487,8 +496,8 @@ namespace CGD.Level
         {
             foreach (StairFlight stairs in area.Stairs)
             {
-                foreach (Vector2Int tile in new[] { stairs.Foot, stairs.Head })
-                    SetTag(tile, RoomTileTags.Landing, adding);
+                SetTag(stairs.Foot, RoomTileTags.Landing, adding);
+                SetTag(stairs.Head, RoomTileTags.Landing, adding);
                 for (int step = 0; step < stairs.Rise; step++)
                     SetTag(stairs.StepAt(step), RoomTileTags.Stairs, adding);
             }
