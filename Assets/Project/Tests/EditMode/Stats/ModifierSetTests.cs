@@ -120,5 +120,53 @@ namespace CGD.Tests
             Assert.DoesNotThrow(() => set.RemoveFrom(source));
             Assert.DoesNotThrow(() => set.Clear());
         }
+
+        [Test]
+        public void ABatchAnnouncesEachStatOnceWithItsFinalValue()
+        {
+            var source = new object();
+            var set = new ModifierSet<TestStat>();
+            set.Add(TestStat.Damage, Mod(StatModifierOp.Additive, 5f, source));
+            var seen = new System.Collections.Generic.List<float>();
+            set.Changed += stat => seen.Add(set.Apply(stat, 10f));
+
+            using (set.Batch())
+            {
+                set.RemoveFrom(source);
+                set.Add(TestStat.Damage, Mod(StatModifierOp.Additive, 8f, source));
+                Assert.IsEmpty(seen, "nothing is announced until the batch ends");
+            }
+
+            Assert.AreEqual(new[] { 18f }, seen);
+        }
+
+        [Test]
+        public void NestedBatchesAnnounceWhenTheOutermostEnds()
+        {
+            var set = new ModifierSet<TestStat>();
+            int announced = 0;
+            set.Changed += _ => announced++;
+
+            using (set.Batch())
+            {
+                using (set.Batch()) set.Add(TestStat.Damage, Mod(StatModifierOp.Additive, 1f));
+                Assert.AreEqual(0, announced);
+            }
+
+            Assert.AreEqual(1, announced);
+        }
+
+        [Test]
+        public void RemovingKeepsTheOrderSoTheLatestOverrideStillWins()
+        {
+            var gone = new object();
+            var set = new ModifierSet<TestStat>();
+            set.Add(TestStat.Speed, Mod(StatModifierOp.Override, 1f));
+            set.Add(TestStat.Speed, Mod(StatModifierOp.Additive, 9f, gone));
+            set.Add(TestStat.Speed, Mod(StatModifierOp.Override, 2f));
+
+            Assert.AreEqual(1, set.RemoveFrom(gone));
+            Assert.AreEqual(2f, set.Apply(TestStat.Speed, 0f), 0.0001f);
+        }
     }
 }

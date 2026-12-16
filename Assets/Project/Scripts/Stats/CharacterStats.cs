@@ -23,6 +23,8 @@ namespace CGD.Stats
 
         private readonly ModifierSet<ItemStat> _modifiers = new();
         private TimedModifiers<ItemStat> _timed;
+        // The running copy of each preset that refreshes instead of stacking.
+        private readonly Dictionary<StatModifierPreset, TimedModifier> _refreshing = new();
         private HealthManager _health;
         private bool _initialized;
 
@@ -77,6 +79,10 @@ namespace CGD.Stats
 
         public int RemoveFrom(object source) => Modifiers.RemoveFrom(source);
 
+        // Changes made inside the scope are announced once it ends, so a swap (one piece of gear
+        // for another) shows listeners only the result. See ModifierSet.Batch.
+        public ModifierSet<ItemStat>.BatchScope Batch() => Modifiers.Batch();
+
         // Permanent until RemoveFrom(preset).
         public void AddPreset(StatModifierPreset preset)
         {
@@ -94,9 +100,21 @@ namespace CGD.Stats
                     _modifiers.Add(modifier.Stat, new Modifier(modifier.Op, modifier.Value, source));
         }
 
-        // The whole preset for `seconds` of game time; End() the handle to cancel early.
-        public TimedModifier AddTimed(StatModifierPreset preset, float seconds) =>
-            AddTimed(preset != null ? preset.Modifiers : null, seconds);
+        // The whole preset for `seconds` of game time; End() the handle to cancel early. A preset
+        // that refreshes when reapplied restarts its running copy rather than adding another.
+        public TimedModifier AddTimed(StatModifierPreset preset, float seconds)
+        {
+            if (preset == null) return AddTimed((IEnumerable<StatModifier>)null, seconds);
+            if (!preset.RefreshWhenReapplied) return AddTimed(preset.Modifiers, seconds);
+
+            EnsureInitialized();
+            if (_refreshing.TryGetValue(preset, out TimedModifier running) && running.IsActive)
+            {
+                running.Restart(seconds);
+                return running;
+            }
+            return _refreshing[preset] = AddTimed(preset.Modifiers, seconds);
+        }
 
         // A group of modifiers (e.g. a weapon perk's buff) for `seconds`, ending together.
         public TimedModifier AddTimed(IEnumerable<StatModifier> modifiers, float seconds)
@@ -115,6 +133,7 @@ namespace CGD.Stats
         public void ClearTimed()
         {
             EnsureInitialized();
+            _refreshing.Clear();
             _timed.Clear();
         }
 

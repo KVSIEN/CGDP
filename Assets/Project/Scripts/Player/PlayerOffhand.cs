@@ -202,12 +202,15 @@ namespace CGD.Player
         {
             if (_stats == null) return;
 
-            _stats.RemoveFrom(this);
-            if (offhand == null) return;
+            using (_stats.Batch())
+            {
+                _stats.RemoveFrom(this);
+                if (offhand == null) return;
 
-            foreach (StatModifier modifier in offhand.MainHandPenalty)
-                if (modifier.Stat != ItemStat.None)
-                    _stats.Add(modifier.Stat, modifier.Op, modifier.Value, this);
+                foreach (StatModifier modifier in offhand.MainHandPenalty)
+                    if (modifier.Stat != ItemStat.None)
+                        _stats.Add(modifier.Stat, modifier.Op, modifier.Value, this);
+            }
         }
     }
 }

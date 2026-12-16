@@ -10,6 +10,11 @@ namespace CGD.Stats
     {
         [SerializeField] private StatModifier[] _modifiers = System.Array.Empty<StatModifier>();
 
+        [Tooltip("Applying it again while it still runs restarts its time instead of adding a second copy, " +
+                 "so re-casting or re-drinking can't stack it without limit. Off keeps every copy.")]
+        [SerializeField] private bool _refreshWhenReapplied;
+
         public StatModifier[] Modifiers => _modifiers;
+        public bool RefreshWhenReapplied => _refreshWhenReapplied;
     }
 }

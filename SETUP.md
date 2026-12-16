@@ -323,6 +323,8 @@ Each enemy overrides only its name, its `EnemyData` (on `EnemyAI` and `EnemyHeal
 | **DespawnOnDeath**? | `_delay` | Returns pooled enemies to the pool. |
 | **RespawnOnDeath**? | `_delay` (4 s) | Alternative to DespawnOnDeath for things that must keep being shot at: hides the body (all child objects) while dead, then revives in place. Used by the firing-range dummies. |
 | **CharacterStats**? | `_presets` = e.g. `Stats/HardDifficultyModifierPreset` | Tougher enemy. |
+
+`StatModifierPreset` assets (buffs from abilities, consumables, rallies, reflects) have *Refresh When Reapplied*: on, applying it again while it runs restarts its time; off (the default, so existing buffs behave as before) adds another copy each time. Tick it on for any buff that shouldn't stack by re-casting.
 | **StatusEffectController** | `_immunities`? | Without it, status effects are ignored. Reads the `GameplayTags` on the same object, if any. |
 | **GameplayTags** (on `Prefabs/Characters/Enemies/Bases/EnemyBase` and `AgentEnemyBase`, so every enemy has one) | `_tags`? = `GameplayTag` assets this prefab always has | Its `EnemyData` › *Tags* are added at spawn and on every data swap (rolled affixes). Optional on anything else with a `StatusEffectController` (the player, a dummy); without it every status lands as dealt. |
 

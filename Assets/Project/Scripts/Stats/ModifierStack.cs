@@ -29,8 +29,16 @@ namespace CGD.Stats
 
         public int RemoveFrom(object source)
         {
-            int removed = _modifiers.RemoveAll(m => Equals(m.Source, source));
-            if (removed > 0) Recalculate();
+            // Compacts in place, keeping the order (the latest Override wins) without a closure.
+            int kept = 0;
+            for (int i = 0; i < _modifiers.Count; i++)
+                if (!Equals(_modifiers[i].Source, source)) _modifiers[kept++] = _modifiers[i];
+
+            int removed = _modifiers.Count - kept;
+            if (removed == 0) return 0;
+
+            _modifiers.RemoveRange(kept, removed);
+            Recalculate();
             return removed;
         }
 

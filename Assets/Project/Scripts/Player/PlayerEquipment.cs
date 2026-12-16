@@ -32,10 +32,15 @@ namespace CGD.Player
             if (!Equipment.CanWear(armor) || !_inventory.Inventory.Remove(armor)) return false;
 
             ItemInstance previous = Equipment.Wear(armor);
-            if (previous != null) TakeOff(previous, backToInventory: true);
+            // The swap is announced once, so a bonus both pieces share (or the new piece's
+            // larger one) never cuts current health on the way through.
+            using (_stats != null ? _stats.Batch() : default)
+            {
+                if (previous != null) TakeOff(previous, backToInventory: true);
 
-            armor.AttachmentsChanged += OnWornAttachmentsChanged;
-            WearerStats.Apply(_stats, armor);
+                armor.AttachmentsChanged += OnWornAttachmentsChanged;
+                WearerStats.Apply(_stats, armor);
+            }
             Changed?.Invoke();
             return true;
         }
@@ -79,8 +84,9 @@ namespace CGD.Player
 
         private void OnWornAttachmentsChanged()
         {
-            foreach (ItemInstance armor in Equipment.Worn)
-                WearerStats.Apply(_stats, armor);
+            using (_stats != null ? _stats.Batch() : default)
+                foreach (ItemInstance armor in Equipment.Worn)
+                    WearerStats.Apply(_stats, armor);
         }
     }
 }

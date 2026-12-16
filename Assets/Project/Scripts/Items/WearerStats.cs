@@ -14,21 +14,26 @@ namespace CGD.Items
         {
             if (stats == null) return;
 
-            stats.RemoveFrom(gear);
-            for (int i = 1; i < ItemStatTraits.Count; i++)
+            // One announcement with the final values, so re-applying worn gear never makes health
+            // or shield think its maximum dropped for a moment and cut what the wearer has.
+            using (stats.Batch())
             {
-                var stat    = (ItemStat)i;
-                float value = gear.GetStat(stat);
-                if (!Mathf.Approximately(value, 0f))
-                    stats.Add(stat, StatModifierOp.Additive, value, gear);
-            }
+                stats.RemoveFrom(gear);
+                for (int i = 1; i < ItemStatTraits.Count; i++)
+                {
+                    var stat    = (ItemStat)i;
+                    float value = gear.GetStat(stat);
+                    if (!Mathf.Approximately(value, 0f))
+                        stats.Add(stat, StatModifierOp.Additive, value, gear);
+                }
 
-            foreach (GearPerk perk in gear.Perks)
-            {
-                if (perk is not PassivePerk passive) continue;
-                foreach (StatModifier modifier in passive.Modifiers)
-                    if (modifier.Stat != ItemStat.None)
-                        stats.Add(modifier.Stat, modifier.Op, modifier.Value, gear);
+                foreach (GearPerk perk in gear.Perks)
+                {
+                    if (perk is not PassivePerk passive) continue;
+                    foreach (StatModifier modifier in passive.Modifiers)
+                        if (modifier.Stat != ItemStat.None)
+                            stats.Add(modifier.Stat, modifier.Op, modifier.Value, gear);
+                }
             }
         }
 
