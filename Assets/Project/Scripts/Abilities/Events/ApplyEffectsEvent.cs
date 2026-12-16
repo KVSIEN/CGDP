@@ -12,7 +12,7 @@ namespace CGD.Abilities
     // Combine with hit events in one timeline for any mix: a strike that heals on hit, a dash that
     // ends in a shield, a blast that weakens everyone it touched.
     [Serializable]
-    public class ApplyEffectsEvent : IActionEvent, IEffectDurationEvent
+    public class ApplyEffectsEvent : IActionEvent, IEffectDurationEvent, IAbilityGate
     {
         private static readonly TargetSet Picked = new();
 
@@ -40,10 +40,26 @@ namespace CGD.Abilities
         [SerializeField] private StatModifierPreset _buff;
         [Tooltip("Game seconds the buff lasts")]
         [SerializeField, Min(0.1f)] private float _buffSeconds = 6f;
+        [Tooltip("Shield capacity the buff adds comes charged, rather than empty to recharge (gone again when the buff ends)")]
+        [SerializeField] private bool _chargeAddedShield;
+        [Tooltip("Plating capacity the buff adds comes fitted, rather than empty to be repaired (gone again when the buff ends)")]
+        [SerializeField] private bool _chargeAddedPlating;
 
         public int StartFrame => _startFrame;
         public int EndFrame => -1;
         public float EffectSeconds => _buff != null ? _buffSeconds : 0f;
+
+        // On the caster: usable when it has a buff to take, something to restore or an effect to receive.
+        // Aimed at anyone else it can't tell (who is struck or picked isn't known until it goes off).
+        public bool? CanAct(AbilityContext caster)
+        {
+            if (_when != ActionCondition.Always || _targets != EffectTargets.Self) return null;
+            if (caster.Health == null) return false;
+
+            return (_buff != null && caster.Stats != null)
+                || (_statusEffects != null && _statusEffects.Length > 0)
+                || HealthRestore.Helps(caster.Health, _heal, _shield, _plating, _cleanse);
+        }
 
         public void OnEnter(ActionContext ctx)
         {
@@ -72,6 +88,15 @@ namespace CGD.Abilities
         public void OnTick(ActionContext ctx) { }
         public void OnExit(ActionContext ctx) { }
 
+        private void AddBuff(HealthManager target, CharacterStats stats)
+        {
+            float shieldBefore  = target.MaxShield;
+            float platingBefore = target.MaxPlating;
+            stats.AddTimed(_buff, _buffSeconds);
+            if (_chargeAddedShield)  target.RestoreShield(target.MaxShield - shieldBefore);
+            if (_chargeAddedPlating) target.RestorePlating(target.MaxPlating - platingBefore);
+        }
+
         private void ApplyTo(HealthManager target, ActionContext ctx) =>
             ApplyTo(target, _buff != null ? target.GetComponentInParent<CharacterStats>() : null, ctx);
 
@@ -80,7 +105,7 @@ namespace CGD.Abilities
             if (target.IsDead) return;
 
             HealthRestore.Apply(target, _heal, _shield, _plating, _cleanse);
-            if (_buff != null && stats != null) stats.AddTimed(_buff, _buffSeconds);
+            if (_buff != null && stats != null) AddBuff(target, stats);
             if (_statusEffects != null && target.TryGetComponent(out StatusEffectController status))
                 StatusEffectApplication.ApplyTo(status, _statusEffects, ctx.Source);
         }

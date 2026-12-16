@@ -9,9 +9,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f17f0f3796c24a0b9c15227209030773, type: 3}
+  m_Script: {fileID: 11500000, guid: e40f460a9591471591a279d276d7dffa, type: 3}
   m_Name: BioSurgeAbility
-  m_EditorClassIdentifier: CGD.Runtime::CGD.Abilities.StatBuffAbility
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Abilities.TimelineAbility
   DisplayName: Surge
   SlotColor: {r: 0.4, g: 0.9, b: 0.3, a: 1}
   Cooldown: 16
@@ -23,5 +23,7 @@ MonoBehaviour:
     ShowArea: 0
     GroundRing: 0
     Trail: 0
-  Buff: {fileID: 11400000, guid: 0e0e5593fab042dcb6fd8ef985d6344f, type: 2}
-  Duration: 8
+  Timeline: {fileID: 11400000, guid: 9c6bba89ff4443098bee422095364e16, type: 2}
+  Targeting: {fileID: 0}
+  UseAimPoint: 0
+  NoiseRadius: 0

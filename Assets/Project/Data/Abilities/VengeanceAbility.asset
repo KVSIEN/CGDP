@@ -9,9 +9,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2e369fc083624f838f9243546b309c2f, type: 3}
+  m_Script: {fileID: 11500000, guid: e40f460a9591471591a279d276d7dffa, type: 3}
   m_Name: VengeanceAbility
-  m_EditorClassIdentifier: CGD.Runtime::CGD.Abilities.ReflectAbility
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Abilities.TimelineAbility
   DisplayName: Vengeance
   SlotColor: {r: 0.85, g: 0.25, b: 0.85, a: 1}
   Cooldown: 30
@@ -20,4 +20,7 @@ MonoBehaviour:
     Meter: {fileID: 0}
     Amount: 0
   CastTime: 0
-  Profile: {fileID: 11400000, guid: b7b40c68e9f646b4988eaa521a56a8af, type: 2}
+  Timeline: {fileID: 11400000, guid: cea7118ac6494e4f8efee6a753accf57, type: 2}
+  Targeting: {fileID: 0}
+  UseAimPoint: 0
+  NoiseRadius: 0

@@ -9,7 +9,7 @@ namespace CGD.Abilities
     // like DashAbility); an enemy dashes a set distance along the NavMesh, stopping short of walls and
     // ledges. Strikes placed at later frames land where the dash ended up.
     [Serializable]
-    public class DashEvent : IActionEvent
+    public class DashEvent : IActionEvent, IAbilityGate
     {
         [SerializeField] private int _startFrame;
         [SerializeField] private ActionCondition _when;
@@ -29,6 +29,13 @@ namespace CGD.Abilities
 
         public int StartFrame => _startFrame;
         public int EndFrame => -1;
+
+        public bool? CanAct(AbilityContext caster)
+        {
+            if (_when != ActionCondition.Always) return null;
+            if (caster.Dodge != null) return _playerMove != null && caster.Dodge.CanPerform(_playerMove);
+            return caster.Dasher != null && !caster.Dasher.IsDashing;
+        }
 
         public void OnEnter(ActionContext ctx)
         {

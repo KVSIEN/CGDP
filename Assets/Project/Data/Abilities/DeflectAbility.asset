@@ -9,9 +9,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2e369fc083624f838f9243546b309c2f, type: 3}
+  m_Script: {fileID: 11500000, guid: e40f460a9591471591a279d276d7dffa, type: 3}
   m_Name: DeflectAbility
-  m_EditorClassIdentifier: CGD.Runtime::CGD.Abilities.ReflectAbility
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Abilities.TimelineAbility
   DisplayName: Deflect
   SlotColor: {r: 0.95, g: 0.8, b: 0.25, a: 1}
   Cooldown: 6
@@ -20,4 +20,7 @@ MonoBehaviour:
     Meter: {fileID: 0}
     Amount: 0
   CastTime: 0
-  Profile: {fileID: 11400000, guid: 56ecbab319014c4a80d19313442d57cf, type: 2}
+  Timeline: {fileID: 11400000, guid: 5abec95447e742e88298e5c7eb3581c2, type: 2}
+  Targeting: {fileID: 0}
+  UseAimPoint: 0
+  NoiseRadius: 0

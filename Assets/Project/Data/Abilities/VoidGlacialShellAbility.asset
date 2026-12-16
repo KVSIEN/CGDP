@@ -9,9 +9,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f17f0f3796c24a0b9c15227209030773, type: 3}
+  m_Script: {fileID: 11500000, guid: e40f460a9591471591a279d276d7dffa, type: 3}
   m_Name: VoidGlacialShellAbility
-  m_EditorClassIdentifier: CGD.Runtime::CGD.Abilities.StatBuffAbility
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Abilities.TimelineAbility
   DisplayName: Glacial Shell
   SlotColor: {r: 0.55, g: 0.8, b: 1, a: 1}
   Cooldown: 20
@@ -24,6 +24,7 @@ MonoBehaviour:
     GroundRing: 0
     Trail: 0
     Pose: 1
-  Buff: {fileID: 11400000, guid: bafa58022b4d4446886e56b5c8e89795, type: 2}
-  Duration: 8
-  ChargeAddedShield: 1
+  Timeline: {fileID: 11400000, guid: 91a7320154f742c4bc64719c54c88888, type: 2}
+  Targeting: {fileID: 0}
+  UseAimPoint: 0
+  NoiseRadius: 0

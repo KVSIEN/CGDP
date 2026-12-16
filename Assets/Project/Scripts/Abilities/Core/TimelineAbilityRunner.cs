@@ -38,6 +38,8 @@ namespace CGD.Abilities
             };
 
             _runner.Begin(timeline, _ctx);
+            // The first frame goes off now rather than at the next physics tick, so an instant ability isn't late.
+            _runner.Tick();
         }
 
         private void FixedUpdate()

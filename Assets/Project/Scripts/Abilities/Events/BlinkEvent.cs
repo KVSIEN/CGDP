@@ -8,7 +8,7 @@ namespace CGD.Abilities
     // enemy, the edge of the NavMesh): a blink step, a gap closer to the picked target, a retreat.
     // A blink to the point a ground selector picked is Toward Target with a distance to spare.
     [Serializable]
-    public class BlinkEvent : IActionEvent
+    public class BlinkEvent : IActionEvent, IAbilityGate
     {
         private const float MinDistance = 0.25f;
 
@@ -26,6 +26,9 @@ namespace CGD.Abilities
 
         public int StartFrame => _startFrame;
         public int EndFrame => -1;
+
+        public bool? CanAct(AbilityContext caster) =>
+            _when != ActionCondition.Always ? null : caster.Teleporter != null;
 
         public void OnEnter(ActionContext ctx)
         {

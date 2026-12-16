@@ -21,8 +21,24 @@ namespace CGD.Abilities
 
         private readonly TargetSet _targets = new();
 
-        public override bool CanExecute(AbilityContext ctx) =>
-            Timeline != null && ctx.Timeline != null && !ctx.Timeline.IsPlaying;
+        // Usable when nothing else of its caster's is playing and, if any of its events can say whether
+        // they would act (a heal at full health wouldn't), at least one would.
+        public override bool CanExecute(AbilityContext ctx)
+        {
+            if (Timeline == null || (ctx.Timeline != null && ctx.Timeline.IsPlaying)) return false;
+            if (Timeline.Events == null) return true;
+
+            bool anyGate = false;
+            foreach (IActionEvent evt in Timeline.Events)
+            {
+                if (evt is not IAbilityGate gate) continue;
+
+                bool? canAct = gate.CanAct(ctx);
+                if (canAct == true) return true;
+                if (canAct == false) anyGate = true;
+            }
+            return !anyGate;
+        }
 
         // The longest lasting buff any of its effect events leaves, for the HUD and enemy visuals.
         public override float EffectDuration
@@ -40,7 +56,8 @@ namespace CGD.Abilities
 
         public override void Execute(AbilityContext ctx)
         {
-            if (ctx.Timeline == null) return;
+            // A caster built without a runner gets one the first time it casts, so no prefab needs wiring for it.
+            if (ctx.Timeline == null) ctx.Timeline = ctx.CasterTransform.gameObject.AddComponent<TimelineAbilityRunner>();
 
             ctx.Timeline.Play(Timeline, ctx, SelectTargetPoint(ctx));
 

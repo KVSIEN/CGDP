@@ -9,15 +9,15 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f17f0f3796c24a0b9c15227209030773, type: 3}
+  m_Script: {fileID: 11500000, guid: e40f460a9591471591a279d276d7dffa, type: 3}
   m_Name: ReinforcedPlatingAbility
-  m_EditorClassIdentifier: CGD.Runtime::CGD.Abilities.StatBuffAbility
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Abilities.TimelineAbility
   DisplayName: Reinforced Plating
   SlotColor: {r: 0.72, g: 0.74, b: 0.8, a: 1}
   Cooldown: 25
   MaxCharges: 1
   CastTime: 0.4
-  Buff: {fileID: 11400000, guid: 917eae4cbc0e40188ebc787a8e222e68, type: 2}
-  Duration: 12
-  ChargeAddedShield: 0
-  ChargeAddedPlating: 1
+  Timeline: {fileID: 11400000, guid: 2e9524e9f5704f7bba4c3b2d4f616c4a, type: 2}
+  Targeting: {fileID: 0}
+  UseAimPoint: 0
+  NoiseRadius: 0
