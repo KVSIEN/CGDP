@@ -94,8 +94,7 @@ namespace CGD.Map
             var m = new Measures();
             var cells = new Dictionary<int, Vector2Int>();
             foreach (MapNode node in graph.Nodes)
-                cells[node.Id] = new Vector2Int(Mathf.RoundToInt(node.Position.x / Mathf.Max(1f, spacing.x)),
-                                                Mathf.RoundToInt(node.Position.y / Mathf.Max(1f, spacing.y)));
+                cells[node.Id] = node.CellOn(spacing);
 
             IReadOnlyList<int> path = analysis.MainPath;   // Start … Boss, Exit
             m.PathRooms = Mathf.Max(0, path.Count - 3);

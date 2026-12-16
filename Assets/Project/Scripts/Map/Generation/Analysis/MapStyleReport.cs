@@ -78,7 +78,7 @@ namespace CGD.Map
             var perType    = new Dictionary<MapNodeType, int>();
             var perFaction = new Dictionary<int, int>();
             var cells = new HashSet<Vector2Int>();
-            foreach (MapNode node in graph.Nodes) cells.Add(CellOf(node, settings.NodeSpacing));
+            foreach (MapNode node in graph.Nodes) cells.Add(node.CellOn(settings.NodeSpacing));
 
             foreach (MapNode node in graph.Nodes)
             {
@@ -87,7 +87,7 @@ namespace CGD.Map
                 if (!node.Type.IsStructural() && graph.Degree(node.Id) == 1) deadEnds++;
 
                 _space.TryGetValue(node.Type, out var space);
-                bool free = HasFreeNeighbor(CellOf(node, settings.NodeSpacing), cells);
+                bool free = HasFreeNeighbor(node.CellOn(settings.NodeSpacing), cells);
                 _space[node.Type] = (space.rooms + 1, space.withSpace + (free ? 1 : 0));
 
                 if (node.HasFaction) Increment(_factionRooms, content.FactionName(node.Faction));
@@ -169,10 +169,6 @@ namespace CGD.Map
             foreach (var (name, count) in counts)
                 text.AppendLine($"  {name,-16} {(float)count / total:P0}");
         }
-
-        private static Vector2Int CellOf(MapNode node, Vector2 spacing) => new(
-            Mathf.RoundToInt(node.Position.x / Mathf.Max(1f, spacing.x)),
-            Mathf.RoundToInt(node.Position.y / Mathf.Max(1f, spacing.y)));
 
         private static bool HasFreeNeighbor(Vector2Int cell, HashSet<Vector2Int> taken) =>
             !taken.Contains(cell + Vector2Int.right) || !taken.Contains(cell + Vector2Int.left)

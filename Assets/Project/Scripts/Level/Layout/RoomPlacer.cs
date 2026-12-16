@@ -32,9 +32,8 @@ namespace CGD.Level
 
         public void Place(MapGraph graph, Vector2 nodeSpacing, Seed seed, LevelLayout layout, MapContentSettings content)
         {
-            Dictionary<int, Vector2Int> cells = AssignCells(graph, nodeSpacing);
-            Dictionary<int, int> connections = CountConnections(graph);
-            Dictionary<int, List<Vector2Int>> toward = ConnectionDirections(graph, cells);
+            Dictionary<int, Vector2Int> cells = RoomCells.Assign(graph, nodeSpacing);
+            Dictionary<int, List<Vector2Int>> toward = RoomCells.DirectionsOf(graph, cells);
             // Per deck: rooms on different decks may claim the same cells.
             var claimed = new DeckTileSets();
             foreach (MapNode node in graph.Nodes) claimed.On(node.Deck).Add(cells[node.Id]);
@@ -84,7 +83,7 @@ namespace CGD.Level
                 // Streets need room for a few buildings.
                 if (outdoors) span = Vector2Int.Max(span, form.OutdoorCells);
                 if (TilesOf(BlockArea(new RectInt(Vector2Int.zero, span))) > tileLimit) span = Vector2Int.one;
-                RectInt block = ClaimBlock(cells[node.Id], span, claimed.On(node.Deck), random);
+                RectInt block = RoomCells.ClaimBlock(cells[node.Id], span, claimed.On(node.Deck), random);
                 // Held to less than its world's outside needs (beside a set piece, or with its neighbouring
                 // cells taken), it stays an interior, where its place has the room to itself, unless pinned outdoors.
                 if (outdoors && !PinnedOutdoors(node) && !Holds(block.size, form.OutdoorCells))
@@ -92,7 +91,7 @@ namespace CGD.Level
                 // A site of an area stands out in its world; one that won't (its place has no site
                 // there, or it was held too small) leaves the area, and the area's edge moves.
                 if (inArea != null && !outdoors) layout.LeaveArea(node.Id);
-                connections.TryGetValue(node.Id, out int count);
+                int count = graph.Degree(node.Id);
                 RoomBeat beat = direction.BeatOf(node.Id);
 
                 float height = _settings.WallHeightOf(function);
@@ -104,7 +103,7 @@ namespace CGD.Level
                 ShipSide side = function != null ? function.SideIn(section) : section != null ? section.Side : ShipSide.None;
                 LandmarkRoomDefinition landmark = function != null ? function.Landmark : null;
                 if (function != null && function.IsUnique) usedUnique.Add(function);
-                if (landmark != null && TryPlaceLandmark(landmark, BlockArea(block), count, toward[node.Id], seed.Derive(node.Id).Derive("turn").Stream(),
+                if (landmark != null && LandmarkPlacement.TryPlace(landmark, BlockArea(block), count, toward[node.Id], seed.Derive(node.Id).Derive("turn").Stream(),
                                                          out RoomFootprint landmarkFootprint, out int landmarkTurns))
                 {
                     layout.AddRoom(new LevelRoom(node, landmarkFootprint, function, height, landmark, faction, breach, side: side,
@@ -237,79 +236,6 @@ namespace CGD.Level
             return matching;
         }
 
-        // --- Cells ---------------------------------------------------------------------
-
-        // Each node's cell, from its editor position, the nearest free one on its deck. A room on
-        // another deck than the Start room's is moved, with the rooms on its deck it is linked to,
-        // so that the room it climbs from or comes down from stands right under or over it: the
-        // decks stack, rather than spread side by side as the editor draws them.
-        private static Dictionary<int, Vector2Int> AssignCells(MapGraph graph, Vector2 nodeSpacing)
-        {
-            var cells = new Dictionary<int, Vector2Int>();
-            var taken = new DeckTileSets();
-            Vector2 spacing = new(Mathf.Max(1f, nodeSpacing.x), Mathf.Max(1f, nodeSpacing.y));
-            Dictionary<int, Vector2Int> stacked = DeckStacking.Offsets(graph, node => PreferredCell(node, spacing));
-
-            foreach (MapNode node in graph.Nodes)
-            {
-                Vector2Int preferred = PreferredCell(node, spacing) + stacked[node.Id];
-                HashSet<Vector2Int> onDeck = taken.On(node.Deck);
-                Vector2Int coords = NearestFreeCell(preferred, onDeck);
-                onDeck.Add(coords);
-                cells[node.Id] = coords;
-            }
-            return cells;
-        }
-
-        // The editor's y grows downward; the level's tile y is world +z.
-        private static Vector2Int PreferredCell(MapNode node, Vector2 spacing) =>
-            new(Mathf.RoundToInt(node.Position.x / spacing.x), -Mathf.RoundToInt(node.Position.y / spacing.y));
-
-        private static Vector2Int NearestFreeCell(Vector2Int preferred, HashSet<Vector2Int> taken)
-        {
-            if (!taken.Contains(preferred)) return preferred;
-
-            for (int radius = 1; ; radius++)
-                for (int dx = -radius; dx <= radius; dx++)
-                    for (int dy = -radius; dy <= radius; dy++)
-                    {
-                        if (Mathf.Max(Mathf.Abs(dx), Mathf.Abs(dy)) != radius) continue;
-                        var candidate = preferred + new Vector2Int(dx, dy);
-                        if (!taken.Contains(candidate)) return candidate;
-                    }
-        }
-
-        // A block of `size` cells (either way round) containing `home` whose other cells are
-        // unclaimed — every node's own cell is claimed from the start, so a big room never
-        // pushes a neighbour out. Tried in random order; one cell when nothing fits.
-        private static RectInt ClaimBlock(Vector2Int home, Vector2Int size, HashSet<Vector2Int> claimed, RandomStream random)
-        {
-            var single = new RectInt(home, Vector2Int.one);
-            if (size == Vector2Int.one) return single;
-
-            var candidates = new List<RectInt>();
-            foreach (Vector2Int s in size.x == size.y ? new[] { size } : new[] { size, new Vector2Int(size.y, size.x) })
-                for (int ox = home.x - s.x + 1; ox <= home.x; ox++)
-                    for (int oy = home.y - s.y + 1; oy <= home.y; oy++)
-                        candidates.Add(new RectInt(new Vector2Int(ox, oy), s));
-            random.Shuffle(candidates);
-
-            foreach (RectInt block in candidates)
-            {
-                if (!IsFree(block, home, claimed)) continue;
-                foreach (Vector2Int cell in block.allPositionsWithin) claimed.Add(cell);
-                return block;
-            }
-            return single;
-        }
-
-        private static bool IsFree(RectInt block, Vector2Int home, HashSet<Vector2Int> claimed)
-        {
-            foreach (Vector2Int cell in block.allPositionsWithin)
-                if (cell != home && claimed.Contains(cell)) return false;
-            return true;
-        }
-
         // --- Areas -----------------------------------------------------------------------
 
         // The tiles a block of cells offers: all of it but half a gap on each side.
@@ -354,103 +280,6 @@ namespace CGD.Level
             if (TilesOf(area) <= tileLimit) return area;
             int side = Mathf.Max(MinRoomTiles, Mathf.Min(Mathf.Min(area.width, area.height), Mathf.FloorToInt(Mathf.Sqrt(tileLimit))));
             return new RectInt(area.xMin + (area.width - side) / 2, area.yMin + (area.height - side) / 2, side, side);
-        }
-
-        // The landmark's footprint, turned by whichever quarter turns fit the area and leave a
-        // doorway for every connection; of those, the one whose doorways face the most connected
-        // rooms (`toward`: the side each connection leaves by). Ties are rolled from `random`,
-        // which a landmark with one best turn never touches.
-        private static bool TryPlaceLandmark(LandmarkRoomDefinition landmark, RectInt area, int connections, IReadOnlyList<Vector2Int> toward,
-                                             RandomStream random, out RoomFootprint footprint, out int turns)
-        {
-            footprint = null;
-            turns = 0;
-            Vector2Int size = landmark.SizeTiles;
-            if (size.x < 1 || size.y < 1) return false;
-
-            var best = new List<(int turns, RoomFootprint footprint)>();
-            int bestScore = -1;
-            for (int turn = 0; turn < (landmark.CanTurn ? 4 : 1); turn++)
-            {
-                Vector2Int turned = LandmarkTurn.Size(size, turn);
-                if (turned.x > area.width || turned.y > area.height) continue;
-
-                RoomFootprint candidate = TurnedFootprint(landmark, area, turn);
-                if (candidate.Sockets.Count < connections) continue;
-
-                int score = DoorsFacing(candidate, toward);
-                if (score > bestScore)
-                {
-                    bestScore = score;
-                    best.Clear();
-                }
-                if (score == bestScore) best.Add((turn, candidate));
-            }
-            if (best.Count == 0) return false;
-
-            (turns, footprint) = best.Count == 1 ? best[0] : random.Pick(best);
-            return true;
-        }
-
-        private static RoomFootprint TurnedFootprint(LandmarkRoomDefinition landmark, RectInt area, int turns)
-        {
-            Vector2Int size = LandmarkTurn.Size(landmark.SizeTiles, turns);
-            var origin = new Vector2Int(area.xMin + (area.width - size.x) / 2, area.yMin + (area.height - size.y) / 2);
-            var sockets = new List<DoorSocket>();
-            foreach (LandmarkDoorway doorway in landmark.Doorways)
-            {
-                Vector2Int tile = LandmarkTurn.Tile(doorway.Tile, landmark.SizeTiles, turns);
-                sockets.Add(new DoorSocket(origin + tile, LandmarkDoorway.OutwardOf(LandmarkTurn.Side(doorway.Side, turns))));
-            }
-            return RoomFootprint.Rectangle(new RectInt(origin, size), sockets);
-        }
-
-        // How many of the connections have a doorway on the side they leave by.
-        private static int DoorsFacing(RoomFootprint footprint, IReadOnlyList<Vector2Int> toward)
-        {
-            int score = 0;
-            var used = new List<DoorSocket>();
-            foreach (Vector2Int direction in toward)
-                foreach (DoorSocket socket in footprint.Sockets)
-                {
-                    if (socket.Outward != direction || used.Contains(socket)) continue;
-                    used.Add(socket);
-                    score++;
-                    break;
-                }
-            return score;
-        }
-
-        // For each node, the side each of its connections leaves by: toward the other room's
-        // cell, along the axis they are further apart on.
-        private static Dictionary<int, List<Vector2Int>> ConnectionDirections(MapGraph graph, Dictionary<int, Vector2Int> cells)
-        {
-            var directions = new Dictionary<int, List<Vector2Int>>();
-            foreach (MapNode node in graph.Nodes) directions[node.Id] = new List<Vector2Int>();
-            foreach (MapConnection connection in graph.Connections)
-            {
-                if (!cells.TryGetValue(connection.A, out Vector2Int a) || !cells.TryGetValue(connection.B, out Vector2Int b)) continue;
-                directions[connection.A].Add(Toward(b - a));
-                directions[connection.B].Add(Toward(a - b));
-            }
-            return directions;
-        }
-
-        private static Vector2Int Toward(Vector2Int delta) => Mathf.Abs(delta.x) >= Mathf.Abs(delta.y)
-            ? new Vector2Int(delta.x >= 0 ? 1 : -1, 0)
-            : new Vector2Int(0, delta.y >= 0 ? 1 : -1);
-
-        private static Dictionary<int, int> CountConnections(MapGraph graph)
-        {
-            var counts = new Dictionary<int, int>();
-            foreach (MapConnection connection in graph.Connections)
-            {
-                counts.TryGetValue(connection.A, out int a);
-                counts.TryGetValue(connection.B, out int b);
-                counts[connection.A] = a + 1;
-                counts[connection.B] = b + 1;
-            }
-            return counts;
         }
     }
 }

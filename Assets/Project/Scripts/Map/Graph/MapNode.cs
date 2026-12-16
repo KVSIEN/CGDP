@@ -65,6 +65,11 @@ namespace CGD.Map
             set => _position = value;
         }
 
+        // The grid cell the node's editor position falls in, on a grid `spacing` apart (the map's
+        // NodeSpacing, never under 1).
+        public Vector2Int CellOn(Vector2 spacing) => new(Mathf.RoundToInt(_position.x / Mathf.Max(1f, spacing.x)),
+                                                         Mathf.RoundToInt(_position.y / Mathf.Max(1f, spacing.y)));
+
         // 0 = calm, 1 = peak difficulty.
         public float Intensity
         {
