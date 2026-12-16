@@ -89,5 +89,10 @@ namespace CGD.Items
         AimSpeed          = 47,
         // Weakens slows (Ice and the like): 0.3 = 30% less slowing, 1 = immune. Additive, capped at 1.
         SlowResistance    = 48,
+
+        // How long swapping to a weapon takes: a multiplier on the weapon's own draw time (base 1,
+        // so armor rolling -0.2 draws 20% faster). The wearer's DrawTime, in seconds, still adds
+        // to the weapon's own before this applies. Lower is quicker.
+        SwapTime          = 49,
     }
 }

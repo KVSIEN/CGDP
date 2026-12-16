@@ -82,6 +82,41 @@ namespace CGD.Tests
         }
 
         [Test]
+        public void SwappingScalesTheDrawAndStaysPlainWithoutStats()
+        {
+            Assert.That(PlayerStatRules.SwapDuration(null, 0.6f), Is.EqualTo(0.6f));
+
+            _stats.Add(ItemStat.SwapTime, StatModifierOp.Additive, -0.25f, _source);
+            Assert.That(PlayerStatRules.SwapDuration(_stats, 0.6f), Is.EqualTo(0.45f).Within(0.001f));
+        }
+
+        [Test]
+        public void SwappingTakesTheWearersDrawTimeInSecondsAndTheScaleOnTop()
+        {
+            _stats.Add(ItemStat.DrawTime, StatModifierOp.Additive, -0.2f, _source);
+            _stats.Add(ItemStat.SwapTime, StatModifierOp.Multiplicative, -0.5f, _source);
+
+            Assert.That(PlayerStatRules.SwapDuration(_stats, 0.6f), Is.EqualTo(0.2f).Within(0.001f));
+        }
+
+        [Test]
+        public void ASwapCanBeInstantButNeverNegative()
+        {
+            _stats.Add(ItemStat.DrawTime, StatModifierOp.Additive, -5f, _source);
+            Assert.That(PlayerStatRules.SwapDuration(_stats, 0.6f), Is.EqualTo(0f));
+        }
+
+        [TestCase(ItemStat.SwapTime)]
+        [TestCase(ItemStat.CastTime)]
+        [TestCase(ItemStat.ItemUseTime)]
+        [TestCase(ItemStat.InteractTime)]
+        [TestCase(ItemStat.DodgeCooldown)]
+        [TestCase(ItemStat.Noise)]
+        [TestCase(ItemStat.Visibility)]
+        public void GearRollingAShorterTimeGetsItsBestValueAtTheLowEnd(ItemStat stat) =>
+            Assert.That(ItemStatTraits.LowerIsBetter(stat), Is.True);
+
+        [Test]
         public void TheEffectEndsWithItsSource()
         {
             _stats.Add(ItemStat.Noise, StatModifierOp.Multiplicative, -0.5f, _source);

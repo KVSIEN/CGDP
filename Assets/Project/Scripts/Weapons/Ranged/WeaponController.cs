@@ -251,7 +251,7 @@ namespace CGD.Weapons
             _burstPending    = false;
             _current         = weapon;
             _damageSource    = _ownerSource.WithWeapon(weapon);
-            _drawTimer       = weapon != null && Time.time > weapon.QuickDrawUntil ? Mathf.Max(0f, Wielder(ItemStat.DrawTime, weapon.DrawTime)) : 0f;
+            _drawTimer       = weapon != null && Time.time > weapon.QuickDrawUntil ? PlayerStatRules.SwapDuration(_stats, weapon.DrawTime) : 0f;
             if (weapon != null) weapon.QuickDrawUntil = float.NegativeInfinity;
             _trigger.Reset();
 

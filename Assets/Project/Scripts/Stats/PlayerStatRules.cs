@@ -1,3 +1,4 @@
+using UnityEngine;
 using CGD.Items;
 
 namespace CGD.Stats
@@ -13,6 +14,11 @@ namespace CGD.Stats
         // Multiplies a cast's or use's authored time.
         public static float CastTime(CharacterStats stats)    => stats.Scale(ItemStat.CastTime,    MinTimeScale);
         public static float ItemUseTime(CharacterStats stats) => stats.Scale(ItemStat.ItemUseTime, MinTimeScale);
+
+        // How long drawing a weapon takes: its own draw time with the wielder's DrawTime (seconds)
+        // added, times the SwapTime scale (armor, perks, buffs, abilities), never negative.
+        public static float SwapDuration(CharacterStats stats, float weaponDrawTime) =>
+            Mathf.Max(0f, stats.Resolve(ItemStat.DrawTime, weaponDrawTime)) * stats.Scale(ItemStat.SwapTime, 0f);
 
         public static float HealingPower(CharacterStats stats) => stats.Scale(ItemStat.HealingPower, 0f);
         public static float ThrowSpeed(CharacterStats stats)   => stats.Scale(ItemStat.ThrowSpeed,   0.25f);

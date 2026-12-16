@@ -30,6 +30,14 @@ namespace CGD.Items
             ItemStat.Spread     => true,
             ItemStat.DrawTime   => true,
             ItemStat.Sway       => true,
+            // Multipliers where less is better, so gear rolling them lands its best value at Min.
+            ItemStat.SwapTime      => true,
+            ItemStat.CastTime      => true,
+            ItemStat.ItemUseTime   => true,
+            ItemStat.InteractTime  => true,
+            ItemStat.DodgeCooldown => true,
+            ItemStat.Noise         => true,
+            ItemStat.Visibility    => true,
             _                   => false,
         };
 
