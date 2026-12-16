@@ -25,6 +25,7 @@ namespace CGD.Abilities
         [SerializeField] private TargetSelector _selector;
 
         [Header("Restore")]
+        [Tooltip("Health given back, scaled by the caster's Healing Power stat")]
         [SerializeField, Min(0f)] private float _heal;
         [Tooltip("Shield given back, up to the maximum")]
         [SerializeField, Min(0f)] private float _shield;
@@ -114,7 +115,8 @@ namespace CGD.Abilities
 
             float power = (ctx as AbilityActionContext)?.Power ?? 1f;
             float restore = PowerFor(PowerScaling.Restore, power);
-            HealthRestore.Apply(target, _heal * restore, _shield * restore, _plating * restore, _cleanse);
+            float healing = _heal * restore * PlayerStatRules.HealingPower((ctx as AbilityActionContext)?.Caster?.Stats);
+            HealthRestore.Apply(target, healing, _shield * restore, _plating * restore, _cleanse);
             if (_buff != null && stats != null) AddBuff(target, stats, power);
             if (_statusEffects != null && target.TryGetComponent(out StatusEffectController status))
                 StatusEffectApplication.ApplyTo(status, _statusEffects, ctx.Source);
