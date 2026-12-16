@@ -2,19 +2,24 @@
 
 ## Primary Goal
 
-Prioritize maintainability over cleverness.
+Build well-structured, organised systems using best practices and the best-fitting solution
+for the problem: effective, efficient and optimised, while staying maintainable.
 
 When implementing a feature, optimize in this order:
 
 1. Correctness
-2. Readability
-3. Architecture
-4. Extensibility
-5. Performance (only when measurable)
+2. Architecture and structure
+3. Effectiveness and efficiency (the right algorithm and data structure for the problem)
+4. Readability
+5. Extensibility
 
 Never sacrifice architecture simply to satisfy a guideline.
 
-If multiple approaches satisfy these goals, choose the simplest one.
+Choose the solution that fits the problem's real shape and scale (access patterns, sizes,
+how often it runs, what must stay responsive), including a more advanced algorithm or data
+structure when it is the better fit. Explain the choice and why simpler options were
+rejected. Don't add a structure whose strengths the problem doesn't use: judge fit by the
+problem, not by how sophisticated the technique is.
 
 ---
 
@@ -30,7 +35,7 @@ Before making changes:
   elsewhere, and whether the change belongs in a shared system rather than in one place.
 - Keep each change coherent: one purpose per commit, so it can be reviewed and reverted on its own.
 
-Avoid introducing unnecessary complexity.
+Avoid complexity that the problem doesn't need; accept complexity that it does.
 
 ---
 
@@ -186,7 +191,9 @@ Do not introduce the legacy Input API unless already required.
 
 # Performance
 
-Write readable code first.
+Design for efficiency up front: pick data structures and algorithms with the right
+complexity for the expected scale, cache results that are read far more often than they
+change, and update incrementally instead of recomputing where that is practical.
 
 Avoid unnecessary allocations in Update, FixedUpdate, or LateUpdate.
 
@@ -197,7 +204,8 @@ Examples:
 - boxing
 - avoidable string allocations
 
-Only optimize beyond this when profiling indicates a bottleneck.
+Use profiling to find and confirm bottlenecks, and to justify micro-level tuning that
+makes code harder to read.
 
 Prefer object pooling for frequently spawned objects.
 
