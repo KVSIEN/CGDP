@@ -100,6 +100,7 @@ namespace CGD.Abilities
                 Reflector        = Optional<Reflector>(),
                 Stealth          = Optional<Stealthable>(),
             };
+            _ctx.Teleporter = new PlayerTeleporter(_movement, _ctx.CasterCollider);
 
             if (_health != null) _health.OnRevived += RefillCharges;
         }

@@ -19,6 +19,23 @@ namespace CGD.Combat
 
         public StatusDose Dose => new(Potency, Duration);
 
+        // Puts every application on `target` with no damage behind it (a buff or debuff an ability
+        // grants or inflicts directly), each by its Chance and the target's own response to the effect.
+        // Effects that need a hit to health to take hold (a bleed) are skipped: there is none.
+        // An effect that scales with the damage of the hit that applied it has nothing to scale with.
+        public static void ApplyTo(StatusEffectController target, StatusEffectApplication[] applications, DamageSource source)
+        {
+            if (target == null || applications == null) return;
+
+            var carrier = new DamageInfo(0f, source: source);
+            foreach (StatusEffectApplication application in applications)
+            {
+                if (application.Effect == null || application.Effect.NeedsHealthHit) continue;
+                if (UnityEngine.Random.value < application.Chance * target.ChanceScaleOf(application.Effect))
+                    target.Apply(application.Effect, carrier, application.Dose);
+            }
+        }
+
         // Both lists as one, for a hit that carries effects from two places (an ability's own and
         // its bonus ones). Returns either list as it is when the other is empty.
         public static StatusEffectApplication[] Combine(StatusEffectApplication[] first, StatusEffectApplication[] second)

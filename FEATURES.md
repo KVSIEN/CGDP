@@ -455,8 +455,18 @@
   - **SpawnZoneEvent** — leaves a lingering damaging patch of ground at a resolved position, tuned on the event like any other zone (size, life, tick damage, colour, status effects)
   - **ForceEvent** — applies a force impulse to the caster or hit targets
   - **SoundEvent** — plays a SoundBank at the action origin
+  - **DashEvent** — dashes the caster: the player performs a dodge-style move (steered, with i-frames), an enemy dashes a set distance towards, away from or along its aim, stopping at walls and ledges
+  - **BlinkEvent** — teleports the caster up to a distance along its aim, towards a picked target (landing short of it) or away from it, stopping at walls or the NavMesh edge and never over a drop
+  - **ApplyEffectsEvent** — gives the caster, whoever the timeline has struck, or whoever a selector picks health, shield or plating back, a cleanse, status effects and a timed stat buff: a heal, a buff, a mark, a curse
+  - **ReflectEvent** — puts a reflect (deflect, parry, vengeance, absorb) up on the caster
+  - **InvulnerableEvent** — the caster can't be hurt between two frames (a dash's i-frames, a channel's guard)
+- Any of the newer events can be set to go off *always*, *only if something has been hit so far* or *only if nothing has*: a strike that heals on hit, a dash that ends in a shield, a counter that follows only a miss
+- Events can be chained freely: a timeline can dash, blink, strike, shoot, leave a zone, heal and buff in whatever order and frames its author lays out, for the player or an enemy
+- A timeline can carry a *Cover Mask*: its hit shapes then never strike a body wholly behind scenery (one showing round a wall's edge or over it is still hit). New timelines start with walls as cover; existing ones are unchanged
+- Timeline abilities can land their ground-targeted events on an enemy's target, and show their longest buff to the HUD and effects
 - Each event can resolve its position in one of three coordinate spaces: CameraRelative (melee default), WorldOffset (ground-targeted), or WorldAbsolute
 - Every lingering zone in the game — grenade fire and acid, Void's Rift, Bio's Snare, timeline zones — behaves the same way: it hits everything hostile in it once per tick, glows with the same slow pulse as Void's siphoning Rift, half see-through in its own colour, and fades over its last second, and characters see it as ground to step out of. A zone can also make a noise when someone first steps in, or pay some of its damage back to its caster as shield
+- Pushes ("hit targets") reach everything the timeline has struck, whichever dedup its hit events use, beams included
 - Events can use a shared dedup set (one hit per target across the entire timeline) or per-event dedup (each event tracks its own targets independently)
 
 ## Grenades

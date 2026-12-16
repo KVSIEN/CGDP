@@ -10,7 +10,7 @@ namespace CGD.Abilities
         [SerializeField] private float _debugDuration = 0.3f;
 
         private readonly ActionTimelineRunner _runner = new();
-        private ActionContext _ctx;
+        private AbilityActionContext _ctx;
         private Transform _cameraTransform;
 
         public bool IsPlaying => _runner.IsRunning;
@@ -20,8 +20,9 @@ namespace CGD.Abilities
         {
             _cameraTransform = abilityCtx.AimTransform;
 
-            _ctx = new ActionContext
+            _ctx = new AbilityActionContext
             {
+                Caster        = abilityCtx,
                 Origin        = _cameraTransform.position,
                 Forward       = _cameraTransform.forward,
                 Up            = _cameraTransform.up,

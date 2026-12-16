@@ -59,6 +59,7 @@ namespace CGD.Enemies
                 Scout           = ai.Perception,
                 Phasing         = ai.Intangibility,
                 Dasher          = ai.Dash,
+                Teleporter      = new EnemyTeleport(ai),
             };
             // An enemy always aims somewhere, so abilities that land on the aim point (Rift) are
             // usable from the start. Each cast re-aims it at its target as it goes off (AimAt);

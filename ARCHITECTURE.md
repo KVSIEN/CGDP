@@ -116,6 +116,24 @@ believed threat position. Longer routines live in plain classes the nodes call
 Nodes stay thin wrappers that decide *when*; they report `AiState` and `EngageStep` so
 visuals, animation and audio follow.
 
+**Abilities are built from action timelines.** An `Ability` is what a slot holds: cost, cooldown,
+charges, cast time and an `Execute(AbilityContext)`. A hand-written ability class suits a one-off
+(a summon, a stealth); anything made of *a move, a strike, a shot, a heal, a buff, a reflect* in
+some order is a `TimelineAbility` over an `ActionTimeline` instead: events on integer frames
+(one per physics tick) that hit shapes (`ShapeHitEvent`, `SwingHitEvent`, `BeamEvent`), fire
+(`SpawnProjectileEvent`), leave ground (`SpawnZoneEvent`), push (`ForceEvent`) and, in
+`Abilities/Events/`, act on the caster and its targets: `DashEvent`, `BlinkEvent`,
+`ApplyEffectsEvent` (heal, shield, plating, cleanse, status effects, timed buffs on self, the
+struck or a `TargetSelector`'s picks), `ReflectEvent`, `InvulnerableEvent`. Events share one
+`ActionContext`, which remembers everything struck (`Struck`) so later events can act on it, and
+any event can be gated by `ActionCondition` (always / if something was hit / if nothing was). The
+ability's runner hands its events an `AbilityActionContext` carrying the `AbilityContext`, so caster
+events work for the player and for enemies alike; a timeline played any other way (a weapon swing,
+a reflect's counter) has a plain context and caster events do nothing there. Combat does not
+depend on Abilities. What a caster can do beyond that is a capability interface on `AbilityContext`
+(`IDasher`, `ITeleporter`, ...) implemented once by the player and once by enemies. Hit shapes can
+be stopped by scenery (`ActionTimeline.CoverMask`, the same `CoverCheck` rule blasts use).
+
 Enemies use the player's ability system as-is: `AbilityContext` describes any caster
 (`CasterTransform`, `CasterRigidbody`, `AimTransform`, `Health`), and `EnemyAbilities` /
 `GrenadeThrower` are plain classes owned by `EnemyAI`. Group behaviour coordinates

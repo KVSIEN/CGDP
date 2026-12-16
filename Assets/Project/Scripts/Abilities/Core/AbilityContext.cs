@@ -41,6 +41,8 @@ namespace CGD.Abilities
         public IIntangibility        Phasing;
         // Enemies only: dashes in a straight line (Thruster Dash, Smoke Screen, Venom Bite).
         public IDasher               Dasher;
+        // Moves the caster instantly: the player and enemies both (Blink events).
+        public ITeleporter           Teleporter;
 
         // Enemies only: the point the caster is aiming at (its target), for abilities that land
         // there (Rift). The player aims along AimTransform instead.

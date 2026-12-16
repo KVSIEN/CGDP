@@ -51,11 +51,7 @@ namespace CGD.Abilities
             foreach (HealthManager target in _targets.Targets)
             {
                 if (Damage > 0f) dealt += DamageTaken(target, hit);
-                if (target.IsDead) continue;
-                if (Heal   > 0f) target.Heal(Heal);
-                if (Shield > 0f) target.RestoreShield(Shield);
-                if (Plating > 0f) target.RestorePlating(Plating);
-                if (Cleanse && target.TryGetComponent(out StatusEffectController status)) status.Clear();
+                HealthRestore.Apply(target, Heal, Shield, Plating, Cleanse);
             }
 
             if (SelfHealShare > 0f && dealt > 0f && ctx.Health != null && !ctx.Health.IsDead)
@@ -74,10 +70,7 @@ namespace CGD.Abilities
         // just keeps them out of the count that decides whether the ability is usable.
         private bool WouldAffect(HealthManager target, AbilityContext ctx) =>
             (Damage > 0f && target.CanBeDamagedBy(ctx.Source)) ||
-            (Heal   > 0f && target.Health < target.MaxHealth) ||
-            (Shield > 0f && target.Shield < target.MaxShield) ||
-            (Plating > 0f && target.Plating < target.MaxPlating) ||
-            (Cleanse && target.TryGetComponent(out StatusEffectController status) && status.HasAny);
+            HealthRestore.Helps(target, Heal, Shield, Plating, Cleanse);
 
         private int Select(AbilityContext ctx)
         {
