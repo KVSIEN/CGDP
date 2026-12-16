@@ -228,6 +228,7 @@ GameObject:
   - component: {fileID: 888600595092060687}
   - component: {fileID: 3178143409378859974}
   - component: {fileID: 735747928567602268}
+  - component: {fileID: 4172836590318472650}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -1196,3 +1197,17 @@ MonoBehaviour:
   _always: 1
   _trail: 3
   _springBack: 1.5
+--- !u!114 &4172836590318472650
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4156609278781166701}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f7ea051d8d9261e6ed14b205961d8f54, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CGD.Runtime::CGD.CameraCulling.CameraCuller
+  _camera: {fileID: 888600595092060687}
+  _settings: {fileID: 11400000, guid: 08fb162e9ea372f7fe15c36a6a70e5a6, type: 2}

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using Unity.AI.Navigation;
+using CGD.CameraCulling;
 using CGD.Core;
 using CGD.DevTools;
 using CGD.Director;
@@ -274,14 +275,35 @@ namespace CGD.Level
             foreach (KeyValuePair<int, GameObject> room in air) _culler.AddFurniture(room.Key, room.Value);
             _culler.enabled = _cullHiddenRooms;
             if (!TryGetConsole(out DevCommands commands)) return _culler;
-            commands.Console.Register("cull", "", "Switch drawing only the rooms the camera can see into on or off",
-                _ =>
-                {
-                    _cullHiddenRooms = !_cullHiddenRooms;
-                    _culler.enabled = _cullHiddenRooms;
-                    return _cullHiddenRooms ? "Rooms out of sight are no longer drawn." : "Every room is drawn.";
-                });
+            _cullingCamera.TryGetComponent(out CameraCuller viewCulling);
+            commands.Console.Register("cull", "[rooms|view]",
+                "Switch culling on or off, to compare while profiling: rooms out of sight (rooms), the camera's own view limits (view), or both",
+                args => ToggleCulling(args, viewCulling),
+                example: "/cull rooms", complete: (_, i) => i == 0 ? CullKinds : null);
             return _culler;
+        }
+
+        private static readonly string[] CullKinds = { "rooms", "view" };
+
+        // No argument switches both off if either is on, else both on, so one command always
+        // gives the unculled baseline and back.
+        private string ToggleCulling(string[] args, CameraCuller view)
+        {
+            string kind = args.Length > 0 ? args[0].ToLowerInvariant() : "";
+            if (kind != "" && kind != "rooms" && kind != "view") return "Use /cull, /cull rooms or /cull view.";
+            if (kind == "view" && view == null) return "The culling camera has no CameraCuller.";
+
+            bool anyOn = _cullHiddenRooms || (view != null && view.enabled);
+            if (kind != "view")  SetRoomCulling(kind == "rooms" ? !_cullHiddenRooms : !anyOn);
+            if (kind != "rooms" && view != null) view.enabled = kind == "view" ? !view.enabled : !anyOn;
+
+            return $"Rooms out of sight: {(_cullHiddenRooms ? "culled" : "drawn")}. Camera view limits: {(view != null && view.enabled ? "on" : "off")}.";
+        }
+
+        private void SetRoomCulling(bool on)
+        {
+            _cullHiddenRooms = on;
+            _culler.enabled  = on;
         }
 
         // The grass over rolling ground (World Form › Ground Cover), drawn instanced and hidden with

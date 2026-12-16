@@ -1197,6 +1197,7 @@ Rooms with rules of their own, mixed into generated maps alongside the usual fig
 - Optional camera lag that makes the view trail sudden movement slightly (off by default — it's uncomfortable in first person)
 - Camera transitions: blend the view smoothly to another viewpoint (death cam, door, boss intro) and back
 - Effects are visual only — shake never moves where your shots go
+- View culling (developer option): the camera can limit how far it draws, and how far small detail layers draw, on top of the engine skipping everything outside the view and the rooms you can't see into; `/cull` in the dev console switches room culling and these limits together (`/cull rooms`, `/cull view` one at a time) to compare performance. Out of the box nothing visibly changes
 - Lock-on (T): locks the aim onto the enemy nearest the centre of view and keeps it there; press again to release. The lock drops when the target dies or gets too far away
 
 ## Equipment

@@ -74,7 +74,7 @@ Player             [PlayerInputHandler, PlayerHealth, PlayerMovement, PlayerDodg
                      PlayerItemSlots, DevCommands, Stealthable,
                      GameplayMixStates
   CameraRig
-    Main Camera    [Camera, PlayerCamera, CameraEffectsController?]
+    Main Camera    [Camera, UniversalAdditionalCameraData, AudioListener, PlayerCamera, CameraEffectsController?, CameraCuller?]
       WeaponRig    [WeaponVisuals]
         Weapon     [WeaponAimPose, HeldWeaponModel]   ← the weapon in hand's model is built here at runtime, no colliders
           Muzzle   (empty Transform — shots fire from here)
@@ -819,6 +819,7 @@ All presets are in `Data/Feedback/`.
 | Component | Assign | Notes |
 |---|---|---|
 | **CameraEffectsController** (Main Camera) | `_settings`? = `CameraEffects/DefaultCameraEffectSettings`, `_shakeOnDamageOf`? = PlayerHealth | Must be on the object with the Camera. |
+| **CameraCuller** (Main Camera) | `_camera` = its own Camera, `_settings` = `CameraCulling/DefaultCameraCullingSettings` | Optional. Applies the settings' far clip plane, per-layer view distances and baked-occlusion switch while enabled, and puts the camera back as authored when disabled (`/cull view` in the dev console, or the checkbox). Defaults change nothing visible: far clip 1000 m, no layer limits. Occlusion beyond that is not here: rooms behind walls are `RoomCuller` (LevelBuilder's `_cullingCamera` + Cull Hidden Rooms) and the render pipeline asset's GPU Resident Drawer with *GPU Occlusion Culling* (on in `PC_RPAsset`, off in `Mobile_RPAsset`). |
 | **PlayerLockOn** (Player) | `_camera` = PlayerCamera, `_selector` = `Targeting/DefaultConeTargetSelector` | T. |
 
 ## Map Graph (editor tool)
@@ -1194,6 +1195,7 @@ All under `Assets/Project/Data/`. Shared settings are **single assets** — neve
 | `Feedback/` | ten `…FeedbackPreset`s | CombatFeedback, QuestFeedback, Stealthable |
 | `Stealth/` | `StealthSettings` (shared) | Stealthable |
 | `CameraEffects/` | `DefaultCameraEffectSettings` | CameraEffectsController |
+| `CameraCulling/` | `DefaultCameraCullingSettings` | CameraCuller |
 | `Map/` | map styles `Linear`/`Branching`/`Hub`/`Labyrinth`/`Balanced`/`Organic`/`Dungeon`/`Random` `…MapGenerationSettings`, `SandboxMapGraph` (uses Branching); `Layouts/` (`Linear`/`Branching`/`Hub`/`Labyrinth`/`Balanced`/`Organic`/`Dungeon` `…MapLayoutSettings`), `Content/` (`Standard`/`TreasureHunt`/`Gauntlet` `…MapContentSettings`), `Sections/` (`Habitation`/`Commerce`/`Engineering` `…MapSection`), `Modifiers/` (warnings `Lockdown`/`Infestation`/`Overrun`, anomalies `Scavenger`/`FracturedHull` `…MapRunModifier`), `FactionMixes/` (`Infested`/`Balanced`/`Contested`/`Warped` `…MapFactionMix`) | Map Graph window, LevelBuilder |
 | `Audio/` | `DefaultSurfaceDatabase` | PlayerFootsteps |
 | `Factions/` | `TechFaction`, `BioFaction`, `VoidFaction` — name, colour (the GDD's signal colours: TECH amber `#FFB23F`, BIO fern `#8CAA4E`, VOID violet `#6E62DA`; used by map chips, the Map Graph's Faction view, blueprint and world map fills, and the floor tint), floor tint, tiered rosters `_tier1` (`MaintenanceBot` / `Scavenger` / `Husk`), `_tier2`, `_tier3` (an empty tier falls back to the one below); *Resources*: `_reality` (Tech / Bio / Void), `_metal` / `_chemical` / `_organic` (TECH High/Medium/Low, BIO Medium/Low/High, VOID Low/High/Medium; all Medium = no lean), `_ownResourceWeight` 2 | MapContentSettings, LevelBuilder (the resource lean reaches the loot, drops and resource nodes the level places or spawns in the faction's rooms; no scene wiring) |
