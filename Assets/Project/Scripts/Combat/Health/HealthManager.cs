@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using CGD.Items;
 using CGD.Meters;
@@ -22,6 +23,7 @@ namespace CGD.Combat
         private float _currentHealth;
         private float _plating;
         private Meter _shield;
+        private readonly Dictionary<object, float> _armorReductions = new();
         private float _armorReductionPercent;
         private StatusEffectController _statusEffects;
         private IDamageInterceptor[]   _interceptors = System.Array.Empty<IDamageInterceptor>();
@@ -75,10 +77,17 @@ namespace CGD.Combat
         public DamageSource LastHitSource { get; private set; }
         public Vector3      LastHitPoint  { get; private set; }
 
-        public float ArmorReductionPercent
+        public float ArmorReductionPercent => _armorReductionPercent;
+
+        // Each source (an Ice or Cryo effect) keeps its own reduction, and the strongest applies.
+        public void SetArmorReduction(object source, float fraction)
         {
-            get => _armorReductionPercent;
-            set => _armorReductionPercent = Mathf.Clamp01(value);
+            if (fraction > 0f) _armorReductions[source] = Mathf.Clamp01(fraction);
+            else if (!_armorReductions.Remove(source)) return;
+
+            _armorReductionPercent = 0f;
+            foreach (float reduction in _armorReductions.Values)
+                _armorReductionPercent = Mathf.Max(_armorReductionPercent, reduction);
         }
 
         public event Action        OnChanged;

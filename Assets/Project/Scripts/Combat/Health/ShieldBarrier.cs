@@ -37,7 +37,8 @@ namespace CGD.Combat
         public void StopEveryHit() => _stopsEveryHit = true;
 
         public float Armor => 0f;
-        public float ArmorReductionPercent { get => 0f; set { } }
+        public float ArmorReductionPercent => 0f;
+        public void SetArmorReduction(object source, float fraction) { }
         public float MaxHealth => 0f;
 
         public void TakeDamage(DamageInfo info) => Absorbed?.Invoke(info.RawDamage);

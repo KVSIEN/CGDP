@@ -106,7 +106,8 @@ namespace CGD.Tests
             public readonly List<float> Taken = new();
 
             public float Armor => 0f;
-            public float ArmorReductionPercent { get; set; }
+            public float ArmorReductionPercent => 0f;
+            public void SetArmorReduction(object source, float fraction) { }
             public float MaxHealth => 100f;
             public void TakeDamage(DamageInfo info) => Taken.Add(info.RawDamage);
         }

@@ -19,7 +19,8 @@ namespace CGD.Combat
         private float _endsAt;
 
         public float Armor => 0f;
-        public float ArmorReductionPercent { get => 0f; set { } }
+        public float ArmorReductionPercent => 0f;
+        public void SetArmorReduction(object source, float fraction) { }
         public float MaxHealth => _maxHealth;
 
         // The zone lasts as long as `zoneSettings.Duration`, or until the totem is destroyed.

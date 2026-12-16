@@ -101,7 +101,7 @@
 - **Lightning** — jumps from the target to nearby characters on the same side, weaker with each jump; more stacks mean more jumps
 - **Shock** — jolts the target every so often for a little lightning damage (extra against shields) and a split-second stun that cuts off whatever it was doing; reapplying refreshes it
 - **Cryo** — a chill (an Ice variant without the freeze): each stack slows and makes the target more brittle — armour counts for less against every hit it takes; stacks wear off one at a time
-- A Slow never cancels a Cryo's (or Ice's) armour loss when they land on the same target or wear off
+- Armour loss from Ice and Cryo on the same target doesn't fight: each keeps its own and the strongest counts, and one wearing off leaves the other's (a Slow never touches it)
 - Every faction agent and the player can be hit by all of them, and the player sees them on the status HUD
 - Each effect chooses how repeat hits stack: refresh the timer, add stacks on one timer, or give every stack its own timer
 - Characters can be made immune to specific effects

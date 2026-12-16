@@ -6,8 +6,8 @@ namespace CGD.Combat
     // Cryo, the plain Slow). The freeze thaws the stacks and is followed by a grace in which
     // build-up can't freeze again (StunGrace).
     // Stateless — Tick() recomputes from stack count, safe on shared assets.
-    // The target has one armor reduction, so only assets that reduce armor touch it: a
-    // slow-only chill landing alongside a Cryo would otherwise wipe the Cryo's reduction.
+    // Each asset keeps its own armor reduction on the target and the strongest applies, so a
+    // chill and a Cryo together, or one of them ending, never wipe the other's.
     [CreateAssetMenu(fileName = "IceEffect", menuName = "CGD/Combat/Status Effects/Ice")]
     public class IceEffect : StatusEffect
     {
@@ -50,12 +50,12 @@ namespace CGD.Combat
 
             float armorReduction = clampedStacks * ArmorReductionPerStack * potency;
             if (stunned) armorReduction += StunArmorReductionBonus;
-            target.Damageable.ArmorReductionPercent = armorReduction;
+            target.Damageable.SetArmorReduction(this, armorReduction);
         }
 
         public override void OnRemoved(StatusEffectController target)
         {
-            if (ReducesArmor) target.Damageable.ArmorReductionPercent = 0f;
+            if (ReducesArmor) target.Damageable.SetArmorReduction(this, 0f);
 
             if (target.Stunnable != null)
                 target.Stunnable.ClearSlow(this);
