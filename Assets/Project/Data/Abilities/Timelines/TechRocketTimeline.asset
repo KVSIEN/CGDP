@@ -26,7 +26,7 @@ MonoBehaviour:
     version: 2
     RefIds:
     - rid: 1000
-      type: {class: SpawnProjectileEvent, ns: CGD.Abilities, asm: CGD.Runtime}
+      type: {class: SpawnProjectileEvent, ns: CGD.Combat, asm: CGD.Runtime}
       data:
         _startFrame: 0
         _prefab: {fileID: 2100000000000000001, guid: 134315cc9e5340b8add0a813ae9f4853, type: 3}

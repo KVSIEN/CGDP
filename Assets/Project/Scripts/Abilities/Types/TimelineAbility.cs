@@ -15,6 +15,9 @@ namespace CGD.Abilities
         [Tooltip("Enemies: WorldOffset events land on the point the caster aims at (its target) when there is no selector. Off = they land on the caster")]
         public bool UseAimPoint;
 
+        [Tooltip("Only castable with a point to aim at (an enemy with a target to throw it at)")]
+        public bool NeedsAimPoint;
+
         [Tooltip("AI perception noise emitted when the ability fires (0 = silent).")]
         [Min(0f)]
         public float NoiseRadius;
@@ -26,6 +29,7 @@ namespace CGD.Abilities
         public override bool CanExecute(AbilityContext ctx)
         {
             if (Timeline == null || (ctx.Timeline != null && ctx.Timeline.IsPlaying)) return false;
+            if (NeedsAimPoint && !ctx.HasAimPoint) return false;
             if (Timeline.Events == null) return true;
 
             // What it can't be cast without comes first: one unmet requirement is the end of it.

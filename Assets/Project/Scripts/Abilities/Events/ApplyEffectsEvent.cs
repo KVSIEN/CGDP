@@ -61,6 +61,8 @@ namespace CGD.Abilities
         [SerializeField] private StatModifierPreset _buff;
         [Tooltip("Game seconds the buff lasts")]
         [SerializeField, Min(0.1f)] private float _buffSeconds = 6f;
+        [Tooltip("Health the buff adds comes filled, rather than missing (gone again when the buff ends)")]
+        [SerializeField] private bool _chargeAddedHealth;
         [Tooltip("Shield capacity the buff adds comes charged, rather than empty to recharge (gone again when the buff ends)")]
         [SerializeField] private bool _chargeAddedShield;
         [Tooltip("Plating capacity the buff adds comes fitted, rather than empty to be repaired (gone again when the buff ends)")]
@@ -156,10 +158,12 @@ namespace CGD.Abilities
 
         private void AddBuff(HealthManager target, CharacterStats stats, float power)
         {
+            float healthBefore  = target.MaxHealth;
             float shieldBefore  = target.MaxShield;
             float platingBefore = target.MaxPlating;
             stats.AddTimed(_buff, _buffSeconds * PowerFor(PowerScaling.BuffTime, power),
                            PowerFor(PowerScaling.BuffStrength, power));
+            if (_chargeAddedHealth)  target.Heal(target.MaxHealth - healthBefore);
             if (_chargeAddedShield)  target.RestoreShield(target.MaxShield - shieldBefore);
             if (_chargeAddedPlating) target.RestorePlating(target.MaxPlating - platingBefore);
         }

@@ -9,9 +9,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ce3c35f756374ceb96f52776b45c6da6, type: 3}
+  m_Script: {fileID: 11500000, guid: e40f460a9591471591a279d276d7dffa, type: 3}
   m_Name: VoidFrostGroundAbility
-  m_EditorClassIdentifier: CGD.Runtime::CGD.Abilities.ConeZoneAbility
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Abilities.TimelineAbility
   DisplayName: Frost Ground
   SlotColor: {r: 0.55, g: 0.8, b: 1, a: 1}
   Cooldown: 12
@@ -23,27 +23,7 @@ MonoBehaviour:
     ShowArea: 0
     GroundRing: 0
     Trail: 0
-  ZonePrefab: {fileID: 7100000000000000001, guid: cda61e22cff245f28419d5aa6ec25518, type: 3}
-  Length: 18
-  NearRadius: 2.5
-  FarRadius: 7
-  Patches: 6
-  Zone:
-    Radius: 3
-    Duration: 6
-    TickInterval: 0.5
-    DamagePerTick: 2
-    DamageType: 0
-    ArmorPenetration: 0
-    Color: {r: 0.6, g: 0.88, b: 1, a: 0.25}
-    Glow: 0
-    EntryNoiseRadius: 0
-    ShieldSiphon: 0
-  HitMask:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  OnHitEffects:
-  - Effect: {fileID: 11400000, guid: ab35a62d143e4a45b9c91538377131e6, type: 2}
-    Chance: 1
-    Potency: 1.5
-    Duration: 1.5
+  Timeline: {fileID: 11400000, guid: 180d4e67e244432193381a35b5133cd9, type: 2}
+  Targeting: {fileID: 0}
+  UseAimPoint: 0
+  NoiseRadius: 0

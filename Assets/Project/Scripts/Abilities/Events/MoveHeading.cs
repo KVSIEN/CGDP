@@ -11,6 +11,8 @@ namespace CGD.Abilities
         TowardTarget,
         [Tooltip("Away from the target: a retreat (falls back to Aim without one)")]
         AwayFromTarget,
+        [Tooltip("The way the caster itself faces, whatever it aims at: to dash away it has to turn its back first")]
+        Facing,
     }
 
     internal static class MoveHeadings
@@ -20,6 +22,13 @@ namespace CGD.Abilities
         {
             targetDistance = float.PositiveInfinity;
             Vector3 from = ctx.Caster.CasterTransform.position;
+
+            if (heading == MoveHeading.Facing)
+            {
+                Vector3 facing = ctx.Caster.CasterTransform.forward;
+                facing.y = 0f;
+                return facing.normalized;
+            }
 
             if (heading != MoveHeading.Aim && TryGetTarget(ctx, out Vector3 target))
             {

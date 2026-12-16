@@ -9,6 +9,8 @@ namespace CGD.Combat
         public Vector3 Forward;
         public Vector3 Up;
         public Transform SourceRoot;
+        // Whoever plays the timeline, for events that pay something back to them (a zone's shield siphon). Null when unknown.
+        public HealthManager Owner;
 
         public Vector3 TargetPoint;
         public bool HasTarget;

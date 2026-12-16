@@ -9,9 +9,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b51695d0e0964d0094e7ce097f927b52, type: 3}
+  m_Script: {fileID: 11500000, guid: e40f460a9591471591a279d276d7dffa, type: 3}
   m_Name: VoidRiftAbility
-  m_EditorClassIdentifier: CGD.Runtime::CGD.Abilities.ZoneAbility
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Abilities.TimelineAbility
   DisplayName: Void Rift
   SlotColor: {r: 0.43, g: 0.38, b: 0.85, a: 1}
   Cooldown: 14
@@ -24,24 +24,8 @@ MonoBehaviour:
     GroundRing: 0
     Trail: 0
     Pose: 1
-  ZonePrefab: {fileID: 7100000000000000001, guid: cda61e22cff245f28419d5aa6ec25518, type: 3}
+  Timeline: {fileID: 11400000, guid: 6d36996211004179b68811e2503e6caa, type: 2}
+  Targeting: {fileID: 0}
+  UseAimPoint: 1
   NeedsAimPoint: 1
-  Zone:
-    Radius: 4
-    Duration: 6
-    TickInterval: 0.5
-    DamagePerTick: 4
-    DamageType: 1
-    ArmorPenetration: 0
-    Color: {r: 0.55, g: 0.25, b: 1, a: 0.5}
-    Glow: 2
-    EntryNoiseRadius: 0
-    ShieldSiphon: 0.75
-  HitMask:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  OnHitEffects:
-  - Effect: {fileID: 11400000, guid: b50232d06a0546fdbb18573d1525a428, type: 2}
-    Chance: 1
-    Potency: 1
-    Duration: 0
+  NoiseRadius: 0

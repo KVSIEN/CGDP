@@ -27,6 +27,7 @@ namespace CGD.Abilities
                 Forward       = _cameraTransform.forward,
                 Up            = _cameraTransform.up,
                 SourceRoot    = abilityCtx.CasterTransform.root,
+                Owner         = abilityCtx.Health,
                 Source        = abilityCtx.Source,
                 HitMask       = timeline.HitMask,
                 HasTarget     = targetPoint.HasValue,

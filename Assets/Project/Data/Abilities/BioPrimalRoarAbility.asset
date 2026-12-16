@@ -9,9 +9,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a008e910589abb3ce66514ff695e823b, type: 3}
+  m_Script: {fileID: 11500000, guid: e40f460a9591471591a279d276d7dffa, type: 3}
   m_Name: BioPrimalRoarAbility
-  m_EditorClassIdentifier: CGD.Runtime::CGD.Abilities.RoarAbility
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Abilities.TimelineAbility
   DisplayName: Primal Roar
   SlotColor: {r: 0.4, g: 0.9, b: 0.3, a: 1}
   Cooldown: 35
@@ -23,7 +23,7 @@ MonoBehaviour:
     ShowArea: 0
     GroundRing: 0
     Trail: 0
-  Buff: {fileID: 11400000, guid: 2f97114401682b9f5b58030fbea112e3, type: 2}
-  Duration: 8
-  ChargeAddedShield: 0
-  RevealRadius: 40
+  Timeline: {fileID: 11400000, guid: ff72c24759ab41fe916d4a4e56ed38c2, type: 2}
+  Targeting: {fileID: 0}
+  UseAimPoint: 0
+  NoiseRadius: 0

@@ -9,9 +9,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b51695d0e0964d0094e7ce097f927b52, type: 3}
+  m_Script: {fileID: 11500000, guid: e40f460a9591471591a279d276d7dffa, type: 3}
   m_Name: BioSnareAbility
-  m_EditorClassIdentifier: CGD.Runtime::CGD.Abilities.ZoneAbility
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Abilities.TimelineAbility
   DisplayName: Barbed Snare
   SlotColor: {r: 0.35, g: 0.75, b: 0.2, a: 1}
   Cooldown: 14
@@ -23,28 +23,7 @@ MonoBehaviour:
     ShowArea: 0
     GroundRing: 0
     Trail: 0
-  ZonePrefab: {fileID: 7100000000000000001, guid: cda61e22cff245f28419d5aa6ec25518, type: 3}
-  NeedsAimPoint: 0
-  Zone:
-    Radius: 3
-    Duration: 5
-    TickInterval: 0.5
-    DamagePerTick: 1
-    DamageType: 1
-    ArmorPenetration: 0
-    Color: {r: 0.35, g: 0.75, b: 0.2, a: 0.5}
-    Glow: 2
-    EntryNoiseRadius: 18
-    ShieldSiphon: 0
-  HitMask:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  OnHitEffects:
-  - Effect: {fileID: 11400000, guid: ab35a62d143e4a45b9c91538377131e6, type: 2}
-    Chance: 1
-    Potency: 1
-    Duration: 1.5
-  - Effect: {fileID: 11400000, guid: f2a43b1c8de76a84490042e6d8d13b50, type: 2}
-    Chance: 1
-    Potency: 0.6
-    Duration: 6
+  Timeline: {fileID: 11400000, guid: 196d988d56474dffafeb60de8a88ff2b, type: 2}
+  Targeting: {fileID: 0}
+  UseAimPoint: 1
+  NoiseRadius: 0
