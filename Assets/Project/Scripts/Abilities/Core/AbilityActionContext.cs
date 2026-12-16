@@ -9,5 +9,9 @@ namespace CGD.Abilities
     public class AbilityActionContext : ActionContext
     {
         public AbilityContext Caster;
+
+        // What this cast's resource scaling and Ability Power gave it. Damage events read it through
+        // DamageScale; events that give something (a heal, a buff) opt in to it themselves.
+        public float Power => Caster != null ? Caster.Power : 1f;
     }
 }

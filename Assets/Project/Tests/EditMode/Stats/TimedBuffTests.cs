@@ -41,6 +41,33 @@ namespace CGD.Tests
         }
 
         [Test]
+        public void AStrengthScalesTheBuffsChangesAndLeavesTheShapeAlone()
+        {
+            _stats.AddTimed(_preset, 5f, 2f);
+
+            Assert.That(_stats.Resolve(ItemStat.Damage, 10f), Is.EqualTo(20f));
+        }
+
+        [Test]
+        public void AStrengthOfOneIsThePlainBuff()
+        {
+            _stats.AddTimed(_preset, 5f, 1f);
+
+            Assert.That(_stats.Resolve(ItemStat.Damage, 10f), Is.EqualTo(15f));
+        }
+
+        [Test]
+        public void AScaledRecastOfARefreshingPresetReplacesTheRunningCopy()
+        {
+            SetField("_refreshWhenReapplied", true);
+
+            _stats.AddTimed(_preset, 5f, 1f);
+            _stats.AddTimed(_preset, 5f, 3f);
+
+            Assert.That(_stats.Resolve(ItemStat.Damage, 10f), Is.EqualTo(25f));
+        }
+
+        [Test]
         public void ReapplyingARefreshingPresetRestartsItInsteadOfStacking()
         {
             SetField("_refreshWhenReapplied", true);

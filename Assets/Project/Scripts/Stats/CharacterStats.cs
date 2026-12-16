@@ -116,6 +116,29 @@ namespace CGD.Stats
             return _refreshing[preset] = AddTimed(preset.Modifiers, seconds);
         }
 
+        // The preset with its changes multiplied by `strength` (an Override keeps its value). Recasting a
+        // refreshing preset replaces the running copy, so a stronger cast takes over and a weaker one
+        // can't be stacked beside it.
+        public TimedModifier AddTimed(StatModifierPreset preset, float seconds, float strength)
+        {
+            if (preset == null || Mathf.Approximately(strength, 1f)) return AddTimed(preset, seconds);
+
+            TimedModifier scaled = AddTimed(Scaled(preset.Modifiers, strength), seconds);
+            if (!preset.RefreshWhenReapplied) return scaled;
+
+            if (_refreshing.TryGetValue(preset, out TimedModifier running) && running.IsActive) running.End();
+            return _refreshing[preset] = scaled;
+        }
+
+        private static IEnumerable<StatModifier> Scaled(StatModifier[] modifiers, float strength)
+        {
+            foreach (StatModifier modifier in modifiers)
+            {
+                if (modifier.Op != StatModifierOp.Override) modifier.Value *= strength;
+                yield return modifier;
+            }
+        }
+
         // A group of modifiers (e.g. a weapon perk's buff) for `seconds`, ending together.
         public TimedModifier AddTimed(IEnumerable<StatModifier> modifiers, float seconds)
         {

@@ -33,6 +33,10 @@ namespace CGD.Abilities
         [Tooltip("Also clears every status effect on each target")]
         [SerializeField] private bool _cleanse;
 
+        [Header("Power")]
+        [Tooltip("What the cast's power (Surge scaling, Ability Power) multiplies: the amounts restored, how long the buff lasts, how big it is. Status effects are not scaled")]
+        [SerializeField] private PowerScaling _scaledByPower = PowerScaling.None;
+
         [Header("Effects")]
         [Tooltip("Put on each target by their Chance (no damage behind them, so effects that scale with a hit's damage or need one do nothing)")]
         [SerializeField] private StatusEffectApplication[] _statusEffects;
@@ -88,14 +92,18 @@ namespace CGD.Abilities
         public void OnTick(ActionContext ctx) { }
         public void OnExit(ActionContext ctx) { }
 
-        private void AddBuff(HealthManager target, CharacterStats stats)
+        private void AddBuff(HealthManager target, CharacterStats stats, float power)
         {
             float shieldBefore  = target.MaxShield;
             float platingBefore = target.MaxPlating;
-            stats.AddTimed(_buff, _buffSeconds);
+            stats.AddTimed(_buff, _buffSeconds * PowerFor(PowerScaling.BuffTime, power),
+                           PowerFor(PowerScaling.BuffStrength, power));
             if (_chargeAddedShield)  target.RestoreShield(target.MaxShield - shieldBefore);
             if (_chargeAddedPlating) target.RestorePlating(target.MaxPlating - platingBefore);
         }
+
+        // The cast's power for a part this event scales by it; 1 for the parts it leaves as authored.
+        private float PowerFor(PowerScaling part, float power) => (_scaledByPower & part) != 0 ? power : 1f;
 
         private void ApplyTo(HealthManager target, ActionContext ctx) =>
             ApplyTo(target, _buff != null ? target.GetComponentInParent<CharacterStats>() : null, ctx);
@@ -104,8 +112,10 @@ namespace CGD.Abilities
         {
             if (target.IsDead) return;
 
-            HealthRestore.Apply(target, _heal, _shield, _plating, _cleanse);
-            if (_buff != null && stats != null) AddBuff(target, stats);
+            float power = (ctx as AbilityActionContext)?.Power ?? 1f;
+            float restore = PowerFor(PowerScaling.Restore, power);
+            HealthRestore.Apply(target, _heal * restore, _shield * restore, _plating * restore, _cleanse);
+            if (_buff != null && stats != null) AddBuff(target, stats, power);
             if (_statusEffects != null && target.TryGetComponent(out StatusEffectController status))
                 StatusEffectApplication.ApplyTo(status, _statusEffects, ctx.Source);
         }

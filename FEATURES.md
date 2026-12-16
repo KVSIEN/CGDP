@@ -458,6 +458,7 @@
   - **DashEvent** — dashes the caster: the player performs a dodge-style move (steered, with i-frames), an enemy dashes a set distance towards, away from or along its aim, stopping at walls and ledges
   - **BlinkEvent** — teleports the caster up to a distance along its aim, towards a picked target (landing short of it) or away from it, stopping at walls or the NavMesh edge and never over a drop
   - **ApplyEffectsEvent** — gives the caster, whoever the timeline has struck, or whoever a selector picks health, shield or plating back, a cleanse, status effects and a timed stat buff: a heal, a buff, a mark, a curse
+    - Its *Scaled By Power* choice lets a Surge-scaled or Ability-Power cast make the event stronger: the amounts restored, how long the buff lasts, how big its changes are, each ticked separately (damage events always scale). A stronger recast of a buff that refreshes replaces the running copy; status effects are not scaled
   - **ReflectEvent** — puts a reflect (deflect, parry, vengeance, absorb) up on the caster
   - **InvulnerableEvent** — the caster can't be hurt between two frames (a dash's i-frames, a channel's guard)
 - Any of the newer events can be set to go off *always*, *only if something has been hit so far* or *only if nothing has*: a strike that heals on hit, a dash that ends in a shield, a counter that follows only a miss
