@@ -280,8 +280,7 @@ namespace CGD.Combat
 
         // A base value with this character's stat modifiers (buffs, difficulty) applied,
         // for subclasses' MaxHealth/Armor. Unchanged when there's no CharacterStats.
-        protected float WithModifiers(ItemStat stat, float baseValue) =>
-            _stats != null ? _stats.Apply(stat, baseValue) : baseValue;
+        protected float WithModifiers(ItemStat stat, float baseValue) => _stats.Resolve(stat, baseValue);
 
         private void ApplyDamage(DamageInfo info, float multiplier, Vector3 point, bool isCritical)
         {

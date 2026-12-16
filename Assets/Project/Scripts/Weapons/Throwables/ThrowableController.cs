@@ -5,6 +5,7 @@ using CGD.Combat;
 using CGD.Core;
 using CGD.Input;
 using CGD.Player;
+using CGD.Stats;
 
 namespace CGD.Weapons
 {
@@ -29,6 +30,7 @@ namespace CGD.Weapons
         private PlayerMovement     _movement;
         private WeaponController   _weapon;
         private PlayerActionChannel _channel;
+        private CharacterStats     _stats;
         private Collider           _ownerCollider;
         private DamageSource       _damageSource;
         private bool               _aiming;
@@ -49,6 +51,7 @@ namespace CGD.Weapons
             _inventory = GetComponent<PlayerInventory>();
             TryGetComponent(out _movement);
             TryGetComponent(out _weapon);
+            _stats         = GetComponentInParent<CharacterStats>();
             _channel   = PlayerActionChannel.On(gameObject);
             _ownerCollider = GetComponent<Collider>();
             _damageSource  = DamageSource.Of(gameObject);
@@ -128,7 +131,8 @@ namespace CGD.Weapons
         private Vector3 LaunchVelocity(GrenadeData data)
         {
             Vector3 mover = _movement != null ? _movement.Velocity : Vector3.zero;
-            return data.LaunchVelocity(_camera.transform.forward, _camera.transform.right, data.Charge(_heldTime), mover);
+            return data.LaunchVelocity(_camera.transform.forward, _camera.transform.right, data.Charge(_heldTime), mover,
+                PlayerStatRules.ThrowSpeed(_stats));
         }
 
         private bool WeaponKeyPressed()

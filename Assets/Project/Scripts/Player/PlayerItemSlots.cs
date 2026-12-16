@@ -60,12 +60,14 @@ namespace CGD.Player
 
         private ConsumableDefinition _using;
         private float _remaining;
+        // The running use's full length, with the user's ItemUseTime stat applied when it began.
+        private float _useTime;
 
         public IReadOnlyList<ItemDefinition> Slots => _slots;
         public ConsumableDefinition Using => _using;
         public bool IsUsing => _using != null;
         // 0..1 through the current use.
-        public float UseProgress => IsUsing && _using.CastTime > 0f ? 1f - _remaining / _using.CastTime : 0f;
+        public float UseProgress => IsUsing && _useTime > 0f ? 1f - _remaining / _useTime : 0f;
         // 1 when consumables are usable; rises from 0 while the shared cooldown runs.
         public float CooldownRatio => _sharedCooldown.Ratio;
         public bool  OnCooldown    => !_sharedCooldown.IsReady;
@@ -220,7 +222,7 @@ namespace CGD.Player
             if (_health != null && _health.IsDead) return false;
 
             _using     = item;
-            _remaining = item.CastTime;
+            _remaining = _useTime = item.CastTime * PlayerStatRules.ItemUseTime(_stats);
             UseStarted?.Invoke(item);
             _channel.ReportStarted(PlayerActionKind.Item);
             if (_remaining <= 0f) Finish();
@@ -256,7 +258,7 @@ namespace CGD.Player
 
         private void Apply(ConsumableDefinition item)
         {
-            if (item.Heal > 0f && _health != null) _health.Heal(item.Heal);
+            if (item.Heal > 0f && _health != null) _health.Heal(item.Heal * PlayerStatRules.HealingPower(_stats));
             if (item.Cleanse && _statusEffects != null) _statusEffects.Clear();
             if (item.Buff != null && _stats != null) _stats.AddTimed(item.Buff, item.BuffDuration);
 

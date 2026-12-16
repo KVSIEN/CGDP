@@ -1,4 +1,3 @@
-using UnityEngine;
 using CGD.Items;
 
 namespace CGD.Stats
@@ -11,13 +10,10 @@ namespace CGD.Stats
         private const float MinSpeedScale = 0.1f;
         private const float MinScale      = 0.25f;
 
-        public static float Speed(ModifierSet<ItemStat> stats)         => Resolve(stats, ItemStat.MovementSpeed, MinSpeedScale);
-        public static float JumpHeight(ModifierSet<ItemStat> stats)    => Resolve(stats, ItemStat.JumpHeight,    MinScale);
-        public static float DodgeDistance(ModifierSet<ItemStat> stats) => Resolve(stats, ItemStat.DodgeDistance, MinScale);
-        public static float DodgeCooldown(ModifierSet<ItemStat> stats) => Resolve(stats, ItemStat.DodgeCooldown, MinSpeedScale);
-        public static float ClimbSpeed(ModifierSet<ItemStat> stats)    => Resolve(stats, ItemStat.ClimbSpeed,    MinScale);
-
-        private static float Resolve(ModifierSet<ItemStat> stats, ItemStat stat, float floor) =>
-            stats == null ? 1f : Mathf.Max(floor, stats.Apply(stat, 1f));
+        public static float Speed(ModifierSet<ItemStat> stats)         => StatReading.Scale(stats, ItemStat.MovementSpeed, MinSpeedScale);
+        public static float JumpHeight(ModifierSet<ItemStat> stats)    => StatReading.Scale(stats, ItemStat.JumpHeight,    MinScale);
+        public static float DodgeDistance(ModifierSet<ItemStat> stats) => StatReading.Scale(stats, ItemStat.DodgeDistance, MinScale);
+        public static float DodgeCooldown(ModifierSet<ItemStat> stats) => StatReading.Scale(stats, ItemStat.DodgeCooldown, MinSpeedScale);
+        public static float ClimbSpeed(ModifierSet<ItemStat> stats)    => StatReading.Scale(stats, ItemStat.ClimbSpeed,    MinScale);
     }
 }

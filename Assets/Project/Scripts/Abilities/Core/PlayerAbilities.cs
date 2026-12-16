@@ -56,6 +56,8 @@ namespace CGD.Abilities
 
         private int   _castingSlot = -1;
         private float _castTimer;
+        // The running cast's full length, with the caster's CastTime stat applied when it began.
+        private float _castTotal;
 
         // Maps slot index to the matching GameAction
         private static readonly GameAction[] SlotActions =
@@ -148,10 +150,11 @@ namespace CGD.Abilities
                 _buffers[i].Clear();
                 ReportStarted(ability);
 
-                if (ability.CastTime > 0f)
+                float castTime = AbilityState.CastTimeOf(ability, _ctx.Stats);
+                if (castTime > 0f)
                 {
                     _castingSlot = i;
-                    _castTimer   = ability.CastTime;
+                    _castTimer   = _castTotal = castTime;
                 }
                 else
                 {
@@ -192,8 +195,7 @@ namespace CGD.Abilities
             get
             {
                 if (!IsCasting) return 0f;
-                float castTime = _slots[_castingSlot].CastTime;
-                return castTime > 0f ? 1f - _castTimer / castTime : 1f;
+                return _castTotal > 0f ? 1f - _castTimer / _castTotal : 1f;
             }
         }
 

@@ -411,7 +411,7 @@ namespace CGD.Weapons
         private float RoundsPerMinute => Mathf.Max(1f, Wielder(ItemStat.FireRate, _current.RoundsPerMinute));
 
         // A weapon value with the wielder's buffs and debuffs (e.g. a perk's faster reloads) applied.
-        private float Wielder(ItemStat stat, float value) => _stats != null ? _stats.Apply(stat, value) : value;
+        private float Wielder(ItemStat stat, float value) => _stats.Resolve(stat, value);
 
         // The cone shots land in, with spread perks and buffs applied.
         private float SpreadDeg(float adsT) =>

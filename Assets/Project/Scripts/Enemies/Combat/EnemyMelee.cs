@@ -78,7 +78,7 @@ namespace CGD.Enemies
             _cooldown.Reset();
         }
 
-        private float AttackSpeed => _stats != null ? Mathf.Max(0.1f, _stats.Apply(ItemStat.FireRate, 1f)) : 1f;
+        private float AttackSpeed => Mathf.Max(0.1f, _stats.Resolve(ItemStat.FireRate, 1f));
 
         // The combo's blow, or the single plain blow an enemy without one makes.
         private static MeleeBlow BlowAt(EnemyData data, int index)
@@ -103,7 +103,7 @@ namespace CGD.Enemies
             Vector3 center = self.position + Vector3.up + self.forward * blow.Reach;
             Reach.Gather(center, blow.Radius, _targetMask, ignore: self, shelterFrom: self.position + Vector3.up);
 
-            float damage = (_stats != null ? _stats.Apply(ItemStat.Damage, data.AttackDamage) : data.AttackDamage) * blow.DamageShare;
+            float damage = _stats.Resolve(ItemStat.Damage, data.AttackDamage) * blow.DamageShare;
             damage *= _ai.Ambush.Consume(out StatusEffectApplication[] ambushEffects);
             _ai.Reveal();
             var info = new DamageInfo(damage, source: _source,

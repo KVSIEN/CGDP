@@ -19,3 +19,5 @@ MonoBehaviour:
   _regenRate: 25
   _regenDelay: 1
   _exhaustionRecovery: 0.25
+  _capacityStat: 41
+  _regenStat: 42

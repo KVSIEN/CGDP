@@ -347,7 +347,7 @@ namespace CGD.Enemies
             _ai.NotifyFired();
 
             float damage = data.StepDamage(step);
-            if (_stats != null) damage = _stats.Apply(ItemStat.Damage, damage);
+            damage = _stats.Resolve(ItemStat.Damage, damage);
             var info = new DamageInfo(damage, type: data.ShotDamageType, source: _source,
                                   onHitEffects: data.ShotEffects);
             if (projectile)

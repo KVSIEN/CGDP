@@ -57,5 +57,27 @@ namespace CGD.Items
         DodgeCooldown     = 33,
         // How fast mantles and ladders are climbed.
         ClimbSpeed        = 34,
+
+        // Acting, as multipliers on the item's own (base 1). Read by PlayerStatRules.
+        // How long casting an ability (or a held tome) takes; lower is quicker.
+        CastTime          = 35,
+        // How long using a consumable takes; lower is quicker.
+        ItemUseTime       = 36,
+        // How much a consumable heals.
+        HealingPower      = 37,
+        // How fast a grenade leaves the hand, so how far it goes.
+        ThrowSpeed        = 38,
+
+        // Stealth, as multipliers (base 1). How far footsteps carry, and how plainly the eye
+        // picks the character out; lower is stealthier.
+        Noise             = 39,
+        Visibility        = 40,
+
+        // What a meter (MeterDefinition › Capacity Stat / Regen Stat) is built from, on top of
+        // its own capacity and regen rate: flat bonuses or percentages, like any other stat.
+        StaminaCapacity   = 41,
+        StaminaRegen      = 42,
+        ManaCapacity      = 43,
+        ManaRegen         = 44,
     }
 }

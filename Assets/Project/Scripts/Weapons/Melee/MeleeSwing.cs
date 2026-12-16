@@ -57,7 +57,7 @@ namespace CGD.Weapons
         private float Stat(ItemStat stat, float value)
         {
             if (_weapon != null) value = _weapon.Modify(stat, value);
-            return _stats != null ? _stats.Apply(stat, value) : value;
+            return _stats.Resolve(stat, value);
         }
 
         // `weapon` is the melee weapon swinging (null for a bash with fists, a gun or a shield);

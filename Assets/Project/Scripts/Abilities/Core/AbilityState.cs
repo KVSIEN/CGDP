@@ -29,9 +29,13 @@ namespace CGD.Abilities
         // Gear and buffs shorten cooldowns by CooldownReduction (0.1 = 10%), capped at 75%.
         public static float CooldownOf(Ability ability, CharacterStats stats)
         {
-            float reduction = stats != null ? Mathf.Clamp(stats.Apply(ItemStat.CooldownReduction, 0f), 0f, MaxCooldownReduction) : 0f;
+            float reduction = Mathf.Clamp(stats.Resolve(ItemStat.CooldownReduction, 0f), 0f, MaxCooldownReduction);
             return ability.Cooldown * (1f - reduction);
         }
+
+        // How long casting takes with the caster's CastTime stat (lower is quicker).
+        public static float CastTimeOf(Ability ability, CharacterStats stats) =>
+            ability.CastTime * PlayerStatRules.CastTime(stats);
 
         public bool HasCharge => Charges > 0;
 

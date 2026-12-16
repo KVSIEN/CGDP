@@ -45,10 +45,11 @@ namespace CGD.Artifacts
                 if (_state == null || _casting || !CanUse(ctx)) return false;
 
                 ctx.Abilities.ReportStarted(_state.Ability);
-                if (_state.Ability.CastTime > 0f)
+                float castTime = AbilityState.CastTimeOf(_state.Ability, ctx.Stats);
+                if (castTime > 0f)
                 {
                     _casting   = true;
-                    _castTimer = _state.Ability.CastTime;
+                    _castTimer = castTime;
                 }
                 else
                 {

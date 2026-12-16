@@ -1,5 +1,7 @@
 using System;
 using UnityEngine;
+using CGD.Items;
+using CGD.Stats;
 
 namespace CGD.Meters
 {
@@ -10,7 +12,7 @@ namespace CGD.Meters
     // (sprinting, suffocating) and takes whatever is left.
     public class Meter
     {
-        private readonly float _regenRate;
+        private float _regenRate;
         private readonly float _regenDelay;
         private readonly float _startRatio;
         private readonly float _exhaustionRecovery;
@@ -93,6 +95,18 @@ namespace CGD.Meters
         }
 
         // Restarts the regen delay, e.g. a shield that stops recharging whenever it's hit.
+        // Rebuilds the capacity and regen rate from `baseSettings` and the stats that scale them
+        // (ItemStat.None = that one stays as authored). Capacity keeps the filled share, so gear
+        // that adds stamina adds some to the tank.
+        public void ApplyStats(ModifierSet<ItemStat> modifiers, in MeterSettings baseSettings,
+                               ItemStat capacityStat, ItemStat regenStat)
+        {
+            if (modifiers == null) return;
+
+            if (capacityStat != ItemStat.None) SetMax(modifiers.Apply(capacityStat, baseSettings.Max));
+            if (regenStat != ItemStat.None)    _regenRate = modifiers.Apply(regenStat, baseSettings.RegenRate);
+        }
+
         public void SuppressRegen() => _regenTimer = _regenDelay;
 
         // Advances regen/decay. Returns true if the value changed.

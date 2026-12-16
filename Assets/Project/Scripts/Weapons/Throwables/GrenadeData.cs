@@ -128,10 +128,12 @@ namespace CGD.Weapons
             RangeMode == ThrowRangeMode.Fixed || ChargeTime <= 0f ? 1f : Mathf.Clamp01(heldSeconds / ChargeTime);
 
         // Where a throw at this charge sends the grenade: along the aim, lifted by the throw
-        // angle, plus a share of the thrower's own velocity.
-        public Vector3 LaunchVelocity(Vector3 aimForward, Vector3 aimRight, float charge, Vector3 throwerVelocity)
+        // angle, plus a share of the thrower's own velocity. `speedScale` is the thrower's
+        // ThrowSpeed stat.
+        public Vector3 LaunchVelocity(Vector3 aimForward, Vector3 aimRight, float charge, Vector3 throwerVelocity,
+                                      float speedScale = 1f)
         {
-            float speed = Mathf.Lerp(MinThrowSpeed, MaxThrowSpeed, Mathf.Clamp01(charge));
+            float speed = Mathf.Lerp(MinThrowSpeed, MaxThrowSpeed, Mathf.Clamp01(charge)) * speedScale;
             Vector3 direction = Quaternion.AngleAxis(-ThrowAngle, aimRight) * aimForward;
             return direction * speed + throwerVelocity * InheritVelocity;
         }

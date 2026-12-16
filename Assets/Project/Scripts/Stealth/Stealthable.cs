@@ -5,6 +5,7 @@ using UnityEngine.AI;
 using CGD.Combat;
 using CGD.Feedback;
 using CGD.Player;
+using CGD.Stats;
 
 namespace CGD.Stealth
 {
@@ -29,6 +30,7 @@ namespace CGD.Stealth
 
         private readonly StealthStatus _status = new();
         private HealthManager  _health;
+        private CharacterStats _stats;
         private PlayerMovement _movement;
         // Stands in for the player's movement on an AI character.
         private NavMeshAgent   _agent;
@@ -65,6 +67,7 @@ namespace CGD.Stealth
         {
             if (_settings == null) _settings = ScriptableObject.CreateInstance<StealthSettings>();
             TryGetComponent(out _health);
+            _stats = GetComponentInParent<CharacterStats>();
             TryGetComponent(out _movement);
             TryGetComponent(out _agent);
         }
@@ -146,18 +149,20 @@ namespace CGD.Stealth
 
         // How much of the character an observer's eye picks up (1 = plainly visible): crouching
         // and standing still make it slower to notice. Sight still needs a clear line.
+        // The Visibility stat scales it (gear, a buff).
         public float SightVisibility =>
-            (IsCrouching ? _settings.CrouchVisibility : 1f) * (IsMoving ? 1f : _settings.StillVisibility);
+            (IsCrouching ? _settings.CrouchVisibility : 1f) * (IsMoving ? 1f : _settings.StillVisibility)
+            * PlayerStatRules.Visibility(_stats);
 
         // How far its footsteps carry, as a multiple of a listener's hearing range: silent while
-        // standing still or in the air, quiet crouched, loud sprinting.
+        // standing still or in the air, quiet crouched, loud sprinting; the Noise stat scales it.
         public float FootstepLoudness
         {
             get
             {
                 if (!IsGrounded || !IsMoving) return 0f;
-                if (IsCrouching) return _settings.CrouchFootsteps;
-                return IsSprinting ? _settings.SprintFootsteps : 1f;
+                float stance = IsCrouching ? _settings.CrouchFootsteps : IsSprinting ? _settings.SprintFootsteps : 1f;
+                return stance * PlayerStatRules.Noise(_stats);
             }
         }
 
