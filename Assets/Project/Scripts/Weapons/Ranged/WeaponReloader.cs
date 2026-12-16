@@ -2,7 +2,6 @@ using System;
 using System.Collections;
 using UnityEngine;
 using CGD.Audio;
-using CGD.Items;
 using CGD.Player;
 using CGD.Stats;
 
@@ -79,7 +78,7 @@ namespace CGD.Weapons
         {
             Begin();
 
-            float perStep = Mathf.Max(0.05f, _stats.Resolve(ItemStat.ReloadTime, _weapon.ReloadTime) / D.LoadSteps(_weapon.MagazineSize));
+            float perStep = Mathf.Max(0.05f, CombatStatRules.ReloadTime(_stats, _weapon.ReloadTime) / D.LoadSteps(_weapon.MagazineSize));
             var wait = new WaitForSeconds(perStep);
             while (CanReload)
             {

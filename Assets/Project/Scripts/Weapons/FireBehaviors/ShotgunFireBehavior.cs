@@ -23,13 +23,7 @@ namespace CGD.Weapons
             int pellets = Mathf.Max(1, ctx.Data.PelletCount);
 
             // Every pellet of a shot flies identically, so the description is built once.
-            ProjectileShot shot = _projectilePellets && _prefab != null
-                ? new ProjectileShot(_prefab,
-                                     ProjectileSpeedOf(ctx),
-                                     ctx.Data.GetProjectileGravity(ctx.Charge),
-                                     ctx.Data.ProjectileLifetime,
-                                     ctx.Data.ProjectileInstantHitTime)
-                : default;
+            ProjectileShot shot = _projectilePellets && _prefab != null ? ShotOf(ctx, _prefab) : default;
 
             for (int i = 0; i < pellets; i++)
             {

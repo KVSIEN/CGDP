@@ -19,11 +19,7 @@ namespace CGD.Weapons
         {
             WeaponData d = ctx.Data;
             int arrows = Mathf.Max(1, d.PelletCount);
-            var shot = new ProjectileShot(_prefab,
-                                          ProjectileSpeedOf(ctx),
-                                          d.GetProjectileGravity(ctx.Charge),
-                                          d.ProjectileLifetime,
-                                          d.ProjectileInstantHitTime);
+            ProjectileShot shot = ShotOf(ctx, _prefab);
             if (!shot.IsValid) return;
 
             if (arrows == 1)

@@ -14,15 +14,6 @@ namespace CGD.Weapons
         [Tooltip("Prefab spawned for the travelling stage of the shot. Shared by every weapon that fires this projectile visual.")]
         [SerializeField] private Projectile _prefab;
 
-        public override void Execute(FireContext ctx)
-        {
-            WeaponData d = ctx.Data;
-            FireProjectileShot(ctx, ctx.Direction,
-                new ProjectileShot(_prefab,
-                                   ProjectileSpeedOf(ctx),
-                                   d.GetProjectileGravity(ctx.Charge),
-                                   d.ProjectileLifetime,
-                                   d.ProjectileInstantHitTime));
-        }
+        public override void Execute(FireContext ctx) => FireProjectileShot(ctx, ctx.Direction, ShotOf(ctx, _prefab));
     }
 }

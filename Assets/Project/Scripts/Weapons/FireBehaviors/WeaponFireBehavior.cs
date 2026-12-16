@@ -36,6 +36,15 @@ namespace CGD.Weapons
         protected static float ProjectileSpeedOf(in FireContext ctx) =>
             ctx.Data.GetProjectileSpeed(ctx.Charge) * Scale(ctx.ProjectileSpeedScale);
 
+        // How one round of this shot flies: the weapon's own ballistics at the shot's charge.
+        // Every round of a shot flies the same, so a multi-round behavior builds this once.
+        protected static ProjectileShot ShotOf(in FireContext ctx, Projectile prefab)
+        {
+            WeaponData d = ctx.Data;
+            return new ProjectileShot(prefab, ProjectileSpeedOf(ctx), d.GetProjectileGravity(ctx.Charge),
+                                      d.ProjectileLifetime, d.ProjectileInstantHitTime);
+        }
+
         // Scales left unset (0) count as 1, so a context built without them fires as authored.
         private static float Scale(float scale) => scale > 0f ? scale : 1f;
 
@@ -51,11 +60,7 @@ namespace CGD.Weapons
             bool  didHit = ShotRay.Cast(ctx.Origin, direction, out RaycastHit hit, range, ctx.Data.HitMask);
 
             if (ctx.DebugDraw)
-            {
-                Vector3 origin = ctx.Muzzle != null ? ctx.Muzzle.position : ctx.Origin;
-                Vector3 end    = didHit ? hit.point : origin + direction * range;
-                Debug.DrawLine(origin, end, didHit ? ctx.DebugHitColor : ctx.DebugMissColor, ctx.DebugLineDuration);
-            }
+                DrawShot(ctx, didHit ? hit.point : DebugOrigin(ctx) + direction * range, didHit);
 
             if (didHit) ApplyHitDamage(hit, ctx);
         }
@@ -91,14 +96,15 @@ namespace CGD.Weapons
             }
 
             if (ctx.DebugDraw)
-            {
-                Vector3 origin = ctx.Muzzle != null ? ctx.Muzzle.position : ctx.Origin;
-                bool    didHit = PiercedTargets.Count > 0 || end < range;
-                Debug.DrawLine(origin, ctx.Origin + direction * end,
-                               didHit ? ctx.DebugHitColor : ctx.DebugMissColor, ctx.DebugLineDuration);
-            }
+                DrawShot(ctx, ctx.Origin + direction * end, PiercedTargets.Count > 0 || end < range);
             PiercedTargets.Clear();
         }
+
+        // The debug line of a hitscan shot, from the muzzle when there is one.
+        private static Vector3 DebugOrigin(in FireContext ctx) => ctx.Muzzle != null ? ctx.Muzzle.position : ctx.Origin;
+
+        private static void DrawShot(in FireContext ctx, Vector3 end, bool didHit) =>
+            Debug.DrawLine(DebugOrigin(ctx), end, didHit ? ctx.DebugHitColor : ctx.DebugMissColor, ctx.DebugLineDuration);
 
         protected static void ApplyHitDamage(RaycastHit hit, in FireContext ctx)
         {
