@@ -1139,7 +1139,6 @@ MonoBehaviour:
   _blueprintMap: 1
   _coverMap: {fileID: 2100000903}
   _cullingCamera: {fileID: 330585545}
-  _cullHiddenRooms: 0
   _reinforcements: {fileID: 1482240653}
   _announceRooms: 1
   _sun: {fileID: 410087040}

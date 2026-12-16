@@ -73,10 +73,8 @@ namespace CGD.Level
         [SerializeField] private CoverMap _coverMap;
         [Tooltip("Once the NavMesh is built, let enemies hop the low cover (low inner walls, barriers, counters) where it saves them a walk round")]
         [SerializeField] private bool _vaultLowCover = true;
-        [Tooltip("Optional — the camera the player sees through. With it, rooms it can't see into through a doorway stop being drawn (RoomCuller), while Cull Hidden Rooms is on: their furniture always, their floors, walls and ceilings too where nothing shows over the walls (under ceilings or sky domes). /cull in the dev console switches it, to compare while profiling")]
+        [Tooltip("Optional — the camera the player sees through. With it, rooms it can't see into through a doorway stop being drawn (RoomCuller): their furniture always, their floors, walls and ceilings too where nothing shows over the walls (under ceilings or sky domes). Follows the camera's CameraCuller: while that is enabled rooms are culled, and /cull in the dev console switches both, to compare while profiling. A camera without one always culls")]
         [SerializeField] private Camera _cullingCamera;
-        [Tooltip("Stop drawing the furniture of rooms the culling camera can't see into. Can be switched during play, here or with /cull")]
-        [SerializeField] private bool _cullHiddenRooms;
         [Tooltip("Optional — the director's reinforcements, given the level's route so groups arrive in rooms ahead of the player in the build-up and behind them at the peak")]
         [SerializeField] private ReinforcementSpawner _reinforcements;
         [Tooltip("Name each room in the HUD feed (place, faction, tier) the first time the player walks in; in a gallery, every time, with its side, depth and fight type too. Needs a FeedbackPlayer in the scene")]
@@ -100,8 +98,9 @@ namespace CGD.Level
 
         // What was placed in each room, by node id (RoomPopulator.RoomObjects).
         private IReadOnlyDictionary<int, List<GameObject>> _roomObjects = new Dictionary<int, List<GameObject>>();
-        // Added when the level is built with a culling camera; follows Cull Hidden Rooms.
+        // Added when the level is built with a culling camera; follows the camera's CameraCuller.
         private RoomCuller _culler;
+        private CameraCuller _cameraCuller;
 
         // What was placed in the first room of this type (furniture, fixtures, its centrepiece);
         // empty when the level has none.
@@ -273,37 +272,32 @@ namespace CGD.Level
             _culler = gameObject.AddComponent<RoomCuller>();
             _culler.Begin(Layout, transform, _cullingCamera, playerRoom, populator.RoomObjects, shells);
             foreach (KeyValuePair<int, GameObject> room in air) _culler.AddFurniture(room.Key, room.Value);
-            _culler.enabled = _cullHiddenRooms;
+            if (_cullingCamera.TryGetComponent(out _cameraCuller))
+            {
+                _culler.enabled = _cameraCuller.enabled;
+                _cameraCuller.ActiveChanged += SetRoomCulling;
+            }
             if (!TryGetConsole(out DevCommands commands)) return _culler;
-            _cullingCamera.TryGetComponent(out CameraCuller viewCulling);
-            commands.Console.Register("cull", "[rooms|view]",
-                "Switch culling on or off, to compare while profiling: rooms out of sight (rooms), the camera's own view limits (view), or both",
-                args => ToggleCulling(args, viewCulling),
-                example: "/cull rooms", complete: (_, i) => i == 0 ? CullKinds : null);
+            commands.Console.Register("cull", "[on|off]",
+                "Switch culling on or off, to compare while profiling: the camera's view limits and the rooms out of sight",
+                ToggleCulling, example: "/cull off", complete: (_, i) => i == 0 ? OnOff : null);
             return _culler;
-        }
-
-        private static readonly string[] CullKinds = { "rooms", "view" };
-
-        // No argument switches both off if either is on, else both on, so one command always
-        // gives the unculled baseline and back.
-        private string ToggleCulling(string[] args, CameraCuller view)
-        {
-            string kind = args.Length > 0 ? args[0].ToLowerInvariant() : "";
-            if (kind != "" && kind != "rooms" && kind != "view") return "Use /cull, /cull rooms or /cull view.";
-            if (kind == "view" && view == null) return "The culling camera has no CameraCuller.";
-
-            bool anyOn = _cullHiddenRooms || (view != null && view.enabled);
-            if (kind != "view")  SetRoomCulling(kind == "rooms" ? !_cullHiddenRooms : !anyOn);
-            if (kind != "rooms" && view != null) view.enabled = kind == "view" ? !view.enabled : !anyOn;
-
-            return $"Rooms out of sight: {(_cullHiddenRooms ? "culled" : "drawn")}. Camera view limits: {(view != null && view.enabled ? "on" : "off")}.";
         }
 
         private void SetRoomCulling(bool on)
         {
-            _cullHiddenRooms = on;
-            _culler.enabled  = on;
+            if (_culler != null) _culler.enabled = on;
+        }
+
+        private static readonly string[] OnOff = { "on", "off" };
+
+        private string ToggleCulling(string[] args)
+        {
+            if (_cameraCuller == null) return "The culling camera has no CameraCuller.";
+            if (args.Length > 0 && args[0] != "on" && args[0] != "off") return "Use /cull, /cull on or /cull off.";
+
+            _cameraCuller.enabled = args.Length > 0 ? args[0] == "on" : !_cameraCuller.enabled;
+            return _cameraCuller.enabled ? "Culling on: rooms out of sight are no longer drawn." : "Culling off: every room is drawn.";
         }
 
         // The grass over rolling ground (World Form › Ground Cover), drawn instanced and hidden with
@@ -313,12 +307,6 @@ namespace CGD.Level
             var cover = gameObject.AddComponent<GroundCoverRenderer>();
             cover.Begin(Layout, transform, _cullingCamera, culler, LevelSeeds.GroundCover(Seed));
             if (!cover.enabled) Destroy(cover);
-        }
-
-        // Ticking Cull Hidden Rooms in the Inspector during play switches the culling straight away.
-        private void OnValidate()
-        {
-            if (_culler != null) _culler.enabled = _cullHiddenRooms;
         }
 
         // The dev console the level's commands go on: the player's, when it carries one.
@@ -475,7 +463,11 @@ namespace CGD.Level
                 bounds.size + Vector2.one * Margin * 2f);
         }
 
-        private void OnDestroy() => _assets.DestroyAll();
+        private void OnDestroy()
+        {
+            if (_cameraCuller != null) _cameraCuller.ActiveChanged -= SetRoomCulling;
+            _assets.DestroyAll();
+        }
 
         // The map covers exactly what the blueprint image does, so the image needs no scaling. A
         // level of several decks gets a plan of each, in one frame, and shows the plan of the deck
