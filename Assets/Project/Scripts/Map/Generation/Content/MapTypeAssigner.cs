@@ -436,8 +436,8 @@ namespace CGD.Map
         // An assigned room of `type` within `distance` connections.
         private bool HasAssignedWithin(int nodeId, MapNodeType type, int distance)
         {
-            foreach (var (id, steps) in MapGraphSearch.Distances(Graph, nodeId, includeShortcuts: true))
-                if (steps > 0 && steps <= distance && AssignedTypeAt(id) == type) return true;
+            foreach (var (id, steps) in MapGraphSearch.Distances(Graph, nodeId, includeShortcuts: true, maxSteps: distance))
+                if (steps > 0 && AssignedTypeAt(id) == type) return true;
             return false;
         }
 

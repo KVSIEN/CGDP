@@ -103,8 +103,8 @@ namespace CGD.Map
             int spacing = rule != null ? System.Math.Max(rule.MinSpacing, rule.AllowAdjacentSameType ? 0 : 2) : 0;
             if (spacing <= 1) return true;
 
-            foreach (var (id, steps) in MapGraphSearch.Distances(Graph, nodeId, includeShortcuts: true))
-                if (steps > 0 && steps < spacing && Graph.TryGetNode(id, out MapNode other) && other.Type == MapNodeType.Workshop)
+            foreach (var (id, steps) in MapGraphSearch.Distances(Graph, nodeId, includeShortcuts: true, maxSteps: spacing - 1))
+                if (steps > 0 && Graph.TryGetNode(id, out MapNode other) && other.Type == MapNodeType.Workshop)
                     return false;
             return true;
         }

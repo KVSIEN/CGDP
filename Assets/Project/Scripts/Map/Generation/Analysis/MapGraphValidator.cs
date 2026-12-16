@@ -252,8 +252,8 @@ namespace CGD.Map
 
         private static bool HasSameTypeWithin(MapGraph graph, MapNode node, int distance)
         {
-            foreach (var (id, steps) in MapGraphSearch.Distances(graph, node.Id, includeShortcuts: true))
-                if (steps > 0 && steps <= distance && graph.TryGetNode(id, out MapNode other) && other.Type == node.Type)
+            foreach (var (id, steps) in MapGraphSearch.Distances(graph, node.Id, includeShortcuts: true, maxSteps: distance))
+                if (steps > 0 && graph.TryGetNode(id, out MapNode other) && other.Type == node.Type)
                     return true;
             return false;
         }
