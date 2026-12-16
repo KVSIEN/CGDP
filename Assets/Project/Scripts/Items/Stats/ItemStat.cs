@@ -4,8 +4,8 @@ namespace CGD.Items
     // Shared entries (crit, status) are deliberately one value so a stat means the
     // same thing wherever it appears.
     //
-    // Values are explicit and contiguous: explicit so reordering can't corrupt
-    // serialized assets, contiguous so StatBlock can index by (int)stat.
+    // Values are explicit, so reordering can't corrupt serialized assets, and arrays indexed
+    // by (int)stat are sized by the highest value (ItemStatTraits.Count), so a gap is harmless.
     // Append new stats at the end and bump nothing else.
     public enum ItemStat
     {
@@ -48,5 +48,14 @@ namespace CGD.Items
         // hold takes, and how far its noise carries.
         SearchTime        = 29,
         SearchNoise       = 30,
+
+        // Movement, as multipliers on the player's own (base 1: +0.1 = 10% more). Perks, buffs and
+        // abilities add them; gear doesn't roll them. Read by MovementModifiers.
+        JumpHeight        = 31,
+        // How far a dodge carries (its speed), and how long its cooldown takes (lower is better).
+        DodgeDistance     = 32,
+        DodgeCooldown     = 33,
+        // How fast mantles and ladders are climbed.
+        ClimbSpeed        = 34,
     }
 }

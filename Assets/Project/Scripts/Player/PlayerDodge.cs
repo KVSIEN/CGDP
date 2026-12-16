@@ -82,7 +82,7 @@ namespace CGD.Player
             _channel  = PlayerActionChannel.On(gameObject);
             _motion.Ended += cooldown =>
             {
-                if (!_fromAbility) _cooldown.Start(cooldown);
+                if (!_fromAbility) _cooldown.Start(cooldown * _movement.Modifiers.DodgeCooldown);
             };
         }
 
@@ -139,6 +139,7 @@ namespace CGD.Player
 
             if (_motion.Tick(dt, Flat(_movement.MoveDirection), out Vector2 velocity))
             {
+                velocity *= _movement.Modifiers.DodgeDistance;
                 float y = _motion.Stage.IgnoreGravity ? 0f : _rb.linearVelocity.y;
                 _rb.linearVelocity = new Vector3(velocity.x, y, velocity.y);
             }

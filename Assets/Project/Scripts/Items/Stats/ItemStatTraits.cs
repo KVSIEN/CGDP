@@ -11,7 +11,17 @@ namespace CGD.Items
     // readable as plain numbers.
     public static class ItemStatTraits
     {
-        public static readonly int Count = Enum.GetValues(typeof(ItemStat)).Length;
+        // Length of an array indexed by (int)stat: one past the highest value, not the number of
+        // values, since the enum has gaps (an array sized by the count was too short for the last stat).
+        public static readonly int Count = CountStats();
+
+        private static int CountStats()
+        {
+            int highest = 0;
+            foreach (ItemStat stat in Enum.GetValues(typeof(ItemStat)))
+                highest = Math.Max(highest, (int)stat);
+            return highest + 1;
+        }
 
         public static bool LowerIsBetter(ItemStat stat) => stat switch
         {

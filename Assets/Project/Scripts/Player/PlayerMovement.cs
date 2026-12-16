@@ -2,7 +2,6 @@ using UnityEngine;
 using CGD.Combat;
 using CGD.Input;
 using CGD.Interaction;
-using CGD.Items;
 using CGD.Meters;
 using CGD.Settings;
 using CGD.Stats;
@@ -33,12 +32,11 @@ namespace CGD.Player
         [SerializeField] private bool _isGrounded;
         [SerializeField] private bool _isCrouching;
         [SerializeField] private bool _isSprinting;
-        [SerializeField] private bool _isSliding;
 
         public bool IsGrounded  => _isGrounded;
         public bool IsCrouching => _isCrouching;
         public bool IsSprinting => _isSprinting;
-        public bool IsSliding   => _isSliding;
+        public bool IsSliding   => _slide.IsActive;
         public bool IsMantling  => _mantle.IsMantling;
         public bool IsClimbing  => _climb.IsClimbing;
         public Vector3 Velocity => _rb.linearVelocity;
@@ -54,6 +52,8 @@ namespace CGD.Player
         // The view the player moves relative to; shared with the mantle and abilities.
         public Transform CameraTransform => _cameraTransform;
         public PlayerMovementSettings Settings => _settings;
+        // What scales this player's movement (stats, slows), shared with the dodge and mantle.
+        public MovementModifiers Modifiers => _modifiers;
 
         private Rigidbody _rb;
         private CapsuleCollider _col;
@@ -62,8 +62,9 @@ namespace CGD.Player
         private PlayerMantle _mantle;
         private LadderClimb _climb;
         private Stunnable _stunnable;
-        private CharacterStats _stats;
         private MeterSet _meters;
+        private MovementModifiers _modifiers;
+        private SlideMotion _slide;
 
         private float _coyoteTimer;
         private float _jumpBufferTimer;
@@ -73,8 +74,6 @@ namespace CGD.Player
         // the moment the shooting stops.
         private bool _sprintInterrupted;
         private bool _slideQueued;
-        private float _slideTimer;
-        private Vector3 _slideDirection;
         private Vector3 _moveDirection;
         private Rigidbody _groundRb;
         // The lift under the player's feet, if they stand on one (its body is kinematic, so its
@@ -85,9 +84,6 @@ namespace CGD.Player
         private float _takeoffSpeed;
         private PhysicsMaterial _noFriction;
 
-        // MovementSpeed from gear and buffs, on a base of 1 (+0.08 = 8% faster).
-        private float SpeedMultiplier => _stats != null ? Mathf.Max(0.1f, _stats.Apply(ItemStat.MovementSpeed, 1f)) : 1f;
-
         private void Awake()
         {
             _rb     = GetComponent<Rigidbody>();
@@ -97,7 +93,9 @@ namespace CGD.Player
             _mantle = GetComponent<PlayerMantle>();
             _climb  = new LadderClimb(_rb);
             _stunnable = GetComponent<Stunnable>();
-            _stats     = GetComponentInParent<CharacterStats>();
+            _slide     = new SlideMotion(_settings);
+            var stats  = GetComponentInParent<CharacterStats>();
+            _modifiers = new MovementModifiers(stats != null ? stats.Modifiers : null, () => _stunnable.SpeedMultiplier);
             TryGetComponent(out _meters);
 
             _rb.freezeRotation = true;
@@ -128,7 +126,7 @@ namespace CGD.Player
             _rb.useGravity     = true;
             _rb.linearVelocity = new Vector3(0f, Mathf.Min(0f, _rb.linearVelocity.y), 0f);
             _isSprinting = false;
-            _isSliding   = false;
+            _slide.Stop();
         }
 
         private void OnDestroy()
@@ -164,8 +162,7 @@ namespace CGD.Player
 
             if (_input.WasPressed(GameAction.Crouch) && IsGrounded && GameSettings.Current.SlideEnabled)
             {
-                Vector3 hv = HorizontalVelocity;
-                if (hv.magnitude >= _settings.SprintSpeed * 0.75f)
+                if (_slide.CanStart(HorizontalVelocity.magnitude, _modifiers.Speed))
                     _slideQueued = true;
             }
         }
@@ -173,6 +170,7 @@ namespace CGD.Player
         private void FixedUpdate()
         {
             _jumpedThisStep = false;
+            _modifiers.Refresh();
             HandleCrouch();
             CheckGround();
 
@@ -252,39 +250,20 @@ namespace CGD.Player
 
             _mantleBufferTimer = 0f;
             _jumpBufferTimer   = 0f;
-            _isSliding         = false;
+            _slide.Stop();
         }
 
         private void HandleSlide()
         {
             if (_slideQueued && IsGrounded)
             {
-                _isSliding = true;
-                _slideTimer = _settings.SlideDuration;
-                Vector3 horiz = HorizontalVelocity;
-                _slideDirection = horiz.magnitude > 0.1f
-                    ? horiz.normalized
-                    : Vector3.ProjectOnPlane(_cameraTransform.forward, Vector3.up).normalized;
-                float boostedSpeed = Mathf.Max(horiz.magnitude, _settings.SprintSpeed) + _settings.SlideBoost;
-                _rb.linearVelocity = new Vector3(
-                    _slideDirection.x * boostedSpeed,
-                    _rb.linearVelocity.y,
-                    _slideDirection.z * boostedSpeed);
+                Vector3 forward = Vector3.ProjectOnPlane(_cameraTransform.forward, Vector3.up).normalized;
+                Vector3 launch  = _slide.Start(HorizontalVelocity, forward, _modifiers.Speed);
+                _rb.linearVelocity = new Vector3(launch.x, _rb.linearVelocity.y, launch.z);
             }
             _slideQueued = false;
 
-            if (!IsSliding) return;
-
-            _slideTimer -= Time.fixedDeltaTime;
-
-            Vector3 current = HorizontalVelocity;
-            if (_slideTimer <= 0f
-                || current.magnitude < _settings.SlideMinSpeed
-                || !_input.GetAction(GameAction.Crouch)
-                || !IsGrounded)
-            {
-                _isSliding = false;
-            }
+            _slide.Tick(HorizontalVelocity.magnitude, _input.GetAction(GameAction.Crouch), IsGrounded, Time.fixedDeltaTime);
         }
 
         private void HandleMovement()
@@ -326,7 +305,7 @@ namespace CGD.Player
         }
 
         // The most a jump carries: a sprint plus a slide's boost. Keeps a dash or a blast from setting the pace of the whole jump.
-        private float MaxTakeoffSpeed => (_settings.SprintSpeed + _settings.SlideBoost) * SpeedMultiplier;
+        private float MaxTakeoffSpeed => (_settings.SprintSpeed + _settings.SlideBoost) * _modifiers.Speed;
 
         private void ApplyAirVelocity()
         {
@@ -335,21 +314,14 @@ namespace CGD.Player
             _rb.linearVelocity = new Vector3(next.x, _rb.linearVelocity.y, next.z);
         }
 
-        // Constant friction, so the slide keeps its pace and then runs out. A held direction bends
-        // it, which keeps it a way to move through a room and not only a way to stop.
+        // The slide's own rules (SlideMotion), applied relative to the ground so a moving platform
+        // carries the slider along.
         private void ApplySlideFriction()
         {
             Vector3 ground = GroundVelocity;
             var platformVelocity = new Vector3(ground.x, 0f, ground.z);
-            Vector3 slide = HorizontalVelocity - platformVelocity;
+            Vector3 slide = _slide.Step(HorizontalVelocity - platformVelocity, _moveDirection, Time.fixedDeltaTime);
 
-            if (_moveDirection.sqrMagnitude > 0.01f)
-            {
-                float maxRadians = _settings.SlideSteer * Mathf.Deg2Rad * Time.fixedDeltaTime;
-                slide = Vector3.RotateTowards(slide, _moveDirection, maxRadians, 0f);
-            }
-
-            slide = Vector3.MoveTowards(slide, Vector3.zero, _settings.SlideDeceleration * Time.fixedDeltaTime);
             Vector3 horizontal = slide + platformVelocity;
             _rb.linearVelocity = new Vector3(horizontal.x, _rb.linearVelocity.y, horizontal.z);
         }
@@ -368,7 +340,7 @@ namespace CGD.Player
                 : _settings.WalkSpeed;
             if (_input.GetAction(GameAction.AimDownSights))
                 stanceSpeed = Mathf.Min(stanceSpeed, _settings.AdsWalkSpeed);
-            return stanceSpeed * _stunnable.SpeedMultiplier * SpeedMultiplier;
+            return stanceSpeed * _modifiers.Speed;
         }
 
         private float CurrentAcceleration()
@@ -421,7 +393,7 @@ namespace CGD.Player
             if (_jumpBufferTimer > 0f && _coyoteTimer > 0f)
             {
                 // Off a rising lift the jump starts from its speed, so the cab doesn't catch the jumper up.
-                float v = Mathf.Sqrt(2f * _settings.JumpHeight * -Physics.gravity.y * _settings.GravityScale);
+                float v = Mathf.Sqrt(2f * _settings.JumpHeight * _modifiers.JumpHeight * -Physics.gravity.y * _settings.GravityScale);
                 _rb.linearVelocity = VelocityWithY(v + Mathf.Max(0f, GroundVelocity.y));
                 _jumpBufferTimer = 0f;
                 _coyoteTimer = 0f;
@@ -524,8 +496,8 @@ namespace CGD.Player
         {
             if (ladder == null || !CanAct) return false;
             StopExclusiveMotion();
-            _isSliding = false;
-            _climb.Start(ladder, _settings.ClimbSpeed);
+            _slide.Stop();
+            _climb.Start(ladder, _settings.ClimbSpeed * _modifiers.ClimbSpeed);
             return true;
         }
 

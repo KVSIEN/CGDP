@@ -182,7 +182,7 @@ namespace CGD.Player
         private float GetSpeed(float height)
         {
             float t = Mathf.InverseLerp(Settings.MantleMinHeight, Settings.MantleMaxHeight, height);
-            return Mathf.Max(0.01f, Settings.MantleSpeed * Settings.MantleSpeedByHeight.Evaluate(t));
+            return Mathf.Max(0.01f, Settings.MantleSpeed * Settings.MantleSpeedByHeight.Evaluate(t) * _movement.Modifiers.ClimbSpeed);
         }
     }
 }

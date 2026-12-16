@@ -90,7 +90,7 @@ the point under the crosshair, so in third person cover in front of the characte
 `HealthManager` → damage resolves in one place: region multiplier → armor → interceptors
 (a raised guard) → shield → health → `CombatEvents.Report`. Beside that, the shot reports
 `ImpactEvents` (surface effects) and `Noise` (enemies hear it). Stats flow in through
-`CharacterStats` (base data → equipment → presets → timed buffs).
+`CharacterStats` (base data → equipment → presets → timed buffs). The player's movement reads it (and `Stunnable`'s slow) through one `MovementModifiers`, refreshed once per physics step; add a movement source by modifying an `ItemStat`, not by touching the movement code.
 
 **An enemy notices you.** `EnemyAI` is a thin MonoBehaviour: it builds the plain classes that
 make up the enemy (`EnemyMotion` for speed and facing, `EnemyRouting` for paths, melee,
