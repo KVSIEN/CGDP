@@ -42,10 +42,13 @@ namespace CGD.Level
             Path      = path ?? Array.Empty<Vector2Int>();
         }
 
+        // The square of tiles within `half` of `centre`, each way.
+        public static RectInt SquareAround(Vector2Int centre, int half) => new(centre.x - half, centre.y - half, half * 2 + 1, half * 2 + 1);
+
         // A round site: the tiles within `radius` of `centre` (a plateau, a clearing). `built` is
         // shared by every site of the room, so each sees what the others put up.
         public static WorldSite Round(RoomStructure structure, SiteSlot slot, Vector2Int centre, int radius, Vector2 wayIn, List<RectInt> built) =>
-            new(structure, slot, new RectInt(centre.x - radius, centre.y - radius, radius * 2 + 1, radius * 2 + 1), centre, radius, wayIn, built, null);
+            new(structure, slot, SquareAround(centre, radius), centre, radius, wayIn, built, null);
 
         // A rectangular site (a lot, a stretch of street or alley), its centre the middle tile; a
         // lane's `path` runs along it, tile by tile.
