@@ -36,9 +36,13 @@ namespace CGD.Combat
 
             // Each target once a tick, however many of its hitboxes the beam crosses.
             Shapes.Clear();
+            Shapes.Cover = ctx.CoverMask;
             Shapes.Cast(ctx.Origin, ctx.Forward, _radius, _range, ctx.HitMask, ctx.SourceRoot);
-            foreach (ShapeHit hit in Shapes.Hits) Hitbox.ApplyHit(hit.Collider, info, hit.Point);
-            if (Shapes.Hits.Count > 0) ctx.HitAnything = true;
+            foreach (ShapeHit hit in Shapes.Hits)
+            {
+                Hitbox.ApplyHit(hit.Collider, info, hit.Point);
+                ctx.RecordHit(hit.Target);
+            }
 
             if (ctx.DebugDraw)
                 Debug.DrawRay(ctx.Origin, ctx.Forward * _range, Color.magenta, ctx.DebugDuration);

@@ -16,6 +16,7 @@ namespace CGD.Combat
         {
             _timeline = timeline;
             _ctx = ctx;
+            ctx.CoverMask = timeline.CoverMask;
             _frame = -1;
             _running = true;
 

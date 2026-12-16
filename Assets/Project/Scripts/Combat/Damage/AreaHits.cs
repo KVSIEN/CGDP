@@ -7,13 +7,8 @@ namespace CGD.Combat
     // many hitboxes it has there, through its collider nearest the centre. The raw colliders stay
     // readable for pushing loose bodies.
     //
-    // With a cover mask, only a target wholly behind cover is spared. Its body (every hitbox of it
-    // inside the sphere) is looked at from the centre at up to five points: the nearest point,
-    // the middle, the top and the two sides as seen from the centre. One clear line is enough,
-    // so a head over a low wall or a shoulder round a corner still gets caught. Only scenery is
-    // cover: other characters, breakables and loose physics objects never shield anyone. A wall
-    // within CoverGrace of the point aimed at doesn't count either, so a body pressed against a
-    // wall or standing in a doorway's edge is still reached.
+    // With a cover mask, only a target wholly behind cover is spared: its body (every hitbox of it
+    // inside the sphere) is looked at from the centre by CoverCheck, the rule hit shapes share.
     //
     // Whatever the cover mask, a body behind a shield wall the blast meets the front of is spared
     // (ShieldBarrier.Shelters).
@@ -21,19 +16,14 @@ namespace CGD.Combat
     // One instance per caller, reused every query, so a blast allocates nothing.
     public sealed class AreaHits
     {
-        private const float CoverGrace = 0.25f;
-        // Side and top points sit this share of the way out from the body's middle, inside its outline.
-        private const float EdgeReach = 0.8f;
-
         private readonly Collider[] _colliders;
-        private readonly RaycastHit[] _rays = new RaycastHit[16];
+        private readonly CoverCheck _cover = new();
         private readonly List<AreaHit> _hits = new();
         // Per hit: the bounds of every collider of it inside the sphere.
         private readonly List<Bounds> _bodies = new();
         private readonly Dictionary<IDamageable, int> _indexOf = new();
 
-        private Vector3   _center;
-        private LayerMask _coverMask;
+        private Vector3 _center;
 
         public AreaHits(int capacity = 64) => _colliders = new Collider[capacity];
 
@@ -53,8 +43,8 @@ namespace CGD.Combat
             _hits.Clear();
             _bodies.Clear();
             _indexOf.Clear();
-            _center    = center;
-            _coverMask = coverMask;
+            _center = center;
+            _cover.Begin(center, coverMask);
             ColliderCount = Physics.OverlapSphereNonAlloc(center, radius, _colliders, mask, QueryTriggerInteraction.Ignore);
 
             for (int i = 0; i < ColliderCount; i++)
@@ -84,11 +74,11 @@ namespace CGD.Combat
             }
 
             DropSheltered(shelterFrom ?? center);
-            if (coverMask.value == 0) return;
+            if (!_cover.IsActive) return;
 
             for (int i = _hits.Count - 1; i >= 0; i--)
             {
-                if (IsExposed(_hits[i].Point, _bodies[i])) continue;
+                if (_cover.IsExposed(_hits[i].Point, _bodies[i])) continue;
                 _hits.RemoveAt(i);
                 _bodies.RemoveAt(i);
             }
@@ -108,35 +98,6 @@ namespace CGD.Combat
         // Whether the last query's blast reaches this collider past its cover (always, without a
         // cover mask): for pushing the loose bodies it overlapped.
         public bool Reaches(Collider collider) =>
-            _coverMask.value == 0 || IsExposed(collider.ClosestPoint(_center), collider.bounds);
-
-        // Nearest point first: most targets in the open are settled by that one line.
-        private bool IsExposed(Vector3 nearest, Bounds body)
-        {
-            if (IsClear(nearest) || IsClear(body.center)) return true;
-
-            Vector3 toBody = body.center - _center;
-            toBody.y = 0f;
-            Vector3 side = toBody.sqrMagnitude > 0.0001f ? Vector3.Cross(Vector3.up, toBody).normalized : Vector3.right;
-            Vector3 extents = body.extents;
-            float halfWidth = (Mathf.Abs(side.x) * extents.x + Mathf.Abs(side.z) * extents.z) * EdgeReach;
-
-            return IsClear(body.center + Vector3.up * (extents.y * EdgeReach))
-                || IsClear(body.center + side * halfWidth)
-                || IsClear(body.center - side * halfWidth);
-        }
-
-        private bool IsClear(Vector3 point)
-        {
-            Vector3 line = point - _center;
-            float length = line.magnitude;
-            if (length <= CoverGrace) return true;
-
-            int count = Physics.RaycastNonAlloc(_center, line / length, _rays, length - CoverGrace, _coverMask,
-                                                QueryTriggerInteraction.Ignore);
-            for (int i = 0; i < count; i++)
-                if (Scenery.IsSolid(_rays[i].collider)) return false;
-            return true;
-        }
+            _cover.IsExposed(collider.ClosestPoint(_center), collider.bounds);
     }
 }

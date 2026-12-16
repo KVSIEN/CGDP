@@ -91,6 +91,7 @@ namespace CGD.Combat
                 float progress = i / (float)steps;
                 SwingBlade blade = BladeAt(trail.Blend(progress), Mathf.Lerp(prevFrame, frame, progress), scale);
                 Shapes.Clear();
+                Shapes.Cover = ctx.CoverMask;
                 Shapes.Capsule(blade.Near, blade.Far, _radius, ctx.HitMask, ctx.SourceRoot, dedup);
 
                 if (ctx.DebugDraw)
@@ -127,8 +128,8 @@ namespace CGD.Combat
                 Vector3 normal = hit.Normal.sqrMagnitude > 0.0001f ? hit.Normal.normalized : -ctx.Forward;
                 Hitbox.ApplyHit(hit.Collider, info, hit.Point);
                 ImpactEvents.Report(hit.Point, normal, hit.Collider, ImpactKind.Melee);
+                ctx.RecordHit(hit.Target);
             }
-            ctx.HitAnything = true;
         }
     }
 }

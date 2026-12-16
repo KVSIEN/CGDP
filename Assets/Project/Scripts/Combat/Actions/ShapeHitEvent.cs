@@ -54,6 +54,7 @@ namespace CGD.Combat
             HashSet<IDamageable> dedup = _useSharedDedup ? ctx.SharedHits : ctx.EventHits[ctx.CurrentEventIndex];
 
             Shapes.Clear();
+            Shapes.Cover = ctx.CoverMask;
             switch (_shape)
             {
                 case HitShape.SphereCast:
@@ -129,8 +130,8 @@ namespace CGD.Combat
             {
                 if (_usePointHit) Hitbox.ApplyHit(hit.Collider, info, hit.Point);
                 else              hit.Target.TakeDamage(info);
+                ctx.RecordHit(hit.Target);
             }
-            ctx.HitAnything = true;
         }
 
         private void DrawArc(ActionContext ctx, Vector3 origin, Vector3 forward, Vector3 up)

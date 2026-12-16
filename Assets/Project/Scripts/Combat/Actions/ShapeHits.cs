@@ -8,7 +8,8 @@ namespace CGD.Combat
     // only damageables, and lists each target once between Clear calls (and never one already
     // in `alreadyHit`, which the query adds it to, so a swing hits a target once across ticks).
     // Damage is the caller's: a point hit through Hitbox.ApplyHit, or an area hit.
-    // A body behind a shield wall the strike meets the front of is never listed (ShieldBarrier.Shelters).
+    // A body behind a shield wall the strike meets the front of is never listed (ShieldBarrier.Shelters),
+    // and with a Cover mask neither is one wholly behind scenery (CoverCheck, the rule blasts use).
     // One instance per caller, reused every tick, so a strike allocates nothing.
     public sealed class ShapeHits
     {
@@ -20,8 +21,10 @@ namespace CGD.Combat
         private readonly float[]       _depths;
         private readonly List<ShapeHit> _hits = new();
         private readonly HashSet<IDamageable> _listed = new();
+        private readonly CoverCheck _cover = new();
 
-        public ShapeHits(int capacity = 16)
+        // Capacity is how many colliders one query keeps; a crowd in a big sweep must not push targets out.
+        public ShapeHits(int capacity = 32)
         {
             _casts    = new RaycastHit[capacity];
             _overlaps = new Collider[capacity];
@@ -31,6 +34,10 @@ namespace CGD.Combat
         }
 
         public IReadOnlyList<ShapeHit> Hits => _hits;
+
+        // Scenery the strike can't reach through: a body wholly behind it is never listed. Nothing
+        // (the default) = it reaches through walls. Set it before the queries, like the masks.
+        public LayerMask Cover { get; set; }
 
         public void Clear()
         {
@@ -109,7 +116,7 @@ namespace CGD.Combat
                 Collider collider = _overlaps[i];
                 _targets[i] = source != null && collider.transform.root == source ? null : Hitbox.FindDamageable(collider);
                 if (_targets[i] == null) continue;
-                if (IsSheltered(_targets[i], near, collider))
+                if (IsSheltered(_targets[i], near, collider) || !IsExposed(collider, near))
                 {
                     _targets[i] = null;
                     continue;
@@ -163,8 +170,15 @@ namespace CGD.Combat
             if (source != null && collider.transform.root == source) return false;
 
             target = Hitbox.FindDamageable(collider);
-            if (target == null || IsSheltered(target, from, collider) || !_listed.Add(target)) return false;
+            if (target == null || IsSheltered(target, from, collider) || !IsExposed(collider, from) || !_listed.Add(target)) return false;
             return alreadyHit == null || alreadyHit.Add(target);
+        }
+
+        // Whether scenery leaves this collider showing from where the strike comes from (always, without a Cover mask).
+        private bool IsExposed(Collider collider, Vector3 from)
+        {
+            _cover.Begin(from, Cover);
+            return !_cover.IsActive || _cover.IsExposed(collider.ClosestPoint(from), collider.bounds);
         }
 
         // Behind a shield wall the strike meets the front of: out of reach, though the wall itself is struck.

@@ -28,7 +28,7 @@ namespace CGD.Combat
                 return;
             }
 
-            foreach (IDamageable hit in ctx.SharedHits)
+            foreach (IDamageable hit in ctx.Struck)
             {
                 if (hit is Component comp)
                 {

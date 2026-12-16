@@ -15,12 +15,15 @@ namespace CGD.Combat
 
         public DamageSource Source;
         public LayerMask HitMask;
+        // Scenery hit shapes can't strike through (the timeline's CoverMask); nothing = they reach through walls.
+        public LayerMask CoverMask;
 
         // Set when a timeline delivers reflected damage: every damage event's authored
         // Damage is multiplied by this (so Damage 1 = all of it) and marked as reflected.
         public float DamageScale = 1f;
         public bool  Reflected;
 
+        // Dedup sets: shared across the timeline, or one per event. Not who was struck: see Struck.
         public readonly HashSet<IDamageable> SharedHits = new();
         public HashSet<IDamageable>[] EventHits;
         public int CurrentEventIndex;
@@ -29,6 +32,10 @@ namespace CGD.Combat
         public float DebugDuration;
 
         public bool HitAnything;
+
+        // Everything any hit event has struck so far, each once, whatever dedup the event used.
+        // Events that act on the struck (a push, a buff, a heal) read this.
+        public readonly HashSet<IDamageable> Struck = new();
 
         // Optional: the wielder's weapon socket, for events anchored to an animated weapon.
         public Transform Socket;
@@ -46,6 +53,13 @@ namespace CGD.Combat
 
         // The strike's reach in metres (0 = not a weapon attack); swing hit events scale to it.
         public float Reach;
+
+        // Notes a hit event struck `target`, so later events can act on it.
+        public void RecordHit(IDamageable target)
+        {
+            Struck.Add(target);
+            HitAnything = true;
+        }
 
         // Applies DamageScale and Reflected to a hit an event built from its own fields.
         public DamageInfo Prepare(DamageInfo info)
@@ -66,6 +80,7 @@ namespace CGD.Combat
             AimTrail.Reset();
             SocketTrail.Reset();
             SharedHits.Clear();
+            Struck.Clear();
             HitAnything = false;
 
             if (EventHits == null || EventHits.Length < eventCount)
