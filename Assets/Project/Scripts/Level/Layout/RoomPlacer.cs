@@ -32,103 +32,125 @@ namespace CGD.Level
 
         public void Place(MapGraph graph, Vector2 nodeSpacing, Seed seed, LevelLayout layout, MapContentSettings content)
         {
-            Dictionary<int, Vector2Int> cells = RoomCells.Assign(graph, nodeSpacing);
-            Dictionary<int, List<Vector2Int>> toward = RoomCells.DirectionsOf(graph, cells);
-            // Per deck: rooms on different decks may claim the same cells.
-            var claimed = new DeckTileSets();
-            foreach (MapNode node in graph.Nodes) claimed.On(node.Deck).Add(cells[node.Id]);
-            HashSet<RoomFunction> usedUnique = PinnedUniquePlaces(graph);
-            MapDirection direction = layout.Direction;
-            var neighbours = new List<int>();
-            var placedTiles = new Dictionary<int, int>();
-            var decks = new HashSet<int>();
-            foreach (MapNode node in graph.Nodes) decks.Add(node.Deck);
+            var run = new PlacementRun(graph, nodeSpacing, seed, layout, content, PinnedUniquePlaces(graph));
             // Every room's world first, so neighbouring rooms of an open one can be grouped into
             // areas before any is placed; each is drawn from its own seed layer, as it always was.
-            var forms = new Dictionary<int, WorldForm>();
             foreach (MapNode node in graph.Nodes)
             {
                 FactionDefinition holder = FactionOf(node, content);
-                forms[node.Id] = FormOf(node, StyleOf(holder, StrengthOf(holder, node)), seed);
+                run.Forms[node.Id] = FormOf(node, StyleOf(holder, StrengthOf(holder, node)), seed);
             }
-            foreach (LevelArea area in AreaPlanner.Plan(graph, forms, _settings.Areas, seed.Derive("areas"))) layout.AddArea(area);
+            foreach (LevelArea area in AreaPlanner.Plan(graph, run.Forms, _settings.Areas, seed.Derive("areas"))) layout.AddArea(area);
 
-            foreach (MapNode node in MapDirector.PlacementOrder(graph, direction))
-            {
-                RandomStream random = seed.Derive(node.Id).Stream();
-                MapSectionDefinition section = content != null && node.HasSection ? content.GetSection(node.Section) : null;
-                RoomFunction function = node.Place as RoomFunction;
-                LevelArea inArea = layout.AreaOf(node.Id);
-                if (function == null)
-                {
-                    List<RoomFunction> candidates = FunctionsInCategory(node, layout, usedUnique);
-                    if (inArea != null) candidates = SitedIn(inArea.Form, candidates);
-                    HashSet<RoomFunction> beside = NeighbourPlaces(graph, node, layout, neighbours);
-                    float repeat = _settings.Director != null ? _settings.Director.RepeatNeighbour : 1f;
-                    function = random.PickWeighted(candidates, f => f == null ? 0f : f.WeightIn(section) * (beside.Contains(f) ? repeat : 1f));
-                }
-                FactionDefinition faction = FactionOf(node, content);
-                float strength = StrengthOf(faction, node);
-                FactionStyle style = StyleOf(faction, strength);
-                // Its own seed layer, so a function without layouts rolls exactly as before. The
-                // holder's own takes on the place join the choice (RoomFunction.PickLayout).
-                RoomLayout roomLayout = function != null
-                    ? function.PickLayout(seed.Derive(node.Id).Derive("layout").Stream(), faction, style, node.Layout as RoomLayout) : null;
-                WorldForm form = forms[node.Id];
-                bool outdoors = IsOutdoors(graph, node, function, form, layout, seed, inArea != null);
-                // Beside a set piece already placed, an ordinary fight spans one cell rather than
-                // come out bigger than it.
-                int tileLimit = MapDirector.AreaLimit(graph, node.Id, direction, placedTiles, neighbours);
-                Vector2Int span = function != null ? function.CellsWith(roomLayout) : Vector2Int.one;
-                // Streets need room for a few buildings.
-                if (outdoors) span = Vector2Int.Max(span, form.OutdoorCells);
-                if (TilesOf(BlockArea(new RectInt(Vector2Int.zero, span))) > tileLimit) span = Vector2Int.one;
-                RectInt block = RoomCells.ClaimBlock(cells[node.Id], span, claimed.On(node.Deck), random);
-                // Held to less than its world's outside needs (beside a set piece, or with its neighbouring
-                // cells taken), it stays an interior, where its place has the room to itself, unless pinned outdoors.
-                if (outdoors && !PinnedOutdoors(node) && !Holds(block.size, form.OutdoorCells))
-                    outdoors = false;
-                // A site of an area stands out in its world; one that won't (its place has no site
-                // there, or it was held too small) leaves the area, and the area's edge moves.
-                if (inArea != null && !outdoors) layout.LeaveArea(node.Id);
-                int count = graph.Degree(node.Id);
-                RoomBeat beat = direction.BeatOf(node.Id);
-
-                float height = _settings.WallHeightOf(function);
-                if (outdoors) height = Mathf.Max(height, form.OutdoorWallHeight);
-                // Under a deck its ceiling keeps below the floor above; one with nothing of that deck over
-                // it gets its own height back once every room is in place (DeckClearance.LiftCeilings).
-                if (decks.Contains(node.Deck + 1)) height = Mathf.Min(height, _settings.MostHeightUnderADeck);
-                FactionDefinition breach  = content != null && node.HasBreachFaction ? content.GetFaction(node.BreachFaction) : null;
-                ShipSide side = function != null ? function.SideIn(section) : section != null ? section.Side : ShipSide.None;
-                LandmarkRoomDefinition landmark = function != null ? function.Landmark : null;
-                if (function != null && function.IsUnique) usedUnique.Add(function);
-                if (landmark != null && LandmarkPlacement.TryPlace(landmark, BlockArea(block), count, toward[node.Id], seed.Derive(node.Id).Derive("turn").Stream(),
-                                                         out RoomFootprint landmarkFootprint, out int landmarkTurns))
-                {
-                    layout.AddRoom(new LevelRoom(node, landmarkFootprint, function, height, landmark, faction, breach, side: side,
-                                                 designStrength: strength, landmarkTurns: landmarkTurns, beat: beat));
-                    placedTiles[node.Id] = landmarkFootprint.Count;
-                    continue;
-                }
-                if (landmark != null)
-                    layout.Warnings.Add($"Landmark '{landmark.name}' doesn't fit {node.Type} #{node.Id} (too big, or fewer doorways than its {count} connections); generated instead.");
-
-                RectInt area = WithinLimit(RoomArea(block, function, roomLayout, random, style, _settings.DesignFor(side), direction.SizeScaleOf(node.Id)), tileLimit);
-                IReadOnlyList<RoomShape> functionShapes = function != null ? function.ShapesWith(roomLayout) : null;
-                IReadOnlyList<RoomShape> shapeList = functionShapes != null && functionShapes.Count > 0 ? functionShapes : _settings.DefaultShapes;
-                RoomFootprint footprint = _shapes.Build(shapeList, count, area, random, style);
-                layout.AddRoom(new LevelRoom(node, footprint, function, height, faction: faction, breachFaction: breach,
-                                             chamfer: function != null ? function.ChamferOr(_settings.RoomChamfer) : _settings.RoomChamfer, side: side,
-                                             designStrength: strength, roomLayout: roomLayout, beat: beat, form: form, outdoors: outdoors,
-                                             pocket: outdoors ? PocketOf(node, form, seed) : null));
-                placedTiles[node.Id] = footprint.Count;
-            }
+            foreach (MapNode node in MapDirector.PlacementOrder(graph, run.Direction)) PlaceRoom(run, node);
 
             // The areas are settled once every room has stood or left: each room learns its own.
             foreach (LevelArea area in layout.Areas)
                 foreach (int room in area.Rooms)
                     layout.Rooms[room].JoinArea(area);
+        }
+
+        private void PlaceRoom(PlacementRun run, MapNode node)
+        {
+            RandomStream random = run.Seed.Derive(node.Id).Stream();
+            MapSectionDefinition section = run.Content != null && node.HasSection ? run.Content.GetSection(node.Section) : null;
+            LevelArea inArea = run.Layout.AreaOf(node.Id);
+            RoomFunction function = node.Place as RoomFunction ?? PickFunction(run, node, section, inArea, random);
+
+            FactionDefinition faction = FactionOf(node, run.Content);
+            float strength = StrengthOf(faction, node);
+            FactionStyle style = StyleOf(faction, strength);
+            // Its own seed layer, so a function without layouts rolls exactly as before. The
+            // holder's own takes on the place join the choice (RoomFunction.PickLayout).
+            RoomLayout roomLayout = function != null
+                ? function.PickLayout(run.Seed.Derive(node.Id).Derive("layout").Stream(), faction, style, node.Layout as RoomLayout) : null;
+            WorldForm form = run.Forms[node.Id];
+            bool outdoors = IsOutdoors(run.Graph, node, function, form, run.Layout, run.Seed, inArea != null);
+
+            // Beside a set piece already placed, an ordinary fight spans one cell rather than
+            // come out bigger than it.
+            int tileLimit = MapDirector.AreaLimit(run.Graph, node.Id, run.Direction, run.PlacedTiles, run.Neighbours);
+            Vector2Int span = function != null ? function.CellsWith(roomLayout) : Vector2Int.one;
+            // Streets need room for a few buildings.
+            if (outdoors) span = Vector2Int.Max(span, form.OutdoorCells);
+            if (TilesOf(BlockArea(new RectInt(Vector2Int.zero, span))) > tileLimit) span = Vector2Int.one;
+            RectInt block = RoomCells.ClaimBlock(run.Cells[node.Id], span, run.Claimed.On(node.Deck), random);
+            // Held to less than its world's outside needs (beside a set piece, or with its neighbouring
+            // cells taken), it stays an interior, where its place has the room to itself, unless pinned outdoors.
+            if (outdoors && !PinnedOutdoors(node) && !Holds(block.size, form.OutdoorCells))
+                outdoors = false;
+            // A site of an area stands out in its world; one that won't (its place has no site
+            // there, or it was held too small) leaves the area, and the area's edge moves.
+            if (inArea != null && !outdoors) run.Layout.LeaveArea(node.Id);
+
+            FactionDefinition breach = run.Content != null && node.HasBreachFaction ? run.Content.GetFaction(node.BreachFaction) : null;
+            var brief = new RoomBrief
+            {
+                Node = node, Function = function, RoomLayout = roomLayout, Form = form, Outdoors = outdoors,
+                Faction = faction, Breach = breach, Style = style, Strength = strength,
+                Side = function != null ? function.SideIn(section) : section != null ? section.Side : ShipSide.None,
+                Beat = run.Direction.BeatOf(node.Id), Height = HeightOf(run, node, function, form, outdoors),
+                DoorCount = run.Graph.Degree(node.Id),
+            };
+            if (function != null && function.IsUnique) run.UsedUnique.Add(function);
+
+            if (function != null && function.Landmark != null)
+            {
+                if (TryPlaceLandmark(run, brief, block)) return;
+                run.Layout.Warnings.Add($"Landmark '{function.Landmark.name}' doesn't fit {node.Type} #{node.Id} (too big, or fewer doorways than its {brief.DoorCount} connections); generated instead.");
+            }
+            PlaceGenerated(run, brief, block, tileLimit, random);
+        }
+
+        // The place a node holds: the one pinned on it, or one of its category, favouring functions its
+        // ship section prefers, and a different one from the neighbours' (the director's RepeatNeighbour).
+        private RoomFunction PickFunction(PlacementRun run, MapNode node, MapSectionDefinition section, LevelArea inArea, RandomStream random)
+        {
+            List<RoomFunction> candidates = FunctionsInCategory(node, run.Layout, run.UsedUnique);
+            if (inArea != null) candidates = SitedIn(inArea.Form, candidates);
+            HashSet<RoomFunction> beside = NeighbourPlaces(run.Graph, node, run.Layout, run.Neighbours);
+            float repeat = _settings.Director != null ? _settings.Director.RepeatNeighbour : 1f;
+            return random.PickWeighted(candidates, f => f == null ? 0f : f.WeightIn(section) * (beside.Contains(f) ? repeat : 1f));
+        }
+
+        private float HeightOf(PlacementRun run, MapNode node, RoomFunction function, WorldForm form, bool outdoors)
+        {
+            float height = _settings.WallHeightOf(function);
+            if (outdoors) height = Mathf.Max(height, form.OutdoorWallHeight);
+            // Under a deck its ceiling keeps below the floor above; one with nothing of that deck over
+            // it gets its own height back once every room is in place (DeckClearance.LiftCeilings).
+            if (run.Decks.Contains(node.Deck + 1)) height = Mathf.Min(height, _settings.MostHeightUnderADeck);
+            return height;
+        }
+
+        // A hand-built landmark in the block; false when it doesn't fit.
+        private bool TryPlaceLandmark(PlacementRun run, RoomBrief brief, RectInt block)
+        {
+            LandmarkRoomDefinition landmark = brief.Function.Landmark;
+            MapNode node = brief.Node;
+            if (!LandmarkPlacement.TryPlace(landmark, BlockArea(block), brief.DoorCount, run.Toward[node.Id], run.Seed.Derive(node.Id).Derive("turn").Stream(),
+                                            out RoomFootprint footprint, out int turns))
+                return false;
+
+            run.Layout.AddRoom(new LevelRoom(node, footprint, brief.Function, brief.Height, landmark, brief.Faction, brief.Breach, side: brief.Side,
+                                             designStrength: brief.Strength, landmarkTurns: turns, beat: brief.Beat));
+            run.PlacedTiles[node.Id] = footprint.Count;
+            return true;
+        }
+
+        // A floor plan drawn for the room inside its block.
+        private void PlaceGenerated(PlacementRun run, RoomBrief brief, RectInt block, int tileLimit, RandomStream random)
+        {
+            RoomFunction function = brief.Function;
+            RectInt area = WithinLimit(RoomArea(block, function, brief.RoomLayout, random, brief.Style, _settings.DesignFor(brief.Side), run.Direction.SizeScaleOf(brief.Node.Id)), tileLimit);
+            IReadOnlyList<RoomShape> functionShapes = function != null ? function.ShapesWith(brief.RoomLayout) : null;
+            IReadOnlyList<RoomShape> shapeList = functionShapes != null && functionShapes.Count > 0 ? functionShapes : _settings.DefaultShapes;
+            RoomFootprint footprint = _shapes.Build(shapeList, brief.DoorCount, area, random, brief.Style);
+            run.Layout.AddRoom(new LevelRoom(brief.Node, footprint, function, brief.Height, faction: brief.Faction, breachFaction: brief.Breach,
+                                             chamfer: function != null ? function.ChamferOr(_settings.RoomChamfer) : _settings.RoomChamfer, side: brief.Side,
+                                             designStrength: brief.Strength, roomLayout: brief.RoomLayout, beat: brief.Beat, form: brief.Form, outdoors: brief.Outdoors,
+                                             pocket: brief.Outdoors ? PocketOf(brief.Node, brief.Form, run.Seed) : null));
+            run.PlacedTiles[brief.Node.Id] = footprint.Count;
         }
 
         private static FactionDefinition FactionOf(MapNode node, MapContentSettings content) =>
@@ -280,6 +302,61 @@ namespace CGD.Level
             if (TilesOf(area) <= tileLimit) return area;
             int side = Mathf.Max(MinRoomTiles, Mathf.Min(Mathf.Min(area.width, area.height), Mathf.FloorToInt(Mathf.Sqrt(tileLimit))));
             return new RectInt(area.xMin + (area.width - side) / 2, area.yMin + (area.height - side) / 2, side, side);
+        }
+
+        // What one placement pass shares between its rooms.
+        private sealed class PlacementRun
+        {
+            public readonly MapGraph Graph;
+            public readonly Seed Seed;
+            public readonly LevelLayout Layout;
+            public readonly MapContentSettings Content;
+            public readonly MapDirection Direction;
+            public readonly Dictionary<int, Vector2Int> Cells;
+            public readonly Dictionary<int, List<Vector2Int>> Toward;
+            // Per deck: rooms on different decks may claim the same cells.
+            public readonly DeckTileSets Claimed = new();
+            public readonly HashSet<RoomFunction> UsedUnique;
+            public readonly HashSet<int> Decks = new();
+            public readonly Dictionary<int, WorldForm> Forms = new();
+            public readonly Dictionary<int, int> PlacedTiles = new();
+            public readonly List<int> Neighbours = new();
+
+            public PlacementRun(MapGraph graph, Vector2 nodeSpacing, Seed seed, LevelLayout layout, MapContentSettings content,
+                                HashSet<RoomFunction> usedUnique)
+            {
+                Graph = graph;
+                Seed = seed;
+                Layout = layout;
+                Content = content;
+                Direction = layout.Direction;
+                UsedUnique = usedUnique;
+                Cells = RoomCells.Assign(graph, nodeSpacing);
+                Toward = RoomCells.DirectionsOf(graph, Cells);
+                foreach (MapNode node in graph.Nodes)
+                {
+                    Claimed.On(node.Deck).Add(Cells[node.Id]);
+                    Decks.Add(node.Deck);
+                }
+            }
+        }
+
+        // What is settled about a room before its footprint is: its place, world, faction and height.
+        private sealed class RoomBrief
+        {
+            public MapNode Node;
+            public RoomFunction Function;
+            public RoomLayout RoomLayout;
+            public WorldForm Form;
+            public bool Outdoors;
+            public FactionDefinition Faction;
+            public FactionDefinition Breach;
+            public FactionStyle Style;
+            public float Strength;
+            public ShipSide Side;
+            public RoomBeat Beat;
+            public float Height;
+            public int DoorCount;
         }
     }
 }
