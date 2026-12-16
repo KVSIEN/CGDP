@@ -168,5 +168,27 @@ namespace CGD.Tests
             Assert.AreEqual(1, set.RemoveFrom(gone));
             Assert.AreEqual(2f, set.Apply(TestStat.Speed, 0f), 0.0001f);
         }
+
+        [Test]
+        public void AddingAfterARemovalMatchesAStackBuiltFromScratch()
+        {
+            var source = new object();
+            var incremental = new ModifierSet<TestStat>();
+            incremental.Add(TestStat.Damage, Mod(StatModifierOp.Additive, 3f, source));
+            incremental.Add(TestStat.Damage, Mod(StatModifierOp.Multiplicative, 0.2f));
+            incremental.RemoveFrom(source);
+            incremental.Add(TestStat.Damage, Mod(StatModifierOp.Compound, 0.5f));
+            incremental.Add(TestStat.Damage, Mod(StatModifierOp.Override, 7f));
+            incremental.Add(TestStat.Damage, Mod(StatModifierOp.Override, 9f));
+
+            var scratch = new ModifierSet<TestStat>();
+            scratch.Add(TestStat.Damage, Mod(StatModifierOp.Multiplicative, 0.2f));
+            scratch.Add(TestStat.Damage, Mod(StatModifierOp.Compound, 0.5f));
+            scratch.Add(TestStat.Damage, Mod(StatModifierOp.Override, 7f));
+            scratch.Add(TestStat.Damage, Mod(StatModifierOp.Override, 9f));
+
+            Assert.AreEqual(scratch.Apply(TestStat.Damage, 10f), incremental.Apply(TestStat.Damage, 10f));
+            Assert.AreEqual(9f, incremental.Apply(TestStat.Damage, 10f));
+        }
     }
 }

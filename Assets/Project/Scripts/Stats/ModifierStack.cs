@@ -24,7 +24,8 @@ namespace CGD.Stats
         public void Add(Modifier modifier)
         {
             _modifiers.Add(modifier);
-            Recalculate();
+            Fold(modifier);
+            Changed?.Invoke();
         }
 
         public int RemoveFrom(object source)
@@ -53,6 +54,8 @@ namespace CGD.Stats
         public float Apply(float baseValue) =>
             _hasOverride ? _override : (baseValue + _additive) * (1f + _multiplicative) * _compound;
 
+        // Removal can't be undone arithmetically (an Override hides what it replaced, and a
+        // -100% Compound can't be divided out), so it rebuilds from the list.
         private void Recalculate()
         {
             _additive       = 0f;
@@ -61,20 +64,25 @@ namespace CGD.Stats
             _hasOverride    = false;
 
             foreach (Modifier modifier in _modifiers)
-            {
-                switch (modifier.Op)
-                {
-                    case StatModifierOp.Additive:       _additive       += modifier.Value; break;
-                    case StatModifierOp.Multiplicative: _multiplicative += modifier.Value; break;
-                    case StatModifierOp.Compound:       _compound       *= 1f + modifier.Value; break;
-                    case StatModifierOp.Override:
-                        _hasOverride = true;
-                        _override    = modifier.Value;
-                        break;
-                }
-            }
+                Fold(modifier);
 
             Changed?.Invoke();
+        }
+
+        // Adding is applied straight onto the cached result. Both paths fold in list order, so
+        // they give identical results.
+        private void Fold(Modifier modifier)
+        {
+            switch (modifier.Op)
+            {
+                case StatModifierOp.Additive:       _additive       += modifier.Value; break;
+                case StatModifierOp.Multiplicative: _multiplicative += modifier.Value; break;
+                case StatModifierOp.Compound:       _compound       *= 1f + modifier.Value; break;
+                case StatModifierOp.Override:
+                    _hasOverride = true;
+                    _override    = modifier.Value;
+                    break;
+            }
         }
     }
 }
