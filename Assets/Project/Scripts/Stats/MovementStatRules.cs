@@ -1,3 +1,4 @@
+using UnityEngine;
 using CGD.Items;
 
 namespace CGD.Stats
@@ -14,6 +15,15 @@ namespace CGD.Stats
         public static float JumpHeight(ModifierSet<ItemStat> stats)    => StatReading.Scale(stats, ItemStat.JumpHeight,    MinScale);
         public static float DodgeDistance(ModifierSet<ItemStat> stats) => StatReading.Scale(stats, ItemStat.DodgeDistance, MinScale);
         public static float DodgeCooldown(ModifierSet<ItemStat> stats) => StatReading.Scale(stats, ItemStat.DodgeCooldown, MinSpeedScale);
+
+        // A slow (1 = none, 0 = stopped) after the character's SlowResistance. A hard stop stays a
+        // stop only for someone with no resistance; resistance is the gear's whole point.
+        public static float Slow(ModifierSet<ItemStat> stats, float slow)
+        {
+            float resistance = stats == null ? 0f : Mathf.Clamp01(stats.Apply(ItemStat.SlowResistance, 0f));
+            return 1f - (1f - slow) * (1f - resistance);
+        }
+
         public static float ClimbSpeed(ModifierSet<ItemStat> stats)    => StatReading.Scale(stats, ItemStat.ClimbSpeed,    MinScale);
     }
 }

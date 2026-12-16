@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.AI;
 using CGD.Combat;
+using CGD.Items;
 using CGD.Stats;
 
 namespace CGD.Enemies
@@ -60,7 +61,7 @@ namespace CGD.Enemies
         // and sliding past where it meant to stop.
         public void SetSpeed(float speed)
         {
-            _agent.speed        = speed * _stunnable.SpeedMultiplier * SpeedFromStats;
+            _agent.speed        = speed * MovementStatRules.Slow(StatModifiers, _stunnable.SpeedMultiplier) * SpeedFromStats;
             _agent.acceleration = Mathf.Max(MinAcceleration, _agent.speed / _ai.Data.MoveResponseTime);
 
             // Out of a burst (a dash, a dodge) it drops straight to the new pace instead of coasting on.
@@ -100,7 +101,9 @@ namespace CGD.Enemies
         // Drops any turn still in progress (death, respawn).
         public void StopTurning() => _faceTimeLeft = 0f;
 
-        private float SpeedFromStats => _stats != null ? MovementStatRules.Speed(_stats.Modifiers) : 1f;
+        private ModifierSet<ItemStat> StatModifiers => _stats != null ? _stats.Modifiers : null;
+
+        private float SpeedFromStats => MovementStatRules.Speed(StatModifiers);
 
         // Shoved (Stunnable.Knockback): carried along the navmesh, so it can't be pushed through walls or off it.
         private void TickKnockback(float deltaTime)

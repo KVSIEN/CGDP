@@ -69,6 +69,19 @@ namespace CGD.Tests
         }
 
         [Test]
+        public void AbilityPowerInteractTimeAndAimSpeedScaleFromOne()
+        {
+            _stats.Add(ItemStat.AbilityPower, StatModifierOp.Multiplicative, 0.3f, _source);
+            _stats.Add(ItemStat.InteractTime, StatModifierOp.Multiplicative, -0.5f, _source);
+            _stats.Add(ItemStat.AimSpeed, StatModifierOp.Multiplicative, 0.25f, _source);
+
+            Assert.That(PlayerStatRules.AbilityPower(_stats), Is.EqualTo(1.3f).Within(0.001f));
+            Assert.That(PlayerStatRules.InteractTime(_stats), Is.EqualTo(0.5f).Within(0.001f));
+            Assert.That(PlayerStatRules.AimSpeed(_stats), Is.EqualTo(1.25f).Within(0.001f));
+            Assert.That(PlayerStatRules.AbilityPower(null), Is.EqualTo(1f));
+        }
+
+        [Test]
         public void TheEffectEndsWithItsSource()
         {
             _stats.Add(ItemStat.Noise, StatModifierOp.Multiplicative, -0.5f, _source);

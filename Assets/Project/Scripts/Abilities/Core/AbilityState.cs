@@ -92,10 +92,11 @@ namespace CGD.Abilities
             return true;
         }
 
-        // Sets what resource scaling gave this cast (damage multiplier, bonus effects).
+        // Sets what resource scaling and the caster's AbilityPower gave this cast (damage multiplier, bonus effects).
         public void Prepare(AbilityContext ctx, float surgeSpent)
         {
-            ctx.Power        = ResourceSpend.Power(surgeSpent, Ability.SurgeCost, Ability.Scaling.MaxSpend, Ability.Scaling.MaxPower);
+            ctx.Power        = ResourceSpend.Power(surgeSpent, Ability.SurgeCost, Ability.Scaling.MaxSpend, Ability.Scaling.MaxPower)
+                         * PlayerStatRules.AbilityPower(ctx.Stats);
             ctx.BonusEffects = Ability.Scaling.IsActive(Ability.SurgeCost) ? Ability.Scaling.EffectsFor(surgeSpent) : null;
         }
 

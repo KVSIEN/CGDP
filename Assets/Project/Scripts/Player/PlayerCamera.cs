@@ -2,6 +2,7 @@ using UnityEngine;
 using CGD.Core;
 using CGD.Input;
 using CGD.Settings;
+using CGD.Stats;
 
 namespace CGD.Player
 {
@@ -22,6 +23,7 @@ namespace CGD.Player
         // Zero until a weapon pushes a profile; Awake then falls back to the settings.
         private float _adsFOV;
         private float _adsSpeed;
+        private CharacterStats _stats;
 
         private float _yaw;
         private float _pitch;
@@ -115,6 +117,7 @@ namespace CGD.Player
             // A weapon may have equipped (SetAdsProfile) before this Awake ran.
             if (_adsFOV   <= 0f) _adsFOV   = _settings.AdsFov;
             if (_adsSpeed <= 0f) _adsSpeed = _settings.AdsSpeed;
+            _stats = _movement.GetComponentInParent<CharacterStats>();
 
             _rays = new SelfIgnoringRaycast(_movement.transform, _settings.CollisionMask);
             _peek = new CornerPeek(_settings.CornerPeek, new CornerProbe(_settings.CornerPeek, _rays));
@@ -161,7 +164,7 @@ namespace CGD.Player
             if (aiming && !_aimHeld) AimStarted?.Invoke();
             _aimHeld = aiming;
             float target = aiming ? 1f : 0f;
-            _adsT = Mathf.MoveTowards(_adsT, target, _adsSpeed * Time.deltaTime);
+            _adsT = Mathf.MoveTowards(_adsT, target, _adsSpeed * PlayerStatRules.AimSpeed(_stats) * Time.deltaTime);
         }
 
         private void RecoverRecoil()

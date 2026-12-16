@@ -4,6 +4,7 @@ using UnityEngine;
 using CGD.Core;
 using CGD.Input;
 using CGD.Interaction;
+using CGD.Stats;
 
 namespace CGD.Player
 {
@@ -60,6 +61,7 @@ namespace CGD.Player
         // Past this many remembered colliders the destroyed ones are dropped.
         private const int PruneAbove  = 512;
 
+        private CharacterStats _stats;
         private readonly Collider[]   _buffer    = new Collider[MaxOverlaps];
         // What each collider turned out to be (null: nothing to interact with), looked up once
         // instead of every frame for every collider in reach.
@@ -71,6 +73,7 @@ namespace CGD.Player
         {
             _input = GetComponent<PlayerInputHandler>();
             TryGetComponent(out _restraint);
+            _stats = GetComponentInParent<CharacterStats>();
             if (_forwardReference == null || !_forwardReference.TryGetComponent(out _camera))
                 _camera = GetComponentInChildren<Camera>(true);
         }
@@ -97,7 +100,7 @@ namespace CGD.Player
             {
                 case InteractionStyle.Hold:
                     // One completion per press: the key must be released before holding again.
-                    if (_effort.Hold(_input.IsHeld(GameAction.Interact), _current.HoldDurationFor(gameObject), Time.deltaTime))
+                    if (_effort.Hold(_input.IsHeld(GameAction.Interact), _current.HoldDurationFor(gameObject) * PlayerStatRules.InteractTime(_stats), Time.deltaTime))
                         Use();
                     break;
 

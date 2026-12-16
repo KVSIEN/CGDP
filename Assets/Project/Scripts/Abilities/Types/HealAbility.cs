@@ -1,4 +1,5 @@
 using UnityEngine;
+using CGD.Stats;
 
 namespace CGD.Abilities
 {
@@ -11,6 +12,6 @@ namespace CGD.Abilities
         public override bool CanExecute(AbilityContext ctx) =>
             ctx.Health != null && ctx.Health.Health < ctx.Health.MaxHealth;
 
-        public override void Execute(AbilityContext ctx) => ctx.Health.Heal(HealAmount);
+        public override void Execute(AbilityContext ctx) => ctx.Health.Heal(HealAmount * PlayerStatRules.HealingPower(ctx.Stats));
     }
 }

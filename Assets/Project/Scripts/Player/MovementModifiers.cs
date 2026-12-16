@@ -22,7 +22,7 @@ namespace CGD.Player
         }
 
         // Walk, sprint, crouch, slide and the speed a jump carries: the MovementSpeed stat times
-        // the strongest slow.
+        // the strongest slow, weakened by SlowResistance.
         public float Speed { get; private set; } = 1f;
         public float JumpHeight { get; private set; } = 1f;
         // Scales a dodge's speed, so its distance.
@@ -33,7 +33,7 @@ namespace CGD.Player
 
         public void Refresh()
         {
-            Speed         = MovementStatRules.Speed(_stats) * (_slow != null ? _slow() : 1f);
+            Speed         = MovementStatRules.Speed(_stats) * MovementStatRules.Slow(_stats, _slow != null ? _slow() : 1f);
             JumpHeight    = MovementStatRules.JumpHeight(_stats);
             DodgeDistance = MovementStatRules.DodgeDistance(_stats);
             DodgeCooldown = MovementStatRules.DodgeCooldown(_stats);

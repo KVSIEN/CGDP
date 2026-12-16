@@ -65,6 +65,27 @@ namespace CGD.Tests
         }
 
         [Test]
+        public void SlowResistanceWeakensASlowAndImmunityIgnoresIt()
+        {
+            var stats = new ModifierSet<ItemStat>();
+            Assert.That(Resolve(stats, 0.4f).Speed, Is.EqualTo(0.4f).Within(0.001f));
+
+            stats.Add(ItemStat.SlowResistance, new Modifier(StatModifierOp.Additive, 0.5f, _source));
+            Assert.That(Resolve(stats, 0.4f).Speed, Is.EqualTo(0.7f).Within(0.001f));
+
+            stats.Add(ItemStat.SlowResistance, new Modifier(StatModifierOp.Additive, 2f, _source));
+            Assert.That(Resolve(stats, 0f).Speed, Is.EqualTo(1f).Within(0.001f));
+        }
+
+        [Test]
+        public void SlowResistanceDoesNothingWithoutASlow()
+        {
+            var stats = new ModifierSet<ItemStat>();
+            stats.Add(ItemStat.SlowResistance, new Modifier(StatModifierOp.Additive, 0.5f, _source));
+            Assert.That(Resolve(stats).Speed, Is.EqualTo(1f));
+        }
+
+        [Test]
         public void RemovingTheSourceRestoresThePlayer()
         {
             var stats = new ModifierSet<ItemStat>();

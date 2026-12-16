@@ -17,6 +17,15 @@ namespace CGD.Stats
         public static float HealingPower(CharacterStats stats) => stats.Scale(ItemStat.HealingPower, 0f);
         public static float ThrowSpeed(CharacterStats stats)   => stats.Scale(ItemStat.ThrowSpeed,   0.25f);
 
+        // Scales the damage of every ability cast (and a tome's), on top of its own scaling.
+        public static float AbilityPower(CharacterStats stats) => stats.Scale(ItemStat.AbilityPower, 0f);
+
+        // Multiplies a hold-to-interact's time.
+        public static float InteractTime(CharacterStats stats) => stats.Scale(ItemStat.InteractTime, MinTimeScale);
+
+        // Multiplies how fast the view moves into and out of aiming.
+        public static float AimSpeed(CharacterStats stats) => stats.Scale(ItemStat.AimSpeed, 0.25f);
+
         // Silent and invisible are possible, so no floor above 0.
         public static float Noise(CharacterStats stats)      => stats.Scale(ItemStat.Noise,      0f);
         public static float Visibility(CharacterStats stats) => stats.Scale(ItemStat.Visibility, 0f);

@@ -79,5 +79,15 @@ namespace CGD.Items
         StaminaRegen      = 42,
         ManaCapacity      = 43,
         ManaRegen         = 44,
+
+        // How hard abilities hit, as a multiplier on the cast's own power (base 1).
+        AbilityPower      = 45,
+        // How long a hold-to-interact takes (opening, forcing, searching with SearchTime on top);
+        // lower is quicker. Reach isn't a stat.
+        InteractTime      = 46,
+        // How fast the view settles into and out of aiming down sights.
+        AimSpeed          = 47,
+        // Weakens slows (Ice and the like): 0.3 = 30% less slowing, 1 = immune. Additive, capped at 1.
+        SlowResistance    = 48,
     }
 }
