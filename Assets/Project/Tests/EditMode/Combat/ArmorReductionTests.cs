@@ -8,13 +8,13 @@ namespace CGD.Tests
     public class ArmorReductionTests
     {
         private GameObject _go;
-        private SimpleHealth _health;
+        private HealthManager _health;
 
         [SetUp]
         public void SetUp()
         {
             _go     = new GameObject("Chilled");
-            _health = _go.AddComponent<SimpleHealth>();
+            _health = _go.AddComponent<Destructible>();
         }
 
         [TearDown]
