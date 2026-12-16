@@ -19,8 +19,8 @@ MonoBehaviour:
   FreeStatVariance: 0.1
   Axes:
   - Name: Suppression
-    Gains: 02000000
-    Costs: 010000000d000000
+    Gains: 020000000d000000
+    Costs: 01000000
   - Name: Capacity
     Gains: 0a000000
     Costs: 0c0000000f000000

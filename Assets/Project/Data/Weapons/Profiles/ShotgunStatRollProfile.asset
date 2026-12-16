@@ -19,8 +19,8 @@ MonoBehaviour:
   FreeStatVariance: 0.1
   Axes:
   - Name: Cycle
-    Gains: 02000000
-    Costs: 010000000d000000
+    Gains: 020000000d000000
+    Costs: 01000000
   - Name: Tube
     Gains: 0a000000
     Costs: 0c000000

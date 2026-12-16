@@ -399,11 +399,33 @@ use different tradeoff axes without a code change.
 - **Standard Firearm** (SMG, AR, Pistol): Punch (Damage + **Range** ↔ FireRate +
   Recoil), Capacity (Mag ↔ ReloadTime), Precision (Spread ↔ DrawTime + Sway).
 - **Precision Rifle** (Sniper, DMR, Hand cannon): Punch (Damage ↔ **FireRate** +
-  ReloadTime + Mag), Reach (Range ↔ DrawTime + Sway), Precision (Spread ↔ Recoil).
-- **Automatic Support** (LMG): Suppression (FireRate ↔ **Damage** + Recoil),
+  Recoil), Reach (Range + Spread ↔ DrawTime + Sway), Capacity (Mag ↔ ReloadTime).
+- **Automatic Support** (LMG): Suppression (FireRate + Recoil ↔ **Damage**),
   Capacity (Mag ↔ ReloadTime + DrawTime), Handling (Spread ↔ Sway).
-- **Shotgun**: Cycle (FireRate ↔ **Damage** + DrawTime), Tube (Mag ↔ ReloadTime),
-  Pattern (Spread ↔ Recoil).
+- **Shotgun**: Cycle (FireRate + Recoil ↔ **Damage**), Tube (Mag ↔ ReloadTime),
+  Pattern (Spread ↔ DrawTime).
+
+Recoil follows the real-game rule that a light, quick gun kicks little per shot and a
+hard-hitting one kicks hard (CoD's SMGs against its battle rifles, Battlefield's carbines
+against its DMRs, Destiny's high-RPM against its high-impact archetypes). So on every
+preset Recoil travels with FireRate and against Damage: the roll that lands the gentlest
+kick is also the one with the lowest damage per hit (and per magazine), and the heaviest
+hitter pays for its damage in kick. Rolled at one quality, low-punch ÷ high-punch end,
+averaged over each category's models (arithmetic on the roll curve, not a playtest):
+
+| Category | Damage | Fire rate | Recoil / shot | Recoil / s | DPS | Dmg / magazine |
+|---|---|---|---|---|---|---|
+| AR       | 0.67 | 1.53 | 0.53 | 0.79 | 1.02 | 0.66 |
+| SMG      | 0.61 | 1.55 | 0.52 | 0.81 | 0.94 | 0.61 |
+| Pistol   | 0.48 | 1.29 | 0.48 | 0.57 | 0.60 | 0.47 |
+| Sniper   | 0.68 | 1.51 | 0.55 | 0.78 | 1.03 | 0.67 |
+| LMG      | 0.68 | 1.78 | 0.63 | 1.12 | 1.20 | 0.67 |
+| Shotgun  | 0.63 | 2.10 | 0.53 | 1.12 | 1.34 | 0.63 |
+
+(Sniper used to hand its low-recoil end a 1.8× magazine and a 0.64× reload on top, and
+the LMG and Shotgun gave it the *highest* damage per hit — the opposite of the rule.)
+Magazine and reload stay on a Capacity axis of their own: the model's scales already
+make a bolt-action's magazine small, so tying them to Punch as well double-paid it.
 
 Two invariants hold across every preset. Breaking either one silently unbalances
 the category, so check them after any axis edit:

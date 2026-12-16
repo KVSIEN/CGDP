@@ -20,8 +20,11 @@ MonoBehaviour:
   Axes:
   - Name: Punch
     Gains: 01000000
-    Costs: 020000000d0000000c0000000a000000
+    Costs: 020000000d000000
   - Name: Reach
     Gains: 090000000e000000
     Costs: 0f00000010000000
+  - Name: Capacity
+    Gains: 0a000000
+    Costs: 0c000000
   AttachmentSlotsPerTier: 0000000001000000020000000300000004000000

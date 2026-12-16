@@ -90,6 +90,11 @@ namespace CGD.Items
         // Every preset keeps Damage, FireRate and Recoil on one axis with Damage or FireRate
         // on the opposite side from the rest. A lean can then favour at most one side, so a
         // roll can't be strong in all three at once (uncapped TTK with no kick to manage).
+        // Recoil always travels with FireRate (a quick light gun kicks little per shot) and
+        // against Damage (a hard-hitting round kicks hard), so the gentlest kick is paid for
+        // in damage per hit. Magazine and reload sit on their own axis: the model's scales
+        // already make a bolt-action's magazine small, so tying them to the punch axis too
+        // would hand the low-recoil end a bigger magazine and a faster reload for free.
 
         // Punch axis splits subtypes: lean negative → fast CQB, lean positive → slow long-range.
         [ContextMenu("Axes/Standard Firearm (SMG · AR · Pistol)")]
@@ -118,7 +123,8 @@ namespace CGD.Items
             };
         }
 
-        // Punch spans semi-auto DMR → bolt-action; Reach (range and accuracy) costs handling weight.
+        // Punch spans semi-auto DMR → bolt-action; Reach (range and accuracy) costs handling weight;
+        // Capacity is the usual magazine ↔ reload trade, independent of how hard the gun hits.
         [ContextMenu("Axes/Precision Rifle (Sniper · DMR · Hand cannon)")]
         public void ApplyPrecisionRifleAxes()
         {
@@ -128,7 +134,7 @@ namespace CGD.Items
                 {
                     Name  = "Punch",
                     Gains = new[] { ItemStat.Damage },
-                    Costs = new[] { ItemStat.FireRate, ItemStat.Recoil, ItemStat.ReloadTime, ItemStat.MagazineSize },
+                    Costs = new[] { ItemStat.FireRate, ItemStat.Recoil },
                 },
                 new TradeoffAxis
                 {
@@ -136,10 +142,16 @@ namespace CGD.Items
                     Gains = new[] { ItemStat.Range, ItemStat.Spread },
                     Costs = new[] { ItemStat.DrawTime, ItemStat.Sway },
                 },
+                new TradeoffAxis
+                {
+                    Name  = "Capacity",
+                    Gains = new[] { ItemStat.MagazineSize },
+                    Costs = new[] { ItemStat.ReloadTime },
+                },
             };
         }
 
-        // Suppression spans high-cyclic hose → slow heavy GPMG; Capacity costs handling.
+        // Suppression spans high-cyclic hose (light kick, light hits) → slow heavy GPMG (hard hits, hard kick); Capacity costs handling.
         [ContextMenu("Axes/Automatic Support (LMG)")]
         public void ApplyAutomaticSupportAxes()
         {
@@ -148,8 +160,8 @@ namespace CGD.Items
                 new TradeoffAxis
                 {
                     Name  = "Suppression",
-                    Gains = new[] { ItemStat.FireRate },
-                    Costs = new[] { ItemStat.Damage, ItemStat.Recoil },
+                    Gains = new[] { ItemStat.FireRate, ItemStat.Recoil },
+                    Costs = new[] { ItemStat.Damage },
                 },
                 new TradeoffAxis
                 {
@@ -166,7 +178,7 @@ namespace CGD.Items
             };
         }
 
-        // Cycle spans slow pump → fast auto-shotgun; Tube costs reload; Pattern (a tight choke) costs draw.
+        // Cycle spans slow pump (hard hits, hard kick) → fast auto-shotgun (light kick, light hits); Tube costs reload; Pattern (a tight choke) costs draw.
         [ContextMenu("Axes/Shotgun")]
         public void ApplyShotgunAxes()
         {
@@ -175,8 +187,8 @@ namespace CGD.Items
                 new TradeoffAxis
                 {
                     Name  = "Cycle",
-                    Gains = new[] { ItemStat.FireRate },
-                    Costs = new[] { ItemStat.Damage, ItemStat.Recoil },
+                    Gains = new[] { ItemStat.FireRate, ItemStat.Recoil },
+                    Costs = new[] { ItemStat.Damage },
                 },
                 new TradeoffAxis
                 {
