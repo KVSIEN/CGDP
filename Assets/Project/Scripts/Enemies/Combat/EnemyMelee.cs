@@ -78,7 +78,7 @@ namespace CGD.Enemies
             _cooldown.Reset();
         }
 
-        private float AttackSpeed => Mathf.Max(0.1f, _stats.Resolve(ItemStat.FireRate, 1f));
+        private float AttackSpeed => CombatStatRules.AttackSpeed(_stats, 1f);
 
         // The combo's blow, or the single plain blow an enemy without one makes.
         private static MeleeBlow BlowAt(EnemyData data, int index)

@@ -59,8 +59,8 @@ namespace CGD.Weapons
         {
             Begin();
 
-            float time   = Mathf.Max(0.1f, Wielder(ItemStat.ReloadTime,
-                _weapon.Magazine > 0 ? _weapon.TacticalReloadTime : _weapon.ReloadTime));
+            float time   = CombatStatRules.ReloadTime(_stats,
+                _weapon.Magazine > 0 ? _weapon.TacticalReloadTime : _weapon.ReloadTime);
             float commit = time * D.ReloadCommitPoint;
             yield return new WaitForSeconds(commit);
 
@@ -79,7 +79,7 @@ namespace CGD.Weapons
         {
             Begin();
 
-            float perStep = Mathf.Max(0.05f, Wielder(ItemStat.ReloadTime, _weapon.ReloadTime) / D.LoadSteps(_weapon.MagazineSize));
+            float perStep = Mathf.Max(0.05f, _stats.Resolve(ItemStat.ReloadTime, _weapon.ReloadTime) / D.LoadSteps(_weapon.MagazineSize));
             var wait = new WaitForSeconds(perStep);
             while (CanReload)
             {
@@ -139,8 +139,5 @@ namespace CGD.Weapons
             IsReloading = false;
             IsCommitted = false;
         }
-
-        // A weapon value with the wielder's buffs and debuffs (e.g. a perk's faster reloads) applied.
-        private float Wielder(ItemStat stat, float value) => _stats.Resolve(stat, value);
     }
 }

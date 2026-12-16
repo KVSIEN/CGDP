@@ -1,6 +1,4 @@
-using UnityEngine;
 using CGD.Core;
-using CGD.Items;
 using CGD.Meters;
 using CGD.Stats;
 
@@ -24,14 +22,9 @@ namespace CGD.Abilities
             Reset();
         }
 
-        private const float MaxCooldownReduction = 0.75f;
-
-        // Gear and buffs shorten cooldowns by CooldownReduction (0.1 = 10%), capped at 75%.
-        public static float CooldownOf(Ability ability, CharacterStats stats)
-        {
-            float reduction = Mathf.Clamp(stats.Resolve(ItemStat.CooldownReduction, 0f), 0f, MaxCooldownReduction);
-            return ability.Cooldown * (1f - reduction);
-        }
+        // The recharge time with the caster's CooldownReduction applied.
+        public static float CooldownOf(Ability ability, CharacterStats stats) =>
+            ability.Cooldown * PlayerStatRules.CooldownScale(stats);
 
         // How long casting takes with the caster's CastTime stat (lower is quicker).
         public static float CastTimeOf(Ability ability, CharacterStats stats) =>

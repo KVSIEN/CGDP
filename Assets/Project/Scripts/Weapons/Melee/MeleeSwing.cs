@@ -50,15 +50,14 @@ namespace CGD.Weapons
             _phase == Phase.Recovery && _phaseTimer <= _activeStep.RecoveryTime / Speed * (1f - _activeStep.CancelFrom);
 
         // Divides wind-up, strike and recovery; a timeline-driven strike keeps its authored frames.
-        private float Speed => Mathf.Max(0.1f, Stat(ItemStat.FireRate, _data.AttackSpeed));
+        private float Speed => CombatStatRules.AttackSpeed(_stats, FromWeapon(ItemStat.FireRate, _data.AttackSpeed));
 
         // A value through the swinging weapon (its passive perks and attachments), then the
         // wielder's buffs and debuffs. Bashes with fists, guns and shields have only the wielder's.
-        private float Stat(ItemStat stat, float value)
-        {
-            if (_weapon != null) value = _weapon.Modify(stat, value);
-            return _stats.Resolve(stat, value);
-        }
+        private float Stat(ItemStat stat, float value) => _stats.Resolve(stat, FromWeapon(stat, value));
+
+        private float FromWeapon(ItemStat stat, float value) =>
+            _weapon != null ? _weapon.Modify(stat, value) : value;
 
         // `weapon` is the melee weapon swinging (null for a bash with fists, a gun or a shield);
         // kills are credited to `credit`, which for a bash is the gun in hand.
@@ -131,17 +130,26 @@ namespace CGD.Weapons
         {
             _phase = Phase.Active;
 
-            bool crit = Random.value < Stat(ItemStat.CritChance, 0f);
+            // The step's values through the weapon first, then the wielder, like a gun's shot.
+            HitStats hit = CombatStatRules.Hit(_stats, new HitStats(
+                FromWeapon(ItemStat.Damage, _activeStep.Damage),
+                FromWeapon(ItemStat.ArmorPenetration, _activeStep.ArmorPenetration),
+                FromWeapon(ItemStat.CritDamage, _activeStep.CriticalMultiplier),
+                FromWeapon(ItemStat.CritChance, 0f),
+                FromWeapon(ItemStat.StatusChance, 0f),
+                FromWeapon(ItemStat.StatusDamage, 0f)));
+
+            bool crit = Random.value < hit.CritChance;
             var info = new DamageInfo(
-                Stat(ItemStat.Damage, _activeStep.Damage),
-                Mathf.Clamp01(Stat(ItemStat.ArmorPenetration, _activeStep.ArmorPenetration)),
+                hit.Damage,
+                hit.ArmorPenetration,
                 _activeStep.DamageType,
-                Mathf.Max(1f, Stat(ItemStat.CritDamage, _activeStep.CriticalMultiplier)),
+                hit.CriticalMultiplier,
                 _source,
                 _activeStep.OnHitEffects,
-                bonuses: new HitBonuses(crit, Stat(ItemStat.StatusChance, 0f), Stat(ItemStat.StatusDamage, 0f)));
+                bonuses: new HitBonuses(crit, hit.StatusChance, hit.StatusDamage));
 
-            float reach = Mathf.Max(0.1f, Stat(ItemStat.Range, 1f));
+            float reach = CombatStatRules.RangeScale(_stats, FromWeapon(ItemStat.Range, 1f));
 
             if (_activeStep.Timeline != null)
             {

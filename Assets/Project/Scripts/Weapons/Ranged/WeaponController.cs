@@ -349,7 +349,7 @@ namespace CGD.Weapons
         {
             float adsT = _camera.AdsT;
             RecoilShot shot = _recoil.Fire(adsT);
-            float scale = Mathf.Max(0f, Wielder(ItemStat.Recoil, _current.RecoilScale));
+            float scale = CombatStatRules.RecoilScale(_stats, _current.RecoilScale);
             shot.VertKick  *= scale;
             shot.HorizKick *= scale;
             shot.GunVert   *= scale;
@@ -372,7 +372,8 @@ namespace CGD.Weapons
             float   adsT      = _camera.AdsT;
             DrawStance stance = Stance;
             float   spreadDeg = SpreadDeg(adsT) * stance.SpreadMultiplier;
-            bool    crit      = UnityEngine.Random.value < Wielder(ItemStat.CritChance, _current.CritChance);
+            HitStats hit      = ResolveHit();
+            bool    crit      = UnityEngine.Random.value < hit.CritChance;
             Vector3 aim       = _camera.AimDirection;
             Vector3 volleyAxis = _current.Draw == DrawOrientation.Horizontal ? _camera.transform.right : _camera.transform.up;
 
@@ -386,15 +387,13 @@ namespace CGD.Weapons
                 Direction         = WeaponFireBehavior.ComputeSpreadDirection(aim, spreadDeg),
                 Muzzle            = _muzzle,
                 Data              = D,
-                Damage            = ResolveDamage() * D.GetChargeDamageScale(charge) * stance.DamageMultiplier,
+                Damage            = hit.Damage * D.GetChargeDamageScale(charge) * stance.DamageMultiplier,
                 Source            = _damageSource,
-                ArmorPenetration  = Mathf.Clamp01(Wielder(ItemStat.ArmorPenetration, _current.ArmorPenetration)),
-                CriticalMultiplier = Mathf.Max(1f, Wielder(ItemStat.CritDamage, _current.CriticalMultiplier)),
-                Bonuses           = new HitBonuses(crit,
-                                        Wielder(ItemStat.StatusChance, _current.StatusChance),
-                                        Wielder(ItemStat.StatusDamage, _current.StatusDamage)),
-                RangeScale        = Mathf.Max(0.1f, Wielder(ItemStat.Range, _current.RangeScale)),
-                ProjectileSpeedScale = Mathf.Max(0.1f, Wielder(ItemStat.ProjectileSpeed, _current.ProjectileSpeedScale)),
+                ArmorPenetration  = hit.ArmorPenetration,
+                CriticalMultiplier = hit.CriticalMultiplier,
+                Bonuses           = new HitBonuses(crit, hit.StatusChance, hit.StatusDamage),
+                RangeScale        = CombatStatRules.RangeScale(_stats, _current.RangeScale),
+                ProjectileSpeedScale = CombatStatRules.ProjectileSpeedScale(_stats, _current.ProjectileSpeedScale),
                 Charge            = charge,
                 PierceDamageKept  = _current.PierceDamageKept,
                 VolleyAxis        = volleyAxis,
@@ -405,10 +404,13 @@ namespace CGD.Weapons
             });
         }
 
-        // Base damage → the weapon's attachments → the wielder's buffs and debuffs.
-        private float ResolveDamage() => Wielder(ItemStat.Damage, _current.Damage);
+        // What a shot carries: the weapon's values (base → its attachments) with the wielder's
+        // buffs and debuffs on top.
+        private HitStats ResolveHit() => CombatStatRules.Hit(_stats, new HitStats(
+            _current.Damage, _current.ArmorPenetration, _current.CriticalMultiplier,
+            _current.CritChance, _current.StatusChance, _current.StatusDamage));
 
-        private float RoundsPerMinute => Mathf.Max(1f, Wielder(ItemStat.FireRate, _current.RoundsPerMinute));
+        private float RoundsPerMinute => CombatStatRules.FireRate(_stats, _current.RoundsPerMinute);
 
         // A weapon value with the wielder's buffs and debuffs (e.g. a perk's faster reloads) applied.
         private float Wielder(ItemStat stat, float value) => _stats.Resolve(stat, value);
@@ -416,7 +418,7 @@ namespace CGD.Weapons
         // The cone shots land in, with spread perks and buffs applied.
         private float SpreadDeg(float adsT) =>
             _spread.EffectiveConeDeg(adsT, _recoil.Heat) * MovementSpreadScale()
-            * Mathf.Max(0f, Wielder(ItemStat.Spread, _current.SpreadScale));
+            * CombatStatRules.SpreadScale(_stats, _current.SpreadScale);
 
         // Running and airborne open the cone, by the weapon's MoveSpread and AirSpread.
         private float MovementSpreadScale()

@@ -10,10 +10,16 @@ namespace CGD.Stats
     public static class PlayerStatRules
     {
         private const float MinTimeScale = 0.1f;
+        private const float MaxCooldownReduction = 0.75f;
 
         // Multiplies a cast's or use's authored time.
         public static float CastTime(CharacterStats stats)    => stats.Scale(ItemStat.CastTime,    MinTimeScale);
         public static float ItemUseTime(CharacterStats stats) => stats.Scale(ItemStat.ItemUseTime, MinTimeScale);
+
+        // Multiplies an ability's cooldown: CooldownReduction from gear and buffs (0.1 = 10% shorter),
+        // capped at 75% so a cooldown never vanishes.
+        public static float CooldownScale(CharacterStats stats) =>
+            1f - Mathf.Clamp(stats.Resolve(ItemStat.CooldownReduction, 0f), 0f, MaxCooldownReduction);
 
         // How long drawing a weapon takes: its own draw time with the wielder's DrawTime (seconds)
         // added, times the SwapTime scale (armor, perks, buffs, abilities), never negative.
