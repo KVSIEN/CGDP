@@ -25,14 +25,6 @@ namespace CGD.Level
         // Every corridor's tiles, from one doorway to the other (or to its stairwell).
         public IEnumerable<LevelCorridor> Corridors => _corridors;
 
-        // The tiles of a connection's corridor on the plan deck (see CorridorsOf for every deck).
-        public IReadOnlyList<Vector2Int> CorridorOf(MapConnection connection)
-        {
-            foreach (LevelCorridor corridor in _corridors)
-                if (corridor.Connection == connection && corridor.Deck == PlanDeck) return corridor.Tiles;
-            return System.Array.Empty<Vector2Int>();
-        }
-
         // A connection's corridors, on whichever decks they run.
         public IEnumerable<LevelCorridor> CorridorsOf(MapConnection connection)
         {

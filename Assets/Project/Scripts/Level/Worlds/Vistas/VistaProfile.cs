@@ -49,7 +49,6 @@ namespace CGD.Level
         [SerializeField] private VistaLayer[] _layers = { new() };
 
         public float     HazeDistance => Mathf.Max(10f, _hazeDistance);
-        public bool      HazeFromSky  => _hazeFromSky;
         public Color     HazeColor    => _hazeColor;
         public bool      Sea          => _sea;
         public float     SeaLevel     => _seaLevel;

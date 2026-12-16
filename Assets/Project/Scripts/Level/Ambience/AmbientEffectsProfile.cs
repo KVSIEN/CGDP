@@ -19,7 +19,6 @@ namespace CGD.Level
         [SerializeField] private List<AmbientEffectLayer> _layers = new();
 
         public float Density => _density;
-        public int   MaxPerLayer => _maxPerLayer;
         public IReadOnlyList<AmbientEffectLayer> Layers => _layers;
 
         // How many of a layer's particles a floor of `floorArea` m² keeps alive at `strength`
