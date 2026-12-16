@@ -135,7 +135,7 @@ namespace CGD.Level
         private void ReserveAccess(PropCandidate candidate, int depth)
         {
             Vector2Int forward = candidate.Forward;
-            PropPlacementRules.SideSpan(candidate.Rect, forward, out Vector2Int first, out Vector2Int along, out int length);
+            PropGrid.SideSpan(candidate.Rect, forward, out Vector2Int first, out Vector2Int along, out int length);
             for (int i = 0; i < length; i++)
                 for (int step = 1; step <= depth; step++)
                     _structure.Tag(first + along * i + forward * step, RoomTileTags.Access);
@@ -145,7 +145,7 @@ namespace CGD.Level
         private void MarkRoute(PropCandidate candidate)
         {
             Vector2Int forward = candidate.Forward;
-            PropPlacementRules.SideSpan(candidate.Rect, forward, out Vector2Int first, out Vector2Int along, out int length);
+            PropGrid.SideSpan(candidate.Rect, forward, out Vector2Int first, out Vector2Int along, out int length);
             for (int i = 0; i < length; i++) _routes.Mark(first + along * i + forward);
         }
 

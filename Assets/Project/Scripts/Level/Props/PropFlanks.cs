@@ -163,7 +163,7 @@ namespace CGD.Level
         {
             foreach (Vector2Int side in GridNeighbours.Four)
             {
-                PropPlacementRules.SideSpan(rect, side, out Vector2Int first, out Vector2Int step, out int length);
+                PropGrid.SideSpan(rect, side, out Vector2Int first, out Vector2Int step, out int length);
                 bool walled = true;
                 for (int i = 0; i < length && walled; i++) walled = structure.IsWall(first + step * i, side);
                 if (walled) return -side;
