@@ -20,8 +20,8 @@ MonoBehaviour:
   _airDodges: 0
   _stages:
   - Label: DASH
-    Duration: 0.5
-    Speed: 16
+    Duration: 0.45
+    Speed: 18
     SpeedCurve:
       serializedVersion: 2
       m_Curve:
@@ -61,8 +61,8 @@ MonoBehaviour:
     IgnoreGravity: 0
     Commits: 1
     InvulnerableFrom: 0
-    InvulnerableTo: 0.15
+    InvulnerableTo: 0.2
     Pose: 2
     Advance: 0
     FollowUpWindow: 0.5
-    Cooldown: 2
+    Cooldown: 1.8

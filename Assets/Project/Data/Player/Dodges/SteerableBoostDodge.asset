@@ -20,8 +20,8 @@ MonoBehaviour:
   _airDodges: 1
   _stages:
   - Label: BOOST
-    Duration: 0.6
-    Speed: 11
+    Duration: 0.5
+    Speed: 13
     SpeedCurve:
       serializedVersion: 2
       m_Curve:
@@ -36,7 +36,7 @@ MonoBehaviour:
         outWeight: 0
       - serializedVersion: 3
         time: 1
-        value: 0.7
+        value: 0.55
         inSlope: -0.3
         outSlope: -0.3
         tangentMode: 0
@@ -47,7 +47,7 @@ MonoBehaviour:
       m_PostInfinity: 2
       m_RotationOrder: 4
     Steering: 1
-    TurnRate: 270
+    TurnRate: 360
     Redirect: 1
     IgnoreGravity: 0
     Commits: 0
@@ -56,4 +56,4 @@ MonoBehaviour:
     Pose: 2
     Advance: 0
     FollowUpWindow: 0.5
-    Cooldown: 1.5
+    Cooldown: 1.3

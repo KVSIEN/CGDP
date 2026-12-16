@@ -21,7 +21,7 @@ MonoBehaviour:
   _stages:
   - Label: DASH
     Duration: 0.25
-    Speed: 14
+    Speed: 16
     SpeedCurve:
       serializedVersion: 2
       m_Curve:

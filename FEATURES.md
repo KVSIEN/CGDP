@@ -12,9 +12,9 @@
 - External impulse support — explosions, knockback, jump pads can all push the player via `AddImpulse`
 - Dodge (C, or optionally a double-tap of Crouch while moving) — several dodge styles, one active at a time:
   - **Sidestep + roll** (default, inspired by God of War): a quick sidestep (about 1.4 m); press again within a short window (or during the step) to follow up with a full roll in the direction you're holding. Skipping the roll only costs the shorter sidestep cooldown
-  - **Committed roll**: one longer roll that can't be steered once started
-  - **Steerable boost**: a long burst you can curve toward where you're steering, and keep shooting during; usable once in the air
-  - **Long dash**: a fast, long dash straight in the direction you're holding (no input, no dash)
+  - **Committed roll**: one longer roll (about 4 m) that can't be steered once started
+  - **Steerable boost**: a burst (about 5 m) that eases out and curves quickly toward where you're steering, and you can keep shooting during; usable once in the air
+  - **Long dash**: a fast dash (about 7 m, brief i-frames) straight in the direction you're holding (no input, no dash)
   - **Air dash**: a short dash that holds your height, usable once per jump
 - Rolls and dashes have brief invulnerability (i-frames) and lock out attacks and abilities until they finish; sidesteps and boosts don't
 - Dodging with no movement input steps backward (or forward, for dashes)
