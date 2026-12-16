@@ -28,6 +28,10 @@ namespace CGD.Abilities
             if (Timeline == null || (ctx.Timeline != null && ctx.Timeline.IsPlaying)) return false;
             if (Timeline.Events == null) return true;
 
+            // What it can't be cast without comes first: one unmet requirement is the end of it.
+            foreach (IActionEvent evt in Timeline.Events)
+                if (evt is IAbilityRequirement requirement && !requirement.IsMet(ctx)) return false;
+
             bool anyGate = false;
             foreach (IActionEvent evt in Timeline.Events)
             {

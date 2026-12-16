@@ -60,6 +60,11 @@ namespace CGD.Combat
                 {
                     _active[i] = true;
                     evt.OnEnter(_ctx);
+                    if (_ctx.Cancelled)
+                    {
+                        Stop();
+                        return;
+                    }
 
                     if (isSingleFrame)
                     {

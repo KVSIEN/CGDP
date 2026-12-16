@@ -9,25 +9,15 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1f1ea691c5d544abb2949c300b7d69bd, type: 3}
+  m_Script: {fileID: 11500000, guid: e40f460a9591471591a279d276d7dffa, type: 3}
   m_Name: BioSporeBurstAbility
-  m_EditorClassIdentifier: CGD.Runtime::CGD.Abilities.CloudBurstAbility
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Abilities.TimelineAbility
   DisplayName: Spore Burst
   SlotColor: {r: 0.4, g: 0.9, b: 0.3, a: 1}
   Cooldown: 12
   MaxCharges: 1
   CastTime: 0.3
-  Radius: 4
-  Force: 0
-  HitMask:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  Damage: 3
-  ArmorPenetration: 0
-  DamageType: 0
-  OnHitEffects:
-  - Effect: {fileID: 11400000, guid: 117ab2ebb728f4c46ab77e8c72b19978, type: 2}
-    Chance: 1
-    Potency: 1
-    Duration: 0
-  CloudPrefab: {fileID: 1261393525805050153, guid: 4b9e1c7d2a6f4e8c9d3a5b7e1f0c2d48, type: 3}
+  Timeline: {fileID: 11400000, guid: 726406afdb294431aa8fa8b00b986aef, type: 2}
+  Targeting: {fileID: 0}
+  UseAimPoint: 0
+  NoiseRadius: 0

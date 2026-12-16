@@ -33,6 +33,10 @@ namespace CGD.Combat
 
         public bool HitAnything;
 
+        // Set by an event that cannot go ahead (a relocation with nowhere to land): the runner stops the
+        // timeline before the events after it go off.
+        public bool Cancelled;
+
         // Everything any hit event has struck so far, each once, whatever dedup the event used.
         // Events that act on the struck (a push, a buff, a heal) read this.
         public readonly HashSet<IDamageable> Struck = new();
@@ -82,6 +86,7 @@ namespace CGD.Combat
             SharedHits.Clear();
             Struck.Clear();
             HitAnything = false;
+            Cancelled = false;
 
             if (EventHits == null || EventHits.Length < eventCount)
                 EventHits = new HashSet<IDamageable>[eventCount];
