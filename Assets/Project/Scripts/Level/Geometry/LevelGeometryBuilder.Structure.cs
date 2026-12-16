@@ -22,6 +22,15 @@ namespace CGD.Level
         // low and full-height cover read apart at a glance.
         private void AddStructure(LevelLayout layout, LevelRoom room, BoxMeshBuilder boxes, BoxMeshBuilder lowCover, Transform parent)
         {
+            AddPillars(layout, room, boxes, lowCover, parent);
+            AddFixtures(layout, room, parent);
+            AddPartitions(layout, room, boxes, lowCover, parent);
+            AddDiagonals(layout, room, boxes, lowCover);
+            AddOpeningLintels(layout, room, boxes, parent);
+        }
+
+        private void AddPillars(LevelLayout layout, LevelRoom room, BoxMeshBuilder boxes, BoxMeshBuilder lowCover, Transform parent)
+        {
             float tile = layout.TileSize;
             float height = room.WallHeight;
 
@@ -44,9 +53,13 @@ namespace CGD.Level
                 }
                 (CoverHeights.IsLow(h) ? lowCover : boxes).AddBox(foot + Vector3.up * (h * 0.5f), new Vector3(pillar.Width, h, pillar.Width));
             }
+        }
 
-            // Fixtures (a gate over a path, a camp's tent) stand on the ground at their spot, as
-            // props do, turned the way they face.
+        // Fixtures (a gate over a path, a camp's tent) stand on the ground at their spot, as
+        // props do, turned the way they face.
+        private void AddFixtures(LevelLayout layout, LevelRoom room, Transform parent)
+        {
+            float tile = layout.TileSize;
             foreach (StructureFixture fixture in room.Structure.Fixtures)
             {
                 if (fixture.Prefab == null) continue;
@@ -56,10 +69,16 @@ namespace CGD.Level
                 _shells?.Add(room, placed);
                 if (placed.GetComponentInChildren<CGD.Loot.LootContainer>(true) != null) SearchableFixtures.Add((room, placed));
             }
+        }
 
-            // Inner walls stand centred on the edge between their two tiles.
+        // Inner walls stand centred on the edge between their two tiles; on a ledge, from the
+        // lower floor to their height above the higher.
+        private void AddPartitions(LevelLayout layout, LevelRoom room, BoxMeshBuilder boxes, BoxMeshBuilder lowCover, Transform parent)
+        {
+            float tile = layout.TileSize;
+            float height = room.WallHeight;
             float thickness = _settings.WallThickness;
-            // On a ledge, an inner wall stands from the lower floor to its height above the higher.
+
             foreach (PartitionEdge edge in room.Structure.Partitions)
             {
                 float h = edge.Height > 0f ? Mathf.Min(edge.Height, height) : height;
@@ -80,9 +99,16 @@ namespace CGD.Level
                 AddWallPiece(pieces, layout, edge, low, high + WallGaps.BottomOf(edge.Gap), tile, thickness);
                 AddWallPiece(pieces, layout, edge, high + WallGaps.TopOf(edge.Gap), top, tile, thickness);
             }
+        }
 
-            // A diagonal wall stands corner to corner across its tile, a little longer than the
-            // diagonal so the pieces of a run, and a run and the wall it meets, close up.
+        // A diagonal wall stands corner to corner across its tile, a little longer than the
+        // diagonal so the pieces of a run, and a run and the wall it meets, close up.
+        private void AddDiagonals(LevelLayout layout, LevelRoom room, BoxMeshBuilder boxes, BoxMeshBuilder lowCover)
+        {
+            float tile = layout.TileSize;
+            float height = room.WallHeight;
+            float thickness = _settings.WallThickness;
+
             foreach (DiagonalWall wall in room.Structure.Diagonals)
             {
                 float floor = layout.FloorHeight(wall.Tile);
@@ -92,8 +118,15 @@ namespace CGD.Level
                 var size = new Vector3(thickness, h, along.magnitude * tile + thickness);
                 (CoverHeights.IsLow(h) ? lowCover : boxes).AddBox(centre, size, Quaternion.LookRotation(new Vector3(along.x, 0f, along.y)));
             }
+        }
 
-            // A doorway through an inner wall: the gap is left, with a lintel over it.
+        // A doorway through an inner wall: the gap is left, with a lintel over it.
+        private void AddOpeningLintels(LevelLayout layout, LevelRoom room, BoxMeshBuilder boxes, Transform parent)
+        {
+            float tile = layout.TileSize;
+            float height = room.WallHeight;
+            float thickness = _settings.WallThickness;
+
             foreach (PartitionEdge opening in room.Structure.Openings)
             {
                 if (opening.Height <= 0f || opening.Height >= height) continue;
