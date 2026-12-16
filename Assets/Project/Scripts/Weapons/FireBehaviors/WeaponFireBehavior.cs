@@ -8,10 +8,7 @@ namespace CGD.Weapons
     public abstract class WeaponFireBehavior : ScriptableObject
     {
         // Shared by every Magnetized shot; shots resolve one at a time on the main thread.
-        private static readonly RaycastHit[] PierceHits = new RaycastHit[32];
         private static readonly List<IDamageable> PiercedTargets = new();
-        private static readonly IComparer<RaycastHit> ByDistance =
-            Comparer<RaycastHit>.Create((a, b) => a.distance.CompareTo(b.distance));
 
         public abstract void Execute(FireContext ctx);
 
@@ -69,19 +66,15 @@ namespace CGD.Weapons
         private static void FirePiercingRay(in FireContext ctx, Vector3 direction)
         {
             float range = MaxRangeOf(ctx);
-            int   count = Physics.RaycastNonAlloc(ctx.Origin, direction, PierceHits,
-                range, ctx.Data.HitMask, QueryTriggerInteraction.Ignore);
-            System.Array.Sort(PierceHits, 0, count, ByDistance);
+            var   trace = new ShotTrace(ctx.Origin, direction, range, ctx.Data.HitMask);
 
             DamageFalloff falloff = FalloffOf(ctx);
             float kept = 1f;
             float end  = range;
             PiercedTargets.Clear();
 
-            for (int i = 0; i < count; i++)
+            while (trace.Next(out RaycastHit hit))
             {
-                RaycastHit  hit    = PierceHits[i];
-                if (ShieldBarrier.PassesThrough(hit.collider, direction, ctx.Origin)) continue;
                 IDamageable target = Hitbox.FindDamageable(hit.collider);
                 if (target != null && PiercedTargets.Contains(target)) continue;
 
