@@ -90,6 +90,7 @@ Clear the projectile-profile check in Verify in the editor first: 1–3 build on
 
 ### Verify in the editor
 
+- **60 Hz physics** (written, not opened in Unity): *Fixed Timestep* is now 1/60 s (was 0.02) and every timeline's frame numbers (Total Frames, event start/end, Swing keys, noise frame) were multiplied by 1.2 and rounded, so abilities and melee keep their length. Check: sword combos, Ground Slam, dashes and blinks feel as before; movement, jumping, projectiles, grenades and enemy movement still feel right under the shorter step; run the EditMode tests (`ProjectileMotionTests` now steps at 1/60). Rounding can shift an event by up to a frame, and swing blades cross the same poses in 20% more ticks (finer sweeps).
 Work that is written (and mostly compiled) but has not been opened or played in Unity yet. Each entry lists what to import, which tests to run and what to check; newest first. Once checked, move what it says into FEATURES.md and delete the entry.
 
 Run the whole EditMode suite first (it needs no scene, and once the repository has Unity license secrets CI does it on every push). Then clear the groups below one scene at a time; each entry is kept as it was written, newest first within its group.

@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 56f563f68d5e46709e438cce7d12586d, type: 3}
   m_Name: RapierHeavyTimeline
   m_EditorClassIdentifier: CGD.Runtime::CGD.Combat.ActionTimeline
-  TotalFrames: 8
+  TotalFrames: 10
   Events:
   - rid: 1000
   HitMask:
@@ -27,7 +27,7 @@ MonoBehaviour:
       type: {class: SwingHitEvent, ns: CGD.Combat, asm: CGD.Runtime}
       data:
         _startFrame: 0
-        _endFrame: 7
+        _endFrame: 8
         _nearDistance: 0.3
         _farDistance: 2
         _authoredReach: 3.2
@@ -40,12 +40,12 @@ MonoBehaviour:
             Yaw: 0
             Pitch: 0
             Push: -0.2
-        - Frame: 4
+        - Frame: 5
           Pose:
             Yaw: 0
             Pitch: 0
             Push: 1.2
-        - Frame: 7
+        - Frame: 8
           Pose:
             Yaw: 0
             Pitch: 0

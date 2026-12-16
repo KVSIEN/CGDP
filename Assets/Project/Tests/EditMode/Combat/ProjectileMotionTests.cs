@@ -8,7 +8,7 @@ namespace CGD.Tests
     // speed cap, homing, orbiting and bouncing each change only what they say.
     public class ProjectileMotionTests
     {
-        private const float Dt = 0.02f;
+        private const float Dt = 1f / 60f;
 
         private ProjectileProfile _profile;
         private readonly ProjectileMotion _motion = new();

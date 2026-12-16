@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 56f563f68d5e46709e438cce7d12586d, type: 3}
   m_Name: BroadswordHeavyTimeline
   m_EditorClassIdentifier: CGD.Runtime::CGD.Combat.ActionTimeline
-  TotalFrames: 9
+  TotalFrames: 11
   Events:
   - rid: 1000
   HitMask:
@@ -27,7 +27,7 @@ MonoBehaviour:
       type: {class: SwingHitEvent, ns: CGD.Combat, asm: CGD.Runtime}
       data:
         _startFrame: 0
-        _endFrame: 8
+        _endFrame: 10
         _nearDistance: 0.3
         _farDistance: 2.1
         _authoredReach: 2.1
@@ -40,17 +40,17 @@ MonoBehaviour:
             Yaw: 85
             Pitch: 0
             Push: 0
-        - Frame: 3
+        - Frame: 4
           Pose:
             Yaw: 55.25
             Pitch: 0
             Push: 0
-        - Frame: 5
+        - Frame: 6
           Pose:
             Yaw: -55.25
             Pitch: 0
             Push: 0
-        - Frame: 8
+        - Frame: 10
           Pose:
             Yaw: -85
             Pitch: 0

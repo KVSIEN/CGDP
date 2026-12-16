@@ -11,7 +11,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 56f563f68d5e46709e438cce7d12586d, type: 3}
   m_Name: BioFeedingBiteTimeline
   m_EditorClassIdentifier: CGD.Runtime::CGD.Combat.ActionTimeline
-  TotalFrames: 14
+  TotalFrames: 17
   Events:
   - rid: 1000
   - rid: 1001
@@ -39,7 +39,7 @@ MonoBehaviour:
     - rid: 1001
       type: {class: ApplyEffectsEvent, ns: CGD.Abilities, asm: CGD.Runtime}
       data:
-        _startFrame: 13
+        _startFrame: 16
         _when: 0
         _targets: 2
         _selector: {fileID: 11400000, guid: 8f76754a390f4bcda203e4ed856f9efd, type: 2}

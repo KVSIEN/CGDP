@@ -12,14 +12,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 56f563f68d5e46709e438cce7d12586d, type: 3}
   m_Name: GroundSlamTimeline
   m_EditorClassIdentifier: CGD.Runtime::CGD.Combat.ActionTimeline
-  TotalFrames: 30
+  TotalFrames: 36
   Events:
   - rid: 1000
   - rid: 1001
   HitMask:
     serializedVersion: 2
     m_Bits: 4294967295
-  NoiseFrame: 12
+  NoiseFrame: 14
   NoiseRadius: 25
   references:
     version: 2
@@ -27,7 +27,7 @@ MonoBehaviour:
     - rid: 1000
       type: {class: ShapeHitEvent, ns: CGD.Combat, asm: CGD.Runtime}
       data:
-        _startFrame: 12
+        _startFrame: 14
         _endFrame: -1
         _shape: 0
         _space: 0
@@ -47,7 +47,7 @@ MonoBehaviour:
     - rid: 1001
       type: {class: ForceEvent, ns: CGD.Combat, asm: CGD.Runtime}
       data:
-        _startFrame: 12
+        _startFrame: 14
         _target: 1
         _force: 8
         _direction: {x: 0, y: 0.6, z: 1}

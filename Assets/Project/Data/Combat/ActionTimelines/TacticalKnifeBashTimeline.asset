@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 56f563f68d5e46709e438cce7d12586d, type: 3}
   m_Name: TacticalKnifeBashTimeline
   m_EditorClassIdentifier: CGD.Runtime::CGD.Combat.ActionTimeline
-  TotalFrames: 4
+  TotalFrames: 5
   Events:
   - rid: 1000
   HitMask:
@@ -27,7 +27,7 @@ MonoBehaviour:
       type: {class: SwingHitEvent, ns: CGD.Combat, asm: CGD.Runtime}
       data:
         _startFrame: 0
-        _endFrame: 3
+        _endFrame: 4
         _nearDistance: 0.3
         _farDistance: 0.8
         _authoredReach: 1.7
@@ -45,7 +45,7 @@ MonoBehaviour:
             Yaw: 0
             Pitch: 0
             Push: 0.9
-        - Frame: 3
+        - Frame: 4
           Pose:
             Yaw: 0
             Pitch: 0

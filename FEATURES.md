@@ -444,7 +444,7 @@
 
 ## Action Timeline System
 - A data-driven frame-data system for choreographing per-frame hitbox logic for any ability or attack
-- An ActionTimeline ScriptableObject defines a sequence of events across integer frame indices (one frame = one FixedUpdate tick at 50 Hz)
+- An ActionTimeline ScriptableObject defines a sequence of events across integer frame indices (one frame = one FixedUpdate tick at 60 Hz)
 - An ActionTimelineRunner ticks through the timeline, activating and deactivating events each frame
 - Events are polymorphic ([SerializeReference]) and stateless — all runtime state lives on the runner's ActionContext
 - Available event types:

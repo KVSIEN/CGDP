@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 56f563f68d5e46709e438cce7d12586d, type: 3}
   m_Name: RiposteSlashTimeline
   m_EditorClassIdentifier: CGD.Runtime::CGD.Combat.ActionTimeline
-  TotalFrames: 8
+  TotalFrames: 10
   Events:
   - rid: 1000
   HitMask:
@@ -27,7 +27,7 @@ MonoBehaviour:
       type: {class: ShapeHitEvent, ns: CGD.Combat, asm: CGD.Runtime}
       data:
         _startFrame: 1
-        _endFrame: 4
+        _endFrame: 5
         _shape: 2
         _space: 0
         _range: 3.5
