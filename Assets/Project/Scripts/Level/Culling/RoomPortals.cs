@@ -8,8 +8,10 @@ namespace CGD.Level
     // A generated level as rooms and the doorways between them, for working out which rooms
     // the camera could see into (cells and portals). From the camera's room, a room is in view
     // when a doorway (or a window between rooms) leading to it is in view, and so on through
-    // that room's doorways, a few rooms deep. Conservative: it never narrows the view through a doorway, so it can count a
-    // room that is in fact hidden, but never misses one seen through a chain of open doorways.
+    // that room's doorways, a few rooms deep. Each doorway narrows what is open behind it
+    // (IPortalSight), so a room is counted only when a doorway chain is open to it, not merely
+    // because its doorway is somewhere in the view. Conservative: it can count a room that is in
+    // fact hidden, but never misses one seen through a chain of open doorways.
     public sealed class RoomPortals
     {
         // A doorway box this thick across the opening, so a camera right at it still finds it.
@@ -32,7 +34,9 @@ namespace CGD.Level
         // Per deck and tile: the connections whose corridor (or stairwell) runs there: one for a corridor,
         // every one a stairwell serves for its shaft.
         private readonly Dictionary<(int, Vector2Int), IReadOnlyList<MapConnection>> _corridorTiles = new();
-        private readonly Queue<(int Room, int Depth)> _open = new();
+        private readonly Queue<(int Room, int Depth, ScreenRect Open)> _open = new();
+        // The part of the view known to be open at each room reached so far.
+        private readonly Dictionary<int, ScreenRect> _openAt = new();
 
         // `toWorld` turns a box in the level's own space into world space (null = the same).
         public RoomPortals(LevelLayout layout, Func<Bounds, Bounds> toWorld = null)
@@ -95,13 +99,14 @@ namespace CGD.Level
         }
 
         // The rooms the camera could see into from `local` (the camera's position in the level's
-        // own space), given what is in its view; false when it is in no room or corridor, so
-        // the caller should show everything. `fallback` is a room to start from instead (the
-        // player's) when the camera is in neither.
-        public bool TryVisible(Vector3 local, Predicate<Bounds> inView, int maxDepth, HashSet<int> visible, int fallback = -1)
+        // own space), given what it can see through each doorway; false when it is in no room or
+        // corridor, so the caller should show everything. `fallback` is a room to start from
+        // instead (the player's) when the camera is in neither.
+        public bool TryVisible(Vector3 local, IPortalSight sight, int maxDepth, HashSet<int> visible, int fallback = -1)
         {
             visible.Clear();
             _open.Clear();
+            _openAt.Clear();
             LevelRoom room = _layout.RoomAtLocal(local);
             var tile = new Vector2Int(Mathf.FloorToInt(local.x / _layout.TileSize), Mathf.FloorToInt(local.z / _layout.TileSize));
             if (room != null) Start(room.Node.Id);
@@ -118,20 +123,30 @@ namespace CGD.Level
 
             while (_open.Count > 0)
             {
-                (int current, int depth) = _open.Dequeue();
+                (int current, int depth, ScreenRect open) = _open.Dequeue();
                 if (depth >= maxDepth || !_portals.TryGetValue(current, out List<Portal> portals)) continue;
                 foreach (Portal portal in portals)
-                    if (!visible.Contains(portal.To) && inView(portal.Box))
+                {
+                    if (!sight.TryNarrow(portal.Box, open, out ScreenRect through)) continue;
+
+                    // A room reached again by a wider way is walked again with the wider view.
+                    if (_openAt.TryGetValue(portal.To, out ScreenRect known))
                     {
-                        visible.Add(portal.To);
-                        _open.Enqueue((portal.To, depth + 1));
+                        if (known.Contains(through)) continue;
+                        through = known.Union(through);
                     }
+                    visible.Add(portal.To);
+                    _openAt[portal.To] = through;
+                    _open.Enqueue((portal.To, depth + 1, through));
+                }
             }
             return true;
 
             void Start(int id)
             {
-                if (visible.Add(id)) _open.Enqueue((id, 0));
+                if (!visible.Add(id)) return;
+                _openAt[id] = ScreenRect.Full;
+                _open.Enqueue((id, 0, ScreenRect.Full));
             }
         }
 

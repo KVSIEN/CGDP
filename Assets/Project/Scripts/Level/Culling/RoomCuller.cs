@@ -42,7 +42,7 @@ namespace CGD.Level
 
         private readonly Dictionary<int, RoomDrawing> _rooms = new();
         private readonly HashSet<int> _visible = new();
-        private readonly Plane[] _planes = new Plane[6];
+        private readonly PortalView _sight = new();
         private readonly ViewChangeGate _view = new(MoveMetres, TurnDegrees, FovDegrees);
 
         private LevelLayout _layout;
@@ -51,7 +51,6 @@ namespace CGD.Level
         private PlayerRoomTracker _player;
         private RoomPortals _portals;
         private RoomShells _shells;
-        private System.Predicate<Bounds> _inView;
         private float _nextCheck;
 
         // Rooms whose furniture is hidden now, and of those, rooms whose shell is hidden too.
@@ -74,7 +73,6 @@ namespace CGD.Level
             _player  = player;
             _shells  = shells;
             _portals = new RoomPortals(layout, ToWorld);
-            _inView  = box => GeometryUtility.TestPlanesAABB(_planes, box);
             foreach (KeyValuePair<int, List<GameObject>> room in roomObjects)
             {
                 var renderers = new List<Renderer>();
@@ -137,9 +135,9 @@ namespace CGD.Level
             Transform eye = _camera.transform;
             if (!_view.HasChanged(eye.position, eye.rotation, _camera.fieldOfView, PlayerRoom())) return;
 
-            GeometryUtility.CalculateFrustumPlanes(_camera, _planes);
+            _sight.Set(_camera);
             Vector3 local = _level.InverseTransformPoint(_camera.transform.position);
-            if (!_portals.TryVisible(local, _inView, MaxDepth, _visible, PlayerRoom()))
+            if (!_portals.TryVisible(local, _sight, MaxDepth, _visible, PlayerRoom()))
             {
                 ShowAll();
                 return;

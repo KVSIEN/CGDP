@@ -44,10 +44,35 @@ namespace CGD.Tests
 
         private static readonly Vector3 InA = new(2.5f, 1f, 2.5f);
 
+        // Sees a doorway wherever the predicate says, without narrowing what is open behind it.
+        private sealed class PredicateSight : IPortalSight
+        {
+            private readonly System.Predicate<Bounds> _inView;
+
+            public PredicateSight(System.Predicate<Bounds> inView) => _inView = inView;
+
+            public bool TryNarrow(Bounds box, ScreenRect within, out ScreenRect seen)
+            {
+                seen = within;
+                return _inView(box);
+            }
+        }
+
+        // Each doorway covers the left part of the screen (west of x = 8) or the right part.
+        private sealed class SplitScreenSight : IPortalSight
+        {
+            public bool TryNarrow(Bounds box, ScreenRect within, out ScreenRect seen)
+            {
+                ScreenRect covered = box.center.x < 8f ? new ScreenRect(-1f, -1f, 0f, 1f) : new ScreenRect(0.5f, -1f, 1f, 1f);
+                seen = within.Intersect(covered);
+                return !seen.IsEmpty;
+            }
+        }
+
         private HashSet<int> Visible(Vector3 camera, System.Predicate<Bounds> inView, int depth = 4, int fallback = -1)
         {
             var visible = new HashSet<int>();
-            Assert.That(new RoomPortals(_layout).TryVisible(camera, inView, depth, visible, fallback), Is.True);
+            Assert.That(new RoomPortals(_layout).TryVisible(camera, new PredicateSight(inView), depth, visible, fallback), Is.True);
             return visible;
         }
 
@@ -67,6 +92,16 @@ namespace CGD.Tests
         }
 
         [Test]
+        public void ADoorwayBehindADoorwayIsSeenOnlyWhereTheFirstOneOpensTheView()
+        {
+            // A's doorway covers the left of the screen, B's on to C the right: nothing of C
+            // can be seen through the first.
+            var visible = new HashSet<int>();
+            Assert.That(new RoomPortals(_layout).TryVisible(InA, new SplitScreenSight(), 4, visible), Is.True);
+            Assert.That(visible, Is.EquivalentTo(new[] { _a, _b }));
+        }
+
+        [Test]
         public void SightStopsAFewRoomsDeep() =>
             Assert.That(Visible(InA, _ => true, depth: 1), Is.EquivalentTo(new[] { _a, _b }));
 
@@ -79,7 +114,7 @@ namespace CGD.Tests
         {
             var outside = new Vector3(30f, 1f, 30f);
             Assert.That(Visible(outside, _ => false, fallback: _c), Is.EquivalentTo(new[] { _c }));
-            Assert.That(new RoomPortals(_layout).TryVisible(outside, _ => true, 4, new HashSet<int>()), Is.False);
+            Assert.That(new RoomPortals(_layout).TryVisible(outside, new PredicateSight(_ => true), 4, new HashSet<int>()), Is.False);
         }
     }
 }
