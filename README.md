@@ -44,7 +44,8 @@ Assets/
       Core/                 shared utilities (cooldowns, ranges, WeightedChoice — the unseeded one-pass weighted pick, RendererTint — colouring a renderer without a material copy, EffectParts — trails and mesh pieces effects build in code, Pooling/ — PrefabPool, IPoolable,
                             Random/ — Seed, RandomStream, SeedVariants; StateMachine/ — StateMachine<T>, IState)
       Crafting/             RecipeDefinition, Crafter (rules), CraftingStation
-      DevTools/             dev console: DevConsole (commands), DevCommands (cheats), DevCatalog;
+      DevTools/             dev console: DevConsole (commands), DevCommands (the component that wires the cheats), DevCatalog;
+                            Commands/ (one class for each kind of cheat: items, player, world, quests, save, list, projectile; DevArgs — what they share);
                             Spectator/ (AI Simulator spectator mode: SpectatorCamera; Input/, Camera/, Hud/,
                             Inspector/ — AgentInspector pages, Overlays/ — senses, cover, paths & plans,
                             Stats/ — MatchStats, Scenarios/ — AIScenario presets, ScenarioRunner, ScenarioMenu; SpectatorMatch)
