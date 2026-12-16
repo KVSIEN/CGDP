@@ -31,7 +31,7 @@ namespace CGD.Level
     // Runs before everything else so the level exists by the time other components wake up
     // (the world map fits itself to it, enemies find their NavMesh).
     [DefaultExecutionOrder(-500)]
-    public class LevelBuilder : MonoBehaviour
+    public partial class LevelBuilder : MonoBehaviour
     {
         // From the start room's centrepiece to where the player starts, at its front, metres: half
         // the hub workbench's metre of depth and the player's half-metre radius, with room to spare.
@@ -325,53 +325,6 @@ namespace CGD.Level
             new RoomTravelCommand(Layout, transform, movement, populator.RoomCenter).Register(commands.Console);
         }
 
-        // Only when the player can track quests; the same seed always plans the same objectives.
-        private List<PlannedObjective> PlanObjectives(RoomPopulator populator)
-        {
-            var none = new List<PlannedObjective>();
-            if (_objectives == null || _player == null || !_player.TryGetComponent(out QuestTracker _)) return none;
-
-            RandomStream random = LevelSeeds.Objectives(Seed).Stream();
-            var planner = new MapObjectivePlanner(Graph, random,
-                node => Layout.Rooms.TryGetValue(node.Id, out LevelRoom room) && populator.WillHaveEnemies(room));
-            return planner.Plan(_objectives.Templates, _objectives.MainCount.Evaluate(random), _objectives.SideCount.Evaluate(random));
-        }
-
-        // With main objectives, every way into the Boss room gets a door that waits on them.
-        private void LockBossRoom(LevelGeometryBuilder geometry, List<PlannedObjective> objectives)
-        {
-            MapNode boss = Graph.FindFirst(MapNodeType.Boss);
-            if (boss == null || !objectives.Exists(o => o.IsMain)) return;
-
-            geometry.ObjectiveDoorPrefab = _objectives.BossDoorPrefab != null ? _objectives.BossDoorPrefab : Settings.TerminalDoorPrefab;
-            foreach (MapConnection connection in Graph.Connections)
-                if (connection.Connects(boss.Id)) geometry.ObjectiveGated.Add(connection);
-        }
-
-        private void StartObjectives(List<PlannedObjective> objectives, RoomPopulator populator, LevelGeometryBuilder geometry)
-        {
-            if (objectives.Count == 0) return;
-
-            int mainCount = objectives.FindAll(o => o.IsMain).Count;
-            var bossLocks = new List<ConditionLock>();
-            foreach (GameObject door in geometry.ObjectiveDoors)
-            {
-                ConditionLock bossLock = door.GetComponentInChildren<ConditionLock>();
-                if (bossLock == null)
-                {
-                    Debug.LogWarning($"{name}: the Boss room's objective door has no ConditionLock, so it can't wait on the main objectives.", door);
-                    continue;
-                }
-                bossLock.SetLabel("Objectives");
-                bossLock.SetRequired(mainCount);
-                bossLocks.Add(bossLock);
-            }
-
-            var runner = gameObject.AddComponent<MapObjectiveRunner>();
-            runner.Begin(objectives, Layout.Rooms, _objectives, populator, _player.GetComponent<QuestTracker>(), bossLocks,
-                         LootLuck, LevelSeeds.ObjectiveRewards(Seed));
-        }
-
         // In Start, not Awake: the HUD subscribes to FeedbackBus in its OnEnable, after this
         // builder (which runs first) has woken.
         private void Start()
@@ -406,106 +359,10 @@ namespace CGD.Level
             return new GeneratedMapLevelSource(_generation);
         }
 
-        private void PlacePlayer(RoomPopulator populator)
-        {
-            int startRoom = _source.StartRoom(_startRoom);
-            LevelRoom start = startRoom >= 0 && Layout.Rooms.TryGetValue(startRoom, out LevelRoom chosen) ? chosen : FindRoom(MapNodeType.Start);
-            if (start == null) return;
-
-            // Slightly above the floor so the player's capsule doesn't start inside it, and in front
-            // of whatever stands on the centre spot (the hub's workbench) rather than inside that.
-            Vector3 position = populator.RoomCenter(start) + Vector3.up;
-            GameObject centerpiece = populator.CenterpieceOf(start);
-            if (centerpiece != null) position += centerpiece.transform.forward * InFrontOfCenterpiece;
-            if (_spawnPoint != null) _spawnPoint.position = position;
-            _source.Started(populator.RoomCenter(start));
-            if (_player == null) return;
-
-            _player.position = position;
-            // The body keeps its own pose and, interpolated, writes it back over the transform:
-            // left at the scene's spot, it would pull the player back out of the level.
-            if (_player.TryGetComponent(out Rigidbody body)) body.position = position;
-        }
-
-        // The Exit room's content may bring its own exit; otherwise a plain pad is added.
-        private void PlaceExit(RoomPopulator populator)
-        {
-            LevelRoom exit = FindRoom(MapNodeType.Exit);
-            if (exit == null || HasMainExit()) return;
-
-            var pad = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            pad.name = "LevelExit";
-            pad.transform.SetParent(populator.ParentFor(exit), true);
-            pad.transform.SetPositionAndRotation(populator.RoomCenter(exit) + Vector3.up * 0.1f, transform.rotation);
-            pad.transform.localScale = new Vector3(2f, 0.1f, 2f);
-            pad.AddComponent<LevelExit>();
-        }
-
-        // An Emergency Exit room's escape pod is an exit too, but not the way out.
-        private bool HasMainExit()
-        {
-            foreach (LevelExit levelExit in GetComponentsInChildren<LevelExit>())
-                if (!levelExit.IsEmergency) return true;
-            return false;
-        }
-
-        private void FitWorldMap()
-        {
-            if (_worldMap == null) return;
-            if (_blueprintMap)
-            {
-                FitBlueprintMap();
-                return;
-            }
-
-            Rect bounds = Layout.LocalBounds();
-            const float Margin = 10f;
-            _worldMap.SetBounds(
-                transform.TransformPoint(new Vector3(bounds.center.x, 0f, bounds.center.y)),
-                bounds.size + Vector2.one * Margin * 2f);
-        }
-
         private void OnDestroy()
         {
             if (_cameraCuller != null) _cameraCuller.ActiveChanged -= SetRoomCulling;
             _assets.DestroyAll();
-        }
-
-        // The map covers exactly what the blueprint image does, so the image needs no scaling. A
-        // level of several decks gets a plan of each, in one frame, and shows the plan of the deck
-        // the player is on (DeckMapFollower).
-        private void FitBlueprintMap()
-        {
-            RectInt frame = LevelBlueprint.TileBoundsOfEveryDeck(Layout);
-            var plans = new Dictionary<int, Texture>();
-            Vector2 frameSize = default, frameCentre = default;
-            foreach (int deck in Layout.Decks)
-                plans[deck] = RenderPlan(Layout.ViewOf(deck), frame, out frameSize, out frameCentre);
-            _worldMap.SetBounds(transform.TransformPoint(new Vector3(frameCentre.x, 0f, frameCentre.y)), frameSize);
-            _worldMap.SetBackground(plans[LevelLayout.StartDeck]);
-            if (Layout.HasSeveralDecks && _player != null)
-                gameObject.AddComponent<DeckMapFollower>().Begin(Layout, transform, _player, _worldMap, plans);
-        }
-
-        // One floor plan as a texture, framed on `frame`'s tiles; `size` and `centre`: the ground
-        // it covers, in the level's space.
-        private Texture2D RenderPlan(LevelLayout layout, RectInt frame, out Vector2 size, out Vector2 centre)
-        {
-            Color32[] pixels = LevelBlueprint.Render(layout, Settings, LevelBlueprint.Fill.RoomType,
-                                                     out int width, out int height, out Vector2Int tileOrigin, fitTo: frame);
-            var texture = _assets.Track(new Texture2D(width, height, TextureFormat.RGBA32, false)
-            {
-                name       = layout.PlanDeck == LevelLayout.StartDeck ? "LevelBlueprint" : $"LevelBlueprint_Deck{layout.PlanDeck}",
-                filterMode = FilterMode.Bilinear,
-                wrapMode   = TextureWrapMode.Clamp,
-            });
-            texture.SetPixels32(pixels);
-            texture.Apply(false);
-
-            float tile = layout.TileSize;
-            size = new Vector2(width, height) / LevelBlueprint.PixelsPerTile * tile;
-            centre = (Vector2)tileOrigin * tile + size * 0.5f;
-            return texture;
         }
 
         private LevelRoom FindRoom(MapNodeType type)
