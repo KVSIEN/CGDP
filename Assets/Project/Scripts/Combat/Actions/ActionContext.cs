@@ -29,6 +29,8 @@ namespace CGD.Combat
         public readonly HashSet<IDamageable> SharedHits = new();
         public HashSet<IDamageable>[] EventHits;
         public int CurrentEventIndex;
+        // Hits from events in a hit group, held until every event has ticked (see HitGroups).
+        public readonly HitGroups Groups = new();
 
         public bool DebugDraw;
         public float DebugDuration;
@@ -67,6 +69,13 @@ namespace CGD.Combat
             HitAnything = true;
         }
 
+        // Lands the hits the hit groups picked this tick; the runner calls it after every event has ticked.
+        public void ResolveGroupedHits()
+        {
+            if (!Groups.HasOffers) return;
+            foreach (OfferedHit hit in Groups.TakeWinners()) ActionHits.Apply(this, hit);
+        }
+
         // Applies DamageScale and Reflected to a hit an event built from its own fields.
         public virtual DamageInfo Prepare(DamageInfo info)
         {
@@ -86,6 +95,7 @@ namespace CGD.Combat
             AimTrail.Reset();
             SocketTrail.Reset();
             SharedHits.Clear();
+            Groups.Clear();
             Struck.Clear();
             HitAnything = false;
             Cancelled = false;

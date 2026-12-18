@@ -37,10 +37,15 @@ namespace CGD.Combat
         [SerializeField] private StatusEffectApplication[] _onHitEffects;
 
         [Header("Behavior")]
-        [Tooltip("True = one hit per target across all events in the timeline. False = per-event dedup.")]
+        [Tooltip("True = one hit per target across all events in the timeline. False = per-event dedup. Ignored in a hit group, which is its own one-hit-per-target set")]
         [SerializeField] private bool _useSharedDedup = true;
         [Tooltip("True = Hitbox.ApplyHit with region resolution (point hits). False = FindDamageable + TakeDamage (area hits).")]
         [SerializeField] private bool _usePointHit = true;
+        [Tooltip("0 = none. Events sharing a group strike as one attack: a target several of them touch on the same tick takes only the highest-priority hit, and the group hits a target once per timeline (a slam's shockwave under its blade, say)")]
+        [Min(0)]
+        [SerializeField] private int _hitGroup;
+        [Tooltip("Within its hit group, which event lands when several touch a target on the same tick: higher wins, the earlier event on a tie")]
+        [SerializeField] private int _hitPriority;
 
         public int StartFrame => _startFrame;
         public int EndFrame => _endFrame;
@@ -51,7 +56,9 @@ namespace CGD.Combat
         public void OnTick(ActionContext ctx)
         {
             ResolveOriginAndForward(ctx, out Vector3 origin, out Vector3 forward, out Vector3 up);
-            HashSet<IDamageable> dedup = _useSharedDedup ? ctx.SharedHits : ctx.EventHits[ctx.CurrentEventIndex];
+            // A grouped event leaves dedup to its group, which hears every touch this tick.
+            HashSet<IDamageable> dedup = _hitGroup > 0 ? null
+                                       : _useSharedDedup ? ctx.SharedHits : ctx.EventHits[ctx.CurrentEventIndex];
 
             Shapes.Clear();
             Shapes.Cover = ctx.CoverMask;
@@ -128,9 +135,8 @@ namespace CGD.Combat
 
             foreach (ShapeHit hit in Shapes.Hits)
             {
-                if (_usePointHit) Hitbox.ApplyHit(hit.Collider, info, hit.Point);
-                else              hit.Target.TakeDamage(info);
-                ctx.RecordHit(hit.Target);
+                if (_hitGroup > 0) ctx.Groups.Offer(new OfferedHit(_hitGroup, _hitPriority, hit, info, _usePointHit, reportImpact: false));
+                else               ActionHits.Apply(ctx, hit.Collider, hit.Target, info, hit.Point, hit.Normal, _usePointHit, reportImpact: false);
             }
         }
 

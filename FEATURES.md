@@ -475,6 +475,8 @@
 - Every lingering zone in the game — grenade fire and acid, Void's Rift, Bio's Snare, timeline zones — behaves the same way: it hits everything hostile in it once per tick, glows with the same slow pulse as Void's siphoning Rift, half see-through in its own colour, and fades over its last second, and characters see it as ground to step out of. A zone can also make a noise when someone first steps in, or pay some of its damage back to its caster as shield
 - Pushes ("hit targets") reach everything the timeline has struck, whichever dedup its hit events use, beams included
 - Events can use a shared dedup set (one hit per target across the entire timeline) or per-event dedup (each event tracks its own targets independently)
+- **Hit groups**: hit events can be put in a group so they strike as one attack. When several of a group's volumes touch a target at the same moment, only the highest-priority one lands (the earlier on a tie), and the group hits each target once. A hammer's head and its shaft, a blade's tip and the rest of it, or a slam's blade and its shockwave can each be their own volume without the weaker one landing first and the stronger one never counting
+- **Sweet spots on a blade**: a swing can mark stretches of its blade that hit harder or softer (a sword's tip, an axe's bit, the weak part near the hilt), and a curve over the swing can make it hit harder early and weaker in its follow-through. Swings without them hit the same everywhere, as before
 
 ## Grenades
 - Grenades are items: they're looted, bought, crafted and picked up like anything else, carried in the pack (Frag ×3, Smoke ×2 per stack) and put on an item slot (5–8)

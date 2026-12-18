@@ -1,14 +1,15 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using CGD.Impacts;
 
 namespace CGD.Combat
 {
     // A blade (capsule) that swings along keyed poses across the event's frames. Each tick it
     // checks the capsule where it is now and, when it moved far, at a few poses in between —
     // so a fast slash can't skip over a target and a slow one costs a single overlap query.
-    // Hits resolve hitbox regions, so headshots and limb hits still apply.
+    // Hits resolve hitbox regions, so headshots and limb hits still apply. Zones along the blade
+    // and a curve over its frames shape the damage (a sweet spot, a clean early hit), and a hit
+    // group lets several swing or shape events strike as one attack (see HitGroups).
     //
     // Add a key per pose the blade should pass through (frames count from the event's start):
     //   Slash:  frame 0 Yaw 60,  frame 5 Yaw -60
@@ -61,9 +62,20 @@ namespace CGD.Combat
         [SerializeField] private float _criticalMultiplier = 1.5f;
         [SerializeField] private StatusEffectApplication[] _onHitEffects;
 
+        [Header("Sweet spots and timing")]
+        [Tooltip("Stretches of the blade that hit harder or softer (a tip, an axe's bit, the weak part near the hilt), as fractions of its length from the near end (0) to the far end (1). A hit outside every zone deals the plain damage; empty = the whole blade hits alike")]
+        [SerializeField] private BladeZone[] _zones = { };
+        [Tooltip("× damage across the swing: x is how far through the event (0 = its first frame, 1 = its last), y the multiplier. A clean early hit and a weaker late one, say. Empty = the same all the way")]
+        [SerializeField] private AnimationCurve _damageOverSwing = new();
+
         [Header("Behavior")]
-        [Tooltip("True = one hit per target across all events in the timeline. False = per-event dedup.")]
+        [Tooltip("True = one hit per target across all events in the timeline. False = per-event dedup. Ignored in a hit group, which is its own one-hit-per-target set")]
         [SerializeField] private bool _useSharedDedup = true;
+        [Tooltip("0 = none. Events sharing a group strike as one attack: a target several of them touch on the same tick takes only the highest-priority hit, and the group hits a target once per timeline. For a sweet spot as its own volume, or a hammer's head over its shaft")]
+        [Min(0)]
+        [SerializeField] private int _hitGroup;
+        [Tooltip("Within its hit group, which event lands when several touch a target on the same tick: higher wins, the earlier event on a tie")]
+        [SerializeField] private int _hitPriority;
 
         public int StartFrame => _startFrame;
         public int EndFrame => Mathf.Max(_endFrame, _startFrame + 1);
@@ -82,14 +94,16 @@ namespace CGD.Combat
             SwingBlade to   = BladeAt(trail.Current, frame, scale);
             int steps = SwingBlade.StepsBetween(from, to, _radius * SubStepSpacing, MaxSubSteps);
 
-            HashSet<IDamageable> dedup = _useSharedDedup ? ctx.SharedHits : ctx.EventHits[ctx.CurrentEventIndex];
-            bool hasInfo = false;
-            DamageInfo info = default;
+            // A grouped event leaves dedup to its group, which hears every touch this tick.
+            bool grouped = _hitGroup > 0;
+            HashSet<IDamageable> dedup = grouped ? null
+                                       : _useSharedDedup ? ctx.SharedHits : ctx.EventHits[ctx.CurrentEventIndex];
 
             for (int i = 1; i <= steps; i++)
             {
                 float progress = i / (float)steps;
-                SwingBlade blade = BladeAt(trail.Blend(progress), Mathf.Lerp(prevFrame, frame, progress), scale);
+                float atFrame  = Mathf.Lerp(prevFrame, frame, progress);
+                SwingBlade blade = BladeAt(trail.Blend(progress), atFrame, scale);
                 Shapes.Clear();
                 Shapes.Cover = ctx.CoverMask;
                 Shapes.Capsule(blade.Near, blade.Far, _radius, ctx.HitMask, ctx.SourceRoot, dedup);
@@ -98,13 +112,22 @@ namespace CGD.Combat
                     DebugDrawUtil.Capsule(blade.Near, blade.Far, _radius, Color.magenta, ctx.DebugDuration);
 
                 if (Shapes.Hits.Count == 0) continue;
-                if (!hasInfo)
+                float timing = TimingScale(atFrame);
+                foreach (ShapeHit hit in Shapes.Hits)
                 {
-                    info = BuildDamageInfo(ctx);
-                    hasInfo = true;
+                    DamageInfo info = BuildDamageInfo(ctx, timing * BladeZone.DamageAt(_zones, blade.Along(hit.Point)));
+                    if (grouped) ctx.Groups.Offer(new OfferedHit(_hitGroup, _hitPriority, hit, info, pointHit: true, reportImpact: true));
+                    else         ActionHits.Apply(ctx, hit.Collider, hit.Target, info, hit.Point, hit.Normal, pointHit: true, reportImpact: true);
                 }
-                ApplyHits(ctx, info);
             }
+        }
+
+        // The damage curve's multiplier `frame` frames into the event.
+        private float TimingScale(float frame)
+        {
+            if (_damageOverSwing == null || _damageOverSwing.length == 0) return 1f;
+            float span = EndFrame - _startFrame;
+            return Mathf.Max(0f, _damageOverSwing.Evaluate(span > 0f ? Mathf.Clamp01(frame / span) : 0f));
         }
 
         private SwingBlade BladeAt(Pose anchor, float frame, float scale)
@@ -115,21 +138,9 @@ namespace CGD.Combat
             return SwingBlade.At(pivot, anchor.rotation, pose, _nearDistance * scale, _farDistance * scale);
         }
 
-        private DamageInfo BuildDamageInfo(ActionContext ctx) =>
-            ctx.HasStrike ? ctx.Strike.WithDamageScale(_damage) : ctx.Prepare(new DamageInfo(
-                _damage, _armorPenetration, _damageType,
+        private DamageInfo BuildDamageInfo(ActionContext ctx, float multiplier) =>
+            ctx.HasStrike ? ctx.Strike.WithDamageScale(_damage * multiplier) : ctx.Prepare(new DamageInfo(
+                _damage * multiplier, _armorPenetration, _damageType,
                 _criticalMultiplier, ctx.Source, _onHitEffects));
-
-        // Each target once, through the hitbox the blade runs deepest into (ShapeHits.Capsule).
-        private static void ApplyHits(ActionContext ctx, DamageInfo info)
-        {
-            foreach (ShapeHit hit in Shapes.Hits)
-            {
-                Vector3 normal = hit.Normal.sqrMagnitude > 0.0001f ? hit.Normal.normalized : -ctx.Forward;
-                Hitbox.ApplyHit(hit.Collider, info, hit.Point);
-                ImpactEvents.Report(hit.Point, normal, hit.Collider, ImpactKind.Melee);
-                ctx.RecordHit(hit.Target);
-            }
-        }
     }
 }

@@ -132,7 +132,12 @@ events work for the player and for enemies alike; a timeline played any other wa
 a reflect's counter) has a plain context and caster events do nothing there. Combat does not
 depend on Abilities. What a caster can do beyond that is a capability interface on `AbilityContext`
 (`IDasher`, `ITeleporter`, ...) implemented once by the player and once by enemies. Hit shapes can
-be stopped by scenery (`ActionTimeline.CoverMask`, the same `CoverCheck` rule blasts use).
+be stopped by scenery (`ActionTimeline.CoverMask`, the same `CoverCheck` rule blasts use). Hit
+events in a *hit group* strike as one attack, fighting-game style: they offer their hits to
+`ActionContext.Groups` (`HitGroups`), and once every event has ticked each target takes only the
+highest-priority hit its group offered, each group striking a target once per timeline; ungrouped
+events land their hits straight away. Both paths land a hit through `ActionHits`. A
+`SwingHitEvent`'s damage also varies along its blade (`BladeZone`) and over its frames (a curve).
 
 **The player's abilities: slots, caster, gear.** `PlayerAbilities` only reads the four slot inputs.
 What is slotted is `AbilitySlots` (plain C#, changed with `Assign`/`Clear`, which refuse abilities the

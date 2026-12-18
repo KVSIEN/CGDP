@@ -62,6 +62,7 @@ namespace CGD.Combat
                     evt.OnEnter(_ctx);
                     if (_ctx.Cancelled)
                     {
+                        _ctx.ResolveGroupedHits();
                         Stop();
                         return;
                     }
@@ -85,6 +86,8 @@ namespace CGD.Combat
                     }
                 }
             }
+
+            _ctx.ResolveGroupedHits();
         }
 
         public void Stop()

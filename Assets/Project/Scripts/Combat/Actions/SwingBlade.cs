@@ -27,6 +27,14 @@ namespace CGD.Combat
                 origin + direction * (farDistance + pose.Push));
         }
 
+        // How far along the blade `point` lies: 0 at its near end, 1 at its far end (clamped).
+        public float Along(Vector3 point)
+        {
+            Vector3 axis = Far - Near;
+            float lengthSqr = axis.sqrMagnitude;
+            return lengthSqr < 0.0001f ? 0f : Mathf.Clamp01(Vector3.Dot(point - Near, axis) / lengthSqr);
+        }
+
         // How many capsule queries cover the move from `from` to `to` without gaps: one per
         // `spacing` of travel by the faster end, so slow swings cost one query and fast ones a few.
         public static int StepsBetween(SwingBlade from, SwingBlade to, float spacing, int maxSteps)
