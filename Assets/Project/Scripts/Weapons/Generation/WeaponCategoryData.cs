@@ -117,6 +117,10 @@ namespace CGD.Weapons
         public FloatRange RecoilHorizontalBias  = new(-0.2f, 0.2f);
         public FloatRange MaxAccumulatedRecoil  = new(12f,  18f);
         public FloatRange MaxAccumulatedHorizontalRecoil = new(6f, 9f);
+        [Tooltip("Fraction of each recoil cap where held fire starts to level off (0 = from the first shot, 1 = a hard cap). The same for every model of the category, so it doesn't change what a seed rolls")]
+        [Range(0f, 1f)] public float RecoilSoftCapStart = WeaponData.DefaultRecoilSoftCapStart;
+        [Tooltip("Kick multiplier on the first shot of a full-auto or burst spray (1 = no extra kick). The same for every model of the category")]
+        [Min(1f)] public float FirstShotRecoilMultiplier = WeaponData.DefaultFirstShotRecoilMultiplier;
 
         [Header("Control — Buildup")]
         public FloatRange RecoilHeatPerShot          = new(0.06f, 0.10f);

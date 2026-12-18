@@ -163,6 +163,8 @@ namespace CGD.Weapons
             float categoryBias = cat.RecoilHorizontalBias.EvaluateClamped(random);   // drawn either way
             d.MaxAccumulatedRecoil           = roll.Sample(ItemStat.Recoil, StyleScales.Scale(cat.MaxAccumulatedRecoil, vertical, lean));
             d.MaxAccumulatedHorizontalRecoil = roll.Sample(ItemStat.Recoil, StyleScales.Scale(cat.MaxAccumulatedHorizontalRecoil, reach, lean));
+            d.RecoilSoftCapStart             = cat.RecoilSoftCapStart;
+            d.FirstShotRecoilMultiplier      = cat.FirstShotRecoilMultiplier;
             d.RecoilHorizontalBias = pattern?.Bias ?? categoryBias;
             if (pattern != null)
             {

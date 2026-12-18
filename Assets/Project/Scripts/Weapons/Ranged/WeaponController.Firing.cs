@@ -76,6 +76,7 @@ namespace CGD.Weapons
             float adsT = _camera.AdsT;
             RecoilShot shot = _recoil.Fire(adsT);
             float scale = CombatStatRules.RecoilScale(_stats, _current.RecoilScale);
+            _shotRecoilScale = scale;
             shot.VertKick  *= scale;
             shot.HorizKick *= scale;
             shot.GunVert   *= scale;

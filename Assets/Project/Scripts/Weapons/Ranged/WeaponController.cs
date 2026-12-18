@@ -35,6 +35,9 @@ namespace CGD.Weapons
         [SerializeField] private Color _debugMissColor = Color.yellow;
 
         private readonly RecoilProcessor _recoil = new();
+        // The recoil stat multiplier of the last shot, so the processor's settle-back reaches
+        // the camera at the same scale its kicks did.
+        private float _shotRecoilScale = 1f;
         private readonly SpreadProcessor _spread = new();
         private readonly WeaponTrigger   _trigger = new();
         private readonly PlayerInterrupts _interrupts = new();
@@ -198,8 +201,9 @@ namespace CGD.Weapons
             float settleFraction  = cooldownRem > dt ? dt / cooldownRem : 1f;
 
             _spread.Tick(dt, cooldownReady, settleFraction);
-            float verticalSettle = _recoil.Tick(dt, !cooldownReady, settleFraction);
-            if (verticalSettle > 0f) _camera.SettleRecoil(verticalSettle);
+            Vector2 recoilSettle = _recoil.Tick(dt, !cooldownReady, settleFraction);
+            if (recoilSettle != Vector2.zero)
+                _camera.SettleRecoil(recoilSettle.y * _shotRecoilScale, recoilSettle.x * _shotRecoilScale);
             _fireCooldown.Tick(dt);
 
             if (_movement == null || _movement.CanAct)

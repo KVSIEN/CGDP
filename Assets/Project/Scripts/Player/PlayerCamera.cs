@@ -217,13 +217,16 @@ namespace CGD.Player
         }
 
         /// <summary>
-        /// Returns part of an earlier upward kick while shots are still landing, without
-        /// touching the recovery timing. Pitch is degrees; positive moves the aim back down.
+        /// Returns part of earlier kicks while shots are still landing, without touching the
+        /// recovery timing. Degrees, in the same directions as AddRecoil: positive pitch moves
+        /// the aim back down, positive yaw moves it back left.
         /// </summary>
-        public void SettleRecoil(float pitch)
+        public void SettleRecoil(float pitch, float yaw)
         {
             _recoilPitch -= pitch;
+            _recoilYaw   -= yaw;
             _pitch       += pitch;
+            _yaw         -= yaw;
         }
 
         private void UpdateRotation()

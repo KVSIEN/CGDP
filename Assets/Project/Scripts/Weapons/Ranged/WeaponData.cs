@@ -165,16 +165,24 @@ namespace CGD.Weapons
         [Tooltip("Authored horizontal lean applied to every shot (-1 full left, 0 none, 1 full right)")]
         [Range(-1f, 1f)]
         public float RecoilHorizontalBias = 0.15f;
-        [Tooltip("Alternating: drift ping-pongs left/right when it hits either cap (signature spray patterns). OneWay: drift only pushes in the bias direction and stops at the cap.")]
+        [Tooltip("Alternating: drift ping-pongs left/right when it hits either cap (signature spray patterns). OneWay: drift only pushes in the bias direction and levels off at the cap.")]
         public HorizontalDriftMode HorizontalDriftMode = HorizontalDriftMode.Alternating;
         [Tooltip("How the held gun moves on each shot (visual only): 0 drives straight back into the hand (low bore axis: Glock, M9, Vector), 1 flips the muzzle up (high bore axis or big calibre: M1911, Desert Eagle), 0.5 balanced")]
         [Range(0f, 1f)]
         public float MuzzleFlip = BalancedMuzzleFlip;
         public const float BalancedMuzzleFlip = 0.5f;
-        [Tooltip("Cap on total accumulated upward recoil (degrees). At the cap each shot still kicks, then the aim settles back to the cap before the next shot.")]
+        [Tooltip("Where held fire levels off vertically (degrees of accumulated upward recoil). Past the soft-cap start the climb slows and settles around this point; every shot still kicks and jitters, and the aim moves around the cap instead of sitting on it.")]
         public float MaxAccumulatedRecoil = 14f;
-        [Tooltip("Cap on total accumulated sideways recoil (degrees), either direction. Drift that reaches it swings back the other way.")]
+        [Tooltip("Where sideways drift levels off (degrees of accumulated recoil, either direction). Alternating drift that reaches it swings back the other way; OneWay drift settles around it.")]
         public float MaxAccumulatedHorizontalRecoil = 7f;
+        [Tooltip("Fraction of each cap where the climb starts to slow (0 = slows from the first shot, 1 = a hard cap that holds the aim exactly at the cap)")]
+        [Range(0f, 1f)]
+        public float RecoilSoftCapStart = DefaultRecoilSoftCapStart;
+        public const float DefaultRecoilSoftCapStart = 0.5f;
+        [Tooltip("Kick multiplier on the first shot of a full-auto or burst spray, so the opening round punches harder than the steady spray (1 = no extra kick). Semi-auto and charged shots ignore it")]
+        [Min(1f)]
+        public float FirstShotRecoilMultiplier = DefaultFirstShotRecoilMultiplier;
+        public const float DefaultFirstShotRecoilMultiplier = 1.35f;
 
         [Tooltip("How the shot kick is shared out between rise, swing, roll, hop, pushback and view roll (visual only)")]
         public KickWeights KickWeights = KickWeights.Identity;
