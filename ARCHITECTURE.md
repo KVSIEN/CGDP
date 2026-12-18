@@ -134,6 +134,17 @@ depend on Abilities. What a caster can do beyond that is a capability interface 
 (`IDasher`, `ITeleporter`, ...) implemented once by the player and once by enemies. Hit shapes can
 be stopped by scenery (`ActionTimeline.CoverMask`, the same `CoverCheck` rule blasts use).
 
+**The player's abilities: slots, caster, gear.** `PlayerAbilities` only reads the four slot inputs.
+What is slotted is `AbilitySlots` (plain C#, changed with `Assign`/`Clear`, which refuse abilities the
+player can't cast: `Ability.Users`, which events narrow through `IAbilityUsers`). Every cast, from a slot
+or a held tome, goes through one `AbilityCaster`: it checks, pays, executes and spends, runs the single
+cast allowed at a time, and keeps one `AbilityState` per *ability* (charges, recharge, Surge), so a
+cooldown belongs to the ability and never to the slot or the item that offers it. Gear grants abilities
+through `AbilityPerk` (an ordinary rolled or guaranteed perk): `PlayerGearAbilities` watches the gear in
+effect (worn armor, the weapon in hand, a held artifact) and `GearAbilities` slots what it grants into
+free slots and takes it back when the gear comes off. The Character window's `AbilitySlotsSection` and
+`AbilityHUD` read the same `AbilitySlots`.
+
 Enemies use the player's ability system as-is: `AbilityContext` describes any caster
 (`CasterTransform`, `CasterRigidbody`, `AimTransform`, `Health`), and `EnemyAbilities` /
 `GrenadeThrower` are plain classes owned by `EnemyAI`. Group behaviour coordinates
