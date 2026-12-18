@@ -58,10 +58,7 @@ MonoBehaviour:
         _damageType: 0
         _criticalMultiplier: 1.5
         _onHitEffects: []
-        _zones:
-        - From: 0.6
-          To: 1
-          Damage: 1.25
+        _blade: {fileID: 11400000, guid: d79ea595590a486f95e65a70f26042d3, type: 2}
         _damageOverSwing:
           serializedVersion: 2
           m_Curve: []

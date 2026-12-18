@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 53a69237c4c846c280aa68ee09454765, type: 3}
+  m_Name: ArmingSwordEdgeBladeProfile
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Combat.BladeProfile
+  _zones:
+  - From: 0.65
+    To: 1
+    Damage: 1.2
+  - From: 0
+    To: 0.2
+    Damage: 0.7

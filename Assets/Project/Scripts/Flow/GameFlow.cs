@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using CGD.Combat;
 using CGD.Core;
 using CGD.Difficulty;
 using CGD.Timing;
@@ -52,6 +53,7 @@ namespace CGD.Flow
             if (_settings == null) _settings = ScriptableObject.CreateInstance<GameFlowSettings>();
 
             GameDifficulty.Table = _settings.Difficulty;
+            CombatRuleset.Rules  = _settings.CombatRules;
 
             transform.SetParent(null);
             DontDestroyOnLoad(gameObject);

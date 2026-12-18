@@ -137,7 +137,7 @@ events in a *hit group* strike as one attack, fighting-game style: they offer th
 `ActionContext.Groups` (`HitGroups`), and once every event has ticked each target takes only the
 highest-priority hit its group offered, each group striking a target once per timeline; ungrouped
 events land their hits straight away. Both paths land a hit through `ActionHits`. A
-`SwingHitEvent`'s damage also varies along its blade (`BladeZone`) and over its frames (a curve).
+`SwingHitEvent`'s damage also varies along its blade, by a shared `BladeProfile` asset per weapon blade (its `BladeZone`s), and over its frames (a curve). Sweet spots are optional game-wide: `CombatRules` (registered by `GameFlow` through `GameFlowSettings` into `CombatRuleset`, as the difficulty table is) can switch every profile off; with no rules registered every optional mechanic is on.
 
 **Melee moves branch in `MeleeMoves`.** `MeleeController` reads the press (light or heavy) and
 asks `MeleeMoves.Pick` for the attack: a heavy after light step N is that step's finisher

@@ -1,12 +1,64 @@
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 using CGD.Combat;
 
 namespace CGD.Tests
 {
-    // A blade's sweet and weak spots: the zone a hit lands in along the blade sets its damage.
+    // A blade's sweet and weak spots: the zone a hit lands in along the blade sets its damage,
+    // and the game-wide Sweet Spots rule can switch every profile off.
     public class BladeZoneTests
     {
+        private const string EdgePath = "Assets/Project/Data/Combat/BladeProfiles/ArmingSwordEdgeBladeProfile.asset";
+
+        [TearDown]
+        public void TearDown()
+        {
+            if (CombatRuleset.Rules != null) Object.DestroyImmediate(CombatRuleset.Rules);
+            CombatRuleset.Rules = null;
+        }
+
+        private static BladeProfile Edge()
+        {
+            var edge = AssetDatabase.LoadAssetAtPath<BladeProfile>(EdgePath);
+            Assert.IsNotNull(edge, $"Missing blade profile at {EdgePath}");
+            return edge;
+        }
+
+        private static void SetSweetSpots(bool on)
+        {
+            var rules = ScriptableObject.CreateInstance<CombatRules>();
+            var serialized = new SerializedObject(rules);
+            serialized.FindProperty("_sweetSpots").boolValue = on;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            CombatRuleset.Rules = rules;
+        }
+
+        [Test]
+        public void TheArmingSwordsTipBitesAndItsHiltIsWeak()
+        {
+            BladeProfile edge = Edge();
+            Assert.Greater(BladeProfile.Multiplier(edge, 0.9f), 1f);
+            Assert.Less(BladeProfile.Multiplier(edge, 0.1f), 1f);
+            Assert.AreEqual(1f, BladeProfile.Multiplier(edge, 0.5f));
+        }
+
+        [Test]
+        public void SweetSpotsOffMakeEveryBladeHitAlike()
+        {
+            SetSweetSpots(false);
+            Assert.IsFalse(CombatRuleset.SweetSpots);
+            Assert.AreEqual(1f, BladeProfile.Multiplier(Edge(), 0.9f));
+            Assert.AreEqual(1f, BladeProfile.Multiplier(Edge(), 0.1f));
+        }
+
+        [Test]
+        public void WithoutRulesOrAProfileTheDefaultsHold()
+        {
+            Assert.IsTrue(CombatRuleset.SweetSpots, "With no rules registered every mechanic is on");
+            Assert.AreEqual(1f, BladeProfile.Multiplier(null, 0.9f));
+        }
+
         private static readonly BladeZone[] TipAndHilt =
         {
             new(0.7f, 1f, 1.25f),

@@ -60,4 +60,5 @@ MonoBehaviour:
         _damageType: 0
         _criticalMultiplier: 1.5
         _onHitEffects: []
+        _blade: {fileID: 11400000, guid: a884b7b5d3834a26b282ef6de0891bf8, type: 2}
         _useSharedDedup: 1

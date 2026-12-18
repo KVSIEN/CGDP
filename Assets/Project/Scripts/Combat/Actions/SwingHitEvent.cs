@@ -7,8 +7,8 @@ namespace CGD.Combat
     // A blade (capsule) that swings along keyed poses across the event's frames. Each tick it
     // checks the capsule where it is now and, when it moved far, at a few poses in between —
     // so a fast slash can't skip over a target and a slow one costs a single overlap query.
-    // Hits resolve hitbox regions, so headshots and limb hits still apply. Zones along the blade
-    // and a curve over its frames shape the damage (a sweet spot, a clean early hit), and a hit
+    // Hits resolve hitbox regions, so headshots and limb hits still apply. A blade profile (sweet
+    // spots) and a curve over its frames shape the damage (a tip that bites, a clean early hit), and a hit
     // group lets several swing or shape events strike as one attack (see HitGroups).
     //
     // Add a key per pose the blade should pass through (frames count from the event's start):
@@ -63,8 +63,8 @@ namespace CGD.Combat
         [SerializeField] private StatusEffectApplication[] _onHitEffects;
 
         [Header("Sweet spots and timing")]
-        [Tooltip("Stretches of the blade that hit harder or softer (a tip, an axe's bit, the weak part near the hilt), as fractions of its length from the near end (0) to the far end (1). A hit outside every zone deals the plain damage; empty = the whole blade hits alike")]
-        [SerializeField] private BladeZone[] _zones = { };
+        [Tooltip("Which parts of this blade hit harder or softer (a sword's edge or point profile, shared by the weapon's swings). Empty = the whole blade hits alike. Off game-wide when Combat Rules › Sweet Spots is")]
+        [SerializeField] private BladeProfile _blade;
         [Tooltip("× damage across the swing: x is how far through the event (0 = its first frame, 1 = its last), y the multiplier. A clean early hit and a weaker late one, say. Empty = the same all the way")]
         [SerializeField] private AnimationCurve _damageOverSwing = new();
 
@@ -115,7 +115,7 @@ namespace CGD.Combat
                 float timing = TimingScale(atFrame);
                 foreach (ShapeHit hit in Shapes.Hits)
                 {
-                    DamageInfo info = BuildDamageInfo(ctx, timing * BladeZone.DamageAt(_zones, blade.Along(hit.Point)));
+                    DamageInfo info = BuildDamageInfo(ctx, timing * BladeProfile.Multiplier(_blade, blade.Along(hit.Point)));
                     if (grouped) ctx.Groups.Offer(new OfferedHit(_hitGroup, _hitPriority, hit, info, pointHit: true, reportImpact: true));
                     else         ActionHits.Apply(ctx, hit.Collider, hit.Target, info, hit.Point, hit.Normal, pointHit: true, reportImpact: true);
                 }

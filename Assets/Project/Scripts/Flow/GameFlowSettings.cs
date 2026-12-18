@@ -1,4 +1,5 @@
 using UnityEngine;
+using CGD.Combat;
 using CGD.Difficulty;
 
 namespace CGD.Flow
@@ -29,11 +30,16 @@ namespace CGD.Flow
         [Tooltip("What each difficulty level changes. Empty = every level plays as balanced")]
         [SerializeField] private DifficultyTable _difficulty;
 
+        [Header("Combat")]
+        [Tooltip("Which optional combat mechanics the game uses (sweet spots…). Empty = all of them")]
+        [SerializeField] private CombatRules _combatRules;
+
         public string MainMenuScene      => _mainMenuScene;
         public string FirstLevelScene    => _firstLevelScene;
         public float  TransitionDuration => _transitionDuration;
         public float  MinimumLoadingTime => _minimumLoadingTime;
         public bool   PauseAudio         => _pauseAudio;
         public DifficultyTable Difficulty => _difficulty;
+        public CombatRules CombatRules    => _combatRules;
     }
 }
