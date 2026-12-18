@@ -31,6 +31,15 @@ namespace CGD.Weapons
         [Tooltip("Guard bash (Melee key, or Attack while guarding) — its start parries; Damage is relative to the rolled Damage")]
         public MeleeAttackStep Bash = new() { Damage = 0.5f, WindupTime = 0.04f, ActiveTime = 0.1f, RecoveryTime = 0.35f, CancelFrom = 1f,
                                               HitShape = MeleeHitShape.Thrust, Range = 1.6f, Radius = 0.5f };
+        [Tooltip("Heavy finishers by the light step they follow (entry 0 = light → heavy); entries left off use the Heavy Attack. Damage is relative to the rolled Damage")]
+        public OptionalMeleeAttack[] HeavyFinishers = { };
+        [Tooltip("Opens a combo in mid-air; Damage is relative to the rolled Damage")]
+        public OptionalMeleeAttack AirAttack    = new();
+        [Tooltip("Opens a combo just after a dodge; Damage is relative to the rolled Damage")]
+        public OptionalMeleeAttack DodgeAttack  = new();
+        [Min(0f)] public float     DodgeAttackWindow = 0.4f;
+        [Tooltip("Opens a combo while sprinting; Damage is relative to the rolled Damage")]
+        public OptionalMeleeAttack SprintAttack = new();
         public float HeavyHoldThreshold = 0.35f;
         public float ComboResetTime     = 1.2f;
         [Tooltip("Seconds the next combo step stays open after a dodge, parry, ability or weapon switch")]

@@ -37,6 +37,13 @@ namespace CGD.Weapons
                 d.LightCombo[i] = Scale(cat.LightCombo[i], damage, reach, pen);
             d.HeavyAttack        = Scale(cat.HeavyAttack, damage, reach, pen);
             d.Bash               = Scale(cat.Bash, damage, reach, pen);
+            d.HeavyFinishers     = new OptionalMeleeAttack[cat.HeavyFinishers?.Length ?? 0];
+            for (int i = 0; i < d.HeavyFinishers.Length; i++)
+                d.HeavyFinishers[i] = Scale(cat.HeavyFinishers[i], damage, reach, pen);
+            d.AirAttack          = Scale(cat.AirAttack, damage, reach, pen);
+            d.DodgeAttack        = Scale(cat.DodgeAttack, damage, reach, pen);
+            d.DodgeAttackWindow  = cat.DodgeAttackWindow;
+            d.SprintAttack       = Scale(cat.SprintAttack, damage, reach, pen);
             d.HeavyHoldThreshold = cat.HeavyHoldThreshold;
             d.ComboResetTime     = cat.ComboResetTime;
             d.WeaveWindow        = cat.WeaveWindow;
@@ -56,6 +63,10 @@ namespace CGD.Weapons
 
             return new MeleeWeaponInstance(cat, roll, d);
         }
+
+        private static OptionalMeleeAttack Scale(OptionalMeleeAttack template, float damage, float reach, float pen) =>
+            template?.Step == null ? new OptionalMeleeAttack()
+                             : new OptionalMeleeAttack { Enabled = template.Enabled, Step = Scale(template.Step, damage, reach, pen) };
 
         private static MeleeAttackStep Scale(MeleeAttackStep template, float damage, float reach, float pen)
         {

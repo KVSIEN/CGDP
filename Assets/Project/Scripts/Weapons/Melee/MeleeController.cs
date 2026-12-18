@@ -42,8 +42,8 @@ namespace CGD.Weapons
         [SerializeField] private bool  _debugDraw     = true;
         [SerializeField] private float _debugDuration = 0.3f;
 
-        public const int HeavyAttackIndex = -1;
-        public const int BashIndex        = -2;
+        public const int HeavyAttackIndex = MeleeMove.HeavyIndex;
+        public const int BashIndex        = MeleeMove.BashIndex;
 
         private readonly MeleeGuard  _guard     = new();
         private readonly SwingInput  _mainInput = new();
@@ -74,7 +74,12 @@ namespace CGD.Weapons
         private Hand _bufferedHand;
         private bool _bufferedHeavy;
 
-        // Combo step index of a light attack, HeavyAttackIndex or BashIndex.
+        // When the last dodge stopped moving the player, for the dodge attack's window.
+        private bool  _wasDodging;
+        private float _dodgeEndedAt = float.NegativeInfinity;
+
+        // Combo step index of a light attack, or one of MeleeMove's indices (heavy, bash, an
+        // opener, a finisher).
         public event Action<int> AttackStarted;
         public event Action Parried;
 
@@ -227,7 +232,14 @@ namespace CGD.Weapons
         // player. Returns true while dodging.
         private bool UpdateDodge()
         {
-            if (_dodge == null || !_dodge.IsDrivingMovement) return false;
+            if (_dodge == null || !_dodge.IsDrivingMovement)
+            {
+                if (_wasDodging) _dodgeEndedAt = Time.time;
+                _wasDodging = false;
+                return false;
+            }
+
+            _wasDodging = true;
             if (!_swing.IsIdle) InterruptSwing(keepCombo: _swing.InCancelWindow);
             Weave();
             return true;
@@ -341,23 +353,22 @@ namespace CGD.Weapons
             if (weapon == null) return false;
 
             MeleeWeaponData data = weapon.Data;
-            float cost = data.StaminaCost.Amount * (heavy ? data.HeavyStaminaMultiplier : 1f);
+            MeleeMove move = MeleeMoves.Pick(data, weapon.Combo, Time.time, heavy, MoveContext());
+            float cost = data.StaminaCost.Amount * (move.IsHeavy ? data.HeavyStaminaMultiplier : 1f);
             if (!TryPayStamina(data, cost)) return false;
 
-            if (heavy)
-            {
-                weapon.Combo.Reset();
-                BeginSwing(data, weapon, data.HeavyAttack, bash: false, HeavyAttackIndex);
-                return true;
-            }
-
-            int step = weapon.Combo.StepAt(Time.time);
-            weapon.Combo.Begin(step, data.LightCombo.Length);
+            if (move.ComboStep < 0) weapon.Combo.Reset();
+            else                    weapon.Combo.Begin(move.ComboStep, data.LightCombo.Length);
             // An offhand weapon's opening strike parries, like a bash; the rest of its string doesn't.
-            if (hand == Hand.Off && step == 0) OpenParry(data);
-            BeginSwing(data, weapon, data.LightCombo[step], bash: false, step);
+            if (hand == Hand.Off && move.ComboStep == 0) OpenParry(data);
+            BeginSwing(data, weapon, move.Step, bash: false, move.AnimationIndex);
             return true;
         }
+
+        private MeleeMoveContext MoveContext() => new(
+            airborne:   _movement != null && !_movement.IsGrounded,
+            sprinting:  _movement != null && _movement.IsSprinting,
+            sinceDodge: Time.time - _dodgeEndedAt);
 
         private void BeginSwing(MeleeWeaponData data, MeleeWeaponInstance weapon, MeleeAttackStep step, bool bash, int index)
         {

@@ -139,6 +139,12 @@ highest-priority hit its group offered, each group striking a target once per ti
 events land their hits straight away. Both paths land a hit through `ActionHits`. A
 `SwingHitEvent`'s damage also varies along its blade (`BladeZone`) and over its frames (a curve).
 
+**Melee moves branch in `MeleeMoves`.** `MeleeController` reads the press (light or heavy) and
+asks `MeleeMoves.Pick` for the attack: a heavy after light step N is that step's finisher
+(`MeleeWeaponData.HeavyFinishers`), a light press that opens a combo is the air, dodge or sprint
+opener when the weapon has one (`MeleeMoveContext`), anything else the light combo or heavy
+attack. Optional slots are `OptionalMeleeAttack` (Unity can't leave an inline attack empty).
+
 **The player's abilities: slots, caster, gear.** `PlayerAbilities` only reads the four slot inputs.
 What is slotted is `AbilitySlots` (plain C#, changed with `Assign`/`Clear`, which refuse abilities the
 player can't cast: `Ability.Users`, which events narrow through `IAbilityUsers`). Every cast, from a slot
