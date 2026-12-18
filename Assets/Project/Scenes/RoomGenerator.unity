@@ -735,6 +735,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f66ec9f7421f8544596bae8dcb0cfdc8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerAbilities
+--- !u!114 &1555775053 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 7100000000000000007, guid: d0d195cd1c1424d428f727b379e8909a, type: 3}
+  m_PrefabInstance: {fileID: 7657266172198037326}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1526476639}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3a51d835c181464b9c826df4f8131d97, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CGD.Runtime::CGD.Abilities.PlayerGearAbilities
 --- !u!114 &1555766054 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 5598995267719665189, guid: d0d195cd1c1424d428f727b379e8909a, type: 3}
@@ -2087,6 +2098,14 @@ PrefabInstance:
       propertyPath: _itemSlots
       value: 
       objectReference: {fileID: 1555766075}
+    - target: {fileID: 7926843229447277953, guid: adb93b844b57d9a44966f451cff9db9c, type: 3}
+      propertyPath: _abilities
+      value: 
+      objectReference: {fileID: 1555766053}
+    - target: {fileID: 7926843229447277953, guid: adb93b844b57d9a44966f451cff9db9c, type: 3}
+      propertyPath: _gearAbilities
+      value: 
+      objectReference: {fileID: 1555775053}
     - target: {fileID: 8149033494302040872, guid: adb93b844b57d9a44966f451cff9db9c, type: 3}
       propertyPath: _playerHealth
       value: 

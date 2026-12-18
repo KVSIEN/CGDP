@@ -28,6 +28,12 @@ namespace CGD.Abilities
         // What the gear grants now, slotted or not: what a slot UI can offer besides the player's own.
         public IReadOnlyList<Ability> Granted => _grants != null ? _grants.Granted : Array.Empty<Ability>();
 
+        // Everything the player can slot: its own abilities, then the gear's. Empty until the first frame.
+        public IReadOnlyList<Ability> Available => _grants != null ? _grants.Available : Array.Empty<Ability>();
+
+        // Whether the player has it whatever it wears (not an ability its gear lends).
+        public bool IsOwn(Ability ability) => _grants != null && _grants.IsOwn(ability);
+
         // The granted abilities changed.
         public event Action Changed;
 

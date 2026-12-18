@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using CGD.Abilities;
 using CGD.Input;
 using CGD.Items;
 using CGD.Perks;
@@ -19,15 +20,22 @@ namespace CGD.UI
     //   click a weapon, shield or artifact (pack, or already in a slot) → pick it, then click a
     //     slot's main or offhand line on the left to put it there; one item can fill several slots
     //   click a slot's offhand → empty it (it goes back to the pack unless another slot uses it)
+    //   click an ability (own or granted by gear) → pick it, then click an ability slot to put it there;
+    //     click a filled ability slot → empty it (AbilitySlotsSection)
     public class CharacterPanel : ModalPanel
     {
         [SerializeField] private PlayerInventory   _inventory;
         [SerializeField] private PlayerEquipment   _equipment;
         [SerializeField] private PlayerWeaponLoadout _loadout;
         [SerializeField] private PlayerItemSlots _itemSlots;
+        [Tooltip("Optional — without it the window has no ability section")]
+        [SerializeField] private PlayerAbilities _abilities;
+        [Tooltip("Optional — the abilities gear grants; without it only the player's own can be slotted")]
+        [SerializeField] private PlayerGearAbilities _gearAbilities;
 
         private UIButtonList _worn;
         private UIButtonList _pack;
+        private AbilitySlotsSection _abilitySection;
         private AttachmentDefinition _selected;
         // A weapon, shield or artifact picked to put in a loadout slot.
         private ItemInstance _assigning;
@@ -40,6 +48,8 @@ namespace CGD.UI
             (RectTransform left, RectTransform right) = Columns(content);
             _worn = new UIButtonList(left);
             _pack = new UIButtonList(right);
+            if (_abilities != null)
+                _abilitySection = new AbilitySlotsSection(_abilities, _gearAbilities, KeyOf, Refresh, DropPicks);
         }
 
         private void Update()
@@ -63,6 +73,7 @@ namespace CGD.UI
             _inventory.Inventory.Changed += Refresh;
             if (_equipment != null) _equipment.Changed += Refresh;
             if (_loadout   != null) _loadout.Changed   += Refresh;
+            _abilitySection?.Open();
             Refresh();
         }
 
@@ -70,6 +81,7 @@ namespace CGD.UI
         {
             _selected  = null;
             _assigning = null;
+            _abilitySection?.Close();
             if (_inventory == null) return;
             _inventory.Inventory.Changed -= Refresh;
             if (_equipment != null) _equipment.Changed -= Refresh;
@@ -92,6 +104,7 @@ namespace CGD.UI
             }
 
             if (_loadout != null) RebuildLoadout();
+            _abilitySection?.BuildSlots(_worn);
             _worn.End();
         }
 
@@ -196,6 +209,8 @@ namespace CGD.UI
             }
             if (!any) _pack.Label("none");
 
+            _abilitySection?.BuildAvailable(_pack);
+
             if (_itemSlots != null)
             {
                 _pack.Heading("Consumables & throwables  (click to set item slot)");
@@ -216,6 +231,7 @@ namespace CGD.UI
         {
             _selected  = _selected == attachment ? null : attachment;
             _assigning = null;
+            _abilitySection?.Drop();
             Refresh();
         }
 
@@ -225,7 +241,15 @@ namespace CGD.UI
         {
             _assigning = _assigning == item ? null : item;
             _selected  = null;
+            _abilitySection?.Drop();
             Refresh();
+        }
+
+        // An ability was picked: a pending attachment or weapon pick is dropped.
+        private void DropPicks()
+        {
+            _selected  = null;
+            _assigning = null;
         }
 
         // "1, 3": the slots an item is in.

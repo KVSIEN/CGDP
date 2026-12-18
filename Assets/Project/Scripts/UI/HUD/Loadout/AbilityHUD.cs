@@ -6,10 +6,12 @@ using CGD.Abilities;
 namespace CGD.UI
 {
     // Displays four ability slots anchored to the bottom-centre of the screen.
-    // Each slot shows the ability's colour, a dark overlay that shrinks as the next
-    // charge recharges (or grows while casting), and the charge count for multi-charge
-    // abilities. A slot whose cost can't be paid yet is dimmed, and Surge abilities show
-    // their own gauge as a thin bar along the slot's bottom edge.
+    // Each slot shows the ability's colour, its icon (or its name without one), the key that
+    // casts it, a dark overlay that shrinks as the next charge recharges (or grows while casting),
+    // and the charge count for multi-charge abilities. A slot whose cost can't be paid yet is
+    // dimmed, and Surge abilities show their own gauge as a thin bar along the slot's bottom edge.
+    // Slots can be refilled while playing (gear, the character window), so what a slot shows is
+    // redrawn whenever its ability changes.
     [RequireComponent(typeof(RectTransform))]
     public class AbilityHUD : HUDElement
     {
@@ -27,17 +29,41 @@ namespace CGD.UI
         private TextMeshProUGUI[] _chargeLabels = new TextMeshProUGUI[SlotCount];
         private Image[]  _surgeBg   = new Image[SlotCount];
         private Image[]  _surgeFill = new Image[SlotCount];
+        private Image[]  _icons       = new Image[SlotCount];
+        private TextMeshProUGUI[] _keyLabels  = new TextMeshProUGUI[SlotCount];
+        private TextMeshProUGUI[] _nameLabels = new TextMeshProUGUI[SlotCount];
+        // What each slot last drew, to redraw it only when its ability changes.
+        private readonly Ability[] _shown = new Ability[SlotCount];
 
         // Cached so the per-frame charge label never allocates.
         private static readonly string[] ChargeText = { "0", "1", "2", "3", "4", "5", "6", "7", "8", "9" };
 
         private const float UnaffordableAlpha = 0.25f;
         private const float SurgeBarHeight = 5f;
+        private const float IconPadding = 6f;
 
         private void Awake()
         {
             PositionPanel();
             BuildSlots();
+        }
+
+        private void OnEnable()
+        {
+            if (Bindings != null) Bindings.Changed += RefreshKeys;
+            RefreshKeys();
+        }
+
+        private void OnDisable()
+        {
+            if (Bindings != null) Bindings.Changed -= RefreshKeys;
+        }
+
+        // Key hints can change while playing (rebinding).
+        private void RefreshKeys()
+        {
+            for (int i = 0; i < SlotCount; i++)
+                if (_keyLabels[i] != null) _keyLabels[i].text = KeyOf(PlayerAbilities.ActionFor(i));
         }
 
         private void PositionPanel()
@@ -68,6 +94,9 @@ namespace CGD.UI
                 _chargeLabels[i]    = slot.GetText("Charges");
                 _surgeBg[i]         = slot.GetImage("Surge", optional: true);
                 _surgeFill[i]       = slot.GetImage("SurgeFill", optional: true);
+                _icons[i]           = slot.GetImage("Icon", optional: true);
+                _keyLabels[i]       = slot.GetText("Key", optional: true);
+                _nameLabels[i]      = slot.GetText("Name", optional: true);
                 if (!slot.Accept()) return false;
 
                 size = slot.SizeOr(size);
@@ -99,6 +128,24 @@ namespace CGD.UI
                 overlay.color = Theme.Overlay;
                 UIFactory.Stretch(overlay.rectTransform);
                 _cooldownOverlay[i] = overlay;
+
+                var icon = UIFactory.MakeImage("Icon_" + i, bg.rectTransform);
+                UIFactory.Stretch(icon.rectTransform);
+                icon.rectTransform.offsetMin = Vector2.one * IconPadding;
+                icon.rectTransform.offsetMax = Vector2.one * -IconPadding;
+                icon.preserveAspect = true;
+                icon.raycastTarget  = false;
+                _icons[i] = icon;
+
+                var nameLabel = UIFactory.MakeLabel("Name_" + i, bg.rectTransform, "", 9f, TextAlignmentOptions.Center);
+                UIFactory.Stretch(nameLabel.rectTransform);
+                _nameLabels[i] = nameLabel;
+
+                var key = UIFactory.MakeLabel("Key_" + i, bg.rectTransform, "", 11f, TextAlignmentOptions.TopLeft);
+                UIFactory.Stretch(key.rectTransform);
+                key.rectTransform.offsetMin = new Vector2(4f, 0f);
+                key.rectTransform.offsetMax = new Vector2(0f, -3f);
+                _keyLabels[i] = key;
 
                 var charges = UIFactory.MakeLabel("Charges_" + i, bg.rectTransform, "", 12f, TextAlignmentOptions.BottomRight);
                 UIFactory.Stretch(charges.rectTransform);
@@ -132,6 +179,7 @@ namespace CGD.UI
             for (int i = 0; i < SlotCount; i++)
             {
                 var ability = _abilities.Slots[i];
+                if (_shown[i] != ability) ShowAbility(i, ability);
 
                 // Tint the background with the ability's colour, or grey when empty
                 _slotBg[i].color = ability != null
@@ -157,6 +205,21 @@ namespace CGD.UI
                     ? ChargeLabel(_abilities.GetCharges(i))
                     : string.Empty;
             }
+        }
+
+        // The slot's icon, or its name where the ability has none.
+        private void ShowAbility(int slot, Ability ability)
+        {
+            _shown[slot] = ability;
+            Sprite icon = ability != null ? ability.Icon : null;
+
+            if (_icons[slot] != null)
+            {
+                _icons[slot].sprite  = icon;
+                _icons[slot].enabled = icon != null;
+            }
+            if (_nameLabels[slot] != null)
+                _nameLabels[slot].text = ability != null && (icon == null || _icons[slot] == null) ? ability.DisplayName.ToUpperInvariant() : string.Empty;
         }
 
         // HUDElement contract — this element drives itself in Update, so Refresh is a no-op.

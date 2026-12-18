@@ -13,6 +13,8 @@ namespace CGD.Abilities
         [Header("Info")]
         public string DisplayName = "Ability";
         public Color  SlotColor   = new Color(0.3f, 0.55f, 1f, 1f);
+        [Tooltip("Shown on its ability slot; without one the slot shows its name")]
+        public Sprite Icon;
 
         [Header("Cooldown")]
         [Tooltip("Seconds to recharge one charge")]

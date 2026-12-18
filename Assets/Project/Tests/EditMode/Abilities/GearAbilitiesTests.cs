@@ -193,5 +193,19 @@ namespace CGD.Tests
 
             Assert.That(changes, Is.EqualTo(2), "once on, once off; nothing for an unchanged refresh");
         }
+
+        [Test]
+        public void AvailableIsTheOwnAbilitiesThenTheGearsOnce()
+        {
+            Assert.That(_grants.Available, Is.EqualTo(new[] { _own }));
+
+            _grants.Refresh(new[] { Gear(_dash, _own, _heal) });
+            Assert.That(_grants.Available, Is.EqualTo(new[] { _own, _dash, _heal }));
+            Assert.That(_grants.IsOwn(_own), Is.True);
+            Assert.That(_grants.IsOwn(_dash), Is.False);
+
+            _grants.Refresh(new ItemInstance[0]);
+            Assert.That(_grants.Available, Is.EqualTo(new[] { _own }));
+        }
     }
 }

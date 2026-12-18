@@ -392,6 +392,8 @@ MonoBehaviour:
   _equipment: {fileID: 0}
   _loadout: {fileID: 0}
   _itemSlots: {fileID: 0}
+  _abilities: {fileID: 0}
+  _gearAbilities: {fileID: 0}
 --- !u!1 &3494245299015770511
 GameObject:
   m_ObjectHideFlags: 0

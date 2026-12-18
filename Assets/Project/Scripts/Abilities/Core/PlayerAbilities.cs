@@ -69,6 +69,9 @@ namespace CGD.Abilities
             GameAction.Ability4,
         };
 
+        // The input that casts a slot.
+        public static GameAction ActionFor(int slot) => SlotActions[slot];
+
         private void Awake()
         {
             _input     = GetComponent<PlayerInputHandler>();
@@ -168,13 +171,13 @@ namespace CGD.Abilities
         {
             if (!GameSettings.Current.InputBuffering) return;
             for (int i = 0; i < SlotCount; i++)
-                if (_input.GetAction(SlotActions[i])) _buffers[i].Press(Time.time);
+                if (_input.GetAction(ActionFor(i))) _buffers[i].Press(Time.time);
         }
 
         // A press this frame, or (with input buffering) one still waiting. It is only used up
         // when the ability actually goes off, so a press that fails a check can retry.
         private bool Pressed(int slot) =>
-            _input.GetAction(SlotActions[slot]) || _buffers[slot].IsPending(Time.time);
+            _input.GetAction(ActionFor(slot)) || _buffers[slot].IsPending(Time.time);
 
         // A cast begun from the slot is dropped (it would otherwise go off from a slot that no
         // longer holds it), and a press waiting for the old ability is forgotten.

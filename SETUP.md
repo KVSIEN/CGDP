@@ -195,7 +195,7 @@ Bars and overlays (`HealthFill`, `Cooldown`) are shown either way you build them
 
 | Element | The skin is one… | Required parts | Optional parts | Driven by the element |
 |---|---|---|---|---|
-| **AbilityHUD** | ability slot (four are made, centred, spaced by *Slot Gap*) | `Background`, `Cooldown` → Image; `Charges` → TextMeshProUGUI | `Surge`, `SurgeFill` → Image | `Background` is tinted by the ability's colour (white sprite); `Cooldown` drains/fills vertically from the bottom; `Surge` shows only for a Surge ability and `SurgeFill` fills horizontally |
+| **AbilityHUD** | ability slot (four are made, centred, spaced by *Slot Gap*) | `Background`, `Cooldown` → Image; `Charges` → TextMeshProUGUI | `Surge`, `SurgeFill` → Image | `Background` is tinted by the ability's colour (white sprite); `Cooldown` drains/fills vertically from the bottom; `Surge` shows only for a Surge ability and `SurgeFill` fills horizontally | Optional parts: `Icon` → Image (the ability's *Icon*, hidden without one), `Key` → TextMeshProUGUI (the key that casts it, follows rebinding), `Name` → TextMeshProUGUI (the ability's name, shown where it has no icon) |
 | **StatusEffectHUD** | effect tile (up to *Max Tiles*, left to right, spaced by *Tile Gap*) | `Icon` → Image | `Remaining` → Image; `Name`, `Stacks` → TextMeshProUGUI | `Icon` gets the effect's sprite (or its colour when it has none); `Remaining` covers the elapsed part from the top |
 | **ItemSlotsHUD** | item row (four, top to bottom) | `Background`, `Fill` → Image; `Label` → TextMeshProUGUI | — | `Background` is tinted while its throwable is in hand; `Fill` shows use progress or cooldown from the left |
 | **MeterHUD** | meter row (one per meter, top to bottom, spaced by *Row Spacing*) | `Fill` → Image; `Label` → TextMeshProUGUI | — | `Fill` is filled from the left and tinted by the meter's colour (grey while exhausted) — use a white sprite |
@@ -678,7 +678,7 @@ Starting setup is *Mixed, tier 1*: dummy *n* plays the first faction's enemy, th
 |---|---|---|
 | **PlayerEquipment** (Player) | — | Worn armor. Needs `CharacterStats` on the Player for armor stats to count. |
 | **PlayerItemSlots** (Player) | `_slots`? = starting items for keys 5–8 (consumables or throwables), `_wheel`? = HUD SlotWheel | Holding a key opens the item wheel. Throwables need `ThrowableController`. |
-| **CharacterPanel** (HUD) | `_input` = Player, `_inventory`, `_equipment`, `_loadout`, `_itemSlots` = the Player's components | Opens with Tab. |
+| **CharacterPanel** (HUD) | `_input` = Player, `_inventory`, `_equipment`, `_loadout`, `_itemSlots` = the Player's components · `_abilities`? = PlayerAbilities, `_gearAbilities`? = PlayerGearAbilities (the ability section: slots on the left, what can be slotted on the right; without `_abilities` the section is left out, without `_gearAbilities` only the player's own abilities are offered) | Opens with Tab. The five scenes set both through the HUD prefab instance. |
 | **ItemSlotsHUD** (HUD) | `_slots`, `_inventory`, `_throwing`? = the Player's components | |
 | **SlotWheelHUD** (HUD, starts inactive) | — | Shared by `PlayerItemSlots._wheel` and `PlayerWeaponLoadout._wheel`. Keep it near the bottom of the HUD so it draws on top. |
 | **CraftingPanel** (HUD) | `_input` = Player | Opens when a `CraftingStation` is used. |

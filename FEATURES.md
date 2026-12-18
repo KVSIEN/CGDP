@@ -112,6 +112,8 @@
 
 ## Ability System
 - Four ability slots (Q, F, G and X by default; rebind in the settings menu)
+- Each ability slot shows the key that casts it and the ability's icon, or its name where it has none; they follow rebinding and whatever is slotted
+- Set the ability slots in the Character window (Tab): click an ability in the pack column (your own, and those granted by worn gear, marked *gear*), then click a slot's line; click a filled slot to empty it. The same ability can fill several slots and then shares one cooldown
 - Only abilities the player can cast can be slotted (enemy-only ones such as Phase Shift or Summon can't)
 - Each ability has its own cooldown, shared by everything that casts it: the same ability in two slots, or in a slot and a held tome, recharges as one; activating it with no charge left does nothing
 - Only one ability casts at a time, a held tome's spell included, and a jam stops a tome as it stops the slots
