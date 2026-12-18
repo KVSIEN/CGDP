@@ -1287,9 +1287,10 @@ Rooms with rules of their own, mixed into generated maps alongside the usual fig
 - Explored areas can be saved and restored
 
 ## Feedback & Notifications
-- One place for how the game responds to events: messages, screen flashes, controller vibration, camera shake and sounds are bundled into reusable feedback presets, so each reaction is tuned in one asset
+- One place for how the game responds to events: messages, screen flashes, controller vibration, camera shake, hit stops and sounds are bundled into reusable feedback presets, so each reaction is tuned in one asset
+- **Hit stop**: a preset can freeze the game for a split second on a heavy contact (game time drops to a crawl for a few hundredths of a real second), so the blow reads as landing. A flurry of hits never stacks into a longer or deeper stall than the longest one, and it can be switched off on the feedback player
 - Message feed at the top of the screen for pickups ("+30 Standard Rounds", "Picked up …"), kills, quest updates and warnings, coloured by kind (info, success, reward, warning, danger); repeated messages stack into "×3" instead of flooding the feed, and old messages fade out
-- Hit markers around the crosshair confirm every hit you land: white for hits, a slightly bigger yellow marker for a blade's **sweet spot**, orange for critical hits, a bigger red marker for kills — also for grenade and ability damage. A sweet-spot hit also rumbles a little harder than a plain one (its own feedback preset, which can take a sound too); a hit that is both a sweet spot and a critical or a kill shows as the critical or the kill
+- Hit markers around the crosshair confirm every hit you land: white for hits, a slightly bigger yellow marker for a blade's **sweet spot**, orange for critical hits, a bigger red marker for kills — also for grenade and ability damage. A sweet-spot hit also rumbles a little harder than a plain one and **freezes the game for 0.06 s** (a hit stop; its own feedback preset, which can take a sound too); a hit that is both a sweet spot and a critical or a kill shows as the critical or the kill
 - Kill confirmation: "Eliminated Husk" (the enemy's name; the firing-range dummies carry the tier-1 enemies' names)
 - Controller vibration for dealing and taking damage — bigger hits rumble harder, overlapping hits build up, and vibration stops while paused or when the game loses focus; can be turned off
 - A low-health warning (message, red pulse, rumble) the moment health drops below 30%, re-armed once you heal back above it

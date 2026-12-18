@@ -20,4 +20,6 @@ MonoBehaviour:
   _highFrequency: 0.3
   _vibrationDuration: 0.07
   _cameraTrauma: 0
+  _hitStopDuration: 0.06
+  _hitStopTimeScale: 0.05
   _sound: {fileID: 0}

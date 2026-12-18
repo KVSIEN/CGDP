@@ -2,12 +2,13 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using CGD.Audio;
 using CGD.CameraEffects;
+using CGD.Timing;
 using CGD.UI;
 
 namespace CGD.Feedback
 {
     // Turns FeedbackBus requests into what the player sees and feels: messages in the
-    // notification feed, screen flashes, gamepad vibration, camera shake and sound.
+    // notification feed, screen flashes, gamepad vibration, camera shake, hit stops and sound.
     // Every output is optional — leave a reference empty and that channel is skipped.
     public class FeedbackPlayer : MonoBehaviour
     {
@@ -15,11 +16,16 @@ namespace CGD.Feedback
         [SerializeField] private ScreenFlashHUD          _screenFlash;
         [SerializeField] private CameraEffectsController _cameraEffects;
 
+        [Header("Hit Stop")]
+        [Tooltip("Off = presets' hit stops are skipped (for players who find freeze frames uncomfortable, or a game without them)")]
+        [SerializeField] private bool _hitStops = true;
+
         [Header("Vibration")]
         [SerializeField] private bool _vibration = true;
         [SerializeField, Range(0f, 2f)] private float _vibrationStrength = 1f;
 
         private readonly HapticMixer _haptics = new();
+        private readonly HitStop     _hitStop = new();
         private float _lastLow;
         private float _lastHigh;
 
@@ -39,6 +45,7 @@ namespace CGD.Feedback
         {
             FeedbackBus.Requested -= Play;
             StopVibration();
+            _hitStop.Stop();
         }
 
         private void OnApplicationFocus(bool focused)
@@ -74,10 +81,20 @@ namespace CGD.Feedback
                              preset.HighFrequency * intensity * _vibrationStrength,
                              preset.VibrationDuration);
 
+            if (preset.HasHitStop && _hitStops) PlayHitStop(preset, intensity);
+
             if (preset.CameraTrauma > 0f && _cameraEffects != null)
                 _cameraEffects.AddTrauma(preset.CameraTrauma * intensity);
 
             preset.Sound.TryPlay(transform.position);
+        }
+
+        // GameTime is null only while the application quits.
+        private void PlayHitStop(FeedbackPreset preset, float intensity)
+        {
+            GameTime time = GameTime.Instance;
+            if (time == null) return;
+            _hitStop.Play(time.Clock, preset.HitStopTimeScale, preset.HitStopDuration * Mathf.Clamp01(intensity), Time.unscaledTime);
         }
 
         private void SetMotors(float low, float high)
