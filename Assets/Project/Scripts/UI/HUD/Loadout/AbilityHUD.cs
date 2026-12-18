@@ -20,7 +20,7 @@ namespace CGD.UI
         [SerializeField] private float _slotGap           = 8f;
         [SerializeField] private float _screenPaddingBottom = 24f;
 
-        private const int SlotCount = 4;
+        private const int SlotCount = PlayerAbilities.SlotCount;
 
         private Image[]  _slotBg         = new Image[SlotCount];
         private Image[]  _cooldownOverlay = new Image[SlotCount];

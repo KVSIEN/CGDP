@@ -694,7 +694,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f66ec9f7421f8544596bae8dcb0cfdc8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerAbilities
-  _slots:
+  _startingSlots:
   - {fileID: 11400000, guid: 485d4300f9c97574dbeb480c9479d9d2, type: 2}
   - {fileID: 11400000, guid: 6c7d56429200d3e468a60c411d95cdb6, type: 2}
   - {fileID: 11400000, guid: 331f0a11fada26140b82420a7152cf8a, type: 2}
