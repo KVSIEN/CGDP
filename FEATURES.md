@@ -111,8 +111,9 @@
 - All active effects are removed when a character dies
 
 ## Ability System
-- Four ability slots (unbound by default; assign keys via the settings menu)
-- Each ability has its own cooldown; activating it with no charge left does nothing
+- Four ability slots (Q, F, G and X by default; rebind in the settings menu)
+- Each ability has its own cooldown, shared by everything that casts it: the same ability in two slots, or in a slot and a held tome, recharges as one; activating it with no charge left does nothing
+- Only one ability casts at a time, a held tome's spell included, and a jam stops a tome as it stops the slots
 - Abilities can store several charges; spent charges recharge one after another
 - Optional cast time: the ability fires after a short delay and is cancelled if the player is stunned, mantling or rolling; the slot fills up while casting
 - An ability that wouldn't do anything isn't used (e.g. Heal at full health), so no charge is spent

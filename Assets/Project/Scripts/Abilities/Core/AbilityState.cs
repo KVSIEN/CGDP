@@ -6,8 +6,8 @@ namespace CGD.Abilities
 {
     // The charges, recharge timer, Surge gauge and price of one ability: everything that
     // decides whether it can be used now, and what using it spends. Input, cast times and
-    // who may act stay with the caller (PlayerAbilities for the four slots, an artifact's
-    // Cast behavior for a held tome). Unity-independent apart from the meters it pays from.
+    // who may act stay with the caller: AbilityCaster keeps one of these per ability the player
+    // has (so slots and tomes share it). Unity-independent apart from the meters it pays from.
     public sealed class AbilityState
     {
         private readonly SurgeGauge _surge = new();
