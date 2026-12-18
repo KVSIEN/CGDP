@@ -35,12 +35,12 @@ namespace CGD.Abilities
         // The hands are busy from here, so a reload in progress is cut off.
         public event System.Action<Ability> AbilityStarted;
 
-        // A slot's contents changed (Assign, Clear): a bar showing them redraws, a slot's cast is dropped.
-        public event System.Action<int> SlotChanged;
-
-        // What is slotted, read by AbilityHUD. Change it with Assign and Clear; each ability's
-        // charges live in the caster, so they stay with the ability when it moves.
-        public IReadOnlyList<Ability> Slots => _slots;
+        // What is slotted: read it by index (AbilityHUD), change it with Assign and Clear, and listen
+        // to its Changed for a slot's contents changing. Each ability's charges live in the caster,
+        // so they stay with the ability when it moves.
+        public AbilitySlots Slots => _slots;
+        // The first loadout: what the player has whatever gear it wears.
+        public IReadOnlyList<Ability> StartingSlots => _startingSlots;
         // Casts and cooldowns: the artifacts held in the offhand cast through the same one.
         public AbilityCaster Caster => _caster;
         // The slot whose press started the running cast; -1 when it is another source's (a tome) or none.
@@ -149,13 +149,6 @@ namespace CGD.Abilities
             }
         }
 
-        // Puts an ability in a slot, replacing what was there (null empties it). Its cooldown is the
-        // ability's own, so it comes with whatever recharge is running. False for an unknown slot or
-        // the ability already being there.
-        public bool Assign(int slot, Ability ability) => _slots.Assign(slot, ability);
-
-        public bool Clear(int slot) => _slots.Clear(slot);
-
         // Charges available in a slot (0 for an empty slot).
         public int GetCharges(int slot) => _caster.StateOf(_slots[slot])?.Charges ?? 0;
 
@@ -191,7 +184,6 @@ namespace CGD.Abilities
             _buffers[slot].Clear();
             // Known to the caster from now on, so its Surge gauge fills even before anything asks about it.
             _caster.StateOf(_slots[slot]);
-            SlotChanged?.Invoke(slot);
         }
 
         // Not stunned, mantling, rolling or jammed.

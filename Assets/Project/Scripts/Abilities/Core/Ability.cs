@@ -64,6 +64,12 @@ namespace CGD.Abilities
         // of it; null when it doesn't say (a rally helps either way).
         public virtual RestoreKinds? Restores => null;
 
+        // Who can cast it, by the parts it needs from its caster. Only abilities the player can use
+        // may be slotted or granted by gear.
+        public virtual AbilityUsers Users => AbilityUsers.Anyone;
+
+        public bool UsableBy(AbilityUsers who) => (Users & who) == who;
+
         // Whether casting it gives the caster away while hiding (in a bush, say). Abilities
         // that are themselves about hiding say no.
         public virtual bool GivesAway => true;

@@ -44,6 +44,8 @@ namespace CGD.Enemies
         [Tooltip("Metres from the beacon, away from whoever spoofed it, where a spoofed beacon says hostiles are")]
         [Min(1f)] public float SpoofOffset = 15f;
 
+        public override AbilityUsers Users => AbilityUsers.Enemy;
+
         public override bool CanExecute(AbilityContext ctx) =>
             BeaconPrefab != null && BeaconPrefab.TryGetComponent<SurveyBeacon>(out _);
 

@@ -23,6 +23,8 @@ namespace CGD.Abilities
 
         public override bool GivesAway => false;
 
+        public override AbilityUsers Users => AbilityUsers.Enemy;
+
         public override bool CanExecute(AbilityContext ctx) =>
             ctx.Stealth != null && ctx.Ambush != null && !ctx.Stealth.IsCloaked;
 

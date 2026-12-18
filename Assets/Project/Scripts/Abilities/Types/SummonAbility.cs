@@ -19,6 +19,8 @@ namespace CGD.Abilities
         [Tooltip("It won't cast while this many of its minions are still about")]
         [Min(1)] public int MaxAlive = 4;
 
+        public override AbilityUsers Users => AbilityUsers.Enemy;
+
         public override bool CanExecute(AbilityContext ctx) =>
             MinionPrefab != null && ctx.Summoner != null && ctx.Summoner.Alive < MaxAlive;
 

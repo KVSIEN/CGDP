@@ -28,6 +28,8 @@ namespace CGD.Abilities
 
         public override float EffectDuration => Buff != null ? Duration : 0f;
 
+        public override AbilityUsers Users => AbilityUsers.Enemy;
+
         // Only with somewhere hidden to go, so a tree falls through to its next option
         // (running for cover) instead of casting for nothing.
         public override bool CanExecute(AbilityContext ctx) =>

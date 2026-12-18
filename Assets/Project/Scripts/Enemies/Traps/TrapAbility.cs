@@ -24,6 +24,8 @@ namespace CGD.Enemies
         [Tooltip("Applied to everyone hostile it catches (a Restrain to hold them, a Bleed)")]
         public StatusEffectApplication[] OnHitEffects;
 
+        public override AbilityUsers Users => AbilityUsers.Enemy;
+
         public override bool CanExecute(AbilityContext ctx) =>
             TrapPrefab != null && TrapPrefab.TryGetComponent<Trap>(out _);
 

@@ -127,6 +127,18 @@ namespace CGD.Tests
         }
 
         [Test]
+        public void AnAbilityThePlayerCannotCastIsNeverSlotted()
+        {
+            _a.WhoCanUse = AbilityUsers.Enemy;
+            var slots = new AbilitySlots(4, new Ability[] { _a, _b });
+
+            Assert.That(slots[0], Is.Null, "dropped from the starting loadout");
+            Assert.That(slots[1], Is.SameAs(_b));
+            Assert.That(slots.Assign(2, _a), Is.False);
+            Assert.That(slots[2], Is.Null);
+        }
+
+        [Test]
         public void ItListsItsSlotsInOrder()
         {
             var slots = new AbilitySlots(3, new Ability[] { _a, null, _b });

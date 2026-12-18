@@ -30,6 +30,8 @@ namespace CGD.Abilities
         // Vanishing is the point: the cloud hides it, so the cast shouldn't give it away.
         public override bool GivesAway => false;
 
+        public override AbilityUsers Users => AbilityUsers.Enemy;
+
         public override bool CanExecute(AbilityContext ctx) =>
             ctx.Dasher != null && !ctx.Dasher.IsDashing && ctx.CasterTransform != null && CloudRadius() > 0f;
 

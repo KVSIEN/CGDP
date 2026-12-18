@@ -7,7 +7,7 @@ namespace CGD.Abilities
     // The caster learns where every hostile in its room is, however well they hide, for a while (Primal
     // Roar). Enemies only: a caster with no scout (the player) does nothing.
     [Serializable]
-    public class RevealHostilesEvent : IActionEvent
+    public class RevealHostilesEvent : IActionEvent, IAbilityUsers
     {
         [SerializeField] private int _startFrame;
         [Tooltip("Metres: the furthest hostile it learns of (it must also be in the caster's own room)")]
@@ -17,6 +17,8 @@ namespace CGD.Abilities
 
         public int StartFrame => _startFrame;
         public int EndFrame => -1;
+
+        public AbilityUsers Users => AbilityUsers.Enemy;
 
         public void OnEnter(ActionContext ctx)
         {

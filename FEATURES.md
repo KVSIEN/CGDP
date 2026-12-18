@@ -112,6 +112,7 @@
 
 ## Ability System
 - Four ability slots (Q, F, G and X by default; rebind in the settings menu)
+- Only abilities the player can cast can be slotted (enemy-only ones such as Phase Shift or Summon can't)
 - Each ability has its own cooldown, shared by everything that casts it: the same ability in two slots, or in a slot and a held tome, recharges as one; activating it with no charge left does nothing
 - Only one ability casts at a time, a held tome's spell included, and a jam stops a tome as it stops the slots
 - Abilities can store several charges; spent charges recharge one after another
@@ -246,6 +247,7 @@
 - On top of their stat rolls and attachment slots, generated weapons (guns and melee) and armor roll **perks**: fixed traits that are part of the item for its life and part of its seed (same definition, tier and seed → same perks)
 - **How many**: by tier — Common 0, Uncommon 1, Rare 1, Epic 2, Legendary 2 — plus a 25% chance of one more. An item never rolls the same perk twice and only rolls perks that fit it (no reload perks on a sword, armor perks only on armor). Some perks only roll from a minimum tier up (Magnetized: Legendary only). Every weapon can parry with its quick melee, so parry perks (Riposte, Second Wind) roll on guns too. Weapons and armor each have their own perk pool
 - Some gear always comes with a perk on top of what it rolls (the Modular Pistol's Tactical Knife)
+- **Ability perks** let gear grant an ability while it is in effect — worn armor, the weapon in hand, a held artifact. A new ability goes into the first free ability slot, never pushing another out, and leaves the slots again when the gear comes off, wherever you moved it; abilities you start with always stay. Two pieces granting the same ability grant it once, and an ability you cleared stays cleared until the gear changes. Abilities only enemies can cast (Phase Shift, Summon, Ambush, Burrow…) can't be granted or slotted. No shipped gear carries one yet: add an *Ability Perk* asset to a perk pool or a definition's guaranteed perks
 - **Tactical Knife** (pistols and SMGs only — one-handed guns): quick melee becomes a fast offhand knife stab that hits much harder than a pistol whip, but holding the gun one-handed costs accuracy and recoil control (35% more spread, 30% more recoil). The knife parries like any bash
 - **Passive perks** are always on:
   - On a **weapon** they change that weapon, like an attachment: magazine size, reload speed, multishot (a chance per shot to fire an extra one, or more), projectile velocity, crit chance and crit damage, status chance and status strength, armor penetration, range or melee reach, lifesteal, recoil, spread, draw speed, damage, fire rate / attack speed

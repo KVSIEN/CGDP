@@ -8,7 +8,7 @@ namespace CGD.Abilities
     // ends here; the dig itself is the ability's cast time). Enemies only: it needs a caster that can
     // relocate. With nowhere to land, or the target out of reach, the timeline stops: nothing after it goes off.
     [Serializable]
-    public class RelocateEvent : IActionEvent, IAbilityRequirement
+    public class RelocateEvent : IActionEvent, IAbilityRequirement, IAbilityUsers
     {
         [SerializeField] private int _startFrame;
         [Tooltip("Metres: the furthest target it will relocate to")]
@@ -18,6 +18,8 @@ namespace CGD.Abilities
 
         public int StartFrame => _startFrame;
         public int EndFrame => -1;
+
+        public AbilityUsers Users => AbilityUsers.Enemy;
 
         public bool IsMet(AbilityContext caster) => caster.Relocator != null;
 

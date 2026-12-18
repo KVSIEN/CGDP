@@ -48,6 +48,21 @@ namespace CGD.Abilities
             return !anyGate;
         }
 
+        // Whoever every one of its events works for; an ability aimed at a point only an enemy has
+        // (NeedsAimPoint) is theirs alone.
+        public override AbilityUsers Users
+        {
+            get
+            {
+                AbilityUsers users = NeedsAimPoint ? AbilityUsers.Enemy : AbilityUsers.Anyone;
+                if (Timeline == null || Timeline.Events == null) return users;
+
+                foreach (IActionEvent evt in Timeline.Events)
+                    if (evt is IAbilityUsers restricted) users &= restricted.Users;
+                return users;
+            }
+        }
+
         // The longest lasting buff any of its effect events leaves, for the HUD and enemy visuals.
         public override float EffectDuration
         {

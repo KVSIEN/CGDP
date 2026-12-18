@@ -15,6 +15,8 @@ namespace CGD.Abilities
 
         public override float EffectDuration => Duration;
 
+        public override AbilityUsers Users => AbilityUsers.Enemy;
+
         public override bool CanExecute(AbilityContext ctx) => ctx.Phasing != null && !ctx.Phasing.IsIntangible;
 
         public override void Execute(AbilityContext ctx)
