@@ -29,6 +29,7 @@ namespace CGD.Combat
         [SerializeField] private Vector3 _halfExtents = new(0.5f, 0.5f, 0.5f);
 
         [Header("Damage")]
+        [Tooltip("In a weapon's attack: a multiple of the attack step's hit (1 = the weapon's full rolled damage), with the step's own armor penetration, crits, type and effects in place of the ones below. Anywhere else: the damage itself")]
         [SerializeField] private float _damage = 20f;
         [Range(0f, 1f)]
         [SerializeField] private float _armorPenetration;
@@ -129,7 +130,8 @@ namespace CGD.Combat
         {
             if (Shapes.Hits.Count == 0) return;
 
-            DamageInfo info = ctx.Prepare(new DamageInfo(
+            // Like a swing hit event, so a weapon's stats reach every volume of its attack.
+            DamageInfo info = ctx.HasStrike ? ctx.Strike.WithDamageScale(_damage) : ctx.Prepare(new DamageInfo(
                 _damage, _armorPenetration, _damageType,
                 _criticalMultiplier, ctx.Source, _onHitEffects));
 

@@ -456,7 +456,7 @@
 - An ActionTimelineRunner ticks through the timeline, activating and deactivating events each frame
 - Events are polymorphic ([SerializeReference]) and stateless — all runtime state lives on the runner's ActionContext
 - Available event types:
-  - **ShapeHitEvent** — physics queries (SphereCast, Arc, Sphere, Box) with configurable damage, dedup, and region resolution; covers melee thrusts, sweeps, slams, AOE circles, and cones
+  - **ShapeHitEvent** — physics queries (SphereCast, Arc, Sphere, Box) with configurable damage, dedup, and region resolution; covers melee thrusts, sweeps, slams, AOE circles, and cones; in a weapon's attack its damage is a multiple of the weapon's hit, like a swing's, so a sword's shockwave grows with the sword
   - **SwingHitEvent** — a blade-shaped hit volume that swings through a list of keyed poses over its frames (slashes, chops, thrusts, wind-ups); sweeps through the space it crosses so fast swings can't skip a target, resolves hitbox regions, and hits each target once; angles, reach and thickness are set on the event, and it can follow the aim or an animated weapon's socket
   - **SpawnProjectileEvent** — spawns a projectile prefab via PrefabPool
   - **BeamEvent** — continuous raycast or SphereCast forward each tick (no dedup, intentional per-tick damage)
