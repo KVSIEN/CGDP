@@ -119,6 +119,111 @@ MonoBehaviour:
     SwingSound: {fileID: 0}
     HitSound: {fileID: 0}
     DebugColor: {r: 1, g: 1, b: 1, a: 1}
+  HeavyFinishers:
+  - Enabled: 1
+    Step:
+      Timeline: {fileID: 11400000, guid: d077ac5e88d84daf87ec3124742a862e, type: 2}
+      Damage: 2.1
+      ArmorPenetration: 0
+      DamageType: 0
+      CriticalMultiplier: 1.5
+      WindupTime: 0.22
+      ActiveTime: 0.18
+      RecoveryTime: 0.4
+      CancelFrom: 0.75
+      HitShape: 1
+      Range: 2.0
+      Radius: 0.4
+      SweepArcDeg: 90
+      SweepRays: 5
+      OnHitEffects: []
+      SwingSound: {fileID: 0}
+      HitSound: {fileID: 0}
+      DebugColor: {r: 1, g: 1, b: 1, a: 1}
+  - Enabled: 1
+    Step:
+      Timeline: {fileID: 11400000, guid: bb19f302ed9841fe81957630242c482d, type: 2}
+      Damage: 2.6
+      ArmorPenetration: 0
+      DamageType: 0
+      CriticalMultiplier: 1.5
+      WindupTime: 0.3
+      ActiveTime: 0.23
+      RecoveryTime: 0.5
+      CancelFrom: 0.8
+      HitShape: 2
+      Range: 2.1
+      Radius: 0.4
+      SweepArcDeg: 90
+      SweepRays: 5
+      OnHitEffects: []
+      SwingSound: {fileID: 0}
+      HitSound: {fileID: 0}
+      DebugColor: {r: 1, g: 1, b: 1, a: 1}
+  AirAttack:
+    Enabled: 1
+    Step:
+      Timeline: {fileID: 11400000, guid: 10c5a2caa40e425fb02290b6a239c657, type: 2}
+      Damage: 1.6
+      ArmorPenetration: 0
+      DamageType: 0
+      CriticalMultiplier: 1.5
+      WindupTime: 0.08
+      ActiveTime: 0.15
+      RecoveryTime: 0.3
+      CancelFrom: 0.5
+      HitShape: 2
+      Range: 2.0
+      Radius: 0.4
+      SweepArcDeg: 90
+      SweepRays: 5
+      OnHitEffects: []
+      SwingSound: {fileID: 0}
+      HitSound: {fileID: 0}
+      DebugColor: {r: 1, g: 1, b: 1, a: 1}
+  DodgeAttack:
+    Enabled: 1
+    Step:
+      Timeline: {fileID: 11400000, guid: 5d84a3562d6e4efc87dd663169b0274e, type: 2}
+      Damage: 1.15
+      ArmorPenetration: 0
+      DamageType: 0
+      CriticalMultiplier: 1.5
+      WindupTime: 0.06
+      ActiveTime: 0.1
+      RecoveryTime: 0.24
+      CancelFrom: 0.4
+      HitShape: 1
+      Range: 1.9
+      Radius: 0.35
+      SweepArcDeg: 90
+      SweepRays: 5
+      OnHitEffects: []
+      SwingSound: {fileID: 0}
+      HitSound: {fileID: 0}
+      DebugColor: {r: 1, g: 1, b: 1, a: 1}
+  DodgeAttackWindow: 0.4
+  SprintAttack:
+    Enabled: 1
+    Step:
+      Timeline: {fileID: 11400000, guid: b427b702f59440c5b640862808271e65, type: 2}
+      Damage: 1.5
+      ArmorPenetration: 0
+      DamageType: 0
+      CriticalMultiplier: 1.5
+      WindupTime: 0.12
+      ActiveTime: 0.15
+      RecoveryTime: 0.32
+      CancelFrom: 0.5
+      HitShape: 0
+      Range: 2.8
+      Radius: 0.35
+      SweepArcDeg: 90
+      SweepRays: 5
+      OnHitEffects: []
+      SwingSound: {fileID: 0}
+      HitSound: {fileID: 0}
+      DebugColor: {r: 1, g: 1, b: 1, a: 1}
   HeavyHoldThreshold: 0.35
   ComboResetTime: 1.2
   WeaveWindow: 2.5
