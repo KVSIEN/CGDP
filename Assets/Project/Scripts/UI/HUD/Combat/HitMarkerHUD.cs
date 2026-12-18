@@ -4,8 +4,9 @@ using CGD.Feedback;
 
 namespace CGD.UI
 {
-    // The X around the crosshair that confirms a hit: white for a hit, orange for a
-    // critical, larger and red for a kill. Pops in slightly oversized and fades.
+    // The X around the crosshair that confirms a hit: white for a hit, yellow and a little
+    // larger for a sweet spot, orange for a critical, larger and red for a kill. Pops in
+    // slightly oversized and fades.
     [RequireComponent(typeof(RectTransform))]
     public class HitMarkerHUD : HUDElement
     {
@@ -54,13 +55,19 @@ namespace CGD.UI
 
             Color color = kind switch
             {
-                HitMarkerKind.Critical => Theme.Critical,
-                HitMarkerKind.Kill     => Theme.Danger,
-                _                      => Color.white,
+                HitMarkerKind.Critical  => Theme.Critical,
+                HitMarkerKind.Kill      => Theme.Danger,
+                HitMarkerKind.SweetSpot => Theme.SweetSpot,
+                _                       => Color.white,
             };
             foreach (Image line in _lines) line.color = color;
 
-            _scale     = kind == HitMarkerKind.Kill ? 1.6f : 1.25f;
+            _scale     = kind switch
+            {
+                HitMarkerKind.Kill      => 1.6f,
+                HitMarkerKind.SweetSpot => 1.4f,
+                _                       => 1.25f,
+            };
             _remaining = kind == HitMarkerKind.Kill ? _duration * 2f : _duration;
             Tick(0f);
         }

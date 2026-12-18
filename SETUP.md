@@ -797,7 +797,7 @@ Background `_source` options:
 | Component | Assign | Notes |
 |---|---|---|
 | **FeedbackPlayer** (Player prefab) | `_cameraEffects` = Main Camera; `_notifications` = NotificationHUD and `_screenFlash` = ScreenFlashHUD are set on the Player instance in each scene (they live in the HUD prefab) | Without it, no feedback shows. `_vibration` toggles rumble. |
-| **CombatFeedback** (Player prefab) | the `Hit`, `CriticalHit`, `Kill`, `DamageTaken`, `LowHealth` presets | The hit marker needs no reference (`HitMarkerFeed`). |
+| **CombatFeedback** (Player prefab) | the `Hit`, `CriticalHit`, `SweetSpotHit`? (empty = a plain hit's), `Kill`, `DamageTaken`, `LowHealth` presets | The hit marker needs no reference (`HitMarkerFeed`). |
 | **QuestFeedback** (Player prefab) | `_tracker` = the Player's QuestTracker + the four `Quest…` presets | |
 
 All presets are in `Data/Feedback/`.
@@ -1198,7 +1198,7 @@ All under `Assets/Project/Data/`. Shared settings are **single assets** — neve
 | `Loot/Filters/` | container subtypes (`LootFilter`): weapon — `PistolsFilter`, `SmgsAndArsFilter`, `ShotgunsFilter`, `LongGunsFilter`, `BowsAndCrossbowsFilter` (each its firearm types plus their ammo), `MeleeFilter`; supply — `HealingFilter`, `CombatSuppliesFilter` (buffs + throwables); equipment — `ArmorFilter`, `ShieldsFilter`, `ArtifactsFilter`; munitions — `LightRoundsFilter`, `StandardRoundsFilter`, `HeavyRoundsFilter`, `ShotgunShellsFilter`, `ArrowsFilter` | `_subtypes` on the container prefabs' LootDropper |
 | `Stats/` | `HardDifficultyModifierPreset`, `DamageBoostModifierPreset` | CharacterStats, Stat Buff ability |
 | `Quests/` | `TargetPracticeQuest` → `ResupplyQuest`, `ShootingRangeClearedQuestSignal` | QuestTracker |
-| `Feedback/` | ten `…FeedbackPreset`s | CombatFeedback, QuestFeedback, Stealthable |
+| `Feedback/` | eleven `…FeedbackPreset`s | CombatFeedback, QuestFeedback, Stealthable |
 | `Stealth/` | `StealthSettings` (shared) | Stealthable |
 | `CameraEffects/` | `DefaultCameraEffectSettings` | CameraEffectsController |
 | `CameraCulling/` | `DefaultCameraCullingSettings` | CameraCuller |

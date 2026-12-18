@@ -115,7 +115,9 @@ namespace CGD.Combat
                 float timing = TimingScale(atFrame);
                 foreach (ShapeHit hit in Shapes.Hits)
                 {
-                    DamageInfo info = BuildDamageInfo(ctx, timing * BladeProfile.Multiplier(_blade, blade.Along(hit.Point)));
+                    float zone = BladeProfile.Multiplier(_blade, blade.Along(hit.Point));
+                    DamageInfo info = BuildDamageInfo(ctx, timing * zone);
+                    if (zone > 1f) info = info.AsSweetSpot();
                     if (grouped) ctx.Groups.Offer(new OfferedHit(_hitGroup, _hitPriority, hit, info, pointHit: true, reportImpact: true));
                     else         ActionHits.Apply(ctx, hit.Collider, hit.Target, info, hit.Point, hit.Normal, pointHit: true, reportImpact: true);
                 }

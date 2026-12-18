@@ -341,7 +341,7 @@ namespace CGD.Combat
             OnChanged?.Invoke();
             // Damage the shield soaked up counts too, so hits on a shielded enemy still show a number.
             if (dealt > 0f) OnDamageTaken(dealt, point, isCritical);
-            CombatEvents.Report(new DamageReport(this, info.Source, dealt, point, isCritical, IsDead));
+            CombatEvents.Report(new DamageReport(this, info.Source, dealt, point, isCritical, IsDead, info.IsSweetSpot));
             if (IsDead)
             {
                 OnDeath?.Invoke();

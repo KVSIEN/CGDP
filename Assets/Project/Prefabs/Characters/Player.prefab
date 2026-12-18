@@ -1126,6 +1126,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CGD.Runtime::CGD.Feedback.CombatFeedback
   _hit: {fileID: 11400000, guid: 69a09090c8ab42b0baa1509a2e4a6862, type: 2}
   _criticalHit: {fileID: 11400000, guid: b46aff94046640f9b5096e407c602ab6, type: 2}
+  _sweetSpotHit: {fileID: 11400000, guid: 2efc181de7164f0eb0f0529b0156e5f8, type: 2}
   _kill: {fileID: 11400000, guid: 96a8aa215b4f4a02b98cadf78e200be9, type: 2}
   _damageTaken: {fileID: 11400000, guid: f7f1b7e1eb884fafb138f84dc3114497, type: 2}
   _lowHealth: {fileID: 11400000, guid: f7d95ec0076e49afbc9fa15bd9eb94ed, type: 2}

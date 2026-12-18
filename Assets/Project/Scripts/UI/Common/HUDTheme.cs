@@ -67,6 +67,8 @@ namespace CGD.UI
         public Color Reward = new(1f, 0.85f, 0.4f, 1f);
         [Tooltip("Critical hits")]
         public Color Critical = new(1f, 0.55f, 0.1f, 1f);
+        [Tooltip("Hits on a blade's sweet spot")]
+        public Color SweetSpot = new(1f, 0.92f, 0.35f, 1f);
         [Tooltip("Something exhausted or switched off")]
         public Color Disabled = new(0.45f, 0.45f, 0.45f, 1f);
 

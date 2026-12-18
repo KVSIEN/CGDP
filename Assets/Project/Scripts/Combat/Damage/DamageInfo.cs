@@ -31,11 +31,14 @@ namespace CGD.Combat
         public readonly bool BypassesPlating;
         // Passes through a shield untouched (poison is in the blood, a ward can't stop it).
         public readonly bool BypassesShield;
+        // Landed on the part of a blade that bites hardest (a BladeProfile zone above 1×), so
+        // feedback can tell the player their spacing paid off. Its extra damage is already in RawDamage.
+        public readonly bool IsSweetSpot;
 
         public DamageInfo(float rawDamage, float armorPenetration = 0f, DamageType type = DamageType.Physical,
             float criticalMultiplier = 1f, DamageSource source = default, StatusEffectApplication[] onHitEffects = null,
             bool isReflected = false, HitBonuses bonuses = default, DamageSource instigator = default,
-            bool bypassesPlating = false, bool bypassesShield = false)
+            bool bypassesPlating = false, bool bypassesShield = false, bool isSweetSpot = false)
         {
             RawDamage          = rawDamage;
             ArmorPenetration   = Mathf.Clamp01(armorPenetration);
@@ -48,6 +51,7 @@ namespace CGD.Combat
             Instigator         = instigator;
             BypassesPlating    = bypassesPlating;
             BypassesShield     = bypassesShield;
+            IsSweetSpot        = isSweetSpot;
         }
 
         // Whom the damage counts for: the hit's source, or else whoever instigated it.
@@ -57,14 +61,17 @@ namespace CGD.Combat
         // its multiplier after the DamageInfo was built, such as a projectile that resolves
         // range falloff at the moment of impact.
         public DamageInfo WithDamageScale(float scale) =>
-            new(RawDamage * scale, ArmorPenetration, Type, CriticalMultiplier, Source, OnHitEffects, IsReflected, Bonuses, Instigator, BypassesPlating, BypassesShield);
+            new(RawDamage * scale, ArmorPenetration, Type, CriticalMultiplier, Source, OnHitEffects, IsReflected, Bonuses, Instigator, BypassesPlating, BypassesShield, IsSweetSpot);
 
         // The same hit carrying other on-hit effects (an ability's own plus what a Surge spend adds).
         public DamageInfo WithOnHitEffects(StatusEffectApplication[] effects) =>
-            new(RawDamage, ArmorPenetration, Type, CriticalMultiplier, Source, effects, IsReflected, Bonuses, Instigator, BypassesPlating, BypassesShield);
+            new(RawDamage, ArmorPenetration, Type, CriticalMultiplier, Source, effects, IsReflected, Bonuses, Instigator, BypassesPlating, BypassesShield, IsSweetSpot);
+
+        public DamageInfo AsSweetSpot() =>
+            new(RawDamage, ArmorPenetration, Type, CriticalMultiplier, Source, OnHitEffects, IsReflected, Bonuses, Instigator, BypassesPlating, BypassesShield, true);
 
         public DamageInfo AsReflected() =>
-            new(RawDamage, ArmorPenetration, Type, CriticalMultiplier, Source, OnHitEffects, true, Bonuses, Instigator, BypassesPlating, BypassesShield);
+            new(RawDamage, ArmorPenetration, Type, CriticalMultiplier, Source, OnHitEffects, true, Bonuses, Instigator, BypassesPlating, BypassesShield, IsSweetSpot);
 
         // Effective Armor = Armor × (1 − Armor Penetration%)
         // Effective Damage = Raw Damage × (100 / (100 + Effective Armor))

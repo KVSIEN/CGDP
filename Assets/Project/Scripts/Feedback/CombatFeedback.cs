@@ -4,13 +4,15 @@ using CGD.Combat;
 namespace CGD.Feedback
 {
     // Combat responses for the character it sits on (the Player): hit markers and
-    // presets for hits, criticals and kills it deals, a preset scaled by how hard it was
+    // presets for hits, criticals, sweet-spot hits and kills it deals (the strongest one shown), a preset scaled by how hard it was
     // hit, and a one-off warning when health drops below a threshold.
     public class CombatFeedback : MonoBehaviour
     {
         [Header("Dealing damage")]
         [SerializeField] private FeedbackPreset _hit;
         [SerializeField] private FeedbackPreset _criticalHit;
+        [Tooltip("A hit on the part of a blade that bites hardest (a blade profile's sweet spot). Empty = played as a plain hit")]
+        [SerializeField] private FeedbackPreset _sweetSpotHit;
         [Tooltip("{0} = the target's name")]
         [SerializeField] private FeedbackPreset _kill;
 
@@ -56,6 +58,11 @@ namespace CGD.Feedback
             {
                 HitMarkerFeed.Show(HitMarkerKind.Critical);
                 FeedbackBus.Play(_criticalHit);
+            }
+            else if (report.IsSweetSpot)
+            {
+                HitMarkerFeed.Show(HitMarkerKind.SweetSpot);
+                FeedbackBus.Play(_sweetSpotHit != null ? _sweetSpotHit : _hit);
             }
             else
             {

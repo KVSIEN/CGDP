@@ -11,6 +11,7 @@ namespace CGD.FiringRange
     // dummies count. It builds its own overlay canvas, so it stays out of the shared HUD prefab.
     public class DamageReadout : MonoBehaviour
     {
+        private static readonly Color SweetSpotColor = new(1f, 0.92f, 0.35f);
         private static readonly Color HeadColor = new(1f, 0.45f, 0.35f);
 
         [Tooltip("Clears the readout when its Reset switch is used")]
@@ -65,6 +66,8 @@ namespace CGD.FiringRange
             string hit = report.IsCritical
                 ? $"<color=#{ColorUtility.ToHtmlStringRGB(HeadColor)}>{report.Amount:0} HEAD</color>"
                 : $"{report.Amount:0}";
+            if (report.IsSweetSpot)
+                hit += $"  <color=#{ColorUtility.ToHtmlStringRGB(SweetSpotColor)}>SWEET SPOT</color>";
 
             string text = $"<b>{report.Target.DisplayName}</b>  {distance:0} m\n" +
                           $"Last hit  {hit}\n" +
