@@ -49,10 +49,12 @@ namespace CGD.UI
 
         public void ResetToDefaults() => _slots.ResetToDefaults();
 
-        // Shows the bindings of one device (the menu opens on the one the player is using).
+        // Shows the bindings of one device (the menu opens on the one the player is using), with
+        // controller names for the pad last used.
         public void ShowScheme(InputScheme scheme)
         {
             _slots.Cancel();
+            _slots.Refresh();
             for (int i = 0; i < _views.Length; i++)
             {
                 bool shown = i == (int)scheme;

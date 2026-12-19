@@ -28,11 +28,29 @@ namespace CGD.UI
         [Tooltip("The key bindings, for elements that show which key does what. Leave empty and key hints show as unbound")]
         [SerializeField] private InputBindingSettings _bindings;
 
-        // Subscribe in OnEnable and redraw hints on Changed: bindings can be rebound while playing.
+        // Subscribe in OnEnable and redraw hints on Changed: bindings can be rebound while playing,
+        // and Changed is also raised when the player switches between keyboard and controller.
         protected InputBindingSettings Bindings => _bindings;
 
+        // The control bound to an action on the device in use, as rich text (a controller's face
+        // button in its colour, so the hint also says which device and which pad).
         protected string KeyOf(GameAction action) =>
+            _bindings != null ? _bindings.RichPromptFor(action) : InputPromptLabels.Unbound;
+
+        // The plain name, for a badge that shows the colour itself (KeyColorOf).
+        protected string PlainKeyOf(GameAction action) =>
             _bindings != null ? _bindings.PromptFor(action) : InputPromptLabels.Unbound;
+
+        protected Color? KeyColorOf(GameAction action) => _bindings != null ? _bindings.PromptColorOf(action) : null;
+
+        protected bool IsKeyBound(GameAction action) => _bindings != null && _bindings.IsBound(action);
+
+        protected bool OnController => _bindings != null && _bindings.PromptScheme == InputScheme.Gamepad;
+
+        // How a menu row is picked on the device in use: "click", or the pad's Submit button ("A").
+        protected string SelectVerb => OnController
+            ? InputPromptLabels.Rich(InputPromptLabels.SubmitPath, _bindings.PromptGamepad)
+            : "click";
 
         public bool IsVisible { get; protected set; } = true;
 

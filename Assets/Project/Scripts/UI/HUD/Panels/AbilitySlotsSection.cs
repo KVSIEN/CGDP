@@ -68,9 +68,10 @@ namespace CGD.UI
             }
         }
 
-        public void BuildAvailable(UIButtonList list)
+        // selectVerb: how a row is picked on the device in use ("click", or the pad's A).
+        public void BuildAvailable(UIButtonList list, string selectVerb)
         {
-            list.Heading("Abilities  (click, then pick a slot)");
+            list.Heading($"Abilities  ({selectVerb}, then pick a slot)");
 
             IReadOnlyList<Ability> available = _gear != null ? _gear.Available : _abilities.StartingSlots;
             bool any = false;

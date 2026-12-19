@@ -97,7 +97,9 @@ namespace CGD.UI
             for (int i = 0; i < _conversation.Choices.Count; i++)
             {
                 int index = i;
-                string key = i < ChoiceKeys.Length ? $"{i + 1}.  " : string.Empty;
+                // The key that picks it, when one is bound on the device in use (the controller
+                // picks choices by selecting them, so its rows show none by default).
+                string key = i < ChoiceKeys.Length && IsKeyBound(ChoiceKeys[i]) ? $"{KeyOf(ChoiceKeys[i])}.  " : string.Empty;
                 _choices.Add(key + _conversation.Choices[i].Text, () => _conversation?.Choose(index));
             }
 

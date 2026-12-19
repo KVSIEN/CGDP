@@ -58,17 +58,29 @@ namespace CGD.Input
         // The short name of the control shown for an action on the device prompts currently follow.
         public string PromptFor(TAction action) => PromptFor(action, PromptScheme);
 
-        // On a keyboard: the primary binding, else the secondary one. On a controller: the
-        // controller binding, else (a table with no controller column) the keyboard's.
-        public string PromptFor(TAction action, InputScheme scheme)
+        public string PromptFor(TAction action, InputScheme scheme) =>
+            InputPromptLabels.Short(PromptPathOf(action, scheme), PromptGamepad);
+
+        // The same as TMP rich text: a controller's face button in its colour.
+        public string RichPromptFor(TAction action) =>
+            InputPromptLabels.Rich(PromptPathOf(action, PromptScheme), PromptGamepad);
+
+        // The colour of the control shown for an action (a controller face button), or null.
+        public Color? PromptColorOf(TAction action) =>
+            InputPromptLabels.ColorOf(PromptPathOf(action, PromptScheme), PromptGamepad);
+
+        public bool IsBound(TAction action) => !string.IsNullOrEmpty(PromptPathOf(action, PromptScheme));
+
+        // The control a prompt shows. On a keyboard: the primary binding, else the secondary one.
+        // On a controller: the controller binding, else (a table with no controller column) the keyboard's.
+        private string PromptPathOf(TAction action, InputScheme scheme)
         {
             int index = IndexOf(action);
-            if (index < 0) return InputPromptLabels.Unbound;
+            if (index < 0) return string.Empty;
 
-            string path = scheme == InputScheme.Gamepad && HasSlot(BindingSlot.Gamepad)
+            return scheme == InputScheme.Gamepad && HasSlot(BindingSlot.Gamepad)
                 ? PathAt(index, BindingSlot.Gamepad)
                 : FirstBound(PathAt(index, BindingSlot.Primary), PathAt(index, BindingSlot.Secondary));
-            return InputPromptLabels.Short(path, PromptGamepad);
         }
 
         private static string FirstBound(string a, string b) => string.IsNullOrEmpty(a) ? b : a;

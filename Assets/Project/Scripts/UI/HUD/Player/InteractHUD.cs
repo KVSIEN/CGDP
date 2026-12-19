@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.UI;
 using TMPro;
 using CGD.Input;
 using CGD.Interaction;
@@ -7,7 +8,9 @@ using CGD.Player;
 namespace CGD.UI
 {
     // World-space prompt above the current interactable; hold interactions show a
-    // progress bar along the bottom edge.
+    // progress bar along the bottom edge. The key badge shows the Interact control of the device
+    // in use: a keyboard key on the accent colour, a controller face button on its own colour
+    // (Xbox Y yellow, PlayStation Triangle green), widened to fit longer names.
     [RequireComponent(typeof(RectTransform))]
     public class InteractHUD : HUDElement
     {
@@ -15,8 +18,13 @@ namespace CGD.UI
         [SerializeField] private float _yOffset = 1.0f;  // world units above object
 
 
-        private const float PromptWidth  = 340f;
-        private const float PromptHeight = 42f;
+        private const float PromptWidth   = 340f;
+        private const float PromptHeight  = 42f;
+        private const float KeyPadding    = 14f;
+        private const float MaxKeyWidth   = 120f;
+        private const float LabelGap      = 12f;
+
+        private static readonly Color DarkKeyText = new(0.08f, 0.08f, 0.1f, 1f);
 
         private Camera          _cam;
         private Canvas          _canvas;
@@ -24,6 +32,7 @@ namespace CGD.UI
         private TextMeshProUGUI _labelText;
         private TextMeshProUGUI _keyText;
         private RectTransform   _keyBadge;
+        private Image           _keyBackground;
         private RectTransform   _effortBar;
 
         // Each tap of a mash swells the key badge, which settles back.
@@ -57,7 +66,21 @@ namespace CGD.UI
             if (_interaction != null) _interaction.TargetChanged -= RefreshLabel;
         }
 
-        private void RefreshKey() => _keyText.text = KeyOf(GameAction.Interact);
+        private void RefreshKey()
+        {
+            _keyText.text = PlainKeyOf(GameAction.Interact);
+
+            Color? button = KeyColorOf(GameAction.Interact);
+            _keyBackground.color = button ?? Theme.AccentStrong.WithAlpha(0.92f);
+            _keyText.color = button.HasValue && Luminance(button.Value) > 0.55f ? DarkKeyText : Color.white;
+
+            float width = Mathf.Clamp(_keyText.GetPreferredValues(_keyText.text).x + KeyPadding, PromptHeight, MaxKeyWidth);
+            _keyBadge.sizeDelta = new Vector2(width, 0f);
+            _labelText.rectTransform.anchoredPosition = new Vector2(width + LabelGap, 0f);
+            _labelText.rectTransform.sizeDelta        = new Vector2(-(width + LabelGap + 8f), 0f);
+        }
+
+        private static float Luminance(Color c) => 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
 
         private void RefreshLabel()
         {
@@ -90,6 +113,7 @@ namespace CGD.UI
             // Key badge
             var keyBg = UIFactory.MakeImage("KeyBg", rt, layer);
             _keyBadge = keyBg.rectTransform;
+            _keyBackground = keyBg;
             keyBg.color = Theme.AccentStrong.WithAlpha(0.92f);
             keyBg.rectTransform.anchorMin        = new Vector2(0f, 0f);
             keyBg.rectTransform.anchorMax        = new Vector2(0f, 1f);

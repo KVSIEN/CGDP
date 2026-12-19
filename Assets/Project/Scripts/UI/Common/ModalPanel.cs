@@ -124,6 +124,13 @@ namespace CGD.UI
                 Open = null;
             }
 
+            // While open, hints and "click"/"A" instructions follow a rebind or a device switch.
+            if (Bindings != null)
+            {
+                if (open) Bindings.Changed += Refresh;
+                else      Bindings.Changed -= Refresh;
+            }
+
             if (_input != null) _input.InputEnabled = !open;
             CursorLock.Set(!open);
         }

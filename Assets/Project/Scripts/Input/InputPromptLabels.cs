@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace CGD.Input
@@ -6,7 +7,10 @@ namespace CGD.Input
     // On-screen names for the controls an action is bound to: short ones for key hints in the
     // HUD ("E", "LMB", "Shift", "RT"), full ones for the settings menu. Controller buttons are
     // named for the family of the pad in use (A on Xbox is Cross on PlayStation and B on Switch),
-    // since one Input System path ("<Gamepad>/buttonSouth") covers them all.
+    // since one Input System path ("<Gamepad>/buttonSouth") covers them all. Face buttons also
+    // carry their controller's colour (Xbox Y yellow, PlayStation Triangle green), so a hint
+    // reads as a pad button at a glance and as that pad's button.
+    // The UI's Submit is the south face button on every pad (Unity's default UI actions).
     public static class InputPromptLabels
     {
         public const string Unbound = "—";
@@ -52,6 +56,20 @@ namespace CGD.Input
             { "leftStickPress", "LS" }, { "rightStickPress", "RS" }, { "start", "+" }, { "select", "−" },
         };
 
+        private static readonly Dictionary<string, Color> XboxColors = new()
+        {
+            { "buttonSouth", new Color(0.42f, 0.75f, 0.27f) }, { "buttonEast", new Color(0.89f, 0.25f, 0.23f) },
+            { "buttonWest",  new Color(0.18f, 0.55f, 0.92f) }, { "buttonNorth", new Color(0.95f, 0.76f, 0.18f) },
+        };
+
+        private static readonly Dictionary<string, Color> PlayStationColors = new()
+        {
+            { "buttonSouth", new Color(0.49f, 0.65f, 0.90f) }, { "buttonEast", new Color(0.90f, 0.39f, 0.42f) },
+            { "buttonWest",  new Color(0.85f, 0.56f, 0.78f) }, { "buttonNorth", new Color(0.24f, 0.75f, 0.61f) },
+        };
+
+        public const string SubmitPath = "<Gamepad>/buttonSouth";
+
         // The same on every pad.
         private static readonly Dictionary<string, string> DPad = new()
         {
@@ -80,6 +98,38 @@ namespace CGD.Input
                 ? InputControlPath.ToHumanReadableString(path, InputControlPath.HumanReadableStringOptions.OmitDevice)
                 : InputControlPath.ToHumanReadableString(path);
         }
+
+        // The colour a controller's face button is printed in, or null (keys, shoulders, the
+        // D-pad, and Switch pads, whose face buttons are all one colour).
+        public static Color? ColorOf(string path, GamepadFamily gamepad)
+        {
+            if (string.IsNullOrEmpty(path) || !path.StartsWith(GamepadPrefix)) return null;
+
+            Dictionary<string, Color> colors = gamepad switch
+            {
+                GamepadFamily.Xbox        => XboxColors,
+                GamepadFamily.PlayStation => PlayStationColors,
+                _                         => null,
+            };
+            if (colors == null) return null;
+            return colors.TryGetValue(path.Substring(GamepadPrefix.Length), out Color color) ? color : null;
+        }
+
+        // The short name as TMP rich text: tinted with its colour when it has one. Cached per
+        // path and family: hints redraw on every rebind and device switch, and some every refresh.
+        public static string Rich(string path, GamepadFamily gamepad)
+        {
+            Color? color = ColorOf(path, gamepad);
+            if (!color.HasValue) return Short(path, gamepad);
+
+            var key = (path, gamepad);
+            if (RichCache.TryGetValue(key, out string rich)) return rich;
+            rich = $"<color=#{ColorUtility.ToHtmlStringRGB(color.Value)}>{Short(path, gamepad)}</color>";
+            RichCache[key] = rich;
+            return rich;
+        }
+
+        private static readonly Dictionary<(string, GamepadFamily), string> RichCache = new();
 
         public static string Abbreviate(string readable)
         {

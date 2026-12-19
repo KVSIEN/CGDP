@@ -182,7 +182,7 @@ namespace CGD.UI
             }
             if (!any) _pack.Label("none");
 
-            _pack.Heading("Weapons, shields & artifacts  (click, then pick a slot)");
+            _pack.Heading($"Weapons, shields & artifacts  ({SelectVerb}, then pick a slot)");
             any = false;
             foreach (ItemInstance item in inventory.Items)
             {
@@ -209,11 +209,11 @@ namespace CGD.UI
             }
             if (!any) _pack.Label("none");
 
-            _abilitySection?.BuildAvailable(_pack);
+            _abilitySection?.BuildAvailable(_pack, SelectVerb);
 
             if (_itemSlots != null)
             {
-                _pack.Heading("Consumables & throwables  (click to set item slot)");
+                _pack.Heading($"Consumables & throwables  ({SelectVerb} to set item slot)");
                 any = false;
                 foreach (ItemStack stack in inventory.Stacks)
                 {

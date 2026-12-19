@@ -100,6 +100,38 @@ namespace CGD.Tests
         }
 
         [Test]
+        public void FaceButtonsCarryTheirPadsColour()
+        {
+            Assert.IsTrue(InputPromptLabels.ColorOf("<Gamepad>/buttonNorth", GamepadFamily.Xbox).HasValue);
+            Assert.AreNotEqual(InputPromptLabels.ColorOf("<Gamepad>/buttonNorth", GamepadFamily.Xbox),
+                               InputPromptLabels.ColorOf("<Gamepad>/buttonNorth", GamepadFamily.PlayStation));
+            Assert.IsNull(InputPromptLabels.ColorOf("<Gamepad>/buttonNorth", GamepadFamily.Nintendo));
+            Assert.IsNull(InputPromptLabels.ColorOf("<Gamepad>/rightTrigger", GamepadFamily.Xbox));
+            Assert.IsNull(InputPromptLabels.ColorOf("<Keyboard>/e", GamepadFamily.Xbox));
+        }
+
+        [Test]
+        public void RichPromptsTintOnlyControllerFaceButtons()
+        {
+            Assert.AreEqual("E", _settings.RichPromptFor(GameAction.Interact));
+
+            _settings.SetActiveDevice(InputScheme.Gamepad, GamepadFamily.PlayStation);
+            string rich = _settings.RichPromptFor(GameAction.Interact);
+            StringAssert.StartsWith("<color=#", rich);
+            StringAssert.Contains(">Triangle</color>", rich);
+            Assert.AreEqual("R2", _settings.RichPromptFor(GameAction.Attack));
+        }
+
+        [Test]
+        public void BoundIsPerDevice()
+        {
+            Assert.IsTrue(_settings.IsBound(GameAction.Weapon1));
+            _settings.SetActiveDevice(InputScheme.Gamepad, GamepadFamily.Xbox);
+            Assert.IsFalse(_settings.IsBound(GameAction.Weapon1));
+            Assert.IsTrue(_settings.IsBound(GameAction.Jump));
+        }
+
+        [Test]
         public void ChangedIsRaisedByNotifyChanged()
         {
             int raised = 0;

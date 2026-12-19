@@ -147,7 +147,9 @@ namespace CGD.UI
                 bool shared    = !listening && _rebinder.IsShared(slot.Action, slot.Binding, path);
 
                 slot.Label.text       = listening ? "▪▪▪" : _rebinder.Label(path, _omitDevice);
-                slot.Label.color      = shared ? SharedTextColor : Color.white;
+                // A controller face button in its pad's colour, like the HUD hints.
+                Color? button         = listening ? null : InputPromptLabels.ColorOf(path, _table.PromptGamepad);
+                slot.Label.color      = shared ? SharedTextColor : button ?? Color.white;
                 slot.Background.color = shared ? SlotSharedColor : SlotColor;
             }
             Changed?.Invoke();

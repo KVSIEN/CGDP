@@ -94,8 +94,8 @@ namespace CGD.UI
 
         private void Refresh()
         {
-            Fill(_hold, "Ship hold  (click to pack)", Ledger.Storage, pack: true);
-            Fill(_kit,  "Bringing next run  (click to unpack)", Ledger.Kit, pack: false);
+            Fill(_hold, "Ship hold  (select to pack)", Ledger.Storage, pack: true);
+            Fill(_kit,  "Bringing next run  (select to unpack)", Ledger.Kit, pack: false);
             FillUpgrades();
         }
 
@@ -119,7 +119,7 @@ namespace CGD.UI
         private void FillUpgrades()
         {
             _upgrades.Begin();
-            _upgrades.Heading("Ship upgrades  (click to buy from the hold)");
+            _upgrades.Heading("Ship upgrades  (select to buy from the hold)");
 
             ShipUpgradeCatalog catalog = _runner.Upgrades;
             if (catalog == null || catalog.Upgrades.Count == 0) _upgrades.Label("  none available");
