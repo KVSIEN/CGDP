@@ -301,7 +301,7 @@
 - Each action can independently be set to one of four modes, separately for its keys and its controller button (e.g. Sprint is Held on Shift but Toggle on the left stick click):
   - Pressed — fires once on the frame the key is pressed
   - Held — fires every frame the key is held down
-  - Toggle — pressing the key flips it on or off (a toggle is shared: crouch toggled on the keyboard is switched off from the controller)
+  - Toggle — pressing the key flips it on or off (a toggle is shared: crouch toggled on the keyboard is switched off from the controller). A toggled sprint ends when you stop moving (let go of the stick or the movement keys for a moment), so the next move starts at a walk
   - Double — fires on a second press in quick succession
 - Bindings can be remapped at runtime via the settings menu, driven entirely by the Input System's own interactive rebinding — no hand-rolled key/device translation code
 - The primary and secondary slots take a keyboard key or mouse button; the controller slot takes a controller button, trigger or stick click. Rebinding a slot only listens to its own kind of device

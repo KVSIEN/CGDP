@@ -76,6 +76,8 @@ namespace CGD.Player
         // again, so holding Sprint through a fight doesn't break into a run (and cancel a reload)
         // the moment the shooting stops.
         private bool _sprintInterrupted;
+        // How long there has been no move input, for ending a toggled sprint.
+        private float _stillFor;
         private bool _slideQueued;
         private Vector3 _moveDirection;
         private GroundProbe _ground;
@@ -159,6 +161,7 @@ namespace CGD.Player
             _jumpBuffer.Tick(Time.deltaTime);
 
             if (!_input.GetAction(GameAction.Sprint)) _sprintInterrupted = false;
+            EndToggledSprintWhenStill();
 
             // Sprinting from a toggled crouch stands the player up (once there's headroom).
             if (_input.WasPressed(GameAction.Sprint) && IsCrouching && !IsSliding)
@@ -244,6 +247,20 @@ namespace CGD.Player
             _slideQueued = false;
 
             _slide.Tick(HorizontalVelocity.magnitude, _input.GetAction(GameAction.Crouch), IsGrounded, Time.fixedDeltaTime);
+        }
+
+        // Click-to-sprint ends when the player stops moving, as on a controller's stick click, so
+        // the next move starts at a walk. Held sprints follow the key and aren't affected.
+        private void EndToggledSprintWhenStill()
+        {
+            if (_input.MoveInput.sqrMagnitude > 0.01f)
+            {
+                _stillFor = 0f;
+                return;
+            }
+
+            _stillFor += Time.deltaTime;
+            if (_stillFor >= _settings.ToggledSprintStopDelay) _input.ClearToggle(GameAction.Sprint);
         }
 
         // Stops the sprint now. While Sprint is held it stays stopped until the key is pressed

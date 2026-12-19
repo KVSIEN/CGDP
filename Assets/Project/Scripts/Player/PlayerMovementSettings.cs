@@ -9,6 +9,8 @@ namespace CGD.Player
         [Header("Speed")]
         public float WalkSpeed = 4.5f;
         public float SprintSpeed = 7.5f;
+        [Tooltip("A toggled sprint (click-to-sprint) ends once there has been no move input for this long. The grace lets the stick pass through the centre when flicked to the other side without dropping the sprint.")]
+        [Min(0f)] public float ToggledSprintStopDelay = 0.15f;
         public float CrouchSpeed = 2.5f;
         [Tooltip("Speed cap while aiming down sights. Replaces walk/sprint speed (not added to it); never speeds up crouching.")]
         public float AdsWalkSpeed = 3f;
