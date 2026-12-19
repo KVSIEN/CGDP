@@ -1,15 +1,25 @@
 using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Utilities;
+using CGD.Core;
 
 namespace CGD.Input
 {
     // Samples every player action once per frame, before anything reads it: movement,
     // dodge, abilities, weapons and the camera all see the same frame's input, whatever
     // order Unity runs their Updates in.
+    // Keyboard-and-mouse and controller are live side by side (GameActionSet), so picking up a
+    // pad mid-game needs no switch. What the player touched last becomes the active scheme,
+    // published to the binding settings (prompts, menu focus) and the cursor.
     [DefaultExecutionOrder(-1000)]
     public class PlayerInputHandler : MonoBehaviour
     {
+        // How far a stick must be pushed, or the mouse moved in a frame (pixels), before it
+        // counts as the player switching to that device: resting sticks drift and desks get bumped.
+        private const float StickSwitchThreshold = 0.5f;
+        private const float MouseSwitchThreshold = 4f;
+
         [SerializeField] private InputBindingSettings _bindings;
 
         public Vector2 MoveInput { get; private set; }
@@ -21,23 +31,32 @@ namespace CGD.Input
         public bool LookBlocked { get; set; }
         public Vector2 WheelLook { get; private set; }
 
-        private static readonly int ActionCount = Enum.GetValues(typeof(GameAction)).Length;
+        // The device the player last used. SchemeChanged is raised in Update, before gameplay reads input.
+        public InputScheme ActiveScheme => _scheme.Current;
+        public event Action<InputScheme> SchemeChanged;
 
-        private const float DoubleClickWindow = 0.3f;
+        // The controller in use was unplugged or lost (raised in Update): the pause menu opens on it.
+        public event Action GamepadDisconnected;
 
         // Move/Look are built here alongside every other GameAction instead of coming from a
         // separate .inputactions asset, so all player-facing input lives in one place.
         private InputAction _moveAction;
         private InputAction _lookAction;
+        // The controller's back button in menus (B / Circle): fixed, like the UI's own Cancel.
+        private InputAction _menuBackAction;
 
-        private InputAction[] _actions;
-        private InputActionMode[] _modes;
-        private bool[] _results;
-        private bool[] _toggleStates;
-        private float[] _lastClickTime;
-        private bool[] _waitingForDoubleClick;
+        private readonly GameActionSet         _actions = new();
+        private readonly InputSchemeTracker    _scheme  = new(InputScheme.KeyboardMouse);
+        private InputDeviceClassifier          _classifier;
+        private IDisposable                    _anyButtonListener;
+        private bool                           _gamepadLost;
 
         public bool InputEnabled { get; set; } = true;
+
+        // InputEnabled as it was when this frame was sampled. Raw reads need both: a menu that
+        // closes mid-frame must not hand its closing press (B, Escape) to gameplay that frame.
+        private bool _enabledThisFrame = true;
+        private bool Live => InputEnabled && _enabledThisFrame;
 
         // True while the player is typing into a text field (the dev console). Overlay hotkeys
         // that bypass InputEnabled (inventory, map, weapon slots...) are muted so typing "i"
@@ -56,20 +75,15 @@ namespace CGD.Input
 
         private void Awake()
         {
-            _actions = new InputAction[ActionCount];
-            _modes = new InputActionMode[ActionCount];
-            _results = new bool[ActionCount];
-            _toggleStates = new bool[ActionCount];
-            _lastClickTime = new float[ActionCount];
-            _waitingForDoubleClick = new bool[ActionCount];
-
-            BuildAxisActions();
+            _classifier = new InputDeviceClassifier(_scheme);
+            BuildFixedActions();
             _bindings.LoadSaved();
-            BuildActions();
+            _actions.Build(_bindings);
+            PublishScheme();
             _bindings.NotifyChanged();
         }
 
-        private void BuildAxisActions()
+        private void BuildFixedActions()
         {
             _moveAction = new InputAction("Move", InputActionType.Value, expectedControlType: "Vector2");
             _moveAction.AddCompositeBinding("2DVector")
@@ -82,36 +96,16 @@ namespace CGD.Input
                 .With("Right", "<Keyboard>/d")
                 .With("Right", "<Keyboard>/rightArrow");
             _moveAction.AddBinding("<Gamepad>/leftStick");
-            _moveAction.Enable();
 
             _lookAction = new InputAction("Look", InputActionType.Value, expectedControlType: "Vector2");
             _lookAction.AddBinding("<Pointer>/delta");
             _lookAction.AddBinding("<Gamepad>/rightStick");
+
+            _menuBackAction = new InputAction("Menu Back", InputActionType.Button, "<Gamepad>/buttonEast");
+
+            _moveAction.Enable();
             _lookAction.Enable();
-        }
-
-        private void BuildActions()
-        {
-            foreach (var binding in _bindings.Bindings)
-            {
-                int i = (int)binding.Action;
-                var action = new InputAction(binding.Action.ToString(), InputActionType.Button);
-
-                // Binding index 0 is always the primary slot, 1 always the secondary — added
-                // even when empty (as an unbound placeholder) so PerformInteractiveRebinding
-                // has a stable index to target regardless of whether the slot is currently set.
-                AddSlot(action, binding.PrimaryPath);
-                AddSlot(action, binding.SecondaryPath);
-
-                action.Enable();
-                _actions[i] = action;
-                _modes[i] = binding.Mode;
-            }
-        }
-
-        private static void AddSlot(InputAction action, string path)
-        {
-            action.AddBinding(string.IsNullOrEmpty(path) ? null : path);
+            _menuBackAction.Enable();
         }
 
         // Mirrors OnDisable: every action comes back, not just the axes.
@@ -119,35 +113,67 @@ namespace CGD.Input
         {
             _moveAction?.Enable();
             _lookAction?.Enable();
-            if (_actions == null) return;
-            foreach (var a in _actions) a?.Enable();
+            _menuBackAction?.Enable();
+            _actions.Enable();
+
+            // Any button on any device, sticks and triggers past their press point included:
+            // the one event that tells a press from a resting pad's noise.
+            _anyButtonListener = InputSystem.onAnyButtonPress.Call(OnAnyButton);
+            InputSystem.onDeviceChange += OnDeviceChange;
         }
 
         private void OnDisable()
         {
             _moveAction?.Disable();
             _lookAction?.Disable();
-            if (_actions == null) return;
-            foreach (var a in _actions) a?.Disable();
+            _menuBackAction?.Disable();
+            _actions.Disable();
+
+            _anyButtonListener?.Dispose();
+            _anyButtonListener = null;
+            InputSystem.onDeviceChange -= OnDeviceChange;
         }
 
         private void OnDestroy()
         {
             _moveAction?.Dispose();
             _lookAction?.Dispose();
-            if (_actions == null) return;
-            foreach (var a in _actions) a?.Dispose();
+            _menuBackAction?.Dispose();
+            _actions.Dispose();
+        }
+
+        private void OnAnyButton(InputControl control) => _classifier.Report(control.device);
+
+        private void OnDeviceChange(InputDevice device, InputDeviceChange change)
+        {
+            if (device is not Gamepad) return;
+            if (change != InputDeviceChange.Removed && change != InputDeviceChange.Disconnected) return;
+            if (_scheme.Current != InputScheme.Gamepad) return;
+
+            _gamepadLost = true;
+            // With no pad left, prompts go back to the keyboard straight away.
+            if (Gamepad.all.Count == 0) _scheme.ReportKeyboardMouse();
         }
 
         private void Update()
         {
+            // Device switches are tracked in menus too: the cursor and the menu focus follow them.
+            ReportAnalogUse();
+            if (_scheme.ConsumeChange()) PublishScheme();
+            if (_gamepadLost)
+            {
+                _gamepadLost = false;
+                GamepadDisconnected?.Invoke();
+            }
+
+            _enabledThisFrame = InputEnabled;
             if (!InputEnabled)
             {
                 MoveInput     = Vector2.zero;
                 LookInput     = Vector2.zero;
                 WheelLook     = Vector2.zero;
                 IsGamepadLook = false;
-                Array.Clear(_results, 0, _results.Length);
+                _actions.ClearResults();
                 return;
             }
 
@@ -156,96 +182,65 @@ namespace CGD.Input
             LookInput = LookBlocked ? Vector2.zero : WheelLook;
             IsGamepadLook = _lookAction.activeControl?.device is Gamepad;
 
-            float now = Time.unscaledTime;
-            for (int i = 0; i < ActionCount; i++)
-            {
-                if (_waitingForDoubleClick[i] && now - _lastClickTime[i] > DoubleClickWindow)
-                    _waitingForDoubleClick[i] = false;
-            }
-
-            for (int i = 0; i < ActionCount; i++)
-            {
-                var action = _actions[i];
-                if (action == null) continue;
-
-                _results[i] = _modes[i] switch
-                {
-                    InputActionMode.Pressed      => action.WasPressedThisFrame(),
-                    InputActionMode.Held         => action.IsPressed(),
-                    InputActionMode.Toggle       => EvaluateToggle(i, action),
-                    InputActionMode.DoubleClick  => EvaluateDoubleClick(i, action),
-                    _                            => false
-                };
-            }
+            _actions.Evaluate(Time.unscaledTime);
         }
 
-        private bool EvaluateToggle(int i, InputAction action)
+        // Presses are reported by OnAnyButton; sticks and the mouse are polled here.
+        private void ReportAnalogUse()
         {
-            if (action.WasPressedThisFrame())
-                _toggleStates[i] = !_toggleStates[i];
-            return _toggleStates[i];
+            InputControl move = _moveAction.activeControl;
+            if (move != null && _moveAction.ReadValue<Vector2>().sqrMagnitude > StickSwitchThreshold * StickSwitchThreshold)
+                _classifier.Report(move.device);
+
+            InputControl look = _lookAction.activeControl;
+            if (look == null) return;
+
+            float threshold = look.device is Gamepad ? StickSwitchThreshold : MouseSwitchThreshold;
+            if (_lookAction.ReadValue<Vector2>().sqrMagnitude > threshold * threshold)
+                _classifier.Report(look.device);
         }
 
-        private bool EvaluateDoubleClick(int i, InputAction action)
+        private void PublishScheme()
         {
-            if (!action.WasPressedThisFrame()) return false;
-
-            float now = Time.unscaledTime;
-            if (_waitingForDoubleClick[i] && now - _lastClickTime[i] <= DoubleClickWindow)
-            {
-                _waitingForDoubleClick[i] = false;
-                return true;
-            }
-
-            _lastClickTime[i] = now;
-            _waitingForDoubleClick[i] = true;
-            return false;
+            InputScheme scheme = _scheme.Current;
+            _bindings.SetActiveDevice(scheme, _scheme.Gamepad);
+            // A pad player never needs the pointer; it comes back the moment the mouse moves.
+            CursorLock.SetPointerHidden(scheme == InputScheme.Gamepad);
+            SchemeChanged?.Invoke(scheme);
         }
 
         // Mode-aware result — use this for most gameplay checks
-        public bool GetAction(GameAction action) => _results[(int)action];
+        public bool GetAction(GameAction action) => _actions.Result(action);
 
         // Raw held state regardless of mode — use for sustained checks (e.g. low-jump gravity)
-        public bool IsHeld(GameAction action) => InputEnabled && (_actions[(int)action]?.IsPressed() ?? false);
+        public bool IsHeld(GameAction action) => Live && _actions.IsHeld(action);
 
         // Raw press this frame regardless of mode
-        public bool WasPressed(GameAction action) => InputEnabled && (_actions[(int)action]?.WasPressedThisFrame() ?? false);
+        public bool WasPressed(GameAction action) => Live && _actions.WasPressed(action);
 
         // Bypasses InputEnabled — use only for overlay toggles (inventory, pause) that must work while input is locked
         // (still muted during text entry, except the console toggle itself)
         public bool WasPressedRaw(GameAction action) =>
-            (!TextEntryActive || action == GameAction.Console) && (_actions[(int)action]?.WasPressedThisFrame() ?? false);
+            (!TextEntryActive || action == GameAction.Console) && _actions.WasPressed(action);
 
-        // Exposes the underlying InputAction for the settings menu to drive
+        // The controller's back button this frame, for closing menus (muted during text entry).
+        public bool WasMenuBackPressed => !TextEntryActive && _menuBackAction.WasPressedThisFrame();
+
+        // The InputAction and binding index behind a slot, for the settings menu to drive
         // InputActionRebindingExtensions.PerformInteractiveRebinding directly.
-        public InputAction GetInputAction(GameAction action) => _actions[(int)action];
+        public RebindTarget GetRebindTarget(GameAction action, BindingSlot slot) => _actions.RebindTargetOf(action, slot);
 
-        public void SetMode(GameAction action, InputActionMode mode)
-        {
-            int i = (int)action;
-            _modes[i] = mode;
-            _toggleStates[i] = false;
-        }
+        public void SetMode(GameAction action, InputScheme scheme, InputActionMode mode) => _actions.SetMode(action, scheme, mode);
 
         // Switches a toggled action off from gameplay (sprinting stands you out of a toggled
         // crouch), as of this frame. Held and pressed actions follow the key, so it leaves them be.
-        public void ClearToggle(GameAction action)
-        {
-            int i = (int)action;
-            if (_modes[i] != InputActionMode.Toggle) return;
-            _toggleStates[i] = false;
-            _results[i]      = false;
-        }
+        public void ClearToggle(GameAction action) => _actions.ClearToggle(action);
 
         public void RebuildActions()
         {
-            for (int i = 0; i < _actions.Length; i++)
-            {
-                _actions[i]?.Disable();
-                _actions[i]?.Dispose();
-                _actions[i] = null;
-            }
-            BuildActions();
+            _actions.Dispose();
+            _actions.Build(_bindings);
+            if (!isActiveAndEnabled) _actions.Disable();
             _bindings.NotifyChanged();
         }
     }

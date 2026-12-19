@@ -39,7 +39,7 @@ GameManager        [AudioPool, AudioMixerController?, PoolPrewarmer?]
 GameFlow           [GameFlow, GameTime?]        ← own root object, nothing else on it
 RespawnPoint       (empty Transform)
 WorldMap           [WorldMapArea]?              ← see Map & Minimap
-EventSystem        [EventSystem, InputSystemUIInputModule]
+EventSystem        [EventSystem, InputSystemUIInputModule, GamepadMenuFocus]   ← Prefabs/Systems/EventSystem
 Directional Light
 Global Volume
 ```
@@ -51,6 +51,7 @@ Global Volume
 | **PoolPrewarmer**? | `_entries` = prefab + count | Pre-spawns pooled objects. Pools grow anyway. |
 | **GameFlow** | `_settings`? = `Flow/GameFlowSettings` (its `_difficulty` = `Difficulty/DefaultDifficultyTable`, `_combatRules`? = `Combat/DefaultCombatRules`) | See [Game Flow](#game-flow--time). |
 | **GameTime**? | `_settings`? = `Timing/GameTimeSettings` | Created automatically at 60 ticks/s if absent. |
+| **EventSystem** (prefab `Systems/EventSystem`) | `InputSystemUIInputModule` on Unity's default UI actions (they include the controller's Navigate / Submit / Cancel) · **GamepadMenuFocus** `_bindings` = `Input/InputBindingSettings` | Place the prefab, don't build the EventSystem by hand: GamepadMenuFocus makes the runtime-built menus usable from a controller (selects the first control when a menu opens, outlines the selection, scrolls lists to it). It reads which device the player is on from the bindings asset, so it needs no scene reference. Without it menus only work with the mouse. |
 
 **Pooling rules**
 
@@ -235,7 +236,7 @@ Damage numbers and enemy health bars build themselves — don't place them under
 
 | Assign | Notes |
 |---|---|
-| `_input` = Player, `_bindings` = `InputBindingSettings`, `_hud` = HUD | Stretch its RectTransform to fill the screen. Escape opens it; it doubles as the pause menu when a `GameFlow` exists. |
+| `_input` = Player, `_bindings` = `InputBindingSettings`, `_hud` = HUD | Stretch its RectTransform to fill the screen. Pause (Escape / Start) opens it; it doubles as the pause menu when a `GameFlow` exists, and opens by itself when the controller in use is unplugged. |
 
 The Audio, Video, Crosshair and Accessibility tabs need no wiring. They apply to every scene:
 - Volume works through `AudioPool` (Master scales everything). Set each `SoundBank`'s `_category` (Effects / Music / Interface) to pick which slider it follows. With an `AudioMixerController` in the scene, the sliders drive the mixer instead — see [Audio Mixer](#audio-mixer).
@@ -796,7 +797,7 @@ Background `_source` options:
 
 | Component | Assign | Notes |
 |---|---|---|
-| **FeedbackPlayer** (Player prefab) | `_cameraEffects` = Main Camera; `_notifications` = NotificationHUD and `_screenFlash` = ScreenFlashHUD are set on the Player instance in each scene (they live in the HUD prefab) | Without it, no feedback shows. `_vibration` toggles rumble, `_hitStops` presets' hit stops. |
+| **FeedbackPlayer** (Player prefab) | `_cameraEffects` = Main Camera; `_input`? = the Player's `PlayerInputHandler` (set in the prefab); `_notifications` = NotificationHUD and `_screenFlash` = ScreenFlashHUD are set on the Player instance in each scene (they live in the HUD prefab) | Without it, no feedback shows. `_vibration` toggles rumble, `_hitStops` presets' hit stops. With `_input` the pad only rumbles while it is the device in use; empty, it rumbles whenever one is connected. |
 | **CombatFeedback** (Player prefab) | the `Hit`, `CriticalHit`, `SweetSpotHit`? (empty = a plain hit's), `Kill`, `DamageTaken`, `LowHealth` presets | The hit marker needs no reference (`HitMarkerFeed`). |
 | **QuestFeedback** (Player prefab) | `_tracker` = the Player's QuestTracker + the four `Quest…` presets | |
 

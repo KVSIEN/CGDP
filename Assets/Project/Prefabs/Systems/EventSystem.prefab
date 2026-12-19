@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 739956261106654058}
   - component: {fileID: 5512463853767182502}
   - component: {fileID: 2036579548551112550}
+  - component: {fileID: 4719305822610384517}
   m_Layer: 0
   m_Name: EventSystem
   m_TagString: Untagged
@@ -79,3 +80,16 @@ MonoBehaviour:
   m_PointerBehavior: 0
   m_CursorLockBehavior: 0
   m_ScrollDeltaPerTick: 6
+--- !u!114 &4719305822610384517
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6472570672614082685}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7713e0199f5144339594589c66507c4c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CGD.Runtime::CGD.UI.GamepadMenuFocus
+  _bindings: {fileID: 11400000, guid: 9479d62b8cd465c458fe63f43e4c9ba5, type: 2}

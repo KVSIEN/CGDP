@@ -61,6 +61,44 @@ namespace CGD.Tests
             Assert.AreEqual("G", _settings.PromptFor(GameAction.Reload));
         }
 
+        [TestCase(GamepadFamily.Xbox,        "A")]
+        [TestCase(GamepadFamily.PlayStation, "Cross")]
+        [TestCase(GamepadFamily.Nintendo,    "B")]
+        public void ControllerButtonsUseTheirFamilysNames(GamepadFamily family, string expected) =>
+            Assert.AreEqual(expected, InputPromptLabels.Short("<Gamepad>/buttonSouth", family));
+
+        [Test]
+        public void TheDPadReadsTheSameOnEveryController()
+        {
+            Assert.AreEqual("D-Pad Up", InputPromptLabels.Short("<Gamepad>/dpad/up", GamepadFamily.Xbox));
+            Assert.AreEqual("D-Pad Up", InputPromptLabels.Full("<Gamepad>/dpad/up", GamepadFamily.PlayStation, omitDevice: false));
+        }
+
+        [Test]
+        public void PromptsForTheControllerShowItsBinding()
+        {
+            Assert.AreEqual("Y",  _settings.PromptFor(GameAction.Interact, InputScheme.Gamepad));
+            Assert.AreEqual("LT", _settings.PromptFor(GameAction.AimDownSights, InputScheme.Gamepad));
+            Assert.AreEqual("E",  _settings.PromptFor(GameAction.Interact, InputScheme.KeyboardMouse));
+        }
+
+        [Test]
+        public void AnActionWithNoControllerBindingShowsTheUnboundMarkOnTheController() =>
+            Assert.AreEqual(InputPromptLabels.Unbound, _settings.PromptFor(GameAction.Map, InputScheme.Gamepad));
+
+        [Test]
+        public void SwitchingDeviceRedrawsPromptsOnce()
+        {
+            int raised = 0;
+            _settings.Changed += () => raised++;
+
+            _settings.SetActiveDevice(InputScheme.Gamepad, GamepadFamily.PlayStation);
+            _settings.SetActiveDevice(InputScheme.Gamepad, GamepadFamily.PlayStation);
+
+            Assert.AreEqual(1, raised);
+            Assert.AreEqual("Triangle", _settings.PromptFor(GameAction.Interact));
+        }
+
         [Test]
         public void ChangedIsRaisedByNotifyChanged()
         {

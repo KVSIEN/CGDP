@@ -2,6 +2,7 @@ using System;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
+using CGD.Input;
 using CGD.UI;
 
 namespace CGD.DevTools
@@ -36,7 +37,7 @@ namespace CGD.DevTools
             _settings           = settings;
             _preferences        = preferences;
             _preferencesChanged = preferencesChanged;
-            _slots              = new BindingListView<SpectatorAction>(settings, input.Get, input.Rebuild, omitDevice: true);
+            _slots              = new BindingListView<SpectatorAction>(settings, input.RebindTargetOf, input.Rebuild, omitDevice: true);
 
             // Dims the view and catches clicks, so nothing behind the window is picked.
             Image backdrop = UIFactory.MakeImage("Spectator Settings", canvas);
@@ -129,8 +130,8 @@ namespace CGD.DevTools
             TextMeshProUGUI label = UIFactory.MakeLabel("Action " + action, content, SpectatorActionLabels.Of(action), 13f, TextAlignmentOptions.MidlineLeft);
             UIFactory.Place(label.rectTransform, new Vector2(0f, y), new Vector2(LabelWidth, 24f));
 
-            _slots.AddSlot(content, action, true,  new Vector2(ControlX - 20f, y),  new Vector2(215f, 24f)).fontSize = 13f;
-            _slots.AddSlot(content, action, false, new Vector2(ControlX + 205f, y), new Vector2(215f, 24f)).fontSize = 13f;
+            _slots.AddSlot(content, action, BindingSlot.Primary,   new Vector2(ControlX - 20f, y),  new Vector2(215f, 24f)).fontSize = 13f;
+            _slots.AddSlot(content, action, BindingSlot.Secondary, new Vector2(ControlX + 205f, y), new Vector2(215f, 24f)).fontSize = 13f;
         }
 
         private void BuildButtons(RectTransform window)

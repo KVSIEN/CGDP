@@ -77,6 +77,8 @@ namespace CGD.UI
             // WasPressedRaw bypasses InputEnabled so the key works even while input is locked
             if (_input != null && _input.WasPressedRaw(GameAction.Inventory))
                 Toggle();
+            else if (IsVisible && _input != null && _input.WasMenuBackPressed)
+                Hide();
 
             if (_loadout == null) return;
 

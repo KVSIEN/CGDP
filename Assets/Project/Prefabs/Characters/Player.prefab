@@ -1178,6 +1178,7 @@ MonoBehaviour:
   _screenFlash: {fileID: 0}
   _cameraEffects: {fileID: 3491342562497721860}
   _vibration: 1
+  _input: {fileID: 3566502754929309301}
   _vibrationStrength: 1
 --- !u!114 &7100000000000000005
 MonoBehaviour:

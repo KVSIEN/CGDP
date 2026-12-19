@@ -44,14 +44,19 @@ namespace CGD.DevTools
 
         public override SpectatorAction ActionAt(int index) => Bindings[index].Action;
 
-        public override string PathAt(int index, bool primary) =>
-            primary ? Bindings[index].PrimaryPath : Bindings[index].SecondaryPath;
+        // No controller column: gamepad controls go in either slot, so the Gamepad slot is empty.
+        public override string PathAt(int index, BindingSlot slot) => slot switch
+        {
+            BindingSlot.Primary   => Bindings[index].PrimaryPath,
+            BindingSlot.Secondary => Bindings[index].SecondaryPath,
+            _                     => string.Empty,
+        };
 
-        public override void SetPath(int index, bool primary, string path)
+        public override void SetPath(int index, BindingSlot slot, string path)
         {
             SpectatorBinding binding = Bindings[index];
-            if (primary) binding.PrimaryPath   = path;
-            else         binding.SecondaryPath = path;
+            if (slot == BindingSlot.Primary)        binding.PrimaryPath   = path;
+            else if (slot == BindingSlot.Secondary) binding.SecondaryPath = path;
             Bindings[index] = binding;
         }
 

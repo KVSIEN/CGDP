@@ -71,6 +71,7 @@ namespace CGD.UI
         {
             // Raw so the key still closes the map while it has input locked.
             if (_input != null && _input.WasPressedRaw(GameAction.Map)) Toggle();
+            else if (IsVisible && _input != null && _input.WasMenuBackPressed) SetOpen(false);
             if (IsVisible) Redraw();
         }
 

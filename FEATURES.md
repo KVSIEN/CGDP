@@ -60,6 +60,7 @@
 ## HUD / UI
 - Modular HUD system — elements (crosshair, stats) are independent and can be shown or hidden individually
 - Key hints in the HUD show the keys you have bound, not fixed letters: the interact prompt, the dodge and offhand slots, the item slots and the weapon slots in the inventory. They update the moment you rebind a key or reset the bindings, and long names are shortened (LMB, RMB, Shift, Ctrl, Esc, Wheel Up/Down); an unbound action shows —
+- On a controller the same hints show its buttons instead, named the way that controller labels them (A / Cross / B, RT / R2 / ZR, …), and switch back to keys the moment you use the keyboard or mouse
 - Eleven HUD elements can have their built-in look replaced by a designer-made prefab: health, speed, ammo, dodge and artifact slot (a whole layout), and the ability bar, status effects, item slots, meters, notification feed and selection wheel (one slot, tile or row that the element repeats). The element drives the named parts it needs (fills, labels) and the prefab owns everything else about how they look; a skin that is missing a part is ignored and the built-in layout is used
 - **Damage direction arrows**: when something hurts you, a red arrow appears around the crosshair pointing at it — ahead, behind, left or right of where you are looking — and turns as you turn, so you can find the shooter. One arrow per attacker (hits from the same enemy refresh its arrow instead of stacking), brighter for harder hits, fading after two seconds. Hazards, status damage and your own explosions show no arrow, and an attacker straight above or below has none either. Switch off with **Damage Direction Arrows** in Settings › Accessibility
 - Every HUD colour comes from one theme asset (surfaces, text, status, accent), so restyling the HUD is editing that asset
@@ -293,22 +294,29 @@
 - All actions are defined in one place and can be reconfigured without touching code
 - Every action supports a primary and secondary keybind (e.g. LeftCtrl and C both crouch)
 - Mouse buttons are also supported as primary or secondary bindings
-- Each action can independently be set to one of three modes:
+- **Full controller support**: every action also has a controller button of its own, alongside its keys. Keyboard-and-mouse and controller work at the same time — pick up a connected controller mid-game and keep playing, put it down and carry on with the mouse; nothing to switch or confirm
+- The game follows whichever you used last: key or button hints, the menu cursor (hidden while you're on a controller, back as soon as the mouse moves) and controller vibration (only while the controller is in use, not while it lies next to the keyboard)
+- Xbox, PlayStation and Switch Pro controllers are recognised, and hints use that controller's button names
+- Unplugging the controller you're playing with opens the pause menu
+- Each action can independently be set to one of four modes, separately for its keys and its controller button (e.g. Sprint is Held on Shift but Toggle on the left stick click):
   - Pressed — fires once on the frame the key is pressed
   - Held — fires every frame the key is held down
-  - Toggle — pressing the key flips it on or off
+  - Toggle — pressing the key flips it on or off (a toggle is shared: crouch toggled on the keyboard is switched off from the controller)
+  - Double — fires on a second press in quick succession
 - Bindings can be remapped at runtime via the settings menu, driven entirely by the Input System's own interactive rebinding — no hand-rolled key/device translation code
-- Every action can be bound to a keyboard key, mouse button, or gamepad button (any mix of two, primary and secondary) — rebinding listens for input from any connected device and picks up whatever is pressed first
+- The primary and secondary slots take a keyboard key or mouse button; the controller slot takes a controller button, trigger or stick click. Rebinding a slot only listens to its own kind of device
 - Default keys (keyboard plus left/right mouse and the scroll wheel — no extra mouse buttons, since not every mouse has them): Jump (Space), Sprint (Shift), Crouch (Ctrl), Dodge (C), Attack (left mouse), Aim (right mouse), Reload (R), Interact (E), Melee (V), Abilities 1–4 (Q, F, G, X), Weapon slots 1–4 (1–4), Next / Previous Weapon (scroll down / up), Last Weapon (unbound), Item slots 1–4 (5–8), Shoulder Swap (H), Weapon Mode (B — bow draw), Lock-on (T), Switch View (F5), Inventory (I), Character (Tab), Map (M), Pause (Esc), Console (`)
+- Default controller buttons (Xbox names): Jump (A), Dodge (B), Reload (X), Interact (Y), Attack (RT), Aim (LT), Melee (RB), Ability 1 (LB), Sprint (left stick click, toggle), Crouch (right stick click, toggle), Lock-on (D-Pad Up), Item slot 1 (D-Pad Down), Previous / Next Weapon (D-Pad Left / Right), Inventory (View), Pause (Menu). Everything else starts unbound on the controller and can be bound in the menu
+- Menus work from a controller: the first control is selected when a menu opens and outlined in yellow, the D-Pad or left stick moves between controls (lists scroll to follow), A presses, B closes the menu, window or map that is open
 - Hold any weapon key (1–4) or item key (5–8) to open a selection wheel for that slot: move the mouse (or stick) toward a choice and release to pick it; release in the middle to cancel. The camera holds still while the wheel is open
 - Move and Look are built the same way as every other action (WASD/arrows + gamepad left stick for Move, mouse delta + gamepad right stick for Look) — one input pipeline for the whole game instead of a separate non-remappable asset just for movement
 
 ## Settings Menu
 - Built with the same runtime UGUI/TextMeshPro system as the rest of the HUD (not legacy IMGUI) — consistent styling and resolution scaling with everything else
-- Press Escape at any time to open or close the settings menu
+- Press Escape (or Menu / Options on a controller) at any time to open or close the settings menu; B on a controller also closes it. Pause can't be rebound, so the menu can always be reached
 - Mouse and gamepad sensitivity sliders that apply as you drag them, like the other settings, and are saved when the menu closes; Reset Defaults on the Controls tab also resets them
-- Full keybinding editor — every action shows its primary and secondary slot; click a slot then press any key, mouse, or gamepad button to rebind it
-- While a slot is listening, tapping Escape cancels and leaves the binding as it was; holding Escape clears the slot so it is unbound
+- Full keybinding editor in two views, **Keyboard & Mouse** (every action's primary and secondary slot and its mode) and **Controller** (every action's controller button and its own mode); the menu opens on the view for the device you're using. Click or select a slot, then press the new key or button to rebind it
+- While a slot is listening, tapping Escape or Start cancels and leaves the binding as it was; holding either clears the slot so it is unbound
 - Duplicate binding warning — the same key, mouse button or gamepad button can be bound to several actions; when that happens a brief orange notice names the other actions, and every slot sharing a control stays highlighted orange in the keybinding list until one of them is changed
 - Reset to Defaults button restores all keybindings to their original values
 - The menu has five tabs: Controls (sensitivity and keybindings), Audio, Video, Crosshair and Accessibility. Reset Defaults resets only the tab you're on

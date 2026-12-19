@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using CGD.Core;
 using CGD.Flow;
@@ -9,13 +8,15 @@ using CGD.Settings;
 namespace CGD.UI
 {
     /// <summary>
-    /// ESC toggles this menu open/closed; it doubles as the pause menu, so opening it pauses
+    /// Pause (Escape, or Start on a controller) toggles this menu open/closed, and the
+    /// controller's back button closes it. It doubles as the pause menu, so opening it pauses
     /// the game through GameFlow (when the scene has one) and it can't open while GameFlow
     /// is in a non-gameplay state such as GameOver.
     /// Builds its own UGUI panel at runtime (same convention as the rest of the HUD via
     /// UIFactory) — requires a RectTransform under a Canvas, see SETUP.md.
     /// Tabs: Controls (sensitivity, keybindings), Audio, Video, Crosshair and Accessibility. Every
     /// setting but the keybindings previews live and is saved when the menu closes; rebinds save at once.
+    /// Unplugging the controller in use mid-game opens it, so play never runs on without the player.
     /// </summary>
     [RequireComponent(typeof(RectTransform))]
     public class SettingsMenu : MonoBehaviour
@@ -56,25 +57,33 @@ namespace CGD.UI
             _panel.SetActive(false);
         }
 
+        private void OnEnable()  => _input.GamepadDisconnected += OnGamepadDisconnected;
+        private void OnDisable() => _input.GamepadDisconnected -= OnGamepadDisconnected;
+
         private void Update()
         {
-            // While rebinding, KeybindingSection owns Escape (tap = cancel, hold = clear).
+            // While rebinding, KeybindingSection owns Escape and Start (tap = cancel, hold = clear).
             if (_keybindings.IsListening)
             {
                 _keybindings.Tick(Time.unscaledDeltaTime);
                 return;
             }
 
-            // Escape belongs to the dev console while it is being typed into.
-            if (Keyboard.current.escapeKey.wasPressedThisFrame && _input.TextEntryActive) return;
-
-            if (Keyboard.current.escapeKey.wasPressedThisFrame)
+            // Both are muted while the dev console is typed into: Escape belongs to it then.
+            bool pause = _input.WasPressedRaw(GameAction.Pause);
+            bool back  = _isOpen && _input.WasMenuBackPressed;
+            if (pause || back)
             {
                 if (_isOpen) Close(); else if (CanOpen) Open();
                 return;
             }
 
             _keybindings.Tick(Time.unscaledDeltaTime);
+        }
+
+        private void OnGamepadDisconnected()
+        {
+            if (!_isOpen && CanOpen) Open();
         }
 
         private static bool CanOpen =>
@@ -95,6 +104,7 @@ namespace CGD.UI
             _video.Load(_draft);
             _crosshair.Load(_draft);
             _accessibility.Load(_draft);
+            _keybindings.ShowScheme(_input.ActiveScheme);
             ShowTab(_activeTab);
         }
 

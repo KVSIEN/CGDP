@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using CGD.Audio;
 using CGD.CameraEffects;
+using CGD.Input;
 using CGD.Timing;
 using CGD.UI;
 
@@ -22,6 +23,8 @@ namespace CGD.Feedback
 
         [Header("Vibration")]
         [SerializeField] private bool _vibration = true;
+        [Tooltip("Optional: the player's input. When set, the pad only rumbles while it is the device in use, not while it lies idle next to a keyboard")]
+        [SerializeField] private PlayerInputHandler _input;
         [SerializeField, Range(0f, 2f)] private float _vibrationStrength = 1f;
 
         private readonly HapticMixer _haptics = new();
@@ -60,6 +63,7 @@ namespace CGD.Feedback
 
             float low = 0f, high = 0f;
             if (Time.timeScale > 0f) _haptics.Tick(Time.unscaledDeltaTime, out low, out high);
+            if (!PadInUse) low = high = 0f;
             SetMotors(low, high);
         }
 
@@ -88,6 +92,8 @@ namespace CGD.Feedback
 
             preset.Sound.TryPlay(transform.position);
         }
+
+        private bool PadInUse => _input == null || _input.ActiveScheme == InputScheme.Gamepad;
 
         // GameTime is null only while the application quits.
         private void PlayHitStop(FeedbackPreset preset, float intensity)

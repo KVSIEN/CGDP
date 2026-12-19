@@ -6,9 +6,10 @@ using CGD.Input;
 
 namespace CGD.UI
 {
-    // Base for mouse-driven windows (character, crafting, dev console): a dimmed backdrop,
+    // Base for pointer-driven windows (character, crafting, dev console): a dimmed backdrop,
     // a centred window with a title and close button, and while open the player's input
-    // is locked and the cursor freed. Only one modal panel is open at a time.
+    // is locked and the cursor freed. Only one modal panel is open at a time. On a controller
+    // the buttons are reached through the menu focus (GamepadMenuFocus) and the back button closes it.
     [RequireComponent(typeof(RectTransform), typeof(CanvasGroup))]
     public abstract class ModalPanel : HUDElement
     {
@@ -74,6 +75,12 @@ namespace CGD.UI
         protected virtual void OnDisable()
         {
             if (IsVisible) Hide();
+        }
+
+        // LateUpdate so a panel's own Update (a choice picked, a key that toggles it) acts first.
+        private void LateUpdate()
+        {
+            if (IsVisible && !OpenedThisFrame && _input != null && _input.WasMenuBackPressed) Hide();
         }
 
         protected abstract void Build(RectTransform content);

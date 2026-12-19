@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using CGD.Input;
 
 namespace CGD.DevTools
 {
@@ -63,8 +64,10 @@ namespace CGD.DevTools
         public bool IsHeld(SpectatorAction action)     => _enabled && (_actions[(int)action]?.IsPressed() ?? false);
         public bool WasPressed(SpectatorAction action) => _enabled && (_actions[(int)action]?.WasPressedThisFrame() ?? false);
 
-        // The action itself, for interactive rebinding (BindingRebinder).
-        public InputAction Get(SpectatorAction action) => _actions[(int)action];
+        // The action and binding index behind a slot, for interactive rebinding (BindingRebinder):
+        // binding 0 is the primary slot, 1 the secondary.
+        public RebindTarget RebindTargetOf(SpectatorAction action, BindingSlot slot) =>
+            new(_actions[(int)action], slot == BindingSlot.Secondary ? 1 : 0);
 
         public void SetEnabled(bool enabled)
         {
